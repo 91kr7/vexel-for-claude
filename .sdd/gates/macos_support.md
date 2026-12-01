@@ -6,3 +6,12 @@
 | 2026-12-01 | analysis | questions analyst window, keys, distribution, versions | escalated | Business choices: visible behaviour and scope |
 | 2026-12-01 | analysis | questions analyst window, keys, distribution, versions | human decision | Dots drawn by the app (no native buttons); Cmd in place of Ctrl; install by hand from the repository, no signing; only Golden Gate on Apple silicon |
 | 2026-12-01 | analysis | G1 analysis | pass | 138 lines, `ordinary`; no placeholders; raw request kept; Mac conventions (menu bar, Dock, Cmd+W/Q, Keychain) trace to "adattarla per macOS" |
+| 2026-12-01 | plan | G2 requirements | pass | REQ-1..68 trace to the spec; REQ-22 from `desktop_app.md` launch rules, REQ-57 from `settings_dialog.md` key rules; REQ-67/68 kept as the port's yes/no check of the suites |
+| 2026-12-01 | plan | question planner Mac key map | decided | Alt → ⌃⌘, Ctrl → ⌘, stop ⌃⇧⌘Q; spec Assumptions leave the Alt key to later phases |
+| 2026-12-01 | plan | question planner key text | decided | Mac symbols ⌃⌥⇧⌘; follows the human choice of Mac keys |
+| 2026-12-01 | plan | question planner install folder | decided | `~/Applications`, override kept; per-user like the Linux menu entry (`src/desktop/menu-entry.ts`) |
+| 2026-12-01 | plan | question planner dropped file | decided | Backslash escapes and a trailing space, as the macOS Terminal; spec "Keys on macOS" |
+| 2026-12-01 | plan | question planner Linux-only tests | decided | Tests needing real D-Bus or `/proc` run only on Linux by a platform condition; all other tests pass on macOS; minimal intervention |
+| 2026-12-01 | plan | G3 coverage | sent back | Test-only INTs in developer batches (sessions-on-mac INT-2..4, processes-on-mac INT-4, desktop-launch INT-6, mac-notifications INT-4, mac-terminal INT-5); e2e baseline on macOS (464 red): `playwright.config.ts` reads `/proc`, `/private/var` paths, 500 on session start after ~600 tests |
+| 2026-12-01 | plan | REQs with no source change | decided | Close by verification on macOS with the batch tests; REQ-65/66 by the platform checks, REQ-67/68 by the closing run of the last batch |
+| 2026-12-01 | plan | G3 coverage | pass | Only source INTs with existing paths; test work in "Tests to adapt on macOS"; REQ-1/2/7/8/9 closed by verification, REQ-65..68 by platform checks and the closing run; every closed REQ in a scenario |
