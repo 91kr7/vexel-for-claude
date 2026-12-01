@@ -28,3 +28,5 @@
 | 2026-12-01 | test | G5 tests, processes-on-mac | pass | macOS re-run: 201 unit, 13 e2e green; Linux container: 221 unit and 13 e2e green, `process-reader.test.ts` "only processes of the current user" red also on 8224b78 in the container (pid 1 of `--init` runs as the same user); only test files; no `.only`/`.skip`; REQ-10..12 tested |
 | 2026-12-01 | test | 3 red tests of `backend-launcher.test.ts` on macOS (`ss`, temp path) | pass | Baseline failures, in the work list of `desktop-launch` |
 | 2026-12-01 | test | leftover test servers of `backend-launcher.test.ts` (PIDs 94388, 17486, 45845, 54371) | escalated | Left by runs before the fix of `desktop-launch`; stop by PID denied by the permission classifier: for the human |
+| 2026-12-01 | dev | G4 development, usage-keychain | pass | `tsc -b` green (re-run); only `claude-credentials-token.ts`, its spec and the `app` index; no log or file write of the token |
+| 2026-12-01 | dev | divergence usage-keychain: Keychain read only for the default `~/.claude` | decided | Accepted: a fixture folder never reaches the real Keychain; a `CLAUDE_CONFIG_DIR` folder uses another item name in Claude Code |
