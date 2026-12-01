@@ -1,10 +1,11 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, shell, systemPreferences, Tray, type WebContents } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, Notification, shell, systemPreferences, Tray, type WebContents } from 'electron';
 import { type AttentionSession, connectAttention } from './attention-client.js';
 import { type LaunchResult, launchBackend, stopStartedBackend } from './backend-launcher.js';
 import { readLoginShellEnvironment } from './login-shell-environment.js';
 import { macAppMenuTemplate } from './mac-app-menu.js';
+import { createNotificationCenterServer } from './notification-center-server.js';
 import { type NotificationCommand, NotificationRules } from './notification-rules.js';
 import { groupNotificationTexts, notificationTexts } from './notification-texts.js';
 import { publishToNtfy } from './ntfy-publisher.js';
@@ -38,7 +39,13 @@ let quitRunning = false;
 let quitConfirmed = false;
 const notificationRules = new NotificationRules();
 const soundRule = new SoundRule();
-const notifications = new SystemNotifications({ appName: 'Vexel for Claude', iconPath });
+const notificationCenter =
+  process.platform === 'darwin' ? createNotificationCenterServer((options) => new Notification(options)) : undefined;
+const notifications = new SystemNotifications({
+  appName: 'Vexel for Claude',
+  iconPath,
+  ...(notificationCenter ? { connect: async () => notificationCenter } : {}),
+});
 
 function showWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -76,6 +83,7 @@ function runNotificationCommands(commands: NotificationCommand[]): void {
 }
 
 function openNotifiedSession(sessionId: string): void {
+  if (process.platform === 'darwin') app.focus({ steal: true });
   showWindow();
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(OPEN_SESSION_CHANNEL, sessionId);
 }

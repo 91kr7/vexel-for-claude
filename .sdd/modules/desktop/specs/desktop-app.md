@@ -43,6 +43,7 @@ Window buttons:
 Notifications:
 
 - one NotificationRules and one SystemNotifications (app name "Vexel for Claude", icon the AppIcon PNG).
+- on macOS, SystemNotifications connects to one NotificationCenterServer on Electron notifications, so the notifications show in Notification Center. On Linux it keeps its D-Bus default.
 - to the rules go: the events and the lists of the AttentionClient, each change of the window focus, and each open session that the page reports through the DesktopBridge.
 - the window has the focus → it is focused, visible and not minimized. The focus is read again on `focus`, `blur`, `hide` and `minimize` of the window.
 - the commands of the rules go to SystemNotifications, with their `replaces`:
@@ -50,7 +51,8 @@ Notifications:
   - `show-group` → the session, the kind and the grouped NotificationTexts of the events.
   - `close` → the session.
 - a notification that the desktop closes by itself → the rules get `notificationClosed` with its session.
-- a click on a notification → the same as "Open Window", then it sends the session id to the page on `desktop-bridge:open-session`.
+- a click on a notification → the same as "Open Window", then it sends the session id to the page on `desktop-bridge:open-session`. On macOS the app first comes in front of the other apps (`app.focus` with `steal`).
+- on macOS, with the window hidden, the notifications, the sound request and the remote notification keep the timing of Linux. The app takes no power assertion: it never keeps the Mac awake.
 
 Sound:
 
@@ -91,7 +93,7 @@ Tray:
 
 ## Dependencies
 
-- BackendLauncher, LoginShellEnvironment, StartupPage, AppIcon, TrayIcon, MacAppMenu, QuitCheck
+- BackendLauncher, LoginShellEnvironment, StartupPage, AppIcon, TrayIcon, MacAppMenu, QuitCheck, NotificationCenterServer
 - DesktopBridge, WindowActions, AttentionClient, NotificationRules, NotificationTexts, SystemNotifications, AttentionIcon, SoundRule, RemoteSettingsStore, NtfyPublisher, RemoteRule, RemoteNotifier
 
 ## Requirements served
@@ -103,6 +105,6 @@ Tray:
 - `plan-terminal_addons/REQ-9`, `plan-terminal_addons/REQ-11`, `plan-terminal_addons/REQ-12`, `plan-terminal_addons/REQ-39`
 - `plan-app_processes/REQ-26`
 - `plan-input_sound/REQ-1`, `plan-input_sound/REQ-2`, `plan-input_sound/REQ-3`
-- `plan-macos_support/REQ-19`, `plan-macos_support/REQ-20`, `plan-macos_support/REQ-21`, `plan-macos_support/REQ-22`, `plan-macos_support/REQ-23`, `plan-macos_support/REQ-24`, `plan-macos_support/REQ-25`, `plan-macos_support/REQ-26`, `plan-macos_support/REQ-29`, `plan-macos_support/REQ-30`, `plan-macos_support/REQ-31`, `plan-macos_support/REQ-32`, `plan-macos_support/REQ-33`, `plan-macos_support/REQ-34`, `plan-macos_support/REQ-35`, `plan-macos_support/REQ-39`, `plan-macos_support/REQ-40`, `plan-macos_support/REQ-41`
+- `plan-macos_support/REQ-19`, `plan-macos_support/REQ-20`, `plan-macos_support/REQ-21`, `plan-macos_support/REQ-22`, `plan-macos_support/REQ-23`, `plan-macos_support/REQ-24`, `plan-macos_support/REQ-25`, `plan-macos_support/REQ-26`, `plan-macos_support/REQ-29`, `plan-macos_support/REQ-30`, `plan-macos_support/REQ-31`, `plan-macos_support/REQ-32`, `plan-macos_support/REQ-33`, `plan-macos_support/REQ-34`, `plan-macos_support/REQ-35`, `plan-macos_support/REQ-39`, `plan-macos_support/REQ-40`, `plan-macos_support/REQ-41`, `plan-macos_support/REQ-42`, `plan-macos_support/REQ-44`, `plan-macos_support/REQ-46`, `plan-macos_support/REQ-47`, `plan-macos_support/REQ-48`
 - `plan-remote_notifications/REQ-11`, `plan-remote_notifications/REQ-12`, `plan-remote_notifications/REQ-15`, `plan-remote_notifications/REQ-16`, `plan-remote_notifications/REQ-17`
 - `plan-remote_notifications/REQ-19`, `plan-remote_notifications/REQ-20`, `plan-remote_notifications/REQ-26`, `plan-remote_notifications/REQ-28`, `plan-remote_notifications/REQ-29`, `plan-remote_notifications/REQ-37`, `plan-remote_notifications/REQ-38`, `plan-remote_notifications/REQ-39`
