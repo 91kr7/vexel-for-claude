@@ -2,9 +2,15 @@ import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanLimitsReader } from './plan-limits-reader.js';
-import { tempDir } from './test-support.js';
+import { resetFakeExecFile, tempDir, type FakeExecFile } from './test-support.js';
 
-// Fake token and fake fetch: no test calls the real endpoint.
+// Fake token and fake fetch: no test calls the real endpoint. `/usr/bin/security` never runs (fake execFile).
+const security = vi.hoisted((): FakeExecFile => ({ calls: [], children: [], script: 'process.exit(1)' }));
+vi.mock('node:child_process', async (importOriginal) => {
+  const { withFakeExecFile } = await import('./test-support.js');
+  return withFakeExecFile(await importOriginal(), security);
+});
+
 const TOKEN = 'fake-access-token-0123456789';
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
 const GOOD_BODY = {
@@ -30,8 +36,17 @@ const fetchReturning = (...responses: Array<Response | Error>): FetchMock => {
   return mock;
 };
 
+const savedEnv = { HOME: process.env.HOME, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR };
+function setEnv(name: keyof typeof savedEnv, value: string | undefined): void {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
+
 afterEach(async () => {
   vi.restoreAllMocks();
+  await resetFakeExecFile(security);
+  setEnv('HOME', savedEnv.HOME);
+  setEnv('CLAUDE_CONFIG_DIR', savedEnv.CLAUDE_CONFIG_DIR);
   for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
 });
 
@@ -135,5 +150,47 @@ describe('PlanLimitsReader', () => {
     const written = [...spies, stdout, stderr].flatMap((spy) => spy.mock.calls.map((call) => String(call.join(' ')))).join('\n');
     expect(written).not.toContain(TOKEN);
     expect(JSON.stringify(result)).not.toContain(TOKEN);
+  });
+});
+
+// The reader as the server builds it (default folder, default platform), in a temporary home with no credentials
+// file: macOS reads the Claude Code Keychain item through a fake `security`, Linux reads the file only.
+describe('PlanLimitsReader with the Keychain login', () => {
+  const KEYCHAIN_TOKEN = 'fake-keychain-access-0123456789';
+  const onMac = process.platform === 'darwin';
+
+  async function tempHomeWithoutCredentials(): Promise<void> {
+    const home = await tempDir('ai-client-plan-reader-home-');
+    dirs.push(home);
+    setEnv('HOME', home);
+    setEnv('CLAUDE_CONFIG_DIR', undefined);
+  }
+
+  // plan-macos_support/REQ-13
+  it('on macOS calls the usage endpoint with the token of the Keychain item; on Linux gives unavailable', async () => {
+    await tempHomeWithoutCredentials();
+    security.script = `process.stdout.write(${JSON.stringify(JSON.stringify({ claudeAiOauth: { accessToken: KEYCHAIN_TOKEN } }))})`;
+    const fetchMock = fetchReturning(jsonResponse(GOOD_BODY));
+    const result = await new PlanLimitsReader({ fetch: fetchMock }).read();
+    if (onMac) {
+      expect(result.status).toBe('ok');
+      expect(security.calls).toHaveLength(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('authorization')).toBe(`Bearer ${KEYCHAIN_TOKEN}`);
+    } else {
+      expect(result).toEqual({ status: 'unavailable' });
+      expect(security.calls).toHaveLength(0);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  });
+
+  // plan-macos_support/REQ-15
+  it('gives unavailable with no request when the Keychain access is refused', async () => {
+    await tempHomeWithoutCredentials();
+    security.script = "process.stderr.write('denied'); process.exit(51)";
+    const fetchMock = fetchReturning();
+    expect(await new PlanLimitsReader({ fetch: fetchMock }).read()).toEqual({ status: 'unavailable' });
+    expect(security.calls).toHaveLength(onMac ? 1 : 0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
