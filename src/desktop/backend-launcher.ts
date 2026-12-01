@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -22,6 +22,7 @@ export interface LaunchOptions {
   nodePath?: string;
   command?: readonly string[];
   readyTimeoutMs?: number;
+  env?: NodeJS.ProcessEnv;
 }
 
 export type LaunchResult =
@@ -56,8 +57,22 @@ function lastOutputLines(logFile: string): string[] {
   }
 }
 
+// macOS has no /proc: the start time in epoch seconds, the start mark of the server's Mac process reader.
+function macStartMark(): string | undefined {
+  const lstart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(process.pid)], {
+    encoding: 'utf8',
+    env: { ...process.env, LC_ALL: 'C', TZ: 'UTC0' },
+  });
+  const ms = Date.parse(`${lstart.trim()} UTC`);
+  return Number.isFinite(ms) ? String(Math.floor(ms / 1000)) : undefined;
+}
+
 function launcherMarker(): Record<string, string> {
   try {
+    if (process.platform === 'darwin') {
+      const startMark = macStartMark();
+      return startMark ? { [LAUNCHER_VARIABLE]: `${process.pid}:${startMark}` } : {};
+    }
     const stat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
     const startTicks = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
     return startTicks ? { [LAUNCHER_VARIABLE]: `${process.pid}:${startTicks}` } : {};
@@ -80,7 +95,7 @@ export async function launchBackend(options: LaunchOptions): Promise<LaunchResul
   const output = openSync(options.logFile, 'w');
   const child = spawn(file, args, {
     cwd: options.rootDir,
-    env: { ...process.env, NODE_ENV: 'production', PORT: String(port), ...launcherMarker() },
+    env: { ...(options.env ?? process.env), NODE_ENV: 'production', PORT: String(port), ...launcherMarker() },
     detached: true,
     stdio: ['ignore', output, output],
   });

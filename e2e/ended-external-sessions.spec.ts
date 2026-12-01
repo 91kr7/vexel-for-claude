@@ -1,11 +1,12 @@
 // e2e of plan-wsl_support, batch ended-external-sessions. Each external session is a live `sleep` process with its fixture files in E2E_CLAUDE_DIR.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, type Request, type Response, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -34,7 +35,8 @@ test.afterEach(async ({ request }) => {
 
 // The page shows only the sessions of the running test: ended external entries of other specs stay in the server memory.
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-ended-external-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-ended-external-')));
   const own = (session: { folder?: unknown } | undefined) => typeof session?.folder === 'string' && session.folder.startsWith(projectsRoot + path.sep);
   await page.route(
     (url) => url.pathname === '/api/sessions',
@@ -236,7 +238,7 @@ test('Alt+R on the open ended external session resumes it once, with no warning'
   const actions = recordActions(page);
 
   const response = resumeResponse(page);
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await resumed(response);
 
   await expect(warning(page)).toHaveCount(0);
@@ -251,7 +253,7 @@ test('Alt+Shift+W on the open ended external session removes its entry, as "Dism
   const ended = await endedExternal(page, 'dismiss-key', { open: true });
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyW');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyW'));
 
   await expect(item(page, ended.folder)).toHaveCount(0);
   expect(paths(actions)).toEqual([`/api/sessions/${ended.sessionId}/dismiss`]);
@@ -348,7 +350,7 @@ const releaseResumeThenRemovalInOneTask = (page: Page) =>
 const resumeTriggers: Record<string, (page: Page, folder: string) => Promise<void>> = {
   '"Resume" on the entry': (page, folder) => action(page, folder, 'Resume').click(),
   '"Resume Here"': (page) => page.getByRole('button', { name: 'Resume Here', exact: true }).click(),
-  'Alt+R': (page) => page.keyboard.press('Alt+KeyR'),
+  'Alt+R': (page) => page.keyboard.press(clientKey('Alt+KeyR')),
 };
 
 const orders: Record<string, (page: Page, sessionId: string) => Promise<void>> = {

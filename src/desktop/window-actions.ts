@@ -9,7 +9,12 @@ export const APP_QUIT_CHANNEL = 'desktop-bridge:app-quit';
 
 type WindowIpc = Pick<IpcMain, 'on' | 'handle'>;
 
-export function connectWindowActions(window: BrowserWindow, ipc: WindowIpc, quitApp: () => void = () => {}): void {
+export function connectWindowActions(
+  window: BrowserWindow,
+  ipc: WindowIpc,
+  quitApp: () => void = () => {},
+  platform: NodeJS.Platform = process.platform,
+): void {
   const fromWindow = (event: IpcMainEvent | IpcMainInvokeEvent) => !window.isDestroyed() && event.sender === window.webContents;
 
   ipc.on(WINDOW_CLOSE_CHANNEL, (event) => {
@@ -28,8 +33,18 @@ export function connectWindowActions(window: BrowserWindow, ipc: WindowIpc, quit
   });
   ipc.handle(WINDOW_IS_MAXIMIZED_CHANNEL, (event) => fromWindow(event) && window.isMaximized());
 
+  let lastSent = window.isMaximized();
   const sendMaximized = () => {
-    if (!window.isDestroyed()) window.webContents.send(WINDOW_MAXIMIZED_CHANNEL, window.isMaximized());
+    if (window.isDestroyed()) return;
+    lastSent = window.isMaximized();
+    window.webContents.send(WINDOW_MAXIMIZED_CHANNEL, lastSent);
   };
   window.on('maximize', sendMaximized).on('unmaximize', sendMaximized);
+
+  // macOS zoom does not always emit maximize and unmaximize with the final state.
+  if (platform === 'darwin') {
+    window.on('resize', () => {
+      if (!window.isDestroyed() && window.isMaximized() !== lastSent) sendMaximized();
+    });
+  }
 }

@@ -1,10 +1,11 @@
 // e2e of plan-claude_sessions_client-ui_redesign-material3_mock, batch page-frame, brought to the Studio frame of plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark.
 // The server runs the fake CLI (playwright.config.ts).
 /// <reference lib="dom" />
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -19,7 +20,8 @@ const createdIds: string[] = [];
 
 // A root per test: ended sessions stay in the list, so each test sees only its own.
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-frame-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-frame-')));
 });
 
 test.afterEach(async ({ request }) => {
@@ -304,7 +306,7 @@ test.describe('rail "Sessions" moves the focus to the list', () => {
   // AppLayout "Actions": Ctrl+Shift+L follows the same rule, the first entry when the open session has none
   test('Ctrl+Shift+L with no entry for the open session focuses the first entry of the list', async ({ page, request }) => {
     await showOnlyOwnSessions(page);
-    const unlisted = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-frame-unlisted-'));
+    const unlisted = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-frame-unlisted-')));
     await startViaApi(request, await newFolder('still-listed'));
     await page.goto('/');
     await expect(entries(page)).toHaveCount(1);
@@ -318,7 +320,7 @@ test.describe('rail "Sessions" moves the focus to the list', () => {
     await expect(entries(page)).toHaveCount(1);
     await currentView(page).locator('.xterm-screen').click();
 
-    await page.keyboard.press('Control+Shift+L');
+    await page.keyboard.press(clientKey('Control+Shift+L'));
 
     await expect(entries(page).first()).toBeFocused();
   });

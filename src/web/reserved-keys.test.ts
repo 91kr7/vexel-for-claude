@@ -1,5 +1,5 @@
-// Tests of plan-settings_dialog, batch editable-shortcuts: ReservedKeys spec.
-import { describe, expect, it } from 'vitest';
+// Tests of plan-settings_dialog, batch editable-shortcuts, and plan-macos_support, batch mac-shortcuts: ReservedKeys spec.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reservedKeyOwner } from './reserved-keys';
 import type { KeyPress } from './shortcut-map';
 
@@ -14,6 +14,14 @@ const press = (combo: string, key?: string): KeyPress => {
 };
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+// The page runs on Linux unless a test says otherwise: Node on macOS reports a Mac platform.
+beforeEach(() => {
+  vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('reservedKeyOwner', () => {
   // plan-settings_dialog/REQ-29, ReservedKeys table: Ctrl with any letter, alone, belongs to Claude Code
@@ -88,5 +96,93 @@ describe('reservedKeyOwner', () => {
   // ReservedKeys contract: a combination no owner lists gives null
   it.each(['Alt+KeyK', 'Alt+KeyL', 'Alt+Shift+KeyK', 'Ctrl+Alt+KeyK', 'Alt+Digit1', 'Alt+F5', 'Ctrl+F5', 'Alt+ArrowUp', 'Alt+Enter'])('gives no owner for %s', (combo) => {
     expect(reservedKeyOwner(press(combo))).toBeNull();
+  });
+});
+
+describe('reservedKeyOwner on macOS', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+  });
+
+  const BROWSER_LETTERS = ['T', 'N', 'L', 'R', 'D', 'F', 'G', 'P', 'S', 'O', 'Y'];
+
+  // plan-macos_support/REQ-56, ReservedKeys table on macOS: the Claude Code list is the one of Linux
+  it.each(['Ctrl+KeyK', 'Ctrl+KeyT', 'Ctrl+KeyW', 'Alt+KeyB', 'Alt+KeyV', 'Ctrl+Enter', 'Ctrl+Shift+Minus'])('gives Claude Code for %s', (combo) => {
+    expect(reservedKeyOwner(press(combo))).toBe('Claude Code');
+  });
+
+  // plan-macos_support/REQ-52, REQ-56, ReservedKeys table on macOS: Cmd with a letter the browser does not keep, alone, belongs to macOS
+  it.each(LETTERS.filter((letter) => !BROWSER_LETTERS.includes(letter)))('gives macOS for Cmd+%s', (letter) => {
+    expect(reservedKeyOwner(press(`Meta+Key${letter}`))).toBe('macOS');
+  });
+
+  // plan-macos_support/REQ-52, REQ-56, ReservedKeys table on macOS: the other keys of macOS
+  it.each([
+    'Meta+Tab',
+    'Meta+Shift+Tab',
+    'Meta+Backquote',
+    'Meta+Comma',
+    'Meta+Space',
+    'Alt+Meta+Space',
+    'Alt+Meta+KeyH',
+    'Alt+Meta+KeyM',
+    'Alt+Meta+KeyD',
+    'Alt+Meta+Escape',
+    'Shift+Meta+KeyQ',
+    'Shift+Meta+KeyZ',
+    'Shift+Meta+Digit3',
+    'Shift+Meta+Digit4',
+    'Shift+Meta+Digit5',
+    'Shift+Meta+Slash',
+    'Ctrl+Meta+KeyQ',
+    'Ctrl+Meta+KeyF',
+    'Ctrl+Meta+KeyD',
+    'Ctrl+Meta+Space',
+    'Ctrl+Shift+Meta+Digit3',
+    'Ctrl+Shift+Meta+Digit4',
+    'Ctrl+Shift+Meta+Digit5',
+    'Ctrl+ArrowUp',
+    'Ctrl+ArrowDown',
+    'Ctrl+ArrowLeft',
+    'Ctrl+ArrowRight',
+    'Ctrl+Shift+ArrowLeft',
+    'Ctrl+Space',
+    'Ctrl+Alt+Space',
+  ])('gives macOS for %s', (combo) => {
+    expect(reservedKeyOwner(press(combo))).toBe('macOS');
+  });
+
+  // plan-macos_support/REQ-53, REQ-56, ReservedKeys table on macOS: the keys the browser keeps
+  it.each([
+    ...BROWSER_LETTERS.map((letter) => `Meta+Key${letter}`),
+    ...[1, 5, 9].map((digit) => `Meta+Digit${digit}`),
+    'Shift+Meta+KeyT',
+    'Shift+Meta+KeyN',
+    'Shift+Meta+KeyW',
+    'Meta+BracketLeft',
+    'Meta+BracketRight',
+    'Alt+Meta+ArrowLeft',
+    'Alt+Meta+ArrowRight',
+    'Alt+Meta+KeyI',
+    'Alt+Meta+KeyJ',
+    'Alt+Meta+KeyC',
+    'Alt+Meta+KeyU',
+  ])('gives the browser for %s', (combo) => {
+    expect(reservedKeyOwner(press(combo))).toBe('the browser');
+  });
+
+  // ReservedKeys contract on macOS: a Cmd press no owner lists has no owner (⌘0 included), and the GNOME list does not apply
+  it.each(['Meta+Digit0', 'Ctrl+Meta+KeyN', 'Ctrl+Meta+KeyK', 'Ctrl+Shift+Meta+KeyQ', 'Shift+Meta+KeyF', 'Shift+Meta+KeyK', 'Alt+Meta+KeyK', 'Meta+Equal', 'Alt+Tab', 'Alt+F4', 'Ctrl+Alt+KeyT'])(
+    'gives no owner for %s',
+    (combo) => {
+      expect(reservedKeyOwner(press(combo))).toBeNull();
+    },
+  );
+
+  // ReservedKeys contract: the keys are physical keys on macOS too
+  it('matches the physical key, not the typed character', () => {
+    expect(reservedKeyOwner(press('Meta+KeyH', 'ì'))).toBe('macOS');
+    expect(reservedKeyOwner(press('Meta+KeyK', 'h'))).toBe('macOS');
+    expect(reservedKeyOwner(press('Ctrl+Meta+KeyK', 'q'))).toBeNull();
   });
 });

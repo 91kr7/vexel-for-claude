@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { SessionState } from './live-session-store';
 import { CirclePauseIcon } from '../icons/Icons';
 import { pageUserShortcutKeys } from '../user-shortcut-keys';
@@ -16,6 +16,13 @@ const render = (state?: SessionState) =>
   renderToStaticMarkup(<SessionView sessionId="s1" session={state ? sessionIn(state) : undefined} onLeaveTerminal={() => {}} />);
 const button = (html: string, name: string) => html.match(new RegExp(`<button\\b([^>]*)>((?:(?!</button>)[\\s\\S])*${name}\\s*)</button>`));
 const partOf = (html: string, tag: 'header' | 'footer') => html.match(new RegExp(`<${tag}\\b[\\s\\S]*</${tag}>`))?.[0] ?? '';
+/** The page runs on `platform` for the rest of the test: Node on macOS reports a Mac platform. */
+const pageOn = (platform: string) => {
+  vi.stubGlobal('navigator', { platform });
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+};
 const accessibleNames = (html: string) => [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => m[1]?.match(/\saria-label="([^"]*)"/)?.[1] ?? text(m[2]!).replace(/^■ /, ''));
 
 describe('SessionView', () => {
@@ -66,6 +73,7 @@ describe('SessionView', () => {
 
   // plan-terminal_addons/REQ-15: "Search" shows in every state, ended included, before "Interrupt"
   it.each<SessionState | undefined>(['working', 'needs_input', 'idle', 'ended', undefined])('shows the "Search" icon button when the state is %s', (state) => {
+    pageOn('Linux x86_64');
     const html = render(state);
     const tag = html.match(/<button\b[^>]*\saria-label="Search"[^>]*>/)?.[0];
     expect(tag).toBeDefined();
@@ -76,10 +84,25 @@ describe('SessionView', () => {
 
   // plan-settings_dialog/REQ-38: the "Search" tooltip shows the active keys of the row "Search"
   it('shows the user keys of "Search" in its tooltip', () => {
+    pageOn('Linux x86_64');
     const store = pageUserShortcutKeys();
     store.set('terminal-search', { code: 'KeyK', modifiers: ['Alt'], character: 'k' });
     try {
       expect(render('idle').match(/<button\b[^>]*\saria-label="Search"[^>]*>/)?.[0]).toContain('title="Search (Alt+K)"');
+    } finally {
+      store.restoreAll();
+    }
+  });
+
+  // plan-macos_support/REQ-54: on macOS the "Search" tooltip shows the Mac keys, the default and a user key
+  it('shows the Mac keys of "Search" in its tooltip on macOS', () => {
+    pageOn('MacIntel');
+    const searchTag = () => render('idle').match(/<button\b[^>]*\saria-label="Search"[^>]*>/)?.[0];
+    expect(searchTag()).toContain('title="Search (⇧⌘F)"');
+    const store = pageUserShortcutKeys();
+    store.set('terminal-search', { code: 'KeyK', modifiers: ['Ctrl', 'Meta'], character: 'k' });
+    try {
+      expect(searchTag()).toContain('title="Search (⌃⌘K)"');
     } finally {
       store.restoreAll();
     }

@@ -1,7 +1,7 @@
 // e2e of plan-wsl_support, batch windows-look, in the browser: the look choice of the settings popup (plan-settings_dialog), LookStore, the early look mark, Windows11Look and
 // the Windows-style WindowButtons. A fake `window.desktopBridge` makes the page behave as in the desktop window; the real
 // window is checked in e2e/desktop-window.spec.ts. The window manager's drag and double click are checked by hand.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -323,7 +323,8 @@ test.describe('Look change with an open session', () => {
   let projectsRoot: string;
 
   test.beforeAll(async () => {
-    projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-look-'));
+    // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+    projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-look-')));
   });
 
   test.afterEach(async ({ request }) => {

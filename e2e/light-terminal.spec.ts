@@ -2,7 +2,7 @@
 // tones of table A, the specs ThemeTokens, SessionView and ConversationView, and the batch scenarios.
 // The fake CLI prints `ANSI<n>` in the 16 ANSI colours, then PALE and BAND in fixed 24-bit colours, on the line COLOURS.
 /// <reference lib="dom" />
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
@@ -49,7 +49,8 @@ const createdIds: string[] = [];
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-light-terminal-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-light-terminal-')));
 });
 
 test.afterEach(async ({ request }) => {

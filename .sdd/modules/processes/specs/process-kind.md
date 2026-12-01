@@ -10,7 +10,7 @@ type: backend function
 
 ## Contract
 
-- `classifyProcesses(facts, { appName, ownPid }) → Map<pid, ProcessKind>` → only the listed processes are in the map.
+- `classifyProcesses(facts, { appName, ownPid, platform? }) → Map<pid, ProcessKind>` → only the listed processes are in the map. `platform` default: the server's platform.
 - `ProcessKind` → `app-server`, `test-server`, `fake-claude` or `claude-session`.
 
 ```
@@ -19,7 +19,9 @@ test env  = markers.testServer, or markers.claudeCli is or ends with "test-suppo
 server    = argv[0] base name is "node" or "nodejs"
             and an argument is "src/server/main.ts" or ends with "/src/server/main.ts"
             and cwdPackageName = appName
-electron  = argv[0] base name is "electron", no argument starts with "--type="
+electron  = (argv[0] base name is "electron"
+             or platform is macOS and argv[0] is or ends with "/Electron.app/Contents/MacOS/Electron")
+            and no argument starts with "--type="
             and cwdPackageName = appName
 
 for each process:
@@ -37,6 +39,7 @@ for each process:
 - A Claude process without `AI_CLIENT_SESSION_ID` is external and not listed.
 - The descendants of a Claude session that keep its session id are not listed.
 - An Electron instance of the app without the test environment is not listed.
+- On macOS the electron rule matches the Electron main executable inside its `.app` bundle. An installed bundle that renames that executable must be added to this rule. On Linux the match stays the base name `electron` only.
 
 ## Dependencies
 
@@ -45,3 +48,4 @@ for each process:
 ## Requirements served
 
 - `plan-app_processes/REQ-2`, `plan-app_processes/REQ-3`, `plan-app_processes/REQ-4`, `plan-app_processes/REQ-5`, `plan-app_processes/REQ-7`
+- `plan-macos_support/REQ-10`

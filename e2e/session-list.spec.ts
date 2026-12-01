@@ -1,5 +1,5 @@
 // e2e of plan-claude_sessions_client, batch session-list. The fake CLI fires the hooks of the server settings file.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
@@ -13,7 +13,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-list-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-list-')));
 });
 
 test.afterEach(async ({ request }) => {

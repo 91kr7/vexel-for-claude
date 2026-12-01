@@ -57,7 +57,8 @@ describe('GET /api/folders', () => {
     const body = response.json<{ path: string; parent: string | null; folders: string[] }>();
     expect(body.path).toBe('/');
     expect(body.parent).toBeNull();
-    expect(body.folders).toContain('tmp');
+    // On macOS /tmp is a symbolic link, so it is not listed.
+    expect(body.folders).toContain(process.platform === 'darwin' ? 'usr' : 'tmp');
   });
 
   it('400 invalid_path for a relative path', async () => {

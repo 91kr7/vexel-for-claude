@@ -23,8 +23,12 @@ type: backend service
     - `nodePath` → optional. Default: `AI_CLIENT_NODE` from the environment, else `node`.
     - `command` → optional. The executable and its arguments. Default: `<nodePath> --import tsx src/server/main.ts`.
     - `readyTimeoutMs` → optional, default `15000`.
+    - `env` → optional. The environment the started server gets, before the variables below. Default: the environment of the desktop app.
   - a backend already runs on the port → `{ status: "ready", origin, startedByApp: false }`. Nothing starts and the log file is not touched.
-  - otherwise it starts the command with `NODE_ENV=production`, `PORT=<port>` and the launcher marker `AI_CLIENT_LAUNCHER=<pid>:<startTicks>` of the desktop app (field 22 of its `/proc/<pid>/stat`; left out when it cannot be read), and it waits:
+  - otherwise it starts the command with `env`, plus `NODE_ENV=production`, `PORT=<port>` and the launcher marker `AI_CLIENT_LAUNCHER=<pid>:<startTicks>` of the desktop app, and it waits:
+    - `startTicks` on Linux → field 22 of its `/proc/<pid>/stat`.
+    - `startTicks` on macOS → its start time from `ps -o lstart` (UTC), in whole epoch seconds: the start mark of MacProcessReader (module processes).
+    - the marker is left out when the start mark cannot be read.
     - the backend runs before the command exits and within the timeout → `{ status: "ready", origin, startedByApp: true }`.
     - the command exits first → `{ status: "failed", outputLines }`.
     - the command cannot start → `{ status: "failed", outputLines }`.
@@ -56,4 +60,5 @@ type: backend service
 ## Requirements served
 
 - `plan-app_processes/REQ-19`
+- `plan-macos_support/REQ-11`, `plan-macos_support/REQ-23`
 - `plan-desktop_app/REQ-4`, `plan-desktop_app/REQ-5`, `plan-desktop_app/REQ-7`, `plan-desktop_app/REQ-8`, `plan-desktop_app/REQ-9`, `plan-desktop_app/REQ-10`, `plan-desktop_app/REQ-15`, `plan-desktop_app/REQ-16`

@@ -1,6 +1,6 @@
 // e2e of plan-session_activity, batch latest-text. The tests write the transcripts, subagent files and metadata that Claude Code would write.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -20,7 +20,8 @@ const createdIds: string[] = [];
 const cleanup: { process?: ChildProcess; files: string[] }[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-latest-text-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-latest-text-')));
   await mkdir(SESSIONS_DIR, { recursive: true });
 });
 

@@ -1,7 +1,7 @@
 // e2e of plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark, batch studio-dark-restyle.
 // Expected values come from the REQs, the specs and the `:root` block of .sdd/mockups/studio-dark/mock.html.
 /// <reference lib="dom" />
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
@@ -47,7 +47,8 @@ const createdIds: string[] = [];
 test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-studio-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-studio-')));
 });
 
 test.afterEach(async ({ request }) => {

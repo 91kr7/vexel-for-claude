@@ -109,3 +109,37 @@ describe('classifyProcesses', () => {
     expect(classify(fact(40)).has(40)).toBe(false);
   });
 });
+
+// plan-macos_support/REQ-10: the Electron main executable of a macOS bundle
+describe('classifyProcesses on each platform', () => {
+  const MAC_ELECTRON = '/Users/me/ai-client/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron';
+  const electronOf = (argv: string[], overrides: Partial<ReturnType<typeof fact>> = {}) =>
+    fact(10, { argv, cwd: APP_DIR, cwdPackageName: APP, markers: { testServer: true }, ...overrides });
+  const on = (platform: NodeJS.Platform, ...facts: ReturnType<typeof fact>[]) => classifyProcesses(facts, { appName: APP, ownPid: OWN, platform });
+
+  it.each([MAC_ELECTRON, 'Electron.app/Contents/MacOS/Electron'])('gives test-server on macOS to the bundle executable "%s" with the test environment', (executable) => {
+    expect(on('darwin', electronOf([executable, '.'])).get(10)).toBe('test-server');
+  });
+
+  it('keeps the electron base name rule on macOS', () => {
+    expect(on('darwin', electronOf(['/Users/me/ai-client/node_modules/.bin/electron', '.'])).get(10)).toBe('test-server');
+  });
+
+  it('does not list the macOS bundle executable on Linux', () => {
+    expect(on('linux', electronOf([MAC_ELECTRON, '.'])).has(10)).toBe(false);
+  });
+
+  it('gives test-server on Linux to the electron base name only', () => {
+    expect(on('linux', electronOf(['/home/me/ai-client/node_modules/electron/dist/electron', '.'])).get(10)).toBe('test-server');
+    expect(on('linux', electronOf(['/home/me/ai-client/node_modules/electron/dist/Electron', '.'])).has(10)).toBe(false);
+  });
+
+  it.each([
+    ['a helper process (--type=...)', electronOf([MAC_ELECTRON, '--type=renderer'])],
+    ['no test environment', electronOf([MAC_ELECTRON, '.'], { markers: { testServer: false } })],
+    ['a folder of another package', electronOf([MAC_ELECTRON, '.'], { cwdPackageName: 'other-app' })],
+    ['an executable that only ends with the same letters', electronOf(['/Applications/MyElectron.app/Contents/MacOS/Electron', '.'])],
+  ])('does not list the macOS bundle executable with %s', (_, electron) => {
+    expect(on('darwin', electron).has(10)).toBe(false);
+  });
+});

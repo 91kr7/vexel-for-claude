@@ -1,8 +1,10 @@
 // e2e of plan-terminal_addons, batch clickable-links. The fake CLI prints the links on the line command LINKS.
+// The browser reports the platform it runs on: on macOS a link opens with Cmd+click (plan-macos_support/REQ-64).
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
+import { macKeys } from './client-keys';
 
 // The addresses that `LINKS` prints (test-support/fake-claude.mjs). example.test never resolves: the tests answer it.
 const SITE = 'https://example.test';
@@ -78,13 +80,15 @@ const underlined = (page: Page) =>
 const cursorAt = (page: Page, { x, y }: { x: number; y: number }) =>
   page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, [x, y] as const);
 
+/** Ctrl+click, Cmd+click on macOS. */
 async function ctrlClick(page: Page, point: { x: number; y: number }): Promise<void> {
-  await page.keyboard.down('Control');
+  const modifier = macKeys ? 'Meta' : 'Control';
+  await page.keyboard.down(modifier);
   await page.mouse.click(point.x, point.y);
-  await page.keyboard.up('Control');
+  await page.keyboard.up(modifier);
 }
 
-/** Ctrl+click on `point` (already hovered) and returns the URL of the tab it opens. */
+/** Ctrl+click (Cmd+click on macOS) on `point`, already hovered, and returns the URL of the tab it opens. */
 async function openedBy(page: Page, point: { x: number; y: number }): Promise<string> {
   const opened = page.context().waitForEvent('page');
   await ctrlClick(page, point);

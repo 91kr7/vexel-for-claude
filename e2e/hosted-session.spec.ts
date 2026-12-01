@@ -1,9 +1,10 @@
 // e2e of plan-claude_sessions_client-ui_redesign-material3_mock, batch hosted-session, brought to the Studio subbar and terminal panel
 // of plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark, and to the footer of plan-session_list_width.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -21,7 +22,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-hosted-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-hosted-')));
 });
 
 test.afterEach(async ({ request }) => {
@@ -315,7 +317,7 @@ test('the terminal panel shows the focus ring only while the terminal has the ke
   await expect(terminalInput(page)).toBeFocused();
   await expect.poll(() => showsRing(page, panel(page))).toBe(true);
 
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
   await expect.poll(() => showsRing(page, panel(page))).toBe(false);
 });
@@ -342,7 +344,7 @@ test('Ctrl+Shift+L moves the focus to the list, and the snackbar outside the foo
   expect(await box(panel(page))).toEqual(before);
 
   await page.locator('.xterm-screen').click();
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
 });
 

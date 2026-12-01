@@ -1,9 +1,10 @@
 // e2e of plan-keyboard_shortcuts, batch session-actions: the session action shortcuts on hosted sessions, the dialogs and the theme.
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, type Request, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { settingsButton, settingsPopup } from './settings';
 
 // The requirement asks for 1 s: under the load of the complete run the e2e checks that it happens, not how fast.
@@ -23,7 +24,8 @@ test.afterEach(async ({ page }) => {
 
 // The page shows only the sessions of the running test: other specs and the earlier tests of this file leave theirs on the server.
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-action-keys-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-action-keys-')));
   const own = (session: { folder?: unknown } | undefined) => typeof session?.folder === 'string' && session.folder.startsWith(projectsRoot + path.sep);
   await page.route(
     (url) => url.pathname === '/api/sessions',
@@ -135,7 +137,7 @@ test('Alt+Shift+Q in the terminal of a working session asks the confirmation, an
   const typed = await inputChunks(page);
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyQ');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
   await expect(confirmation(page)).toBeVisible(PROMPTLY);
   await expect(confirmation(page).getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
   await page.waitForTimeout(300);
@@ -155,7 +157,7 @@ test('"Cancel" in the confirmation opened by Alt+Shift+Q sends no stop and keeps
   await expect(entry(page, folder)).toContainText('Running');
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyQ');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
   await expect(confirmation(page)).toBeVisible(PROMPTLY);
   await confirmation(page).getByRole('button', { name: 'Cancel', exact: true }).click();
 
@@ -171,7 +173,7 @@ test('Alt+Shift+Q on an idle session stops it at once, with no confirmation', as
   await expect(entry(page, folder)).toContainText('Idle');
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyQ');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
   await expect(entry(page, folder)).toContainText('Ended');
   await expect(anyDialog(page)).toHaveCount(0);
   expect(paths(actions)).toEqual([`/api/sessions/${id}/stop`]);
@@ -186,7 +188,7 @@ test('with no open session, the session action keys change nothing', async ({ pa
   await expect(noOpenSession(page)).toBeVisible();
   const actions = recordActions(page);
 
-  for (const key of ['Alt+Shift+KeyQ', 'Alt+Shift+KeyW', 'Alt+KeyR', 'Alt+KeyE']) await page.keyboard.press(key);
+  for (const key of ['Alt+Shift+KeyQ', 'Alt+Shift+KeyW', 'Alt+KeyR', 'Alt+KeyE']) await page.keyboard.press(clientKey(key));
   await page.waitForTimeout(300);
 
   await expect(noOpenSession(page)).toBeVisible();
@@ -202,8 +204,8 @@ test('Alt+Shift+W and Alt+R on a running hosted session do nothing', async ({ pa
   await focusTerminal(page);
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyW');
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyW'));
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await page.waitForTimeout(300);
 
   expect(paths(actions)).toEqual([]);
@@ -223,7 +225,7 @@ test('Alt+Shift+W on the open ended session removes its entry at once and emptie
   await expect(noOpenSession(page)).toHaveCount(0);
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyW');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyW'));
 
   await expect(item(page, ended.folder)).toHaveCount(0, PROMPTLY);
   await expect(noOpenSession(page)).toBeVisible();
@@ -241,8 +243,8 @@ test('Alt+Shift+Q and Alt+R on an open ended session with no conversation do not
   await expect(item(page, ended.folder).getByRole('button', { name: 'Resume', exact: true })).toHaveCount(0);
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyQ');
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await page.waitForTimeout(300);
 
   expect(paths(actions)).toEqual([]);
@@ -256,14 +258,14 @@ test('Alt+N opens the new-session dialog, and after Esc Alt+H opens the resume h
   await page.goto('/');
   await expect(noOpenSession(page)).toBeVisible();
 
-  await page.keyboard.press('Alt+KeyN');
+  await page.keyboard.press(clientKey('Alt+KeyN'));
   await expect(chooser(page)).toBeVisible(PROMPTLY);
   await expect(history(page)).toHaveCount(0);
 
   await page.keyboard.press('Escape');
   await expect(chooser(page)).toHaveCount(0);
 
-  await page.keyboard.press('Alt+KeyH');
+  await page.keyboard.press(clientKey('Alt+KeyH'));
   await expect(history(page)).toBeVisible(PROMPTLY);
   await expect(chooser(page)).toHaveCount(0);
 });
@@ -273,13 +275,13 @@ test('Alt+N and Alt+H in the terminal open the dialogs and type nothing in the C
   await openSession(page, request, 'dialogs-from-terminal');
   await focusTerminal(page);
 
-  await page.keyboard.press('Alt+KeyN');
+  await page.keyboard.press(clientKey('Alt+KeyN'));
   await expect(chooser(page)).toBeVisible(PROMPTLY);
   await page.keyboard.press('Escape');
   await expect(chooser(page)).toHaveCount(0);
 
   await focusTerminal(page);
-  await page.keyboard.press('Alt+KeyH');
+  await page.keyboard.press(clientKey('Alt+KeyH'));
   await expect(history(page)).toBeVisible(PROMPTLY);
   await page.keyboard.press('Escape');
   await expect(history(page)).toHaveCount(0);
@@ -294,7 +296,7 @@ test('Alt+E in the terminal shows the "Session Name" field in the entry of the o
   await expect(entry(page, other)).toBeVisible();
   await focusTerminal(page);
 
-  await page.keyboard.press('Alt+KeyE');
+  await page.keyboard.press(clientKey('Alt+KeyE'));
 
   const field = item(page, folder).getByRole('textbox', { name: 'Session Name', exact: true });
   await expect(field).toBeVisible(PROMPTLY);
@@ -329,7 +331,7 @@ test('Alt+E scrolls the entry of the open session into view', async ({ page, req
   expect(scrolled, 'the list scrolls: its entries do not fit').toBeGreaterThan(0);
   await expect(entry(page, last)).not.toBeInViewport();
 
-  await page.keyboard.press('Alt+KeyE');
+  await page.keyboard.press(clientKey('Alt+KeyE'));
 
   const field = item(page, last).getByRole('textbox', { name: 'Session Name', exact: true });
   await expect(field).toBeFocused(PROMPTLY);
@@ -348,7 +350,7 @@ test('Alt+A cycles from Dark to Dark Blue, Light and Dark again, as the settings
     ['light', 'Light'],
     ['dark', 'Dark'],
   ] as const) {
-    await page.keyboard.press('Alt+KeyA');
+    await page.keyboard.press(clientKey('Alt+KeyA'));
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme, PROMPTLY);
     expect(await page.evaluate(() => localStorage.getItem('ai-client.theme')), 'the choice is saved, as the popup saves it').toBe(theme);
     await settingsButton(page).click();

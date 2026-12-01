@@ -2,11 +2,12 @@
 // The server reads the fixture Claude Code folder E2E_CLAUDE_DIR: transcripts of saved conversations and live `sleep` processes as terminals.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, type Request, type Response, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -36,7 +37,8 @@ test.afterEach(async ({ request }) => {
 
 // The page shows only the sessions of the running test.
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-action-keys-resume-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-action-keys-resume-')));
   const own = (session: { folder?: unknown } | undefined) => typeof session?.folder === 'string' && session.folder.startsWith(projectsRoot + path.sep);
   await page.route(
     (url) => url.pathname === '/api/sessions',
@@ -176,7 +178,7 @@ test('Alt+R on the open ended session resumes it: the new session is open and th
   const actions = recordActions(page);
 
   const response = resumeResponse(page);
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   const newId = await resumed(response);
 
   expect(newId).not.toBe(ended.id);
@@ -201,7 +203,7 @@ test('Alt+R on an ended session whose conversation runs in a terminal shows the 
   await entry(page, ended.folder).getByTitle(ended.folder, { exact: true }).click();
   await expect(entry(page, ended.folder)).toHaveAttribute('aria-current', 'true');
 
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await expect(warning(page)).toBeVisible();
   await warning(page).getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(warning(page)).toBeHidden();
@@ -215,10 +217,10 @@ test('Alt+R on an ended session whose conversation runs in a terminal shows the 
 test('Alt+R on the open external session shows the running-elsewhere warning, and resumes only after "Resume Anyway"', async ({ page }) => {
   const external = await openExternal(page, 'resume-here');
   const actions = recordActions(page);
-  await page.keyboard.press('Alt+KeyL');
+  await page.keyboard.press(clientKey('Alt+KeyL'));
   await expect(entry(page, external.folder)).toBeFocused();
 
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await expect(warning(page)).toBeVisible(PROMPTLY);
   await page.waitForTimeout(500);
   expect(paths(actions), 'nothing is sent before "Resume Anyway"').toEqual([]);
@@ -239,7 +241,7 @@ test('"Cancel" in the warning opened by Alt+R on an external session sends nothi
   await openExternal(page, 'resume-here-cancel');
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await expect(warning(page)).toBeVisible(PROMPTLY);
   await warning(page).getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(warning(page)).toBeHidden();
@@ -254,8 +256,8 @@ test('Alt+Shift+Q and Alt+Shift+W on the open external session do nothing', asyn
   const external = await openExternal(page, 'external-no-stop');
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyQ');
-  await page.keyboard.press('Alt+Shift+KeyW');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
+  await page.keyboard.press(clientKey('Alt+Shift+KeyW'));
   await page.waitForTimeout(300);
 
   expect(paths(actions)).toEqual([]);
@@ -268,7 +270,7 @@ test('Alt+Shift+Q and Alt+Shift+W on the open external session do nothing', asyn
 test('Alt+E on the open external session shows the "Session Name" field in its entry, with the focus', async ({ page }) => {
   const external = await openExternal(page, 'external-rename');
 
-  await page.keyboard.press('Alt+KeyE');
+  await page.keyboard.press(clientKey('Alt+KeyE'));
 
   const field = item(page, external.folder).getByRole('textbox', { name: 'Session Name', exact: true });
   await expect(field).toBeVisible(PROMPTLY);

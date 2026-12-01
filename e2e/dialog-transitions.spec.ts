@@ -3,6 +3,7 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { presses, recordPresses } from './motion';
 import { settingsButton, settingsPopup } from './settings';
 
@@ -196,7 +197,7 @@ for (const { label, key, dialog } of [
     await page.goto('/');
     await watchDialogs(page);
 
-    await page.keyboard.press(key);
+    await page.keyboard.press(clientKey(key));
     await expect(dialog(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
@@ -214,7 +215,7 @@ test('Alt+H then Esc at once closes the Resume session dialog, and the next keys
   await slowExit(page);
   await watchDialogs(page);
 
-  await page.keyboard.press('Alt+KeyH');
+  await page.keyboard.press(clientKey('Alt+KeyH'));
   await page.keyboard.press('Escape');
   await expect(history(page)).toHaveCount(0);
   await expect(leavingBackdrops(page), 'the dialog plays its exit').toHaveCount(1);
@@ -223,7 +224,7 @@ test('Alt+H then Esc at once closes the Resume session dialog, and the next keys
 
   // A page shortcut works while the Resume session dialog is still leaving.
   await recordPresses(page, '.modal-backdrop.is-leaving');
-  await page.keyboard.press('Alt+KeyN');
+  await page.keyboard.press(clientKey('Alt+KeyN'));
   await expect(chooser(page)).toBeVisible();
   expect((await presses(page)).find((press) => press.key.toLowerCase() === 'n')?.during, 'Alt+N lands while the dialog leaves').toBe(true);
   await expect(chooser(page).evaluate((element) => element.contains(document.activeElement))).resolves.toBe(true);

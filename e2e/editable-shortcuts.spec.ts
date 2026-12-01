@@ -1,8 +1,9 @@
 // e2e of plan-settings_dialog, batch editable-shortcuts: "Change Keys", "Restore Default" and "Restore All" in the "Shortcuts" tab.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey, clientKeyBadges, clientKeyText, macKeys } from './client-keys';
 import { settingsButton, settingsPopup } from './settings';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -23,7 +24,8 @@ test.afterEach(async ({ request }) => {
 
 // The page shows only the sessions of the running test: other specs leave theirs on the server.
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-editable-shortcuts-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-editable-shortcuts-')));
   const own = (session: { folder?: unknown } | undefined) => typeof session?.folder === 'string' && session.folder.startsWith(projectsRoot + path.sep);
   await page.route(
     (url) => url.pathname === '/api/sessions',
@@ -69,7 +71,7 @@ const keysOf = (locator: Locator) =>
     for (const el of clone.querySelectorAll('button, [role="alert"]')) el.remove();
     for (const badge of clone.querySelectorAll('.kbd-badge')) badge.textContent = `[${badge.textContent ?? ''}]`;
     for (const el of clone.querySelectorAll('*')) el.append(' ');
-    return (clone.textContent ?? '').replace(/\s+/g, ' ').replace(/\]\s*\+\s*\[/g, ']+[').trim();
+    return (clone.textContent ?? '').replace(/\s+/g, ' ').replace(/\]\s*(\+?)\s*\[/g, ']$1[').trim();
   });
 
 async function loadPage(page: Page): Promise<void> {
@@ -99,9 +101,9 @@ async function focusTerminal(page: Page): Promise<void> {
   await expect(terminalInput(page)).toBeFocused();
 }
 
-/** Alt+S opens the popup on the "Shortcuts" tab. */
+/** The settings key opens the popup on the "Shortcuts" tab. */
 async function openShortcuts(page: Page): Promise<void> {
-  await page.keyboard.press('Alt+KeyS');
+  await page.keyboard.press(clientKey('Alt+KeyS'));
   await expect(shortcutList(page)).toBeVisible(PROMPTLY);
 }
 
@@ -134,8 +136,8 @@ test('"Change Keys" on "Search" with Alt+K: the row, the tooltip and the termina
 
   await openShortcuts(page);
   await editWithKeyboard(page, 'Search', 'Terminal');
-  await page.keyboard.press('Alt+KeyK');
-  expect(await keysOf(row(page, 'Search', 'Terminal'))).toBe('Search [Alt]+[K]');
+  await page.keyboard.press(clientKey('Alt+KeyK'));
+  expect(await keysOf(row(page, 'Search', 'Terminal'))).toBe(`Search ${clientKeyBadges('Alt+K')}`);
   await expect(changeKeys(page, 'Search', 'Terminal')).toBeFocused();
   await expect(restoreDefault(page, 'Search', 'Terminal')).toBeEnabled();
   await page.keyboard.press('Escape');
@@ -145,14 +147,14 @@ test('"Change Keys" on "Search" with Alt+K: the row, the tooltip and the termina
   await page.reload();
   await expect(list(page)).toBeVisible();
   await openSession(page, folder);
-  await expect(searchButton(page)).toHaveAttribute('title', 'Search (Alt+K)');
+  await expect(searchButton(page)).toHaveAttribute('title', `Search (${clientKeyText('Alt+K')})`);
   await openShortcuts(page);
-  expect(await keysOf(row(page, 'Search', 'Terminal')), 'the key survives the reload').toBe('Search [Alt]+[K]');
+  expect(await keysOf(row(page, 'Search', 'Terminal')), 'the key survives the reload').toBe(`Search ${clientKeyBadges('Alt+K')}`);
   await page.keyboard.press('Escape');
   await expect(popup(page)).toHaveCount(0);
 
   await focusTerminal(page);
-  await page.keyboard.press('Alt+KeyK');
+  await page.keyboard.press(clientKey('Alt+KeyK'));
   await expect(searchBox(page)).toBeVisible(PROMPTLY);
   await expect(terminal(page), 'Alt+K reached the CLI').not.toContainText('IN:');
 });
@@ -161,26 +163,26 @@ test('"Change Keys" on "Search" with Alt+K: the row, the tooltip and the termina
 test('a new key for "Shortcut settings" and "New session dialog" works at once, in the tooltip too, and the old keys do nothing', async ({ page }) => {
   await loadPage(page);
   await openShortcuts(page);
-  await setKeys(page, 'New session dialog', 'Alt+KeyK');
-  await setKeys(page, 'Shortcut settings', 'Alt+KeyG');
+  await setKeys(page, 'New session dialog', clientKey('Alt+KeyK'));
+  await setKeys(page, 'Shortcut settings', clientKey('Alt+KeyG'));
   await page.keyboard.press('Escape');
   await expect(popup(page)).toHaveCount(0);
 
   await settingsButton(page).hover();
-  await expect(settingsButton(page).locator('.vx-tooltip')).toHaveText('Settings (Alt+G)');
+  await expect(settingsButton(page).locator('.vx-tooltip')).toHaveText(`Settings (${clientKeyText('Alt+G')})`);
   await page.mouse.move(0, 0);
 
-  await page.keyboard.press('Alt+KeyN');
-  await page.keyboard.press('Alt+KeyS');
+  await page.keyboard.press(clientKey('Alt+KeyN'));
+  await page.keyboard.press(clientKey('Alt+KeyS'));
   await page.waitForTimeout(300);
   await expect(chooser(page), 'Alt+N is no longer a shortcut').toHaveCount(0);
   await expect(popup(page), 'Alt+S is no longer a shortcut').toHaveCount(0);
 
-  await page.keyboard.press('Alt+KeyK');
+  await page.keyboard.press(clientKey('Alt+KeyK'));
   await expect(chooser(page)).toBeVisible(PROMPTLY);
   await page.keyboard.press('Escape');
   await expect(chooser(page)).toHaveCount(0);
-  await page.keyboard.press('Alt+KeyG');
+  await page.keyboard.press(clientKey('Alt+KeyG'));
   await expect(shortcutList(page)).toBeVisible(PROMPTLY);
 });
 
@@ -191,20 +193,20 @@ test('in the editing of "New session dialog", Alt+L, Shift+K and Alt+B are rejec
   await editWithKeyboard(page, 'New session dialog');
   const message = row(page, 'New session dialog').getByRole('alert');
 
-  await page.keyboard.press('Alt+KeyL');
+  await page.keyboard.press(clientKey('Alt+KeyL'));
   await expect(message).toHaveText('Already used by Focus the list');
   await expect(row(page, 'New session dialog')).toContainText(EDITING);
   await expect(changeKeys(page, 'New session dialog')).toHaveAccessibleDescription('Already used by Focus the list');
 
   await page.keyboard.press('Shift+KeyK');
-  await expect(message).toHaveText('Use Ctrl or Alt in the shortcut');
-  await page.keyboard.press('Alt+KeyB');
+  await expect(message).toHaveText(macKeys ? 'Use Cmd or Ctrl in the shortcut' : 'Use Ctrl or Alt in the shortcut');
+  await page.keyboard.press(macKeys ? 'Control+KeyK' : 'Alt+KeyB');
   await expect(message).toHaveText('Used by Claude Code');
   await expect(row(page, 'New session dialog')).toContainText(EDITING);
   await expect(popup(page), 'the rejected keys did not close the popup').toBeVisible();
 
   await page.keyboard.press('Escape');
-  expect(await keysOf(row(page, 'New session dialog'))).toBe('New session dialog [Alt]+[N]');
+  expect(await keysOf(row(page, 'New session dialog'))).toBe(`New session dialog ${clientKeyBadges('Alt+N')}`);
   expect(await page.evaluate(() => localStorage.getItem('ai-client.shortcuts')), 'nothing saved').toBeNull();
 });
 
@@ -215,7 +217,7 @@ test('Esc in the editing of "Rename the open session" keeps Alt+E, and the popup
   await editWithKeyboard(page, 'Rename the open session');
   await page.keyboard.press('Escape');
 
-  expect(await keysOf(row(page, 'Rename the open session'))).toBe('Rename the open session [Alt]+[E]');
+  expect(await keysOf(row(page, 'Rename the open session'))).toBe(`Rename the open session ${clientKeyBadges('Alt+E')}`);
   await expect(popup(page)).toBeVisible();
   await expect(changeKeys(page, 'Rename the open session')).toBeFocused();
   await expect(shortcutList(page).locator('.kbd-badge').filter({ hasText: /^(Enter|Esc)$/ })).toHaveCount(0);
@@ -228,14 +230,14 @@ test('Esc in the editing of "Rename the open session" keeps Alt+E, and the popup
 test('"Restore Default" on "Focus the list" gives back Alt+L, and "Restore All" after its confirmation gives every row its defaults', async ({ page }) => {
   await loadPage(page);
   await openShortcuts(page);
-  await setKeys(page, 'Focus the list', 'Alt+KeyK', 'Navigation');
-  await setKeys(page, 'Resume history dialog', 'Alt+KeyJ');
-  expect(await keysOf(row(page, 'Focus the list', 'Navigation'))).toBe('Focus the list [Alt]+[K]');
-  expect(await keysOf(row(page, 'Resume history dialog'))).toBe('Resume history dialog [Alt]+[J]');
+  await setKeys(page, 'Focus the list', clientKey('Alt+KeyK'), 'Navigation');
+  await setKeys(page, 'Resume history dialog', clientKey('Alt+KeyJ'));
+  expect(await keysOf(row(page, 'Focus the list', 'Navigation'))).toBe(`Focus the list ${clientKeyBadges('Alt+K')}`);
+  expect(await keysOf(row(page, 'Resume history dialog'))).toBe(`Resume history dialog ${clientKeyBadges('Alt+J')}`);
 
   await restoreDefault(page, 'Focus the list', 'Navigation').focus();
   await page.keyboard.press('Enter');
-  expect(await keysOf(row(page, 'Focus the list', 'Navigation'))).toBe('Focus the list [Alt]+[L]');
+  expect(await keysOf(row(page, 'Focus the list', 'Navigation'))).toBe(`Focus the list ${clientKeyBadges('Alt+L')}`);
   await expect(restoreDefault(page, 'Focus the list', 'Navigation')).toBeDisabled();
   await expect(changeKeys(page, 'Focus the list', 'Navigation')).toBeFocused();
 
@@ -247,7 +249,7 @@ test('"Restore Default" on "Focus the list" gives back Alt+L, and "Restore All" 
   await page.keyboard.press('Escape');
   await expect(confirmation(page)).toHaveCount(0);
   await expect(popup(page), 'Esc on the confirmation keeps the settings popup').toBeVisible();
-  expect(await keysOf(row(page, 'Resume history dialog')), 'Cancel changes nothing').toBe('Resume history dialog [Alt]+[J]');
+  expect(await keysOf(row(page, 'Resume history dialog')), 'Cancel changes nothing').toBe(`Resume history dialog ${clientKeyBadges('Alt+J')}`);
 
   await restoreAll(page).focus();
   await page.keyboard.press('Enter');
@@ -259,7 +261,7 @@ test('"Restore Default" on "Focus the list" gives back Alt+L, and "Restore All" 
   await page.keyboard.press('Enter');
   await expect(confirmation(page)).toHaveCount(0);
   await expect(popup(page)).toBeVisible();
-  expect(await keysOf(row(page, 'Resume history dialog'))).toBe('Resume history dialog [Alt]+[H]');
-  expect(await keysOf(row(page, 'Focus the list', 'Navigation'))).toBe('Focus the list [Alt]+[L]');
+  expect(await keysOf(row(page, 'Resume history dialog'))).toBe(`Resume history dialog ${clientKeyBadges('Alt+H')}`);
+  expect(await keysOf(row(page, 'Focus the list', 'Navigation'))).toBe(`Focus the list ${clientKeyBadges('Alt+L')}`);
   await expect(shortcutList(page).getByRole('button', { name: /^Restore Default: /, disabled: false })).toHaveCount(0);
 });

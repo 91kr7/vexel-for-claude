@@ -1,4 +1,5 @@
-import { chmod, writeFile } from 'node:fs/promises';
+import { fstatSync, readdirSync } from 'node:fs';
+import { chmod, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as nodePty from 'node-pty';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -39,7 +40,8 @@ function receivedInput(text: string): string[] {
 const endReport = (session: Session) => ({ exitCode: session.exitCode, signal: session.signal, stopRequested: session.stopRequested });
 
 beforeAll(async () => {
-  workDir = await tempDir();
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  workDir = await realpath(await tempDir());
 });
 
 afterAll(async () => {
@@ -633,5 +635,54 @@ describe('Session exitCode and signal', () => {
       crashed: { exitCode: 5, signal: undefined, stopRequested: false },
       killed: { exitCode: undefined, signal: 9, stopRequested: false },
     });
+  });
+});
+
+/** Descriptors of this process open on a character device: the pty ones, plus stable ones such as stdio. */
+function charDeviceDescriptors(): Set<number> {
+  const open = new Set<number>();
+  for (const name of readdirSync('/dev/fd')) {
+    try {
+      if (fstatSync(Number(name)).isCharacterDevice()) open.add(Number(name));
+    } catch {
+      // The descriptor of the listing itself is already closed.
+    }
+  }
+  return open;
+}
+
+// SessionRegistry rule, plan-macos_support/REQ-3: a pty while the session runs, none once it ended.
+// The parent may hold both ends of a session's pty, so the count per session is not fixed; a leaked pty outlives the session.
+describe('Session pty', () => {
+  let baseline: Set<number>;
+  const newDescriptors = () => [...charDeviceDescriptors()].filter((fd) => !baseline.has(fd));
+
+  beforeAll(async () => {
+    // Sessions of earlier tests that end later would free descriptors the new ones can reuse.
+    for (const session of started) if (!session.exited) process.kill(session.pid, 'SIGKILL');
+    await waitFor(() => started.every((session) => session.exited), 'earlier sessions end');
+    baseline = charDeviceDescriptors();
+  });
+
+  it('holds a pty while the process runs and none once it ended, however it ends', async () => {
+    const sessions = [startFake(), startFake(), startFake()];
+    for (const session of sessions) await attachReady(session);
+    expect(newDescriptors().length).toBeGreaterThanOrEqual(3);
+    const [exitsByItself, stopped, killed] = sessions as [Session, Session, Session];
+    exitsByItself.write('/exit\r');
+    stopped.stop();
+    process.kill(killed.pid, 'SIGKILL');
+    await waitFor(() => sessions.every((session) => session.exited), 'all sessions end');
+    expect(newDescriptors()).toEqual([]);
+  });
+
+  it('many starts and stops leave no pty open', async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const session = startFake();
+      await attachReady(session);
+      session.stop();
+      await waitFor(() => session.exited, 'stopped session ends');
+    }
+    expect(newDescriptors()).toEqual([]);
   });
 });

@@ -13,7 +13,7 @@ export type UserShortcutKeys = Readonly<Partial<Record<ShortcutId, UserShortcutK
 
 type ShortcutsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-const MODIFIERS: readonly ShortcutModifier[] = ['Ctrl', 'Alt', 'Shift'];
+const MODIFIERS: readonly ShortcutModifier[] = ['Ctrl', 'Alt', 'Shift', 'Meta'];
 
 function isUserKey(value: unknown): value is UserShortcutKey {
   if (typeof value !== 'object' || value === null) return false;

@@ -30,13 +30,33 @@ function parseSessionFile(pid: number, text: string): RunningSessionFile | undef
   return file;
 }
 
+// EPERM: the process exists but belongs to another user.
+function processExists(pid: number): boolean {
+  if (pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
 export class ExternalSessionCheck {
   readonly #sessionsDir: string;
-  readonly #procDir: string;
+  // Undefined on macOS by default: it has no /proc, so the system is asked.
+  readonly #procDir: string | undefined;
 
   constructor(options: ExternalSessionCheckOptions = {}) {
     this.#sessionsDir = path.join(options.claudeDir ?? defaultClaudeDir(), 'sessions');
-    this.#procDir = options.procDir ?? '/proc';
+    this.#procDir = options.procDir ?? (process.platform === 'darwin' ? undefined : '/proc');
+  }
+
+  #isAlive(pid: string): Promise<boolean> {
+    if (this.#procDir === undefined) return Promise.resolve(processExists(Number(pid)));
+    return stat(path.join(this.#procDir, pid)).then(
+      () => true,
+      () => false,
+    );
   }
 
   async runningSessionIds(hostedPids: Iterable<number>): Promise<Set<string>> {
@@ -50,11 +70,7 @@ export class ExternalSessionCheck {
       names.map(async (name) => {
         const pid = SESSION_FILE_PATTERN.exec(name)?.[1];
         if (pid === undefined || hosted.has(Number(pid))) return undefined;
-        const alive = await stat(path.join(this.#procDir, pid)).then(
-          () => true,
-          () => false,
-        );
-        if (!alive) return undefined;
+        if (!(await this.#isAlive(pid))) return undefined;
         return readFile(path.join(this.#sessionsDir, name), { encoding: 'utf8', flag: 'r' })
           .then((text) => parseSessionFile(Number(pid), text))
           .catch(() => undefined);

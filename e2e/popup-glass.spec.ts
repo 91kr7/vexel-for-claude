@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, pageSettled, settled } from './motion';
 import { cardOf, settingsButton, settingsPopup } from './settings';
 
@@ -434,7 +435,7 @@ test.describe('popovers, tooltips and notices', () => {
     const { folder } = await startViaApi(request, 'search-glass');
     await page.goto('/');
     await openBusyTerminal(page, folder);
-    await page.keyboard.press('Control+Shift+F');
+    await page.keyboard.press(clientKey('Control+Shift+F'));
     const box = page.getByRole('search', { name: 'Terminal search' });
     await expect(box).toBeVisible();
     await settled(box);
@@ -539,7 +540,7 @@ test.describe('popovers, tooltips and notices', () => {
     const { folder } = await startViaApi(request, 'idle');
     await page.goto('/');
     await expect(entry(page, folder)).toBeVisible();
-    await page.keyboard.press('Alt+KeyI');
+    await page.keyboard.press(clientKey('Alt+KeyI'));
     const toast = page.getByRole('status').filter({ hasText: 'No session needs input' });
     await expect(toast).toBeVisible();
     await settled(toast);

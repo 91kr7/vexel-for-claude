@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type Route, type WebSocketRoute, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -404,7 +405,7 @@ test.describe('open session', () => {
     await page.locator('.xterm-screen').click();
     await expect.poll(() => terminalHasFocus(page)).toBe(true);
 
-    await page.keyboard.press('Control+Shift+L');
+    await page.keyboard.press(clientKey('Control+Shift+L'));
 
     await expect(entry(page, folder)).toBeFocused();
     await expect(entry(page, folder)).toHaveAttribute('aria-current', 'true');
@@ -446,7 +447,7 @@ test.describe('open session', () => {
     await expect(list(page).getByRole('button')).toHaveCount(0);
     await page.locator('.xterm-screen').click();
 
-    await page.keyboard.press('Control+Shift+L');
+    await page.keyboard.press(clientKey('Control+Shift+L'));
 
     await expect(button(rail(page), 'New Claude Code Session')).toBeFocused();
   });
@@ -458,7 +459,7 @@ test.describe('open session', () => {
     await expect.poll(() => terminalHasFocus(page)).toBe(true);
     await expectFocusMarked(page, 'the terminal');
 
-    await page.keyboard.press('Control+Shift+L');
+    await page.keyboard.press(clientKey('Control+Shift+L'));
     await expect.poll(() => terminalHasFocus(page)).toBe(false);
     // SessionView: the frame keeps its black --shadow-frame; only a coloured outline or shadow layer is a focus mark.
     const ringOnTerminal = () =>
@@ -811,7 +812,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(pathField(page)).toBeFocused();
       // The field shows the current folder once the first listing is in: typing earlier races it.
       await expect(pathField(page)).toHaveValue(/^\//);
-      await page.keyboard.press('Control+A');
+      await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.type(folder);
       await page.keyboard.press('Enter');
       await expect(pathField(page)).toHaveValue(folder);
@@ -826,7 +827,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await pressUntilFocused(page, page.locator('.xterm-helper-textarea'));
       await expectFocusMarked(page, 'the terminal');
-      await page.keyboard.press('Control+Shift+L');
+      await page.keyboard.press(clientKey('Control+Shift+L'));
       await expect(entry(page, folder)).toBeFocused();
       await expectFocusMarked(page, 'the open entry');
 

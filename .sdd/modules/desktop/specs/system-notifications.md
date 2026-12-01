@@ -6,7 +6,7 @@ type: backend service
 
 # SystemNotifications
 
-**Purpose** → shows and closes the notifications of the Linux desktop, one per session, and reports clicks and closes.
+**Purpose** → shows and closes the desktop notifications, one per session, and reports clicks and closes. On Linux through D-Bus; on macOS DesktopApp gives it the NotificationCenterServer as `connect`.
 
 ## Contract
 
@@ -48,4 +48,5 @@ The D-Bus server: `GetCapabilities`, `Notify` (urgency as the `urgency` byte hin
 - `plan-session_notifications/REQ-10`, `plan-session_notifications/REQ-13`, `plan-session_notifications/REQ-18`, `plan-session_notifications/REQ-19`
 - `plan-session_notifications/REQ-24`
 - `plan-session_notifications/REQ-28`, `plan-session_notifications/REQ-29`
+- `plan-macos_support/REQ-43`, `plan-macos_support/REQ-45`
 - `plan-wsl_support/REQ-1`, `plan-wsl_support/REQ-2`, `plan-wsl_support/REQ-3`, `plan-wsl_support/REQ-4`, `plan-wsl_support/REQ-5`, `plan-wsl_support/REQ-6`

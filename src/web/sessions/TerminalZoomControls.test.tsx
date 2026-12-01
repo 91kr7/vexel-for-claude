@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MinusIcon, PlusIcon } from '../icons/Icons';
 import { mount, run, unmountAll } from '../settings/settings-test-support';
 import { pageUserShortcutKeys } from '../user-shortcut-keys';
@@ -16,6 +16,7 @@ const disabled = (button: { attrs: string }) => /\sdisabled(?:=""|\s|$)/.test(bu
 afterEach(() => {
   unmountAll();
   pageUserShortcutKeys().restoreAll();
+  vi.restoreAllMocks();
 });
 
 describe('TerminalZoomControls', () => {
@@ -40,6 +41,12 @@ describe('TerminalZoomControls', () => {
       'Default text size (Ctrl+0)',
       'Larger text (Ctrl+= / Ctrl++)',
     ]);
+  });
+
+  // plan-macos_support/REQ-54: on macOS the tooltips show the Mac keys
+  it('gives each button the tooltip with the Mac keys of its row on macOS', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    expect(buttons(render(12)).map((button) => attr(button.attrs, 'title'))).toEqual(['Smaller text (⌘-)', 'Default text size (⌘0)', 'Larger text (⌘= / ⌘+)']);
   });
 
   // plan-settings_dialog/REQ-37, REQ-38: a change of the keys shows at once in the tooltips

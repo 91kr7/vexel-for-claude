@@ -1,5 +1,5 @@
 // e2e of plan-claude_sessions_client, batch session-interaction. The server runs the fake CLI (playwright.config.ts).
-import { chmod, mkdir, mkdtemp } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
@@ -11,7 +11,8 @@ let projectB: string;
 let locked: string;
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-')));
   projectA = path.join(projectsRoot, 'project-a');
   projectB = path.join(projectsRoot, 'project-b');
   locked = path.join(projectsRoot, 'locked');

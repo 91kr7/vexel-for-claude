@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -14,7 +15,8 @@ const started: Session[] = [];
 const clients: WsClient[] = [];
 
 beforeAll(async () => {
-  workDir = await tempDir();
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  workDir = await realpath(await tempDir());
   registry = new SessionRegistry({ command: FAKE_CLI });
   app = Fastify();
   await app.register(fastifyWebsocket);

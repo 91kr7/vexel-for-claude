@@ -1,9 +1,11 @@
-// e2e of plan-terminal_addons, batch file-drop. A stub `window.desktopBridge` plays the desktop app and gives each dropped
-// file a path by its name. The fake CLI echoes each input chunk as `IN:<hex>` and each line ended by Enter as `LINE:<text>`.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+// e2e of plan-terminal_addons, batch file-drop, and plan-macos_support, batch mac-terminal. A stub `window.desktopBridge` plays
+// the desktop app and gives each dropped file a path by its name. The fake CLI echoes each input chunk as `IN:<hex>` and each line
+// ended by Enter as `LINE:<text>`. The browser reports the platform it runs on: on macOS the paths take the Mac form (REQ-63).
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { macKeys, reportMacPlatform } from './client-keys';
 
 const NOTICE = 'Paths can be dropped only in the desktop app.';
 /** Path of each dropped file, by file name. An empty path means the file has none. */
@@ -17,7 +19,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-drop-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-drop-')));
 });
 
 test.afterEach(async ({ request }) => {
@@ -114,7 +117,7 @@ test('REQ-46, REQ-47, REQ-48, REQ-49, REQ-51: in the desktop app a file drag sho
   await expect(panel(page)).not.toHaveClass(/\bdrop-target\b/);
 
   // REQ-46, REQ-48, REQ-49: the paths in drop order, quoted where needed, one space after each; a file with no path is left out.
-  const pasted = "/home/me/shot.png '/home/me/My Docs' ";
+  const pasted = macKeys ? '/home/me/shot.png /home/me/My\\ Docs ' : "/home/me/shot.png '/home/me/My Docs' ";
   await expect(terminal(page)).toContainText(`IN:${hex(pasted)}`);
   await expect(terminalInput(page)).toBeFocused();
   // REQ-47: no Enter, so the CLI got one chunk and no line.
@@ -132,7 +135,22 @@ test('REQ-50: when the CLI turned bracketed paste on, the dropped paths arrive w
 
   await drag(dropTarget(page), 'drop', { files: ['My Docs'] });
 
-  await expect(terminal(page)).toContainText(`IN:${hex("\x1b[200~'/home/me/My Docs' \x1b[201~")}`);
+  const myDocs = macKeys ? '/home/me/My\\ Docs ' : "'/home/me/My Docs' ";
+  await expect(terminal(page)).toContainText(`IN:${hex(`\x1b[200~${myDocs}\x1b[201~`)}`);
+});
+
+// plan-macos_support/REQ-63 — scenario "A dropped file and a link on the Mac", in a page that reports macOS on any machine
+test('REQ-63: on macOS the drop pastes each path with a backslash before a space and one space after it', async ({ page, request }) => {
+  await reportMacPlatform(page);
+  await installDesktopBridge(page);
+  await openSession(page, request, 'drop-mac');
+
+  expect(await drag(dropTarget(page), 'drop', { files: ['shot.png', 'My Docs'] })).toBe(true);
+
+  const pasted = '/home/me/shot.png /home/me/My\\ Docs ';
+  await expect(terminal(page)).toContainText(`IN:${hex(pasted)}`);
+  await page.waitForTimeout(500);
+  expect(await receivedAfterReady(page)).toBe(`IN:${hex(pasted)}`);
 });
 
 // SessionView: a drag that carries no files changes nothing

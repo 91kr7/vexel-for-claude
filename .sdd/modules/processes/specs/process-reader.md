@@ -6,11 +6,12 @@ type: backend service
 
 # ProcessReader
 
-**Purpose** → reads `/proc` on request and gives the facts of the current user's processes.
+**Purpose** → reads `/proc` on request and gives the facts of the current user's processes. On macOS it gives the facts of MacProcessReader.
 
 ## Contract
 
 - `new ProcessReader({ procDir?, uid? })` → `procDir` default `/proc`; `uid` default the server's own user id.
+  - on macOS with no `procDir` → the three methods below give the results of MacProcessReader (same `uid`). The rest of this contract is the `/proc` reading.
 - `readProcesses() → Promise<ProcessFacts[]>` → one entry per process whose `/proc/<pid>` owner is `uid`.
   - `pid`, `ppid` → numbers.
   - `startTicks` → field 22 of `/proc/<pid>/stat`, as text. With `pid` it names one process run.
@@ -33,9 +34,15 @@ type: backend service
 ## Rules and invariants
 
 - It reads only when called: no timer, no cache between calls.
-- Every read is async. It never runs a shell command or a Windows tool.
+- Every read is async. It never runs a Windows tool.
+- On Linux, and with a `procDir`, it reads only `/proc` and runs no command. On macOS, MacProcessReader runs `ps` and `lsof` with no shell.
 - Under WSL `/proc` holds only the Linux processes, so no Windows process is ever read.
+
+## Dependencies
+
+- MacProcessReader, on macOS
 
 ## Requirements served
 
 - `plan-app_processes/REQ-6`, `plan-app_processes/REQ-8`, `plan-app_processes/REQ-9`, `plan-app_processes/REQ-20`, `plan-app_processes/REQ-30`, `plan-app_processes/REQ-32`
+- `plan-macos_support/REQ-10`, `plan-macos_support/REQ-11`, `plan-macos_support/REQ-12`

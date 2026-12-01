@@ -3,6 +3,7 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey, clientKeyText } from './client-keys';
 import { cardOf } from './settings';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -154,7 +155,7 @@ test.describe('settings button', () => {
     await expect(settingsButton(page)).toHaveAttribute('aria-haspopup', 'dialog');
     const tooltip = settingsButton(page).locator('.vx-tooltip');
     await settingsButton(page).hover();
-    await expect(tooltip).toHaveText('Settings (Alt+S)');
+    await expect(tooltip).toHaveText(`Settings (${clientKeyText('Alt+S')})`);
     await expect(tooltip).toBeVisible();
     await expect.poll(() => tooltip.evaluate((element) => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.9);
   });
@@ -273,9 +274,9 @@ test.describe('popup from the keyboard', () => {
     await expect(popup(page).getByRole('button', { name: 'Close (Esc)' })).toBeFocused();
 
     const theme = await rootMark(page, 'data-theme');
-    await page.keyboard.press('Alt+KeyN');
-    await page.keyboard.press('Alt+KeyA');
-    await page.keyboard.press('Alt+KeyS');
+    await page.keyboard.press(clientKey('Alt+KeyN'));
+    await page.keyboard.press(clientKey('Alt+KeyA'));
+    await page.keyboard.press(clientKey('Alt+KeyS'));
     await expect(chooser(page)).toHaveCount(0);
     await expect(anyDialog(page)).toHaveCount(1);
     expect(await rootMark(page, 'data-theme'), 'Alt+A does nothing while the popup is open').toBe(theme);
@@ -307,7 +308,7 @@ test('the top bar has no theme or look switch, and Alt+A still switches the them
   expect(await rootMark(page, 'data-theme')).toBe('dark');
   // plan-dark_blue_theme/REQ-34: from Dark the cycle goes Dark Blue, Light, Dark
   for (const theme of ['dark-blue', 'light', 'dark']) {
-    await page.keyboard.press('Alt+KeyA');
+    await page.keyboard.press(clientKey('Alt+KeyA'));
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   }
 });

@@ -1,10 +1,11 @@
 // e2e of plan-dark_blue_theme, batch session-view: the 44 px session header and the framed terminal.
 /// <reference lib="dom" />
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -26,7 +27,8 @@ const createdIds: string[] = [];
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-session-view-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-session-view-')));
   await showOnlyOwnSessions(page);
 });
 
@@ -273,7 +275,7 @@ for (const theme of THEMES) {
       expect(ringed.x + ringed.width, 'ring inside the right gap').toBeLessThan(main.x + main.width);
 
       // Focus elsewhere: the frame goes back to its plain border, without the ring.
-      await page.keyboard.press('Control+Shift+L');
+      await page.keyboard.press(clientKey('Control+Shift+L'));
       await expect(terminalInput(page)).not.toBeFocused();
       await expect.poll(async () => (await frameLook(page)).borders).toEqual([strong, strong, strong, strong]);
       await expect.poll(async () => (await frameLook(page)).shadow).not.toContain(ring);
@@ -287,7 +289,7 @@ test('the frame shows the accent border and ring while its search box has the fo
   await idleSession(request, folder, 'search');
   await openIn(page, 'dark', folder);
   await focusTerminal(page);
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await expect(page.getByRole('search', { name: 'Terminal search' }).getByRole('textbox')).toBeFocused();
   const border = await accentBorder(page);
   const ring = await accentRing(page);

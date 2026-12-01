@@ -1,6 +1,6 @@
 // e2e of plan-claude_sessions_client, batch external-sessions. Each external session is a live `sleep` process with its fixture files in E2E_CLAUDE_DIR.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { appendFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
@@ -19,7 +19,8 @@ test.beforeAll(async () => {
   await rm(E2E_CLAUDE_DIR, { recursive: true, force: true });
   await mkdir(SESSIONS_DIR, { recursive: true });
   await mkdir(path.join(E2E_CLAUDE_DIR, 'projects'), { recursive: true });
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-external-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-external-')));
 });
 
 test.afterEach(async ({ request }) => {

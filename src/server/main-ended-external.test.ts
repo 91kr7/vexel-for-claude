@@ -1,6 +1,6 @@
 // REQ tests of plan-wsl_support, batch ended-external-sessions, against the real server process.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +44,8 @@ function freePort(): Promise<number> {
 }
 
 beforeAll(async () => {
-  projectsRoot = await tempDir('ai-client-ended-ext-projects-');
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await tempDir('ai-client-ended-ext-projects-'));
   claudeDir = await tempDir('ai-client-ended-ext-claude-');
   dataDir = await tempDir('ai-client-ended-ext-data-');
   port = await freePort();

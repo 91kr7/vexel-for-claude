@@ -5,6 +5,8 @@ import '@xterm/xterm/css/xterm.css';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { desktopFilePathLookup } from '../desktop-bridge';
+import { isMacPage } from '../page-platform';
+import { isMacEditingKey } from '../shortcut-keys';
 import { rowKeysText, shortcutCommandOf, terminalShortcutOf } from '../shortcut-map';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
@@ -71,8 +73,8 @@ function closeMessage(code: number): string | null {
   return code === SESSION_NOT_FOUND ? 'The session no longer exists.' : 'Connection to the session lost.';
 }
 
-function openOnCtrlClick(event: MouseEvent, address: string): void {
-  if (event.ctrlKey) openLink(address);
+function openOnModifierClick(event: MouseEvent, address: string): void {
+  if (isMacPage() ? event.metaKey : event.ctrlKey) openLink(address);
 }
 
 function rangeText(terminal: Terminal, { start, end }: IBufferRange): string {
@@ -290,7 +292,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
       theme: terminalTheme(container),
       minimumContrastRatio: minimumContrastRatio(),
       linkHandler: {
-        activate: openOnCtrlClick,
+        activate: openOnModifierClick,
         hover: (event, address, range) => {
           if (rangeText(terminal, range) !== address) setLinkTooltip(tooltipAt(event, address));
         },
@@ -302,7 +304,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
       const size = fittedSize(terminal, panel);
       if (size) terminal.resize(size.cols, size.rows);
     };
-    const webAddressLinks = loadWebAddressLinks(terminal, openOnCtrlClick);
+    const webAddressLinks = loadWebAddressLinks(terminal, openOnModifierClick);
     const searchAddon = new SearchAddon();
     terminal.loadAddon(searchAddon);
     const searchResultsSubscription = searchAddon.onDidChangeResults(({ resultIndex, resultCount }) =>
@@ -377,6 +379,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
     };
     connect(false);
     terminal.attachCustomKeyEventHandler((event) => {
+      if (isMacEditingKey(event)) return true;
       if (shortcutCommandOf(event)) return false;
       const terminalShortcut = terminalShortcutOf(event);
       if (!terminalShortcut) return true;

@@ -1,4 +1,5 @@
-// Tests of plan-mac_title_bar, batch window-buttons: WindowActions spec (REQ-16, REQ-17, REQ-18, REQ-21, REQ-23).
+// Tests of plan-mac_title_bar, batch window-buttons (REQ-16, REQ-17, REQ-18, REQ-21, REQ-23), and of plan-macos_support, batch mac-window
+// (REQ-27 to REQ-30): WindowActions spec. The platform-specific tests pass the platform, so they run the same on Linux and macOS.
 import type { BrowserWindow, IpcMain } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import { connectWindowActions } from './window-actions.js';
@@ -68,10 +69,10 @@ function fakeWindow(maximized = false) {
   };
 }
 
-function connected(maximized = false, quitApp?: () => void) {
+function connected(maximized = false, quitApp?: () => void, platform?: NodeJS.Platform) {
   const ipc = fakeIpc();
   const win = fakeWindow(maximized);
-  connectWindowActions(win.asWindow, ipc.ipc, quitApp);
+  connectWindowActions(win.asWindow, ipc.ipc, quitApp, platform);
   return { ipc, win, own: win.window.webContents };
 }
 
@@ -194,5 +195,110 @@ describe('connectWindowActions', () => {
     const { ipc, win, own } = connected(false);
     expect(() => ipc.send(QUIT, own)).not.toThrow();
     expect(win.window.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('connectWindowActions on Linux and macOS', () => {
+  // plan-macos_support/REQ-27, REQ-28, REQ-29: the actions are the same on both platforms
+  it.each(['linux', 'darwin'] as const)('%s: close, minimize, maximize and restore act on the window and never hide or show it', (platform) => {
+    const { ipc, win, own } = connected(false, undefined, platform);
+    ipc.send(CLOSE, own);
+    ipc.send(MINIMIZE, own);
+    ipc.send(TOGGLE, own);
+    ipc.send(TOGGLE, own);
+    expect(win.window.close).toHaveBeenCalledTimes(1);
+    expect(win.window.minimize).toHaveBeenCalledTimes(1);
+    expect(win.window.maximize).toHaveBeenCalledTimes(1);
+    expect(win.window.unmaximize).toHaveBeenCalledTimes(1);
+    expect(win.window.maximize.mock.invocationCallOrder[0]).toBeLessThan(win.window.unmaximize.mock.invocationCallOrder[0]!);
+    expect(win.window.hide).not.toHaveBeenCalled();
+    expect(win.window.show).not.toHaveBeenCalled();
+  });
+
+  it.each(['linux', 'darwin'] as const)('%s: each maximize and unmaximize sends the maximized state, also when it repeats', (platform) => {
+    const { win, own } = connected(false, undefined, platform);
+    win.state.maximized = true;
+    win.emit('maximize');
+    win.emit('maximize');
+    win.state.maximized = false;
+    win.emit('unmaximize');
+    expect(own.send.mock.calls).toEqual([
+      [MAXIMIZED, true],
+      [MAXIMIZED, true],
+      [MAXIMIZED, false],
+    ]);
+  });
+
+  // WindowActions contract: on Linux a resize sends nothing
+  it('linux: a resize sends nothing, also when the maximized state changed', () => {
+    const { win, own } = connected(false, undefined, 'linux');
+    win.state.maximized = true;
+    win.emit('resize');
+    win.state.maximized = false;
+    win.emit('resize');
+    expect(own.send).not.toHaveBeenCalled();
+  });
+});
+
+describe('connectWindowActions on macOS: maximized state after a zoom', () => {
+  // plan-macos_support/REQ-29, REQ-30: a zoom with no maximize or unmaximize event still reaches the page
+  it.each([
+    { from: false, to: true },
+    { from: true, to: false },
+  ])('a resize that changes the state from $from to $to sends $to once', ({ from, to }) => {
+    const { win, own } = connected(from, undefined, 'darwin');
+    win.state.maximized = to;
+    win.emit('resize');
+    win.emit('resize');
+    expect(own.send.mock.calls).toEqual([[MAXIMIZED, to]]);
+  });
+
+  // The first state compared is the state when it connects
+  it.each([false, true])('a resize that keeps the state of the connect time (%s) sends nothing', (maximized) => {
+    const { win, own } = connected(maximized, undefined, 'darwin');
+    win.emit('resize');
+    expect(own.send).not.toHaveBeenCalled();
+  });
+
+  it('a resize after a maximize event that already sent the same state sends nothing more', () => {
+    const { win, own } = connected(false, undefined, 'darwin');
+    win.state.maximized = true;
+    win.emit('maximize');
+    win.emit('resize');
+    expect(own.send.mock.calls).toEqual([[MAXIMIZED, true]]);
+  });
+
+  it('a maximize event sent before the zoom ends is followed by the final state on the next resize', () => {
+    const { win, own } = connected(false, undefined, 'darwin');
+    win.emit('maximize');
+    win.state.maximized = true;
+    win.emit('resize');
+    expect(own.send.mock.calls).toEqual([
+      [MAXIMIZED, false],
+      [MAXIMIZED, true],
+    ]);
+  });
+
+  it('a zoom back after a restore sends each new state', () => {
+    const { win, own } = connected(false, undefined, 'darwin');
+    win.state.maximized = true;
+    win.emit('resize');
+    win.state.maximized = false;
+    win.emit('resize');
+    win.state.maximized = true;
+    win.emit('resize');
+    expect(own.send.mock.calls).toEqual([
+      [MAXIMIZED, true],
+      [MAXIMIZED, false],
+      [MAXIMIZED, true],
+    ]);
+  });
+
+  it('after the window is destroyed a resize sends nothing', () => {
+    const { win, own } = connected(false, undefined, 'darwin');
+    win.state.destroyed = true;
+    win.state.maximized = true;
+    win.emit('resize');
+    expect(own.send).not.toHaveBeenCalled();
   });
 });

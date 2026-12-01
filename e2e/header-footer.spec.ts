@@ -21,7 +21,10 @@ const createdIds: string[] = [];
 const cleanup: { process?: ChildProcess; files: string[] }[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-header-footer-'));
+  // The macOS temp folder is 44 characters longer than /tmp: the long path would make a Claude Code project folder name
+  // longer than 255 bytes. /tmp keeps its length on Linux.
+  const tempRoot = process.platform === 'darwin' ? '/tmp' : os.tmpdir();
+  projectsRoot = await mkdtemp(path.join(tempRoot, 'ai-client-e2e-header-footer-'));
   await mkdir(SESSIONS_DIR, { recursive: true });
 });
 

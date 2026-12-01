@@ -1,6 +1,6 @@
 // REQ tests of plan-claude_sessions_client against the real server process.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { mkdir, readFile, readdir, readlink, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, readlink, realpath, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -95,7 +95,8 @@ const postHookEvent = (id: string, body: string) =>
 const receivedInput = (client: WsClient) => [...client.text().matchAll(/IN:([0-9a-f]+)/g)].map((m) => m[1]).join('');
 
 beforeAll(async () => {
-  projectsRoot = await tempDir('ai-client-projects-');
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await tempDir('ai-client-projects-'));
   project = path.join(projectsRoot, 'project-a');
   await mkdir(project);
   claudeDir = await tempDir('ai-client-claude-');
@@ -797,8 +798,15 @@ async function waitForList(check: (sessions: ExternalSummary[]) => boolean, labe
 const waitForExternal = async (id: string, check: (session: ExternalSummary) => boolean = () => true) =>
   (await waitForList((sessions) => sessions.some((s) => s.id === id && check(s)), `external entry ${id}`)).find((s) => s.id === id) as ExternalSummary;
 
-/** The pid of the fake CLI that the server hosts in `folder`. */
-async function hostedCliPid(folder: string): Promise<number> {
+/** The pid of the fake CLI that the server hosts in `folder`, session `id`. */
+async function hostedCliPid(id: string, folder: string): Promise<number> {
+  if (process.platform === 'darwin') {
+    // No /proc on macOS: the CLI prints its own pid.
+    const client = await attach(id);
+    input(client, '/pid\r');
+    await waitFor(() => /PID:\d+/.test(client.text()), 'CLI pid');
+    return Number(/PID:(\d+)/.exec(client.text())?.[1]);
+  }
   for (const name of await readdir('/proc')) {
     if (!/^\d+$/.test(name)) continue;
     const cmdline = await readFile(`/proc/${name}/cmdline`, 'utf8').catch(() => '');
@@ -841,8 +849,7 @@ describe('plan-claude_sessions_client external sessions', { timeout: 20_000 }, (
     it('a non-interactive session, a session whose process has ended and a session the client hosts are not listed as external', async () => {
       const folder = await historyFolder('ext-filtered');
       const hostedFolder = await historyFolder('ext-hosted');
-      await startSession(hostedFolder);
-      const hostedPid = await hostedCliPid(hostedFolder);
+      const hostedPid = await hostedCliPid(await startSession(hostedFolder), hostedFolder);
       await writeFile(
         path.join(claudeDir, 'sessions', `${hostedPid}.json`),
         JSON.stringify({ pid: hostedPid, sessionId: 'req29-hosted', cwd: hostedFolder, kind: 'interactive', status: 'idle', updatedAt: Date.now() }),

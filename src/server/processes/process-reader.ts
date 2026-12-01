@@ -1,5 +1,6 @@
 import { readdir, readFile, readlink, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { MacProcessReader } from './mac-process-reader.js';
 
 export const LAUNCHER_VARIABLE = 'AI_CLIENT_LAUNCHER';
 export const TEST_SERVER_VARIABLE = 'AI_CLIENT_TEST_SERVER';
@@ -43,7 +44,7 @@ function parseStat(text: string): { state: string; ppid: number; startTicks: str
   return { state, ppid, startTicks };
 }
 
-function parseMarkers(environ: string | undefined): ProcessMarkers {
+export function parseMarkers(environ: string | undefined): ProcessMarkers {
   const markers: ProcessMarkers = { testServer: false };
   if (environ === undefined) return markers;
   for (const entry of environ.split('\0')) {
@@ -78,13 +79,17 @@ function listeningInodes(table: string): Map<string, number> {
 export class ProcessReader {
   readonly #procDir: string;
   readonly #uid: number | undefined;
+  // macOS has no /proc: the system tools are asked, unless a test gives its own procDir.
+  readonly #mac: MacProcessReader | undefined;
 
   constructor(options: ProcessReaderOptions = {}) {
     this.#procDir = options.procDir ?? '/proc';
     this.#uid = options.uid ?? process.getuid?.();
+    if (options.procDir === undefined && process.platform === 'darwin') this.#mac = new MacProcessReader({ uid: this.#uid });
   }
 
   async readProcesses(): Promise<ProcessFacts[]> {
+    if (this.#mac) return this.#mac.readProcesses();
     const [entries, bootTime] = await Promise.all([readdir(this.#procDir), this.#bootTime()]);
     const packageNames = new Map<string, Promise<string | undefined>>();
     const packageNameOf = (cwd: string) => {
@@ -107,6 +112,7 @@ export class ProcessReader {
   }
 
   async readListeningPorts(pids: Iterable<number>): Promise<Map<number, number[]>> {
+    if (this.#mac) return this.#mac.readListeningPorts(pids);
     const tables = await Promise.all(
       ['tcp', 'tcp6'].map((name) => readFile(path.join(this.#procDir, 'net', name), 'utf8').catch(() => '')),
     );
@@ -129,6 +135,7 @@ export class ProcessReader {
   }
 
   async isRunning(pid: number, startTicks: string): Promise<boolean> {
+    if (this.#mac) return this.#mac.isRunning(pid, startTicks);
     const statText = await readFile(path.join(this.#procDir, String(pid), 'stat'), 'utf8').catch(() => undefined);
     const parsed = statText === undefined ? undefined : parseStat(statText);
     return parsed !== undefined && parsed.startTicks === startTicks && !ENDED_STATES.has(parsed.state);

@@ -1,6 +1,6 @@
 // e2e of plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui-history_search, batch history-search.
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type Locator, type Page, expect, test } from '@playwright/test';
@@ -58,7 +58,8 @@ test.beforeAll(async () => {
   await mkdir(path.join(E2E_CLAUDE_DIR, 'projects'), { recursive: true });
   do {
     if (projectsRoot) await rm(projectsRoot, { recursive: true, force: true });
-    projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-search-'));
+    // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+    projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-search-')));
   } while (QUERIES.some((q) => projectsRoot.toLowerCase().includes(q)));
 
   auth = await newFolder('auth-portal');
