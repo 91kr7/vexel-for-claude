@@ -1,9 +1,9 @@
-// Tests of plan-desktop_app, batch window-tray, and of plan-session_notifications, batch tray-signal: TrayIcon spec.
+// Tests of plan-desktop_app, batch window-tray, of plan-session_notifications, batch tray-signal, and of plan-macos_support, batch menu-bar-dock: TrayIcon spec.
 import { existsSync } from 'node:fs';
 import type { MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import type { AttentionSession } from './attention-client.js';
-import { TRAY_TOOLTIP, trayIconFile, trayMenuTemplate, trayTooltip } from './tray-icon.js';
+import { menuBarIconFile, TRAY_TOOLTIP, trayIconFile, trayMenuTemplate, trayTooltip } from './tray-icon.js';
 
 const noActions = { openWindow: () => undefined, quit: () => undefined };
 const SEPARATOR = '---';
@@ -60,6 +60,24 @@ describe('TrayIcon tooltip and icon', () => {
   // TrayIcon: both icon files are in the icons folder of the desktop app
   it('names icon files that exist in the icons folder', () => {
     for (const file of [trayIconFile(0), trayIconFile(1)]) expect(existsSync(new URL(`./icons/${file}`, import.meta.url)), file).toBe(true);
+  });
+
+  // plan-macos_support/REQ-35: the normal menu bar icon at 0, the attention look with one or more
+  it('uses the normal MenuBarIcon with no session that needs input, and its attention look with one or more', () => {
+    expect(menuBarIconFile(0)).toBe('vexel-for-claude-menu-barTemplate.png');
+    expect([1, 2, 7].map(menuBarIconFile)).toEqual([
+      'vexel-for-claude-menu-bar-attentionTemplate.png',
+      'vexel-for-claude-menu-bar-attentionTemplate.png',
+      'vexel-for-claude-menu-bar-attentionTemplate.png',
+    ]);
+  });
+
+  // plan-macos_support/REQ-35, REQ-38: the menu bar icon files and their @2x files are in the icons folder
+  it('names menu bar icon files that exist in the icons folder, each with its @2x file', () => {
+    for (const file of [menuBarIconFile(0), menuBarIconFile(1)]) {
+      const retina = file.replace(/\.png$/, '@2x.png');
+      for (const name of [file, retina]) expect(existsSync(new URL(`./icons/${name}`, import.meta.url)), name).toBe(true);
+    }
   });
 });
 
