@@ -11,7 +11,7 @@ status: validated
 | [processes-on-mac](batches/batch-processes-on-mac.md) | Processes on macOS | REQ-10, REQ-11, REQ-12 | — | certified | The Processes section lists the app's processes on the Mac |
 | [usage-keychain](batches/batch-usage-keychain.md) | Usage limits with the Keychain login | REQ-13, REQ-14, REQ-15 | — | certified | The usage limits show the plan of the Keychain login |
 | [desktop-launch](batches/batch-desktop-launch.md) | Install and launch of the desktop app | REQ-16, REQ-17, REQ-18, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24 | processes-on-mac | certified | The user installs the app and opens it from Spotlight |
-| [mac-window](batches/batch-mac-window.md) | Window on macOS | REQ-25, REQ-26, REQ-27, REQ-28, REQ-29, REQ-30, REQ-31, REQ-32 | desktop-launch | todo | The window has the app's own dots and no macOS buttons |
+| [mac-window](batches/batch-mac-window.md) | Window on macOS | REQ-25, REQ-26, REQ-27, REQ-28, REQ-29, REQ-30, REQ-31, REQ-32 | desktop-launch | implemented | The window has the app's own dots and no macOS buttons |
 | [menu-bar-dock](batches/batch-menu-bar-dock.md) | Menu bar and Dock | REQ-33, REQ-34, REQ-35, REQ-36, REQ-37, REQ-38, REQ-39, REQ-40, REQ-41 | desktop-launch | todo | The menu bar icon signals a session that needs input |
 | [mac-notifications](batches/batch-mac-notifications.md) | Notifications and sound on macOS | REQ-42, REQ-43, REQ-44, REQ-45, REQ-46, REQ-47, REQ-48 | desktop-launch | todo | A session that needs input shows in Notification Center |
 | [mac-shortcuts](batches/batch-mac-shortcuts.md) | Mac keys for the client shortcuts | REQ-49, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, REQ-56, REQ-57, REQ-58 | — | todo | The Mac keys work and show on the Mac |

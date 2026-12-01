@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, shell, Tray, type WebContents } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, shell, systemPreferences, Tray, type WebContents } from 'electron';
 import { type AttentionSession, connectAttention } from './attention-client.js';
 import { type LaunchResult, launchBackend, stopStartedBackend } from './backend-launcher.js';
 import { readLoginShellEnvironment } from './login-shell-environment.js';
@@ -131,6 +131,9 @@ async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<vo
   if (applicationMenu) Menu.setApplicationMenu(withoutPageZoom(applicationMenu));
   tray = new Tray(iconPath);
   updateTray([]);
+  const mac = process.platform === 'darwin';
+  // App-level value: a double click on a drag area maximizes or restores, whatever the system setting.
+  if (mac) systemPreferences.setUserDefault('AppleActionOnDoubleClick', 'string', 'Maximize');
 
   const current = new BrowserWindow({
     width: 1280,
@@ -140,6 +143,7 @@ async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<vo
     backgroundColor: '#0b0b0e',
     autoHideMenuBar: true,
     frame: false,
+    ...(mac ? { fullscreenable: false } : {}),
     webPreferences: { preload: preloadPath },
   });
   mainWindow = current;
