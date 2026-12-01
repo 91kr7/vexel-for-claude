@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { closeSync, fstatSync, readdirSync } from 'node:fs';
 import * as pty from 'node-pty';
 import { TerminalMirror } from './terminal-mirror.js';
 
@@ -16,6 +17,40 @@ export interface SessionViewer {
 export interface ResumeInfo {
   sessionId: string;
   firstUserMessage?: string | null;
+}
+
+function openDescriptors(): Set<number> {
+  const open = new Set<number>();
+  for (const entry of readdirSync('/dev/fd')) {
+    try {
+      // The listing's own descriptor is already closed here.
+      fstatSync(Number(entry));
+      open.add(Number(entry));
+    } catch {
+      continue;
+    }
+  }
+  return open;
+}
+
+// node-pty 1.1.0 on macOS leaves a spare /dev/ptmx open at each spawn, a whole pty pair: close it.
+function spawnPty(command: string, args: string[], options: pty.IPtyForkOptions): pty.IPty {
+  if (process.platform !== 'darwin') return pty.spawn(command, args, options);
+  const before = openDescriptors();
+  const terminal = pty.spawn(command, args, options);
+  const master = (terminal as unknown as { fd?: unknown }).fd;
+  if (typeof master !== 'number') return terminal;
+  const ptyMajor = fstatSync(master).rdev >>> 24;
+  for (const fd of openDescriptors()) {
+    if (fd === master || before.has(fd)) continue;
+    try {
+      const stats = fstatSync(fd);
+      if (stats.isCharacterDevice() && stats.rdev >>> 24 === ptyMajor) closeSync(fd);
+    } catch {
+      continue;
+    }
+  }
+  return terminal;
 }
 
 export class Session {
@@ -47,7 +82,7 @@ export class Session {
     this.resumedFrom = resumedFrom;
     this.#stopTimeoutMs = stopTimeoutMs;
     this.#mirror = new TerminalMirror(INITIAL_COLS, INITIAL_ROWS);
-    this.#pty = pty.spawn(command, args, {
+    this.#pty = spawnPty(command, args, {
       name: 'xterm-256color',
       cols: INITIAL_COLS,
       rows: INITIAL_ROWS,

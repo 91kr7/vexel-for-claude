@@ -51,6 +51,7 @@ type: backend service
 ## Rules and invariants
 
 - A session's process stops only when it exits by itself, when `stop()` is called, or when the server stops. Viewers never stop it.
+- A session holds one pty while its process runs, and none once it ended. On Linux and on macOS, many starts and stops never use up the system's ptys.
 - Only `write` sends input to the pty. The registry never writes to it on its own.
 - Every pty output goes to the session mirror, also when no viewer is attached.
 - Several viewers can attach to the same session. Each gets the full sequence.
@@ -63,3 +64,4 @@ type: backend service
 
 - `plan-claude_sessions_client/REQ-1`, `plan-claude_sessions_client/REQ-6`, `plan-claude_sessions_client/REQ-7`, `plan-claude_sessions_client/REQ-10`, `plan-claude_sessions_client/REQ-14`, `plan-claude_sessions_client/REQ-23`, `plan-claude_sessions_client/REQ-25`, `plan-claude_sessions_client/REQ-26`, `plan-claude_sessions_client/REQ-29`
 - `plan-session_notifications/REQ-21`, `plan-session_notifications/REQ-22`, `plan-session_notifications/REQ-23`
+- `plan-macos_support/REQ-3`
