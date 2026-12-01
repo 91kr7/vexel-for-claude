@@ -22,3 +22,6 @@
 | 2026-12-01 | test | `session-cards.spec.ts:269` border colour read during the transition | decided | Test does not mirror the contract (final colour): retrying assertion, same expected value |
 | 2026-12-01 | test | G5 tests, sessions-on-mac | pass | macOS re-run: 224 unit, 467 e2e green; Linux container: 198 unit green, 466/467 e2e (`fixed-order.spec.ts:127` flaky also on 922fcda); only test files and `playwright.config.ts`; no `.only`/`.skip`; REQ-3..6 tested, REQ-1/2/7/8/9 verified |
 | 2026-12-01 | test | 5 s timeouts of hosted-session unit tests on macOS under load | pass | Seen on 922fcda too, gone with the machine less busy; to watch in the closing run (REQ-67) |
+| 2026-12-01 | dev | G4 development, processes-on-mac | sent back | REQ-10 gap: `process-kind.ts` misses the macOS Electron executable; argv split at spaces breaks `argv[0]` with spaces in the path |
+| 2026-12-01 | dev | divergences processes-on-mac | decided | Circular import `mac-process-reader.ts` ↔ `process-reader.ts` and whole-second start marks accepted: the alternatives change the Linux file |
+| 2026-12-01 | dev | G4 development, processes-on-mac | pass | Build and desktop build green (re-run); files of INT-1..3 plus `process-kind.ts` (REQ-10 gap, gatekeeper decision), specs and indexes; Linux paths unchanged |
