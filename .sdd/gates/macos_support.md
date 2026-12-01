@@ -35,3 +35,4 @@
 | 2026-12-01 | dev | divergence desktop-launch: reopen from Spotlight of a window closed to the menu bar | decided | Electron sends `activate`, not `second-instance`; covered by `batch-menu-bar-dock/INT-3` (REQ-39), next in the plan |
 | 2026-12-01 | dev | divergence desktop-launch: bundle executable path not in `process-kind.ts` | decided | No visible effect: the rule marks only an Electron with the test environment and the app's folder |
 | 2026-12-01 | dev | `.archi` assumption "Menu entry folder" is Linux only | decided | Left as is; the macOS folder lives in the `menu-entry.md` spec |
+| 2026-12-01 | test | G5 tests, desktop-launch | pass | macOS re-run: 82 unit green, no new leftover server, nothing in `~/Applications`; Linux container: `src/desktop` 432 green; only test files; `skipIf` only for platform tools (`codesign`, `iconutil`, Desktop Entry); REQ-16..20, 22..24 tested, REQ-21 and the INT-5 wiring left to the human acceptance (no Electron run) |
