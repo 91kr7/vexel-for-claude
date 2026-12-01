@@ -10,6 +10,9 @@ import { SystemNotifications } from './system-notifications.js';
 const NAME = 'org.freedesktop.Notifications';
 const OBJECT_PATH = '/org/freedesktop/Notifications';
 const REPLY_LIMIT_MS = 5000;
+// Every test needs a real D-Bus session bus, which only Linux has (plan-macos_support/REQ-67).
+const onLinux = process.platform === 'linux';
+const describeOnLinux = describe.skipIf(!onLinux);
 
 interface NotifyCall {
   sender: string;
@@ -82,6 +85,7 @@ async function waitFor(check: () => boolean, label: string, timeoutMs = 3000): P
 }
 
 beforeAll(async () => {
+  if (!onLinux) return;
   daemon = spawn('dbus-daemon', ['--session', '--nofork', '--print-address=1', `--address=unix:tmpdir=${os.tmpdir()}`], {
     stdio: ['ignore', 'pipe', 'ignore'],
   });
@@ -100,6 +104,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
+  if (!onLinux) return;
   service?.disconnect();
   daemon?.kill('SIGTERM');
   if (previousAddress === undefined) delete process.env.DBUS_SESSION_BUS_ADDRESS;
@@ -125,7 +130,7 @@ const request = (sessionId: string, body = 'Permission for Bash') => ({
   body,
 });
 
-describe('SystemNotifications on the D-Bus notification server', () => {
+describeOnLinux('SystemNotifications on the D-Bus notification server', () => {
   // plan-session_notifications/REQ-10: urgency critical as the byte hint 2, expire timeout 0
   it('sends Notify with the app name, icon, title, body, the default action, critical urgency and no timeout', async () => {
     const notifications = new SystemNotifications(APP);
@@ -226,7 +231,7 @@ describe('SystemNotifications on the D-Bus notification server', () => {
   });
 });
 
-describe('SystemNotifications turn-end notifications on the D-Bus notification server', () => {
+describeOnLinux('SystemNotifications turn-end notifications on the D-Bus notification server', () => {
   // plan-session_notifications/REQ-18: urgency normal as the byte hint 1, expire timeout -1
   it('sends Notify with normal urgency and the server default timeout', async () => {
     const notifications = new SystemNotifications(APP);
@@ -253,7 +258,7 @@ describe('SystemNotifications turn-end notifications on the D-Bus notification s
   });
 });
 
-describe('SystemNotifications grouped notifications on the D-Bus notification server', () => {
+describeOnLinux('SystemNotifications grouped notifications on the D-Bus notification server', () => {
   // plan-session_notifications/REQ-26, REQ-29
   it('moves a notification to another session in place with the replaces_id of Notify', async () => {
     const notifications = new SystemNotifications(APP);
