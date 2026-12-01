@@ -1,4 +1,5 @@
 // Tests of plan-desktop_app, batch desktop-window: MenuEntry and AppIcon specs (REQ-2).
+// plan-macos_support, batch desktop-launch: Applications folder and install command on macOS (REQ-16, REQ-17).
 import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -8,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { bundleStarter, MAC_APP_BUNDLE } from './mac-app-bundle.js';
 import { applicationsDir, installMenuEntry, menuEntryContent } from './menu-entry.js';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
@@ -156,11 +158,27 @@ describe('applicationsDir', () => {
   });
 
   it('else uses XDG_DATA_HOME/applications', () => {
-    expect(applicationsDir({ XDG_DATA_HOME: '/tmp/xdg', HOME: os.homedir() })).toBe('/tmp/xdg/applications');
+    expect(applicationsDir({ XDG_DATA_HOME: '/tmp/xdg', HOME: os.homedir() }, 'linux')).toBe('/tmp/xdg/applications');
   });
 
   it('else defaults to ~/.local/share/applications', () => {
-    expect(applicationsDir({ HOME: os.homedir() })).toBe(path.join(os.homedir(), '.local/share/applications'));
+    expect(applicationsDir({ HOME: os.homedir() }, 'linux')).toBe(path.join(os.homedir(), '.local/share/applications'));
+  });
+
+  // plan-macos_support/REQ-16
+  it('on macOS uses AI_CLIENT_APPLICATIONS_DIR when set', () => {
+    expect(applicationsDir({ AI_CLIENT_APPLICATIONS_DIR: '/tmp/apps', HOME: os.homedir() }, 'darwin')).toBe('/tmp/apps');
+  });
+
+  // plan-macos_support/REQ-16
+  it('on macOS else uses ~/Applications, whatever XDG_DATA_HOME says', () => {
+    expect(applicationsDir({ XDG_DATA_HOME: '/tmp/xdg', HOME: os.homedir() }, 'darwin')).toBe(path.join(os.homedir(), 'Applications'));
+  });
+
+  // MenuEntry spec: the platform defaults to the one of the running process
+  it('defaults the platform to the running one', () => {
+    const env = { XDG_DATA_HOME: '/tmp/xdg', HOME: os.homedir() };
+    expect(applicationsDir(env)).toBe(applicationsDir(env, process.platform));
   });
 });
 
@@ -184,7 +202,7 @@ describe('installMenuEntry', () => {
 });
 
 describe('install command', () => {
-  it('installs the entry in applicationsDir with the running Node and the repository Electron, and prints the path', async () => {
+  it.skipIf(process.platform === 'darwin')('installs the entry in applicationsDir with the running Node and the repository Electron, and prints the path', async () => {
     const home = path.join(tmp, 'home');
     const targetDir = path.join(tmp, 'command-applications');
     await mkdir(home);
@@ -198,6 +216,23 @@ describe('install command', () => {
     const electronPath = createRequire(import.meta.url)('electron') as string;
     expect(await readFile(file, 'utf8')).toBe(menuEntryContent({ repoRoot, electronPath, nodePath: process.execPath }));
   }, 40_000);
+
+  // plan-macos_support/REQ-16, REQ-17: the macOS install writes the app bundle, never into the real ~/Applications here
+  it.skipIf(process.platform !== 'darwin')('on macOS installs Vexel for Claude.app in applicationsDir with the running Node, and prints the path', async () => {
+    const home = path.join(tmp, 'mac-home');
+    const targetDir = path.join(tmp, 'mac command applications');
+    await mkdir(home);
+    const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', 'src/desktop/install-menu-entry.ts'], {
+      cwd: repoRoot,
+      env: { ...process.env, HOME: home, AI_CLIENT_APPLICATIONS_DIR: targetDir },
+      timeout: 150_000,
+    });
+    const bundle = path.join(targetDir, MAC_APP_BUNDLE);
+    expect(stdout.trim()).toBe(`Installed ${bundle}`);
+    expect(existsSync(path.join(bundle, 'Contents/MacOS/Electron'))).toBe(true);
+    expect(await readFile(path.join(bundle, 'Contents/Resources/app/main.js'), 'utf8')).toBe(bundleStarter({ repoRoot, nodePath: process.execPath }));
+    expect(existsSync(path.join(home, 'Applications'))).toBe(false);
+  }, 180_000);
 });
 
 describe('AppIcon', () => {

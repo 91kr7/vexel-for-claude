@@ -1,7 +1,8 @@
 // Tests of plan-desktop_app, batch desktop-window: BackendLauncher spec and REQ-4, REQ-5, REQ-7, REQ-8, REQ-9, REQ-10.
+// plan-macos_support, batch desktop-launch: the `env` option (REQ-23), and the same REQ tests on macOS (REQ-19, REQ-20, REQ-22).
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
@@ -18,7 +19,7 @@ const servers: http.Server[] = [];
 const pids: number[] = [];
 
 beforeAll(async () => {
-  tmp = await mkdtemp(path.join(os.tmpdir(), 'ai-client-launcher-test-'));
+  tmp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-launcher-test-')));
 });
 
 afterEach(async () => {
@@ -87,10 +88,32 @@ async function ownStartTicks(): Promise<string | undefined> {
   return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
 }
 
+/** `lsof` fields of the TCP listeners on a port (macOS has no `ss`); it exits with 1 when there is none. */
+function lsofListeners(port: number, field: 'p' | 'n'): string[] {
+  try {
+    const out = execFileSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', `-F${field}`], { encoding: 'utf8' });
+    return out.split('\n').filter((line) => line.startsWith(field)).map((line) => line.slice(1));
+  } catch (error) {
+    if ((error as { status?: number }).status === 1) return [];
+    throw error;
+  }
+}
+
 /** PIDs of the processes listening on a TCP port of this user. */
 function listenerPids(port: number): number[] {
+  if (process.platform === 'darwin') return lsofListeners(port, 'p').map(Number);
   const out = execFileSync('ss', ['-Hltnp', `sport = :${port}`], { encoding: 'utf8' });
   return [...out.matchAll(/pid=(\d+)/g)].map((match) => Number(match[1]));
+}
+
+/** Local addresses (`<ip>:<port>`) the TCP listeners of a port are bound to. */
+function listenerAddresses(port: number): string[] {
+  if (process.platform === 'darwin') return lsofListeners(port, 'n');
+  const out = execFileSync('ss', ['-Hltn', `sport = :${port}`], { encoding: 'utf8' });
+  return out
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/)[3] ?? '');
 }
 
 async function healthStatus(origin: string): Promise<number | undefined> {
@@ -221,6 +244,44 @@ describe('launchBackend with fake commands', () => {
     pids.push(pidInLog(text));
     expect(result.status).toBe('ready');
     expect(text).toContain(`launcher ${process.pid}:${await ownStartTicks()}`);
+  });
+
+  // plan-macos_support/REQ-23: the started server gets the given environment, with NODE_ENV and PORT on top
+  it('starts the command with the env option in place of the app environment', async () => {
+    const port = await freePort();
+    const log = logFile();
+    const command = [...fakeServer];
+    command[2] = `console.log('given ' + process.env.VEXEL_TEST_GIVEN + ' app ' + process.env.VEXEL_TEST_APP_ONLY);\n${command[2]}`;
+    process.env.VEXEL_TEST_APP_ONLY = 'from-app';
+    try {
+      const env = { VEXEL_TEST_GIVEN: 'from login shell', NODE_ENV: 'development', PORT: '1' };
+      const result = await launchBackend({ rootDir: tmp, logFile: log, port, command, env });
+      const text = await readFile(log, 'utf8');
+      pids.push(pidInLog(text));
+      expect(result).toEqual({ status: 'ready', origin: backendOrigin(port), startedByApp: true });
+      expect(text).toContain('given from login shell app undefined');
+      expect(text).toContain(`env production ${port}`);
+    } finally {
+      delete process.env.VEXEL_TEST_APP_ONLY;
+    }
+  });
+
+  // plan-macos_support/REQ-23: without the env option the server keeps the app environment, as on Linux
+  it('starts the command with the app environment when env is missing', async () => {
+    const port = await freePort();
+    const log = logFile();
+    const command = [...fakeServer];
+    command[2] = `console.log('app ' + process.env.VEXEL_TEST_APP_ONLY);\n${command[2]}`;
+    process.env.VEXEL_TEST_APP_ONLY = 'from-app';
+    try {
+      const result = await launchBackend({ rootDir: tmp, logFile: log, port, command });
+      const text = await readFile(log, 'utf8');
+      pids.push(pidInLog(text));
+      expect(result.status).toBe('ready');
+      expect(text).toContain('app from-app');
+    } finally {
+      delete process.env.VEXEL_TEST_APP_ONLY;
+    }
   });
 
   it('starts a server on the port when the program there does not answer the health check', async () => {
@@ -378,12 +439,7 @@ describe('launchBackend with the real server', () => {
   }, 20_000);
 
   it('REQ-8: the started backend listens on the loopback address only', async () => {
-    const out = execFileSync('ss', ['-Hltn', `sport = :${port}`], { encoding: 'utf8' });
-    const addresses = out
-      .trim()
-      .split('\n')
-      .map((line) => line.trim().split(/\s+/)[3]);
-    expect(addresses).toEqual([`127.0.0.1:${port}`]);
+    expect(listenerAddresses(port)).toEqual([`127.0.0.1:${port}`]);
     const external = Object.values(os.networkInterfaces())
       .flat()
       .find((address) => address && address.family === 'IPv4' && !address.internal);
