@@ -4,6 +4,7 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type Route, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { chooseInSettings } from './settings';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -240,7 +241,7 @@ test.describe('the popover figures', () => {
     await expect(popover(page).locator('li')).toHaveCount(0);
     // plan-dark_blue_theme/REQ-34: from Dark the cycle goes Dark Blue, Light, Dark
     for (const theme of ['dark-blue', 'light', 'dark']) {
-      await page.keyboard.press('Alt+KeyA');
+      await page.keyboard.press(clientKey('Alt+KeyA'));
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     }
     release();

@@ -29,6 +29,8 @@ const launcherMarker = `${process.pid}:${runnerStartMark()}`;
 // The specs of earlier plans were written for a client that started dark: the browser runs as a user who chose dark.
 // e2e/remembered-theme.spec.ts and e2e/dark-blue-theme.spec.ts clear this choice to test the first-start theme.
 const darkChoice = { cookies: [], origins: [{ origin: baseURL, localStorage: [{ name: 'ai-client.theme', value: 'dark' }] }] };
+// The device profile reports Windows as the page platform: on macOS the page reports macOS, so the client uses the Mac keys.
+const desktopChrome = process.platform === 'darwin' ? { ...devices['Desktop Chrome'], userAgent: undefined } : devices['Desktop Chrome'];
 
 export default defineConfig({
   testDir: './e2e',
@@ -43,8 +45,8 @@ export default defineConfig({
   projects: electron
     ? [{ name: 'electron', use: { ...devices['Desktop Chrome'] }, testMatch: electronSpecs, workers: 1 }]
     : [
-        { name: 'chromium', use: { ...devices['Desktop Chrome'], storageState: darkChoice }, testIgnore: [claudeDirSpecs, electronSpecs] },
-        { name: 'chromium-claude-dir', use: { ...devices['Desktop Chrome'], storageState: darkChoice }, testMatch: claudeDirSpecs, workers: 1 },
+        { name: 'chromium', use: { ...desktopChrome, storageState: darkChoice }, testIgnore: [claudeDirSpecs, electronSpecs] },
+        { name: 'chromium-claude-dir', use: { ...desktopChrome, storageState: darkChoice }, testMatch: claudeDirSpecs, workers: 1 },
       ],
   webServer: {
     // Not `npm start`: its fixed PORT would override the e2e port.

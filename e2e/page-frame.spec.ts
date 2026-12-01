@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -319,7 +320,7 @@ test.describe('rail "Sessions" moves the focus to the list', () => {
     await expect(entries(page)).toHaveCount(1);
     await currentView(page).locator('.xterm-screen').click();
 
-    await page.keyboard.press('Control+Shift+L');
+    await page.keyboard.press(clientKey('Control+Shift+L'));
 
     await expect(entries(page).first()).toBeFocused();
   });

@@ -1,14 +1,19 @@
-// Tests of plan-keyboard_shortcuts (batches navigation, session-actions, shortcuts-panel) and plan-settings_dialog (batch shortcuts-section): ShortcutMap spec.
-import { describe, expect, it } from 'vitest';
+// Tests of plan-keyboard_shortcuts (batches navigation, session-actions, shortcuts-panel), plan-settings_dialog (batch shortcuts-section)
+// and plan-macos_support (batch mac-shortcuts): ShortcutMap spec.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reservedKeyOwner } from './reserved-keys';
 import {
+  MAC_SHORTCUTS,
   SHORTCUTS,
   type ShortcutCommand,
   type ShortcutKey,
   activeKeys,
   commandKeysText,
   defaultKeys,
+  defaultShortcuts,
   hasDefaultKeys,
   keyMatches,
+  keyParts,
   keyText,
   keysText,
   pressOf,
@@ -18,6 +23,14 @@ import {
   terminalShortcutOf,
 } from './shortcut-map';
 import { UserShortcutKeysStore } from './user-shortcut-keys';
+
+// The page runs on Linux unless a test says otherwise: Node on macOS reports a Mac platform.
+beforeEach(() => {
+  vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 interface Pressed {
   ctrl?: boolean;
@@ -414,6 +427,12 @@ describe('keyText of any key a user can choose', () => {
     expect(keyText(key(code))).toBe(text);
   });
 
+  // plan-macos_support/REQ-54, ShortcutMap contract: on Linux keyParts gives the modifiers in the key's order, then the key text
+  it('gives the parts of a key on Linux: its modifiers in order, then the key text', () => {
+    expect(keyParts({ code: 'f', modifiers: ['Ctrl', 'Shift'], byCharacter: true })).toEqual(['Ctrl', 'Shift', 'F']);
+    expect(keyParts({ code: 'ArrowUp', modifiers: ['Alt'] })).toEqual(['Alt', 'Up']);
+  });
+
   // plan-settings_dialog/REQ-38, ShortcutMap contract: keysText joins the modifiers and the key text with "+"
   it('gives the modifiers, then the key text, joined by "+"', () => {
     expect(keysText({ code: 'KeyS', modifiers: ['Alt'] })).toBe('Alt+S');
@@ -547,6 +566,14 @@ describe('terminalShortcutOf with the default keys', () => {
   });
 });
 
+describe('defaultShortcuts on Linux', () => {
+  // plan-macos_support/REQ-65, ShortcutMap contract: Linux keeps the Linux default keys
+  it('gives SHORTCUTS', () => {
+    expect(defaultShortcuts()).toBe(SHORTCUTS);
+    expect(defaultKeys('shortcut-settings')).toEqual(SHORTCUTS.find((row) => row.id === 'shortcut-settings')?.keys);
+  });
+});
+
 describe('commandKeysText', () => {
   // plan-settings_dialog/REQ-3, ShortcutMap contract: the settings command has the one key Alt+S
   it('gives ["Alt+S"] for open-shortcut-settings', () => {
@@ -563,5 +590,201 @@ describe('commandKeysText', () => {
   // ShortcutMap contract: a kind with no key in the map gives no text
   it('gives [] for a kind with no key', () => {
     expect(commandKeysText('no-such-command' as ShortcutCommand['kind'])).toEqual([]);
+  });
+});
+
+describe('on macOS', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+  });
+
+  const ctrlCmd = (code: string, extra: Pressed = {}) => keyEvent(code, { ctrl: true, meta: true, ...extra });
+  const cmd = (code: string, extra: Pressed = {}) => keyEvent(code, { meta: true, ...extra });
+  const macKeys: ShortcutKey[] = MAC_SHORTCUTS.flatMap((row) => [...row.keys]);
+  const pressFor = (key: ShortcutKey) =>
+    keyEvent(key.code, { ctrl: key.modifiers.includes('Ctrl'), alt: key.modifiers.includes('Alt'), shift: key.modifiers.includes('Shift'), meta: key.modifiers.includes('Meta'), key: key.code });
+  const shapeOf = (row: (typeof MAC_SHORTCUTS)[number]) => ({
+    id: row.id,
+    keys: row.keys.map((key) => ({ code: key.code, modifiers: [...key.modifiers].sort(), byCharacter: key.byCharacter ?? false })),
+  });
+  const physical = (code: string, ...modifiers: string[]) => ({ code, modifiers: modifiers.sort(), byCharacter: false });
+  const typed = (code: string, ...modifiers: string[]) => ({ code, modifiers: modifiers.sort(), byCharacter: true });
+
+  // plan-macos_support/REQ-49, REQ-50, assumption "Mac key map": Alt becomes Ctrl+Cmd, Ctrl becomes Cmd, Shift stays
+  it('has the Mac key of every row of the key map', () => {
+    expect(MAC_SHORTCUTS.map(shapeOf)).toEqual([
+      { id: 'focus-list', keys: [physical('KeyL', 'Ctrl', 'Meta')] },
+      { id: 'focus-main-view', keys: [physical('KeyC', 'Ctrl', 'Meta')] },
+      { id: 'previous-session', keys: [physical('ArrowUp', 'Ctrl', 'Meta')] },
+      { id: 'next-session', keys: [physical('ArrowDown', 'Ctrl', 'Meta')] },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((position) => ({ id: `session-at-${position}`, keys: [physical(`Digit${position}`, 'Ctrl', 'Meta')] })),
+      { id: 'next-needs-input', keys: [physical('KeyI', 'Ctrl', 'Meta')] },
+      { id: 'new-session', keys: [physical('KeyN', 'Ctrl', 'Meta')] },
+      { id: 'resume-history', keys: [physical('KeyH', 'Ctrl', 'Meta')] },
+      { id: 'rename-session', keys: [physical('KeyE', 'Ctrl', 'Meta')] },
+      { id: 'resume-session', keys: [physical('KeyR', 'Ctrl', 'Meta')] },
+      { id: 'stop-session', keys: [physical('KeyQ', 'Ctrl', 'Shift', 'Meta')] },
+      { id: 'dismiss-session', keys: [physical('KeyW', 'Ctrl', 'Shift', 'Meta')] },
+      { id: 'terminal-search', keys: [typed('f', 'Shift', 'Meta')] },
+      { id: 'terminal-larger-text', keys: [typed('=', 'Meta'), typed('+', 'Meta')] },
+      { id: 'terminal-smaller-text', keys: [typed('-', 'Meta')] },
+      { id: 'terminal-default-text', keys: [typed('0', 'Meta')] },
+      { id: 'terminal-focus-list', keys: [typed('l', 'Shift', 'Meta')] },
+      { id: 'toggle-theme', keys: [physical('KeyA', 'Ctrl', 'Meta')] },
+      { id: 'shortcut-settings', keys: [physical('KeyS', 'Ctrl', 'Meta')] },
+    ]);
+  });
+
+  // ShortcutMap contract: the Mac rows keep the area, the action and the command of the Linux rows
+  it('keeps the area, action and commands of every row', () => {
+    const outline = (rows: typeof SHORTCUTS) => rows.map((row) => ({ id: row.id, area: row.area, action: row.action, commands: row.keys.map((key) => key.command) }));
+    expect(outline(MAC_SHORTCUTS)).toEqual(outline(SHORTCUTS));
+  });
+
+  // plan-macos_support/REQ-55, ShortcutMap contract: the page on macOS uses the Mac default keys
+  it('gives MAC_SHORTCUTS as the defaults and as the rows', () => {
+    expect(defaultShortcuts()).toBe(MAC_SHORTCUTS);
+    expect(shortcutRows(new UserShortcutKeysStore())).toEqual(MAC_SHORTCUTS);
+    expect(defaultKeys('focus-list')).toEqual(MAC_SHORTCUTS.find((row) => row.id === 'focus-list')?.keys);
+    expect(activeKeys('terminal-search', new UserShortcutKeysStore())).toEqual(defaultKeys('terminal-search'));
+    expect(hasDefaultKeys('focus-list', new UserShortcutKeysStore())).toBe(true);
+  });
+
+  // plan-macos_support/REQ-49, REQ-50, REQ-51, ShortcutMap invariant: every Mac key has Cmd and none uses Option
+  it('gives every Mac key Cmd and no Option', () => {
+    for (const key of macKeys) {
+      expect(key.modifiers, keysText(key)).toContain('Meta');
+      expect(key.modifiers, keysText(key)).not.toContain('Alt');
+    }
+  });
+
+  // plan-macos_support/REQ-52, REQ-53, ShortcutMap invariant: no Mac default key is a key that macOS or the browser keeps
+  it('gives no Mac key a key that macOS or the browser keeps', () => {
+    const owners = macKeys.map((key) => {
+      const code = key.byCharacter ? ({ f: 'KeyF', l: 'KeyL', '=': 'Equal', '+': 'Equal', '-': 'Minus', '0': 'Digit0' }[key.code] ?? key.code) : key.code;
+      const shift = key.modifiers.includes('Shift') || key.code === '+';
+      return [keysText(key), reservedKeyOwner({ ...pressOf(pressFor(key)), code, shiftKey: shift })];
+    });
+    expect(owners.filter(([, owner]) => owner !== null)).toEqual([]);
+  });
+
+  // ShortcutMap invariant: the stop and dismiss keys need Shift, so ⌃⌘Q, the lock-screen key, is not the stop key
+  it('gives Shift to the Mac keys that stop or dismiss a session', () => {
+    expect(defaultKeys('stop-session')[0]?.modifiers).toContain('Shift');
+    expect(defaultKeys('dismiss-session')[0]?.modifiers).toContain('Shift');
+    expect(shortcutCommandOf(ctrlCmd('KeyQ'))).toBeNull();
+  });
+
+  // ShortcutMap invariant: no two Mac keys with the same code and the same modifiers
+  it('has no two Mac keys with the same code and modifiers', () => {
+    const combos = macKeys.map(comboOf);
+    expect(new Set(combos).size).toBe(combos.length);
+  });
+
+  // plan-macos_support/REQ-49, REQ-50: each Mac key that is not a terminal key gives its command
+  it('gives each Mac key of the map its own command', () => {
+    for (const key of macKeys.filter((candidate) => candidate.command.kind !== 'terminal')) {
+      expect(shortcutCommandOf(pressFor(key)), keysText(key)).toEqual(key.command);
+    }
+  });
+
+  // plan-macos_support/REQ-55 — scenario "The Mac keys work and show on the Mac": ⌃⌘S opens the settings
+  it.each([
+    ['⌃⌘S', ctrlCmd('KeyS'), { kind: 'open-shortcut-settings' }],
+    ['⌃⌘↓', ctrlCmd('ArrowDown'), { kind: 'open-session', target: { kind: 'next' } }],
+    ['⌃⌘1', ctrlCmd('Digit1'), { kind: 'open-session', target: { kind: 'position', position: 1 } }],
+    ['⌃⇧⌘Q', ctrlCmd('KeyQ', { shift: true }), { kind: 'session-command', command: 'stop' }],
+  ])('gives the command of %s', (_, event, command) => {
+    expect(shortcutCommandOf(event)).toEqual(command);
+  });
+
+  // plan-macos_support/REQ-50, REQ-51: the Linux Alt keys and Option keys run nothing on macOS
+  it.each([
+    ['Alt+S (⌥S)', keyEvent('KeyS', { alt: true, key: 'ß' })],
+    ['Alt+Down (⌥↓)', keyEvent('ArrowDown', { alt: true })],
+    ['⌘S without Ctrl', cmd('KeyS')],
+    ['⌃S without Cmd', keyEvent('KeyS', { ctrl: true })],
+    ['⌃⌥⌘S, an extra Option', ctrlCmd('KeyS', { alt: true })],
+    ['⌃⇧⌘S, an extra Shift', ctrlCmd('KeyS', { shift: true })],
+    ['⌃⌘S with AltGr', ctrlCmd('KeyS', { altGraph: true })],
+  ])('gives null for %s', (_, event) => {
+    expect(shortcutCommandOf(event)).toBeNull();
+  });
+
+  // plan-macos_support/REQ-58: the physical key decides, so the keys work on the Italian and on the US layout
+  it('matches the Mac keys by physical key, whatever character the layout types', () => {
+    expect(shortcutCommandOf(ctrlCmd('KeyL', { key: 'l' }))).toEqual({ kind: 'focus-list' });
+    expect(shortcutCommandOf(ctrlCmd('KeyL', { key: '¬' }))).toEqual({ kind: 'focus-list' });
+    expect(shortcutCommandOf(ctrlCmd('Digit1', { key: '&' }))).toEqual({ kind: 'open-session', target: { kind: 'position', position: 1 } });
+    expect(shortcutCommandOf(ctrlCmd('KeyK', { key: 'l' }))).toBeNull();
+  });
+
+  // plan-macos_support/REQ-49, ShortcutMap contract: a Mac terminal key needs Cmd and no Ctrl, and matches the typed character
+  it.each([
+    ['⇧⌘F', cmd('KeyF', { shift: true, key: 'F' }), 'terminal-search'],
+    ['⇧⌘F, lower case', cmd('KeyF', { shift: true, key: 'f' }), 'terminal-search'],
+    ['⌘=', cmd('Equal', { key: '=' }), 'terminal-larger-text'],
+    ['⌘+', cmd('Equal', { shift: true, key: '+' }), 'terminal-larger-text'],
+    ['⇧⌘0 typing "=" (Italian layout)', cmd('Digit0', { shift: true, key: '=' }), 'terminal-larger-text'],
+    ['⌘-', cmd('Minus', { key: '-' }), 'terminal-smaller-text'],
+    ['⌘0', cmd('Digit0', { key: '0' }), 'terminal-default-text'],
+    ['⇧⌘L', cmd('KeyL', { shift: true, key: 'L' }), 'terminal-focus-list'],
+  ])('gives the terminal row of %s', (_, event, id) => {
+    expect(terminalShortcutOf(event, new UserShortcutKeysStore())).toBe(id);
+    expect(shortcutCommandOf(event, new UserShortcutKeysStore()), 'a terminal key gives no command').toBeNull();
+  });
+
+  // ShortcutMap contract: on macOS the Linux terminal keys and the Mac keys with an extra Ctrl or Option are not terminal keys
+  it.each([
+    ['Ctrl+Shift+F, the Linux key', keyEvent('KeyF', { ctrl: true, shift: true, key: 'F' })],
+    ['Ctrl+=, the Linux key', keyEvent('Equal', { ctrl: true, key: '=' })],
+    ['⌃⇧⌘F, an extra Ctrl', cmd('KeyF', { ctrl: true, shift: true, key: 'F' })],
+    ['⌥⌘=, an extra Option', cmd('Equal', { alt: true, key: '=' })],
+    ['⌘F without Shift', cmd('KeyF', { key: 'f' })],
+  ])('gives null for %s', (_, event) => {
+    expect(terminalShortcutOf(event, new UserShortcutKeysStore())).toBeNull();
+  });
+
+  // plan-macos_support/REQ-54, ShortcutMap contract: the arrows show as Mac arrows
+  it('gives the arrows as ↑ ↓ ← →', () => {
+    const arrow = (code: string) => keyText({ code });
+    expect(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].map(arrow)).toEqual(['↑', '↓', '←', '→']);
+    expect(keyText({ code: 'KeyS' })).toBe('S');
+  });
+
+  // plan-macos_support/REQ-54, assumption "Key text": the symbols in the order ⌃ ⌥ ⇧ ⌘ whatever the key's order, then the key, with no "+"
+  it('gives the Mac symbols in the order ⌃ ⌥ ⇧ ⌘, then the key, with no "+"', () => {
+    expect(keyParts({ code: 'KeyK', modifiers: ['Meta', 'Shift', 'Alt', 'Ctrl'] })).toEqual(['⌃', '⌥', '⇧', '⌘', 'K']);
+    expect(keyParts({ code: 'f', modifiers: ['Ctrl', 'Shift'], byCharacter: true })).toEqual(['⌃', '⇧', 'F']);
+    expect(keysText({ code: 'f', modifiers: ['Shift', 'Meta'], byCharacter: true })).toBe('⇧⌘F');
+    expect(keysText({ code: 'KeyS', modifiers: ['Ctrl', 'Meta'] })).toBe('⌃⌘S');
+    expect(keysText({ code: 'KeyQ', modifiers: ['Ctrl', 'Shift', 'Meta'] })).toBe('⌃⇧⌘Q');
+    expect(keysText({ code: 'ArrowDown', modifiers: ['Meta', 'Ctrl'] })).toBe('⌃⌘↓');
+  });
+
+  // plan-macos_support/REQ-54: the tooltip texts of the rows show the Mac keys
+  it('gives the tooltip texts of the Mac keys', () => {
+    const store = new UserShortcutKeysStore();
+    expect(rowKeysText('terminal-search', store)).toBe('⇧⌘F');
+    expect(rowKeysText('terminal-larger-text', store)).toBe('⌘= / ⌘+');
+    expect(rowKeysText('terminal-smaller-text', store)).toBe('⌘-');
+    expect(rowKeysText('terminal-default-text', store)).toBe('⌘0');
+    expect(rowKeysText('previous-session', store)).toBe('⌃⌘↑');
+    expect(rowKeysText('shortcut-settings', store)).toBe('⌃⌘S');
+    expect(commandKeysText('open-shortcut-settings', store)).toEqual(['⌃⌘S']);
+    expect(commandKeysText('session-command', store)).toEqual(['⌃⌘E', '⌃⌘R', '⌃⇧⌘Q', '⌃⇧⌘W']);
+  });
+
+  // plan-macos_support, assumption "Keys the user changed": a user key with Cmd replaces the Mac default and runs at once
+  it('runs a user key with Cmd and not the Mac default it replaced', () => {
+    const store = new UserShortcutKeysStore();
+    store.set('new-session', { code: 'KeyK', modifiers: ['Ctrl', 'Meta'], character: 'k' });
+    expect(shortcutCommandOf(ctrlCmd('KeyK', { key: 'k' }), store)).toEqual({ kind: 'new-session' });
+    expect(shortcutCommandOf(ctrlCmd('KeyN', { key: 'n' }), store)).toBeNull();
+    expect(shortcutCommandOf(cmd('KeyK', { key: 'k' }), store), 'Ctrl must match exactly').toBeNull();
+    expect(hasDefaultKeys('new-session', store)).toBe(false);
+    expect(rowKeysText('new-session', store)).toBe('⌃⌘K');
+    store.set('new-session', { code: 'KeyN', modifiers: ['Ctrl', 'Meta'] });
+    expect(hasDefaultKeys('new-session', store), '⌃⌘N chosen again is the default text').toBe(true);
   });
 });

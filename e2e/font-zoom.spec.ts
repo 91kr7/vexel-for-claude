@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey, macKeys } from './client-keys';
 
 const SIZE_KEY = 'ai-client.terminal-font-size';
 
@@ -149,9 +150,12 @@ async function recordKeys(page: Page): Promise<void> {
 }
 
 const preventedKeys = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { zoomKeys: KeyboardEvent[] }).zoomKeys.filter((event) => event.ctrlKey && !['Control', 'Shift'].includes(event.key))
-      .map((event) => [event.key, event.defaultPrevented]),
+  page.evaluate(
+    (mac) =>
+      (window as unknown as { zoomKeys: KeyboardEvent[] }).zoomKeys
+        .filter((event) => (mac ? event.metaKey : event.ctrlKey) && ![mac ? 'Meta' : 'Control', 'Shift'].includes(event.key))
+        .map((event) => [event.key, event.defaultPrevented]),
+    macKeys,
   );
 
 async function computedColour(page: Page, cssValue: string): Promise<string> {
@@ -185,7 +189,7 @@ test('REQ-32, REQ-37, REQ-39, REQ-42, REQ-43: Ctrl+= makes only the terminal tex
   const frame = await clientFrame(page);
   const before = await shownGrid(page);
 
-  await page.keyboard.press('Control+Equal');
+  await page.keyboard.press(clientKey('Control+Equal'));
   await expectSize(page, 13);
 
   // REQ-42: the terminal fills the panel again, with fewer columns, and the CLI gets the grid the terminal shows.
@@ -203,7 +207,7 @@ test('REQ-32, REQ-37, REQ-39, REQ-42, REQ-43: Ctrl+= makes only the terminal tex
   expect(await clientFrame(page)).toEqual(frame);
 
   // REQ-32: Ctrl++ makes it larger too.
-  await page.keyboard.press('Control+Shift+Equal');
+  await page.keyboard.press(clientKey('Control+Shift+Equal'));
   await expectSize(page, 14);
 
   // REQ-37: nothing reached the CLI, and the browser page zoom was prevented.
@@ -227,9 +231,9 @@ test('REQ-33, REQ-34, REQ-37: Ctrl+- makes the text 1 px smaller, Ctrl+0 restore
   await focusedSession(page, request);
   await expectSize(page, 14);
 
-  await page.keyboard.press('Control+Minus');
+  await page.keyboard.press(clientKey('Control+Minus'));
   await expectSize(page, 13);
-  await page.keyboard.press('Control+Digit0');
+  await page.keyboard.press(clientKey('Control+Digit0'));
   await expectSize(page, 12);
 
   await typeLine(page, 'Z');
@@ -245,9 +249,9 @@ test('REQ-33, REQ-34, REQ-37: Ctrl+- makes the text 1 px smaller, Ctrl+0 restore
 test('REQ-32: the produced character decides, so Ctrl+Shift with a key that produces "=" makes the text larger', async ({ page, request }) => {
   await focusedSession(page, request);
   const cdp = await page.context().newCDPSession(page);
-  const ctrlShift = 2 | 8;
-  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: ctrlShift, key: '=', code: 'Digit0', windowsVirtualKeyCode: 48 });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: ctrlShift, key: '=', code: 'Digit0', windowsVirtualKeyCode: 48 });
+  const zoomShift = (macKeys ? 4 : 2) | 8;
+  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers: zoomShift, key: '=', code: 'Digit0', windowsVirtualKeyCode: 48 });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: zoomShift, key: '=', code: 'Digit0', windowsVirtualKeyCode: 48 });
   await expectSize(page, 13);
 });
 
@@ -271,7 +275,7 @@ test('REQ-35, REQ-40, REQ-41, REQ-45: the controls work with Tab and Enter, show
   // REQ-40: a disabled "larger" does nothing, and Ctrl+= in the terminal stops at 32 px.
   await largerButton(page).click({ force: true });
   await page.locator('.main-view:not(.is-leaving) .xterm-screen').click();
-  await page.keyboard.press('Control+Equal');
+  await page.keyboard.press(clientKey('Control+Equal'));
   await page.waitForTimeout(300);
   await expectSize(page, 32);
 });
@@ -288,7 +292,7 @@ test('REQ-35, REQ-40, REQ-41, REQ-45: "Smaller text" stops at 8 px, Space activa
   await expect(smallerButton(page)).toBeDisabled();
   await expect(largerButton(page)).toBeEnabled();
   await page.locator('.main-view:not(.is-leaving) .xterm-screen').click();
-  await page.keyboard.press('Control+Minus');
+  await page.keyboard.press(clientKey('Control+Minus'));
   await page.waitForTimeout(300);
   await expectSize(page, 8);
 
@@ -303,7 +307,7 @@ test('REQ-35, REQ-40, REQ-41, REQ-45: "Smaller text" stops at 8 px, Space activa
 // Scenario "The client keeps the size after a reload"
 test('REQ-44: the size chosen survives a reload of the page', async ({ page, request }) => {
   const folder = await focusedSession(page, request);
-  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Control+Equal');
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press(clientKey('Control+Equal'));
   await expectSize(page, 16);
 
   await page.reload();
@@ -316,10 +320,10 @@ test('REQ-36, REQ-38: outside the terminal the zoom keys change nothing, and in 
   const folder = await focusedSession(page, request);
   await expectSize(page, 12);
 
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
-  await page.keyboard.press('Control+Equal');
-  await page.keyboard.press('Control+Minus');
+  await page.keyboard.press(clientKey('Control+Equal'));
+  await page.keyboard.press(clientKey('Control+Minus'));
   await page.waitForTimeout(300);
   await expectSize(page, 12);
 

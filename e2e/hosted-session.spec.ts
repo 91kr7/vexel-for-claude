@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -316,7 +317,7 @@ test('the terminal panel shows the focus ring only while the terminal has the ke
   await expect(terminalInput(page)).toBeFocused();
   await expect.poll(() => showsRing(page, panel(page))).toBe(true);
 
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
   await expect.poll(() => showsRing(page, panel(page))).toBe(false);
 });
@@ -343,7 +344,7 @@ test('Ctrl+Shift+L moves the focus to the list, and the snackbar outside the foo
   expect(await box(panel(page))).toEqual(before);
 
   await page.locator('.xterm-screen').click();
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
 });
 

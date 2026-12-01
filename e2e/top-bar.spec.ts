@@ -1,5 +1,6 @@
 // e2e of plan-ui_restyle, batch top-bar: the top bar (38 px since plan-dark_blue_theme) with no "New Session", and the two ways left to start a session.
 import { type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 
 const LOOK_KEY = 'ai-client.look';
 // plan-settings_dialog/REQ-16, REQ-24: the theme and look switches and the shortcuts button left the bar for the settings popup.
@@ -51,6 +52,6 @@ test('the rail "+" opens the new-session dialog', async ({ page }) => {
 // plan-ui_restyle/REQ-3
 test('the new-session shortcut Alt+N opens the new-session dialog', async ({ page }) => {
   await loadPage(page);
-  await page.keyboard.press('Alt+KeyN');
+  await page.keyboard.press(clientKey('Alt+KeyN'));
   await expect(chooser(page)).toBeVisible();
 });

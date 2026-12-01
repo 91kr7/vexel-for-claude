@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 
 let projectsRoot: string;
 
@@ -284,7 +285,7 @@ test('Alt+L in the projects view brings the session list back', async ({ page })
   await page.goto('/');
   await openProjects(page);
   await expect(rows(page)).toHaveCount(1);
-  await page.keyboard.press('Alt+l');
+  await page.keyboard.press(clientKey('Alt+l'));
   await expect(panel(page).getByRole('heading', { level: 1, name: 'Sessions', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
   await expect(railButton(page, 'Sessions')).toHaveAttribute('aria-current', 'page');

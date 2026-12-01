@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 import { settingsButton } from './settings';
 import { currentView, settled } from './motion';
 
@@ -344,7 +345,7 @@ test.describe('short-message toast', () => {
     test(`${theme}: "No session needs input" shows at the bottom right with 8 px corners, a border and an accent dot`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await openIn(page, theme);
-      await page.keyboard.press('Alt+KeyI');
+      await page.keyboard.press(clientKey('Alt+KeyI'));
       await expect(toast(page)).toHaveText('No session needs input');
       await settled(toast(page));
 
@@ -382,7 +383,7 @@ test.describe('short-message toast', () => {
     await openIn(page, 'dark');
     await expect(entry(page, folder)).toBeVisible();
 
-    await page.keyboard.press('Alt+KeyI');
+    await page.keyboard.press(clientKey('Alt+KeyI'));
     await expect(toast(page)).toBeVisible();
     await postHook(request, id, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
     await expect(snackbar(page)).toBeVisible();

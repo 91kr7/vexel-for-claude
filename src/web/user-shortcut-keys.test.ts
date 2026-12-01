@@ -67,7 +67,7 @@ describe('UserShortcutKeysStore', () => {
     ['a code that is not text', { code: 7, modifiers: ['Alt'] }],
     ['no modifiers', { code: 'KeyK' }],
     ['modifiers not a list', { code: 'KeyK', modifiers: 'Alt' }],
-    ['an unknown modifier', { code: 'KeyK', modifiers: ['Meta'] }],
+    ['an unknown modifier', { code: 'KeyK', modifiers: ['Super'] }],
     ['a repeated modifier', { code: 'KeyK', modifiers: ['Alt', 'Alt'] }],
     ['a character that is not text', { code: 'KeyK', modifiers: ['Alt'], character: 1 }],
     ['not an object', 'Alt+K'],
@@ -75,6 +75,13 @@ describe('UserShortcutKeysStore', () => {
     const store = new UserShortcutKeysStore(new MemoryStorage(JSON.stringify({ 'focus-list': entry, 'resume-history': altJ })));
     expect(store.keyOf('focus-list')).toBeUndefined();
     expect(store.keyOf('resume-history')).toEqual(altJ);
+  });
+
+  // plan-macos_support, assumption "Keys the user changed", UserShortcutKeys contract: a saved key may hold Meta (Cmd)
+  it('reads a saved key with Meta', () => {
+    const ctrlCmdK = { code: 'KeyK', modifiers: ['Ctrl', 'Meta'], character: 'k' };
+    const store = new UserShortcutKeysStore(new MemoryStorage(JSON.stringify({ 'focus-list': ctrlCmdK })));
+    expect(store.keyOf('focus-list')).toEqual(ctrlCmdK);
   });
 
   // plan-settings_dialog/REQ-26, REQ-40: set gives the row one key and saves the whole map

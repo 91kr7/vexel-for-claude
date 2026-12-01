@@ -1,7 +1,7 @@
-// Tests of plan-settings_dialog, batch editable-shortcuts: ShortcutKeyCheck spec.
-import { describe, expect, it } from 'vitest';
+// Tests of plan-settings_dialog, batch editable-shortcuts, and plan-macos_support, batch mac-shortcuts: ShortcutKeyCheck spec.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkDefaultKeys, checkPress, modifiersOfPress } from './shortcut-key-check';
-import type { KeyPress } from './shortcut-map';
+import { type KeyPress, SHORTCUTS } from './shortcut-map';
 import { UserShortcutKeysStore } from './user-shortcut-keys';
 
 interface Extra {
@@ -29,6 +29,14 @@ const press = (combo: string, extra: Extra = {}): KeyPress => {
 
 const rejected = (message: string) => ({ accepted: false, message });
 const ACCEPTED = { accepted: true };
+
+// The page runs on Linux unless a test says otherwise: Node on macOS reports a Mac platform.
+beforeEach(() => {
+  vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('checkPress', () => {
   // plan-settings_dialog/REQ-28, REQ-31: no Ctrl and no Alt → rejected with its reason
@@ -170,11 +178,79 @@ describe('checkDefaultKeys', () => {
 });
 
 describe('modifiersOfPress', () => {
-  // ShortcutKeyCheck contract: Ctrl, Alt, Shift of a press, in this order
-  it('gives Ctrl, Alt and Shift in this order, without Meta', () => {
+  // ShortcutKeyCheck contract: Ctrl, Alt, Shift, Meta of a press, in this order
+  it('gives Ctrl, Alt, Shift and Meta in this order', () => {
     expect(modifiersOfPress(press('Shift+Alt+Ctrl+KeyK'))).toEqual(['Ctrl', 'Alt', 'Shift']);
     expect(modifiersOfPress(press('Shift+Alt+KeyK'))).toEqual(['Alt', 'Shift']);
-    expect(modifiersOfPress(press('Meta+Ctrl+KeyK'))).toEqual(['Ctrl']);
+    expect(modifiersOfPress(press('Meta+Ctrl+KeyK'))).toEqual(['Ctrl', 'Meta']);
+    expect(modifiersOfPress(press('Meta+Shift+Alt+Ctrl+KeyK'))).toEqual(['Ctrl', 'Alt', 'Shift', 'Meta']);
     expect(modifiersOfPress(press('KeyK'))).toEqual([]);
+  });
+});
+
+describe('on macOS', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+  });
+
+  // plan-macos_support/REQ-57, ShortcutKeyCheck rule 1 on macOS: no Cmd and no Ctrl → rejected, Option included
+  it.each(['KeyK', 'Shift+KeyK', 'Alt+KeyN', 'Alt+Shift+KeyK', 'F5', 'Enter', 'Escape'])('rejects %s with "Use Cmd or Ctrl in the shortcut"', (combo) => {
+    expect(checkPress('new-session', press(combo), new UserShortcutKeysStore())).toEqual(rejected('Use Cmd or Ctrl in the shortcut'));
+  });
+
+  // ShortcutKeyCheck rule 1 on macOS: a press with AltGr is rejected, even with Cmd and Ctrl
+  it('rejects a press with AltGr with "Use Cmd or Ctrl in the shortcut"', () => {
+    expect(checkPress('new-session', press('Ctrl+Meta+KeyK', { altGraph: true }), new UserShortcutKeysStore())).toEqual(rejected('Use Cmd or Ctrl in the shortcut'));
+  });
+
+  // plan-macos_support/REQ-56 — scenario "The shortcuts setting rejects a macOS key": a reserved key is rejected with its owner
+  it.each([
+    ['Meta+KeyH', 'Used by macOS'],
+    ['Meta+KeyQ', 'Used by macOS'],
+    ['Ctrl+Meta+KeyQ', 'Used by macOS'],
+    ['Ctrl+ArrowUp', 'Used by macOS'],
+    ['Meta+KeyT', 'Used by the browser'],
+    ['Meta+Digit1', 'Used by the browser'],
+    ['Shift+Meta+KeyW', 'Used by the browser'],
+    ['Ctrl+KeyK', 'Used by Claude Code'],
+  ])('rejects %s with "%s"', (combo, message) => {
+    expect(checkPress('new-session', press(combo), new UserShortcutKeysStore())).toEqual(rejected(message));
+  });
+
+  // plan-macos_support/REQ-49, REQ-50, ShortcutKeyCheck rule 3: a Mac default key of another row is rejected with the action of that row
+  it.each([
+    ['Ctrl+Meta+KeyL', 'l', 'Already used by Focus the list'],
+    ['Ctrl+Meta+ArrowUp', 'ArrowUp', 'Already used by Previous session'],
+    ['Ctrl+Meta+Digit3', '3', 'Already used by Session at position 3'],
+    ['Ctrl+Shift+Meta+KeyQ', 'Q', 'Already used by Stop the open hosted session'],
+    ['Ctrl+Meta+KeyS', 's', 'Already used by Shortcut settings'],
+    ['Shift+Meta+KeyF', 'F', 'Already used by Search'],
+    ['Meta+Equal', '=', 'Already used by Larger text'],
+    ['Shift+Meta+Equal', '+', 'Already used by Larger text'],
+    ['Meta+Minus', '-', 'Already used by Smaller text'],
+    ['Meta+Digit0', '0', 'Already used by Default text size'],
+    ['Shift+Meta+KeyL', 'L', 'Already used by Focus the list'],
+  ])('rejects %s typing "%s" with "%s"', (combo, key, message) => {
+    expect(checkPress('new-session', press(combo, { key }), new UserShortcutKeysStore())).toEqual(rejected(message));
+  });
+
+  // plan-macos_support/REQ-56, REQ-57: a free combination with Cmd or Ctrl is accepted, and saved with Meta
+  it.each(['Ctrl+Meta+KeyK', 'Ctrl+Meta+KeyJ', 'Shift+Meta+KeyK', 'Meta+F5', 'Ctrl+F5', 'Ctrl+Shift+KeyK'])('accepts %s for "New session dialog"', (combo) => {
+    expect(checkPress('new-session', press(combo), new UserShortcutKeysStore())).toEqual(ACCEPTED);
+  });
+
+  // ShortcutKeyCheck contract on macOS: the row's own Mac keys never conflict, and a user key with Cmd conflicts like any other
+  it('accepts the own Mac keys of the row and rejects a user key with Cmd of another row', () => {
+    const store = new UserShortcutKeysStore();
+    expect(checkPress('focus-list', press('Ctrl+Meta+KeyL'), store)).toEqual(ACCEPTED);
+    expect(checkPress('terminal-default-text', press('Meta+Digit0', { key: '0' }), store), '⌘0 can be chosen by hand').toEqual(ACCEPTED);
+    store.set('resume-history', { code: 'KeyK', modifiers: ['Ctrl', 'Meta'] });
+    expect(checkPress('new-session', press('Ctrl+Meta+KeyK'), store)).toEqual(rejected('Already used by Resume history dialog'));
+    expect(checkPress('new-session', press('Ctrl+Meta+KeyH'), store), 'the replaced default ⌃⌘H is free').toEqual(ACCEPTED);
+  });
+
+  // plan-settings_dialog/REQ-34 on macOS: "Restore Default" accepts the Mac default keys of every row when they are free
+  it.each(SHORTCUTS.map((row) => row.id))('accepts the Mac default keys of %s', (id) => {
+    expect(checkDefaultKeys(id, new UserShortcutKeysStore())).toEqual(ACCEPTED);
   });
 });

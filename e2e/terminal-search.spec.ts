@@ -1,15 +1,17 @@
 // e2e of plan-terminal_addons, batch search. The fake CLI echoes each typed line as `LINE:<text>` and prints 400 rows on COUNT.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, pageSettled } from './motion';
 
 let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-search-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-search-')));
 });
 
 test.afterEach(async ({ request }) => {
@@ -168,7 +170,7 @@ function contrast(a: string, b: string): number {
 test('REQ-14, REQ-17, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-26, REQ-28: Ctrl+Shift+F opens the box, typing finds every match in the scrollback and nothing reaches the CLI', async ({ page, request }) => {
   const folder = await sessionWithErrors(page, request);
 
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await expect(searchBox(page)).toBeVisible();
   await expect(field(page)).toBeFocused();
   await expect(count(page)).toHaveText('');
@@ -185,7 +187,7 @@ test('REQ-14, REQ-17, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-26, REQ-28: Ct
   for (let i = 0; i < 3; i += 1) await page.keyboard.press('Backspace');
   await expect(count(page)).toHaveText('2 of 3');
 
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.press('Backspace');
   await expect(count(page)).toHaveText('');
   await page.keyboard.type('error');
@@ -212,7 +214,7 @@ test('REQ-17, REQ-28: Ctrl+Shift+F, the keys typed in the box and Esc send nothi
   await expect(terminal(page)).toContainText('READY');
   await page.locator('.xterm-screen').click();
 
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await expect(field(page)).toBeFocused();
   await page.keyboard.type('abc');
   await page.keyboard.press('Enter');
@@ -220,7 +222,7 @@ test('REQ-17, REQ-28: Ctrl+Shift+F, the keys typed in the box and Esc send nothi
   await page.keyboard.press('Escape');
   await expect(searchBox(page)).toHaveCount(0);
   await expect(terminalInput(page)).toBeFocused();
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await page.keyboard.press('Escape');
   await typeLine(page, 'Z');
 
@@ -233,12 +235,12 @@ test('REQ-17, REQ-28: Ctrl+Shift+F, the keys typed in the box and Esc send nothi
 // plan-terminal_addons/REQ-20: plain text, case ignored
 test('REQ-20, REQ-26: the search ignores case and treats its text as plain text', async ({ page, request }) => {
   await sessionWithErrors(page, request);
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
 
   await page.keyboard.type('ErRoR');
   await expect(count(page)).toHaveText('1 of 3');
 
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('err.r');
   await expect(count(page)).toHaveText('No results');
 });
@@ -246,7 +248,7 @@ test('REQ-20, REQ-26: the search ignores case and treats its text as plain text'
 // Scenario "The user moves between the matches"
 test('REQ-23, REQ-24, REQ-25, REQ-30: Enter, Shift+Enter and the controls move between the matches, wrap and scroll to each', async ({ page, request }) => {
   await sessionWithErrors(page, request);
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await page.keyboard.type('error');
   await expect(count(page)).toHaveText('1 of 3');
 
@@ -304,12 +306,12 @@ test('REQ-23, REQ-24, REQ-25, REQ-30: Enter, Shift+Enter and the controls move b
 // Scenario "The search finds nothing"
 test('REQ-26: a text the terminal does not hold shows "No results" and highlights nothing', async ({ page, request }) => {
   await sessionWithErrors(page, request);
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await page.keyboard.type('error');
   await expect(count(page)).toHaveText('1 of 3');
   await expectFirstRowHighlighted(page);
 
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('qwxzq');
   await expect(count(page)).toHaveText('No results');
   await expect.poll(() => highlights(page)).toEqual([]);
@@ -330,7 +332,7 @@ test('REQ-15, REQ-27, REQ-28: "Search" opens the box; Esc closes it, removes the
   // SessionView: opening the open search focuses the field and selects its text.
   await page.locator('.xterm-screen').click();
   await expect(terminalInput(page)).toBeFocused();
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await expect(field(page)).toBeFocused();
   expect(await field(page).evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([0, 5]);
 
@@ -345,7 +347,7 @@ test('REQ-15, REQ-27, REQ-28: "Search" opens the box; Esc closes it, removes the
   await expect(terminal(page)).toContainText('LINE:Z');
 
   // "Close search" does the same, and the next opening starts empty.
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await expect(field(page)).toHaveValue('');
   await page.keyboard.type('error');
   await expect(count(page)).toHaveText(/ of 3$/);
@@ -361,7 +363,7 @@ test('REQ-29: opening another session closes the box', async ({ page, request })
   const other = await newFolder('other');
   await startViaApi(request, other);
   const folder = await sessionWithErrors(page, request);
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await page.keyboard.type('error');
   await expect(count(page)).toHaveText('1 of 3');
 
@@ -380,16 +382,16 @@ test('REQ-29: opening another session closes the box', async ({ page, request })
 // Scenario "The search key works only in the terminal"
 test('REQ-16, REQ-18: Ctrl+Shift+L still moves the focus to the list, and Ctrl+Shift+F there opens no box', async ({ page, request }) => {
   const folder = await sessionWithErrors(page, request);
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
 
-  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.press(clientKey('Control+Shift+F'));
   await page.waitForTimeout(500);
   await expect(searchBox(page)).toHaveCount(0);
   await expect(entry(page, folder)).toBeFocused();
 
   await page.locator('.xterm-screen').click();
-  await page.keyboard.press('Control+Shift+L');
+  await page.keyboard.press(clientKey('Control+Shift+L'));
   await expect(entry(page, folder)).toBeFocused();
 });
 
@@ -410,7 +412,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.addInitScript((chosen) => localStorage.setItem('ai-client.theme', chosen), theme);
     await sessionWithErrors(page, request);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await page.keyboard.press('Control+Shift+F');
+    await page.keyboard.press(clientKey('Control+Shift+F'));
     await page.keyboard.type('error');
     await expect(count(page)).toHaveText('1 of 3');
     await expectFirstRowHighlighted(page);

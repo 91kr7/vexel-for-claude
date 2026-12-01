@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ElectronApplication, type Page, _electron, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { quitDesktop } from './desktop-quit';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -113,17 +114,17 @@ test.describe('Desktop font zoom', () => {
     const zoomBefore = await pageZoom(app);
     const pixelRatio = await page.evaluate(() => window.devicePixelRatio);
 
-    await page.keyboard.press('Control+Equal');
+    await page.keyboard.press(clientKey('Control+Equal'));
     await expect.poll(() => terminalTextSize(page)).toBe(13);
     await page.waitForTimeout(500);
     expect(await pageZoom(app)).toEqual(zoomBefore);
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(pixelRatio);
 
     // Outside the terminal the keys zoom neither the page nor the terminal.
-    await page.keyboard.press('Control+Shift+L');
+    await page.keyboard.press(clientKey('Control+Shift+L'));
     await expect(entry).toBeFocused();
-    await page.keyboard.press('Control+Equal');
-    await page.keyboard.press('Control+Minus');
+    await page.keyboard.press(clientKey('Control+Equal'));
+    await page.keyboard.press(clientKey('Control+Minus'));
     await page.waitForTimeout(500);
     expect(await pageZoom(app)).toEqual(zoomBefore);
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(pixelRatio);

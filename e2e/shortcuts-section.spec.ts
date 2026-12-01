@@ -1,9 +1,10 @@
 // e2e of plan-settings_dialog, batches shortcuts-section and editable-shortcuts: the "Shortcuts" tab of the settings popup, Alt+S, and the shortcuts panel gone.
 // It carries the panel tests of plan-keyboard_shortcuts, batch shortcuts-panel, over to the tab.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type Request, expect, test } from '@playwright/test';
+import { clientKey, clientKeyText, macKeys } from './client-keys';
 import { chooseInSettings, settingsButton, settingsPopup } from './settings';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -24,7 +25,8 @@ test.afterEach(async ({ request }) => {
 
 // The page shows only the sessions of the running test: other specs and the earlier tests of this file leave theirs on the server.
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-shortcuts-section-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-shortcuts-section-')));
   const own = (session: { folder?: unknown } | undefined) => typeof session?.folder === 'string' && session.folder.startsWith(projectsRoot + path.sep);
   await page.route(
     (url) => url.pathname === '/api/sessions',
@@ -145,19 +147,19 @@ const rowTexts = (page: Page, name: string) =>
         for (const badge of clone.querySelectorAll('.kbd-badge')) badge.textContent = `[${badge.textContent ?? ''}]`;
         for (const el of clone.querySelectorAll('button, [role="alert"]')) el.remove();
         for (const el of clone.querySelectorAll('*')) el.append(' ');
-        return (clone.textContent ?? '').replace(/\s+/g, ' ').replace(/\]\s*\+\s*\[/g, ']+[').trim();
+        return (clone.textContent ?? '').replace(/\s+/g, ' ').replace(/\]\s*(\+?)\s*\[/g, ']$1[').trim();
       }),
     );
 
-/** Alt+S with no dialog open: the settings popup opens on the "Shortcuts" tab, which takes the focus. */
+/** The settings key with no dialog open: the settings popup opens on the "Shortcuts" tab, which takes the focus. */
 async function openWithAltS(page: Page): Promise<void> {
-  await page.keyboard.press('Alt+KeyS');
+  await page.keyboard.press(clientKey('Alt+KeyS'));
   await expect(popup(page)).toBeVisible(PROMPTLY);
   await expect(tab(page, 'Shortcuts')).toHaveAttribute('aria-selected', 'true');
   await expect(tab(page, 'Shortcuts')).toBeFocused();
 }
 
-const ROWS = {
+const LINUX_ROWS = {
   Navigation: [
     'Focus the list [Alt]+[L]',
     'Focus the main view [Alt]+[C]',
@@ -183,6 +185,27 @@ const ROWS = {
   ],
   General: ['Light/Dark/Dark Blue theme [Alt]+[A]', 'Shortcut settings [Alt]+[S]'],
 };
+const MAC_ROWS = {
+  Navigation: [
+    'Focus the list [⌃][⌘][L]',
+    'Focus the main view [⌃][⌘][C]',
+    'Previous session [⌃][⌘][↑]',
+    'Next session [⌃][⌘][↓]',
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((position) => `Session at position ${position} [⌃][⌘][${position}]`),
+    'Next session that needs input [⌃][⌘][I]',
+  ],
+  Sessions: [
+    'New session dialog [⌃][⌘][N]',
+    'Resume history dialog [⌃][⌘][H]',
+    'Rename the open session [⌃][⌘][E]',
+    '"Resume" or "Resume Here" on the open session [⌃][⌘][R]',
+    'Stop the open hosted session [⌃][⇧][⌘][Q]',
+    'Dismiss the open ended session [⌃][⇧][⌘][W]',
+  ],
+  Terminal: ['Search [⇧][⌘][F]', 'Larger text [⌘][=] / [⌘][+]', 'Smaller text [⌘][-]', 'Default text size [⌘][0]', 'Focus the list [⇧][⌘][L]'],
+  General: ['Light/Dark/Dark Blue theme [⌃][⌘][A]', 'Shortcut settings [⌃][⌘][S]'],
+};
+const ROWS = macKeys ? MAC_ROWS : LINUX_ROWS;
 
 // plan-settings_dialog/REQ-3, REQ-21, REQ-22, REQ-23, REQ-25 — scenario "Alt+S shows the shortcuts in the settings"
 test('with the tooltip "Settings (Alt+S)" shown, Alt+S opens the popup on the "Shortcuts" menu, after "Appearance", with every shortcut by area', async ({
@@ -191,7 +214,7 @@ test('with the tooltip "Settings (Alt+S)" shown, Alt+S opens the popup on the "S
   await loadPage(page);
   await settingsButton(page).hover();
   const tooltip = settingsButton(page).locator('.vx-tooltip');
-  await expect(tooltip).toHaveText('Settings (Alt+S)');
+  await expect(tooltip).toHaveText(`Settings (${clientKeyText('Alt+S')})`);
   await expect(tooltip).toBeVisible();
 
   await openWithAltS(page);
@@ -258,7 +281,7 @@ test('in a short window, Tab reaches "Restore All" then the list, the arrows scr
   expect(await hasFocusVisible(shortcutList(page)), 'focus ring on the list').toBe(true);
 
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Alt+KeyS');
+  await page.keyboard.press(clientKey('Alt+KeyS'));
   await expect(popup(page), 'Enter and Alt+S do not close the popup').toBeVisible();
   await expect(tab(page, 'Shortcuts')).toHaveAttribute('aria-selected', 'true');
   await expect(shortcutList(page)).toBeFocused();
@@ -335,7 +358,7 @@ test('while the popup is open on "Shortcuts", Alt+N, Alt+H, Alt+A and the sessio
   await expect(entry(page, other)).toBeVisible();
 
   await openWithAltS(page);
-  for (const key of ['Alt+KeyN', 'Alt+KeyH', 'Alt+KeyA', 'Alt+ArrowDown', 'Alt+ArrowUp', 'Alt+Digit1', 'Alt+Digit2']) await page.keyboard.press(key);
+  for (const key of ['Alt+KeyN', 'Alt+KeyH', 'Alt+KeyA', 'Alt+ArrowDown', 'Alt+ArrowUp', 'Alt+Digit1', 'Alt+Digit2']) await page.keyboard.press(clientKey(key));
   await page.waitForTimeout(300);
 
   await expect(chooser(page)).toHaveCount(0);
@@ -350,13 +373,13 @@ test('while the popup is open on "Shortcuts", Alt+N, Alt+H, Alt+A and the sessio
 // plan-keyboard_shortcuts/REQ-42, REQ-43 — scenario "Another dialog blocks every shortcut"
 test('while the resume history dialog is open, Alt+S opens nothing and the dialog keeps the focus', async ({ page }) => {
   await loadPage(page);
-  await page.keyboard.press('Alt+KeyH');
+  await page.keyboard.press(clientKey('Alt+KeyH'));
   await expect(history(page)).toBeVisible(PROMPTLY);
   const focused = () => page.evaluate(() => document.activeElement?.outerHTML);
   const before = await focused();
   expect(await history(page).evaluate((el) => el.contains(document.activeElement)), 'focus in the history dialog').toBe(true);
 
-  await page.keyboard.press('Alt+KeyS');
+  await page.keyboard.press(clientKey('Alt+KeyS'));
   await page.waitForTimeout(300);
   await expect(popup(page)).toHaveCount(0);
   await expect(history(page)).toBeVisible();
@@ -372,7 +395,7 @@ test('Ctrl+Shift+F, listed in the Terminal group, opens the terminal search box'
   await expect(popup(page)).toHaveCount(0);
 
   await focusTerminal(page);
-  await page.keyboard.press('Control+Shift+KeyF');
+  await page.keyboard.press(clientKey('Control+Shift+KeyF'));
   await expect(searchBox(page)).toBeVisible(PROMPTLY);
   await expect(searchBox(page).getByRole('textbox', { name: 'Search in terminal' })).toBeFocused();
   await expect(terminal(page), 'Ctrl+Shift+F reached the CLI').not.toContainText('IN:');
@@ -382,12 +405,12 @@ test('Ctrl+Shift+F, listed in the Terminal group, opens the terminal search box'
 test('in the "Session Name" field, Ctrl+A then "api" leaves only "api"', async ({ page, request }) => {
   const { folder } = await openSession(page, request, 'section-rename');
   await focusTerminal(page);
-  await page.keyboard.press('Alt+KeyE');
+  await page.keyboard.press(clientKey('Alt+KeyE'));
   const field = item(page, folder).getByRole('textbox', { name: 'Session Name', exact: true });
   await expect(field).toBeFocused(PROMPTLY);
   await field.fill('billing');
 
-  await page.keyboard.press('Control+KeyA');
+  await page.keyboard.press('ControlOrMeta+KeyA');
   await page.keyboard.type('api');
   await expect(field).toHaveValue('api');
   await expect(field).toBeFocused();

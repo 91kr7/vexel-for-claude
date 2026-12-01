@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { cardOf, settingsButton, settingsPopup } from './settings';
 
 interface Picture {
@@ -257,9 +258,9 @@ test.describe('colour dissolve', () => {
     await expect(html(page)).toHaveAttribute('data-theme', 'dark');
     await page.evaluate((ms) => document.documentElement.style.setProperty('--motion-duration-enter', `${ms}ms`), SLOW_MS);
 
-    await page.keyboard.press('Alt+KeyA');
+    await page.keyboard.press(clientKey('Alt+KeyA'));
     await expect.poll(async () => (await watchOf(page)).active, { timeout: 15_000 }).toBeGreaterThan(0);
-    await page.keyboard.press('Alt+KeyA');
+    await page.keyboard.press(clientKey('Alt+KeyA'));
     expect(await page.evaluate(() => localStorage.getItem('ai-client.theme')), 'the second press is taken during the dissolve').toBe('light');
 
     await waitForDissolveEnd(page);
@@ -276,7 +277,7 @@ test.describe('colour dissolve', () => {
     await page.evaluate((ms) => document.documentElement.style.setProperty('--motion-duration-enter', `${ms}ms`), SLOW_MS);
     const target = (await settingsButton(page).boundingBox())!;
 
-    await page.keyboard.press('Alt+KeyA');
+    await page.keyboard.press(clientKey('Alt+KeyA'));
     await expect.poll(async () => (await watchOf(page)).active, { timeout: 15_000 }).toBeGreaterThan(0);
     await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
     expect((await watchOf(page)).clicksDuringDissolve, 'the click landed while the dissolve played').toBeGreaterThan(0);
@@ -298,7 +299,7 @@ test.describe('colour dissolve', () => {
     await choose(page, 'Light');
     expect(await html(page).getAttribute('data-theme'), 'the mark moves with no wait').toBe('light');
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Alt+KeyA');
+    await page.keyboard.press(clientKey('Alt+KeyA'));
     expect(await html(page).getAttribute('data-theme')).toBe('dark');
     expect((await watchOf(page)).calls).toBe(0);
   });

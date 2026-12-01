@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, pageSettled } from './motion';
 import { type RulerReading, expectLastColumnWhole, expectRightWidth, readRuler, sendLine } from './terminal-width';
 
@@ -314,9 +315,9 @@ test('REQ-8: right width at every text size from 8 to 32 px', async ({ page, req
   await page.goto('/');
   await openFromList(page, folder);
   await currentView(page).locator('.xterm-screen').click();
-  await page.keyboard.press('Control+Equal');
-  await page.keyboard.press('Control+Equal');
-  await page.keyboard.press('Control+Equal');
+  await page.keyboard.press(clientKey('Control+Equal'));
+  await page.keyboard.press(clientKey('Control+Equal'));
+  await page.keyboard.press(clientKey('Control+Equal'));
   await expectTextSize(page, 15);
   await expectRightWidth(page, baseURL!, id, 'text at 15 px after Ctrl+= three times');
 
@@ -496,7 +497,7 @@ for (const ratio of [1.25, 1.5, 1.75]) {
 
       await currentView(page).locator('.xterm-screen').click();
       for (let size = 13; size <= 20; size++) {
-        await page.keyboard.press('Control+Equal');
+        await page.keyboard.press(clientKey('Control+Equal'));
         await expectTextSize(page, size);
         await expectRightWidth(page, baseURL!, id, `text at ${size} px after Ctrl+=`);
       }

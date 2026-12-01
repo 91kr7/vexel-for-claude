@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey, clientKeyFlags } from './client-keys';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -139,12 +140,12 @@ test('Alt+Down in the terminal opens the next session as a click does, and types
   await openByClick(page, at(folders, 1));
   await focusTerminal(page);
 
-  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press(clientKey('Alt+ArrowDown'));
   await expectOpen(page, at(folders, 2));
   await expect(entry(page, at(folders, 1))).not.toHaveAttribute('aria-current', 'true');
   await expect(terminalInput(page)).toBeFocused();
 
-  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press(clientKey('Alt+ArrowDown'));
   await page.waitForTimeout(300);
   await expectOpen(page, at(folders, 2));
   await expect(terminal(page), 'Alt+Down on the last entry reaches the CLI').not.toContainText('IN:');
@@ -158,19 +159,19 @@ test('Alt+1 to Alt+9 open the session at that position, and Alt+Up stops at the 
   const { folders } = await sessionsInList(page, request, ['pos-a', 'pos-b', 'pos-c']);
   await openByClick(page, at(folders, 2));
 
-  await page.keyboard.press('Alt+Digit1');
+  await page.keyboard.press(clientKey('Alt+Digit1'));
   await expectOpen(page, at(folders, 0));
 
-  await page.keyboard.press('Alt+ArrowUp');
+  await page.keyboard.press(clientKey('Alt+ArrowUp'));
   await page.waitForTimeout(300);
   await expectOpen(page, at(folders, 0));
 
-  await page.keyboard.press('Alt+Digit3');
+  await page.keyboard.press(clientKey('Alt+Digit3'));
   await expectOpen(page, at(folders, 2));
-  await page.keyboard.press('Alt+ArrowUp');
+  await page.keyboard.press(clientKey('Alt+ArrowUp'));
   await expectOpen(page, at(folders, 1));
 
-  await page.keyboard.press('Alt+Digit9');
+  await page.keyboard.press(clientKey('Alt+Digit9'));
   await page.waitForTimeout(300);
   await expectOpen(page, at(folders, 1));
 });
@@ -180,13 +181,13 @@ test('with no open session, Alt+Down opens the first entry and Alt+Up the last',
   const { folders } = await sessionsInList(page, request, ['none-a', 'none-b', 'none-c']);
   await expect(page.getByText('No open session.')).toBeVisible();
 
-  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press(clientKey('Alt+ArrowDown'));
   await expectOpen(page, at(folders, 0));
 
   await page.reload();
   await expect(page.getByText('No open session.')).toBeVisible();
   await expect(entry(page, at(folders, 2))).toBeVisible();
-  await page.keyboard.press('Alt+ArrowUp');
+  await page.keyboard.press(clientKey('Alt+ArrowUp'));
   await expectOpen(page, at(folders, 2));
 });
 
@@ -197,11 +198,11 @@ test('Alt+L moves the focus to the open entry, and Alt+C puts it back in the ter
   await openByClick(page, open);
   await focusTerminal(page);
 
-  await page.keyboard.press('Alt+KeyL');
+  await page.keyboard.press(clientKey('Alt+KeyL'));
   await expect(entry(page, open)).toBeFocused();
   await expect.poll(() => showsRing(page, entry(page, open))).toBe(true);
 
-  await page.keyboard.press('Alt+KeyC');
+  await page.keyboard.press(clientKey('Alt+KeyC'));
   await expect(terminalInput(page)).toBeFocused();
   await page.keyboard.type('ping');
   await page.keyboard.press('Enter');
@@ -213,10 +214,10 @@ test('Alt+L moves the focus to the open entry, and Alt+C puts it back in the ter
 test('Alt+C with no open session leaves the focus where it is', async ({ page, request }) => {
   const { folders } = await sessionsInList(page, request, ['nothing-open']);
   await expect(page.getByText('No open session.')).toBeVisible();
-  await page.keyboard.press('Alt+KeyL');
+  await page.keyboard.press(clientKey('Alt+KeyL'));
   await expect(entry(page, at(folders, 0))).toBeFocused();
 
-  await page.keyboard.press('Alt+KeyC');
+  await page.keyboard.press(clientKey('Alt+KeyC'));
   await expect(entry(page, at(folders, 0))).toBeFocused();
   await expect(page.getByText('No open session.')).toBeVisible();
 });
@@ -228,7 +229,7 @@ test('Ctrl+Shift+L in the terminal still moves the focus to the open entry', asy
   await openByClick(page, open);
   await focusTerminal(page);
 
-  await page.keyboard.press('Control+Shift+KeyL');
+  await page.keyboard.press(clientKey('Control+Shift+KeyL'));
   await expect(entry(page, open)).toBeFocused();
   await expect.poll(() => showsRing(page, entry(page, open))).toBe(true);
   await expect(terminal(page)).not.toContainText('IN:');
@@ -251,13 +252,13 @@ test('Alt+I opens the next session that needs input, then wraps to the top of th
   expect(at(folders, 3), 'the session that does not need input is last').toBe(path.join(projectsRoot, 'calm'));
 
   await openByClick(page, at(folders, 1));
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expectOpen(page, at(folders, 2));
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expectOpen(page, at(folders, 0));
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expectOpen(page, at(folders, 1));
   await expect(toast(page)).toHaveCount(0);
 });
@@ -269,7 +270,7 @@ test('Alt+I with no session that needs input keeps the open session and shows a 
   await openByClick(page, at(folders, 0));
   await focusTerminal(page);
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expect(toast(page)).toHaveText('No session needs input', PROMPTLY);
   await expectOpen(page, at(folders, 0));
   await expect(terminal(page)).not.toContainText('IN:');
@@ -291,10 +292,10 @@ test('Alt+I pressed again while the message shows keeps it for 4 s more', async 
   const { folders } = await sessionsInList(page, request, ['again-a']);
   await openByClick(page, at(folders, 0));
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expect(toast(page)).toBeVisible(PROMPTLY);
   await page.waitForTimeout(3000);
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await page.waitForTimeout(2500);
   await expect(toast(page), 'the message still shows 5.5 s after the first key').toBeVisible();
   await expect(toast(page)).toHaveCount(0, { timeout: 15_000 });
@@ -308,7 +309,7 @@ test('while the folder chooser is open, Alt+Down and Alt+1 open nothing', async 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
 
-  for (const key of ['Alt+ArrowUp', 'Alt+Digit1', 'Alt+KeyI']) await page.keyboard.press(key);
+  for (const key of ['Alt+ArrowUp', 'Alt+Digit1', 'Alt+KeyI']) await page.keyboard.press(clientKey(key));
   await page.waitForTimeout(300);
   await expect(toast(page)).toHaveCount(0);
   await expect(dialog).toBeVisible();
@@ -323,7 +324,7 @@ test('in the terminal search box the editing keys work, and Alt+Down still opens
   const { folders } = await sessionsInList(page, request, ['field-a', 'field-b']);
   await openByClick(page, at(folders, 0));
   await focusTerminal(page);
-  await page.keyboard.press('Control+Shift+KeyF');
+  await page.keyboard.press(clientKey('Control+Shift+KeyF'));
   const field = page.getByRole('textbox', { name: 'Search in terminal' });
   await expect(field).toBeFocused();
 
@@ -336,7 +337,7 @@ test('in the terminal search box the editing keys work, and Alt+Down still opens
   await page.keyboard.type('y');
   await expect(field).toHaveValue('xy');
 
-  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press(clientKey('Alt+ArrowDown'));
   await expectOpen(page, at(folders, 1));
 });
 
@@ -345,7 +346,7 @@ test('a map key acts in the same event, is cancelled and stopped; any other key 
   const { folders } = await sessionsInList(page, request, ['event-a']);
   await expect(entry(page, at(folders, 0))).toBeVisible();
 
-  const outcome = await page.evaluate((title) => {
+  const outcome = await page.evaluate(([title, mapFlags, otherFlags]) => {
     const send = (code: string, init: KeyboardEventInit) => {
       let reached = false;
       const mark = () => (reached = true);
@@ -356,10 +357,10 @@ test('a map key acts in the same event, is cancelled and stopped; any other key 
       return { passed, reached, focusedTitle };
     };
     return {
-      mapKey: send('KeyL', { key: 'l', altKey: true }),
-      otherKey: send('KeyZ', { key: 'z', altKey: true }),
+      mapKey: send('KeyL', { key: 'l', ...mapFlags }),
+      otherKey: send('KeyZ', { key: 'z', ...otherFlags }),
     };
-  }, at(folders, 0));
+  }, [at(folders, 0), clientKeyFlags('Alt+KeyL'), clientKeyFlags('Alt+KeyZ')] as const);
 
   expect(outcome.mapKey, 'Alt+L').toEqual({ passed: false, reached: false, focusedTitle: true });
   expect(outcome.otherKey.passed, 'Alt+Z is not cancelled').toBe(true);
@@ -372,15 +373,15 @@ test('Alt+L with AltGr pressed runs nothing and passes untouched', async ({ page
   await openByClick(page, at(folders, 0));
   await focusTerminal(page);
 
-  const outcome = await page.evaluate(() => {
+  const outcome = await page.evaluate((flags) => {
     let reached = false;
     const mark = () => (reached = true);
     document.body.addEventListener('keydown', mark);
-    const event = new KeyboardEvent('keydown', { code: 'KeyL', key: 'ł', altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true } as KeyboardEventInit);
+    const event = new KeyboardEvent('keydown', { code: 'KeyL', key: 'ł', ...flags, modifierAltGraph: true, bubbles: true, cancelable: true } as KeyboardEventInit);
     const passed = document.body.dispatchEvent(event);
     document.body.removeEventListener('keydown', mark);
     return { altGraph: event.getModifierState('AltGraph'), passed, reached };
-  });
+  }, clientKeyFlags('Alt+KeyL'));
 
   expect(outcome.altGraph, 'the browser builds an AltGr event').toBe(true);
   expect(outcome.passed, 'not cancelled').toBe(true);

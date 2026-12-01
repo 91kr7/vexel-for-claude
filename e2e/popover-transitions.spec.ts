@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { currentView, presses, recordPresses } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -287,7 +288,7 @@ test('"No session needs input" slides up with a fade, and after 4 s slides down 
   await expect(entry(page, folder)).toBeVisible();
   await watchElements(page);
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expect(toast(page)).toBeVisible({ timeout: 15_000 });
   await expect(allToasts(page)).toHaveCount(0, { timeout: 15_000 });
 
@@ -305,11 +306,11 @@ test('pressing the shortcut again while the toast shows keeps the same toast wit
   await expect(entry(page, folder)).toBeVisible();
   await watchElements(page);
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expect(toast(page)).toBeVisible({ timeout: 15_000 });
   await toast(page).evaluate((element) => element.setAttribute('data-first-toast', ''));
   await page.waitForTimeout(500);
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await page.waitForTimeout(300);
 
   await expect(allToasts(page)).toHaveCount(1);
@@ -355,7 +356,7 @@ test('with reduced motion the Plan Usage popover and the toast appear and go wit
   await popover(page).getByRole('button', { name: 'Close', exact: true }).click();
   expect(await allPopovers(page).count(), 'the popover goes at once').toBe(0);
 
-  await page.keyboard.press('Alt+KeyI');
+  await page.keyboard.press(clientKey('Alt+KeyI'));
   await expect(toast(page)).toBeVisible({ timeout: 15_000 });
   await expect(allToasts(page)).toHaveCount(0, { timeout: 15_000 });
 

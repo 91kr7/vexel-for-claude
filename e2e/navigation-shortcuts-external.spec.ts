@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -116,10 +117,10 @@ test('Alt+C moves the focus from the list to the conversation of the open extern
   await entry(page, folder).getByTitle(folder, { exact: true }).click({ timeout: SCAN.timeout });
   await expect(messageArea(page)).toContainText('Controlla i test');
 
-  await page.keyboard.press('Alt+KeyL');
+  await page.keyboard.press(clientKey('Alt+KeyL'));
   await expect(entry(page, folder)).toBeFocused();
 
-  await page.keyboard.press('Alt+KeyC');
+  await page.keyboard.press(clientKey('Alt+KeyC'));
   await expect(messageArea(page)).toBeFocused();
   await expect.poll(() => showsRing(page, messageArea(page))).toBe(true);
   expect(await messageArea(page).getAttribute('tabindex'), 'the message area is not in the Tab order').toBe('-1');
@@ -138,12 +139,12 @@ test('from the terminal, Alt+Down onto an external session puts the focus in its
   await page.locator('.xterm-screen').click();
   await expect(terminalInput(page)).toBeFocused();
 
-  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press(clientKey('Alt+ArrowDown'));
   await expect(messageArea(page)).toContainText('Controlla i test', PROMPTLY);
   await expect(entry(page, external)).toHaveAttribute('aria-current', 'true');
   await expect(messageArea(page)).toBeFocused();
 
-  await page.keyboard.press('Alt+ArrowUp');
+  await page.keyboard.press(clientKey('Alt+ArrowUp'));
   await expect(terminal(page)).toContainText(`CWD:${hosted}`, PROMPTLY);
   await expect(terminalInput(page)).toBeFocused();
   await expect(terminal(page)).not.toContainText('IN:');

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 import { presses, recordPresses } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -449,7 +450,7 @@ test.describe('typing right after a switch', () => {
     await layerOf(page, first).locator('.xterm-screen').click();
     await slowMotion(page);
 
-    await page.keyboard.press('Alt+Digit2');
+    await page.keyboard.press(clientKey('Alt+Digit2'));
     await page.keyboard.type('zq');
     await expect(leavingLayer(page), 'the fade is still playing while the user types').toHaveCount(1);
 

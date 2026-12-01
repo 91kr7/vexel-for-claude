@@ -9,6 +9,7 @@ import { pageUserShortcutKeys } from './user-shortcut-keys';
 afterEach(() => {
   unmountAll();
   pageUserShortcutKeys().restoreAll();
+  vi.restoreAllMocks();
 });
 
 describe('SettingsButton', () => {
@@ -26,6 +27,13 @@ describe('SettingsButton', () => {
     const tooltip = button.querySelector('.vx-tooltip');
     expect(tooltip?.textContent).toBe('Settings (Alt+S)');
     expect(tooltip?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  // plan-macos_support/REQ-54: on macOS the tooltip shows the Mac key of the settings
+  it('shows the tooltip "Settings (⌃⌘S)" on macOS', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    const host = mount(<SettingsButton onOpen={() => {}} />);
+    expect(host.querySelector('.vx-tooltip')?.textContent).toBe('Settings (⌃⌘S)');
   });
 
   // spec SettingsButton: the icon and the tooltip are decorative

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// Tests of plan-settings_dialog, batches shortcuts-section and editable-shortcuts: ShortcutsSection spec.
+// Tests of plan-settings_dialog, batches shortcuts-section and editable-shortcuts, and plan-macos_support, batch mac-shortcuts: ShortcutsSection spec.
 import { flushSync } from 'react-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { SHORTCUTS } from '../shortcut-map';
 import { UserShortcutKeysStore } from '../user-shortcut-keys';
 import { ShortcutsSection } from './ShortcutsSection';
@@ -342,5 +342,71 @@ describe('ShortcutsSection', () => {
     const { host, store } = render();
     run(() => store.set('toggle-theme', { code: 'KeyG', modifiers: ['Alt', 'Shift'], character: 'G' }));
     expect(rowText(rowOf(host, 'Light/Dark/Dark Blue theme'))).toBe('Light/Dark/Dark Blue theme [Alt]+[Shift]+[G]');
+  });
+});
+
+describe('ShortcutsSection on macOS', () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const MAC_ROWS = [
+    [
+      'Focus the list [⌃] [⌘] [L]',
+      'Focus the main view [⌃] [⌘] [C]',
+      'Previous session [⌃] [⌘] [↑]',
+      'Next session [⌃] [⌘] [↓]',
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((position) => `Session at position ${position} [⌃] [⌘] [${position}]`),
+      'Next session that needs input [⌃] [⌘] [I]',
+    ],
+    [
+      'New session dialog [⌃] [⌘] [N]',
+      'Resume history dialog [⌃] [⌘] [H]',
+      'Rename the open session [⌃] [⌘] [E]',
+      '"Resume" or "Resume Here" on the open session [⌃] [⌘] [R]',
+      'Stop the open hosted session [⌃] [⇧] [⌘] [Q]',
+      'Dismiss the open ended session [⌃] [⇧] [⌘] [W]',
+    ],
+    ['Search [⇧] [⌘] [F]', 'Larger text [⌘] [=] / [⌘] [+]', 'Smaller text [⌘] [-]', 'Default text size [⌘] [0]', 'Focus the list [⇧] [⌘] [L]'],
+    ['Light/Dark/Dark Blue theme [⌃] [⌘] [A]', 'Shortcut settings [⌃] [⌘] [S]'],
+  ];
+
+  // plan-macos_support/REQ-54 — scenario "The Mac keys work and show on the Mac": every row shows its Mac symbols side by side, with no "+"
+  it('shows the Mac keys of every row, one badge per symbol and key, with no "+"', () => {
+    expect(groups(render().host).map((group) => [...group.querySelectorAll('li')].map(rowText))).toEqual(MAC_ROWS);
+  });
+
+  // plan-macos_support/REQ-56, REQ-57 — scenarios "The shortcuts setting rejects a macOS key" and "… a key without Cmd or Ctrl"
+  it.each([
+    ['⌘H', 'KeyH', 'h', { metaKey: true }, 'Used by macOS'],
+    ['⌘T', 'KeyT', 't', { metaKey: true }, 'Used by the browser'],
+    ['⌥N', 'KeyN', 'ñ', { altKey: true }, 'Use Cmd or Ctrl in the shortcut'],
+    ['Alt+N, the Linux key', 'KeyN', 'n', { altKey: true }, 'Use Cmd or Ctrl in the shortcut'],
+    ['⌃⌘L', 'KeyL', 'l', { ctrlKey: true, metaKey: true }, 'Already used by Focus the list'],
+  ])('rejects %s on "New session dialog" with "%s" and keeps its keys', (_, code, key, init, message) => {
+    const { host, store } = render();
+    startEditing(host, 'New session dialog');
+    press('keydown', key, code, init);
+    const row = rowOf(host, 'New session dialog');
+    expect(alertOf(row)).toBe(message);
+    expect(rowText(row)).toContain('Press new keys, Esc to cancel');
+    expect(store.getSnapshot()).toEqual({});
+    press('keydown', 'Escape', 'Escape');
+    expect(rowText(rowOf(host, 'New session dialog'))).toBe('New session dialog [⌃] [⌘] [N]');
+  });
+
+  // plan-macos_support/REQ-56, REQ-57, ShortcutsSection contract: an accepted press with Cmd is saved with Meta and shows its Mac symbols
+  it('saves an accepted press with Cmd as pressed and shows it at once', () => {
+    const { host, store } = render();
+    const change = startEditing(host, 'New session dialog');
+    press('keydown', 'Meta', 'MetaLeft', { metaKey: true });
+    press('keydown', 'Control', 'ControlLeft', { metaKey: true, ctrlKey: true });
+    press('keydown', 'k', 'KeyK', { metaKey: true, ctrlKey: true });
+    expect(store.keyOf('new-session')).toEqual({ code: 'KeyK', modifiers: ['Ctrl', 'Meta'], character: 'k' });
+    expect(rowText(rowOf(host, 'New session dialog'))).toBe('New session dialog [⌃] [⌘] [K]');
+    expect(document.activeElement).toBe(change);
   });
 });

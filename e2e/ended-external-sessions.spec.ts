@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, type Request, type Response, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { clientKey } from './client-keys';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -237,7 +238,7 @@ test('Alt+R on the open ended external session resumes it once, with no warning'
   const actions = recordActions(page);
 
   const response = resumeResponse(page);
-  await page.keyboard.press('Alt+KeyR');
+  await page.keyboard.press(clientKey('Alt+KeyR'));
   await resumed(response);
 
   await expect(warning(page)).toHaveCount(0);
@@ -252,7 +253,7 @@ test('Alt+Shift+W on the open ended external session removes its entry, as "Dism
   const ended = await endedExternal(page, 'dismiss-key', { open: true });
   const actions = recordActions(page);
 
-  await page.keyboard.press('Alt+Shift+KeyW');
+  await page.keyboard.press(clientKey('Alt+Shift+KeyW'));
 
   await expect(item(page, ended.folder)).toHaveCount(0);
   expect(paths(actions)).toEqual([`/api/sessions/${ended.sessionId}/dismiss`]);
@@ -349,7 +350,7 @@ const releaseResumeThenRemovalInOneTask = (page: Page) =>
 const resumeTriggers: Record<string, (page: Page, folder: string) => Promise<void>> = {
   '"Resume" on the entry': (page, folder) => action(page, folder, 'Resume').click(),
   '"Resume Here"': (page) => page.getByRole('button', { name: 'Resume Here', exact: true }).click(),
-  'Alt+R': (page) => page.keyboard.press('Alt+KeyR'),
+  'Alt+R': (page) => page.keyboard.press(clientKey('Alt+KeyR')),
 };
 
 const orders: Record<string, (page: Page, sessionId: string) => Promise<void>> = {

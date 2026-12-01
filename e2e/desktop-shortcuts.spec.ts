@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ElectronApplication, type Page, _electron, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { quitDesktop } from './desktop-quit';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -128,22 +129,22 @@ test.describe('Keyboard shortcuts in the desktop app', () => {
     await expect(terminalInput(page)).toBeFocused();
     const before = await windowState(app);
 
-    await page.keyboard.press('Alt+ArrowDown');
+    await page.keyboard.press(clientKey('Alt+ArrowDown'));
     await expect(terminal(page)).toContainText(`CWD:${next}`, ONE_SECOND);
     await expect(terminal(page)).toContainText('READY');
     expect(await menuBarVisible(app), 'Alt shows no menu bar').toBe(false);
 
     await page.locator('.xterm-screen').click();
-    await page.keyboard.press('Alt+KeyS');
+    await page.keyboard.press(clientKey('Alt+KeyS'));
     await expect(settingsPopup(page)).toBeVisible(ONE_SECOND);
     await expect(settingsPopup(page).getByRole('tab', { name: 'Shortcuts', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('Alt+KeyS');
+    await page.keyboard.press(clientKey('Alt+KeyS'));
     await expect(settingsPopup(page), 'Alt+S does nothing while the popup is open').toBeVisible();
     await page.keyboard.press('Escape');
     await expect(settingsPopup(page)).toHaveCount(0, ONE_SECOND);
     await expect(terminalInput(page)).toBeFocused();
 
-    await page.keyboard.press('Alt+KeyL');
+    await page.keyboard.press(clientKey('Alt+KeyL'));
     await expect(entry(page, next)).toBeFocused(ONE_SECOND);
 
     expect(await menuBarVisible(app), 'Alt shows no menu bar').toBe(false);
