@@ -31,3 +31,7 @@
 | 2026-12-01 | dev | G4 development, usage-keychain | pass | `tsc -b` green (re-run); only `claude-credentials-token.ts`, its spec and the `app` index; no log or file write of the token |
 | 2026-12-01 | dev | divergence usage-keychain: Keychain read only for the default `~/.claude` | decided | Accepted: a fixture folder never reaches the real Keychain; a `CLAUDE_CONFIG_DIR` folder uses another item name in Claude Code |
 | 2026-12-01 | test | G5 tests, usage-keychain | pass | macOS re-run: 82 unit, 21 e2e (`plan-usage.spec.ts`) green; Linux container: 82 unit green; only test files and `test-support.ts`; one `context.skip()` only when run as root (unreadable-file case), not a hidden failure; REQ-13..15 tested |
+| 2026-12-01 | dev | G4 development, desktop-launch | pass | `tsc -b` and desktop build green (re-run); files of INT-1..5, specs and indexes; nothing installed in the real `~/Applications` |
+| 2026-12-01 | dev | divergence desktop-launch: reopen from Spotlight of a window closed to the menu bar | decided | Electron sends `activate`, not `second-instance`; covered by `batch-menu-bar-dock/INT-3` (REQ-39), next in the plan |
+| 2026-12-01 | dev | divergence desktop-launch: bundle executable path not in `process-kind.ts` | decided | No visible effect: the rule marks only an Electron with the test environment and the app's folder |
+| 2026-12-01 | dev | `.archi` assumption "Menu entry folder" is Linux only | decided | Left as is; the macOS folder lives in the `menu-entry.md` spec |

@@ -6,7 +6,7 @@ type: configuration and command
 
 # MenuEntry
 
-**Purpose** → the "Vexel for Claude" entry of the Linux application menu, and the command that installs it.
+**Purpose** → the "Vexel for Claude" entry of the Linux application menu, and the command that installs it (on macOS, the MacAppBundle).
 
 ## Contract
 
@@ -16,11 +16,14 @@ type: configuration and command
   - `Icon` → the absolute path of the AppIcon SVG in `repoRoot`.
   - `StartupWMClass=ai-client` → the window class Electron takes from the package name, so the desktop groups the window under the entry.
   - arguments with spaces or special characters are quoted as the Desktop Entry specification requires.
-- `applicationsDir(env) → string`
+- `applicationsDir(env, platform?) → string` → `platform` default: the platform of the running process.
   - `env.AI_CLIENT_APPLICATIONS_DIR` when set.
+  - else on macOS `~/Applications`, the user's own Applications folder.
   - else `<XDG_DATA_HOME>/applications`, with `XDG_DATA_HOME` defaulting to `~/.local/share`.
 - `installMenuEntry({ targetDir, repoRoot, electronPath, nodePath }) → Promise<string>` → creates `targetDir` if needed, writes `vexel-for-claude.desktop` there (replacing an older one) and returns its path.
-- command `npm run desktop:install` → builds the page and the desktop app, then installs the entry in `applicationsDir(process.env)`. It uses the Node that runs it as `nodePath`, and the Electron of the repository. It prints the path of the written file.
+- command `npm run desktop:install` → builds the page and the desktop app, then installs in `applicationsDir(process.env)`. It uses the Node that runs it as `nodePath`, and the Electron of the repository. It prints `Installed <path>` with the path it wrote.
+  - on Linux → the entry, with `installMenuEntry`.
+  - on macOS → the app "Vexel for Claude.app", with `installMacAppBundle` (MacAppBundle). It replaces an older bundle.
 
 ## Rules and invariants
 
@@ -30,8 +33,9 @@ type: configuration and command
 
 ## Dependencies
 
-- AppIcon, DesktopApp
+- AppIcon, DesktopApp, MacAppBundle
 
 ## Requirements served
 
 - `plan-desktop_app/REQ-2`
+- `plan-macos_support/REQ-16`, `plan-macos_support/REQ-17`

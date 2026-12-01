@@ -38,8 +38,9 @@ export function menuEntryContent({ repoRoot, electronPath, nodePath }: MenuEntry
   ].join('\n');
 }
 
-export function applicationsDir(env: NodeJS.ProcessEnv): string {
+export function applicationsDir(env: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string {
   if (env.AI_CLIENT_APPLICATIONS_DIR) return env.AI_CLIENT_APPLICATIONS_DIR;
+  if (platform === 'darwin') return path.join(os.homedir(), 'Applications');
   const dataHome = env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share');
   return path.join(dataHome, 'applications');
 }

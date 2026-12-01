@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, shell, Tray, type WebContents } from 'electron';
 import { type AttentionSession, connectAttention } from './attention-client.js';
 import { type LaunchResult, launchBackend, stopStartedBackend } from './backend-launcher.js';
+import { readLoginShellEnvironment } from './login-shell-environment.js';
 import { type NotificationCommand, NotificationRules } from './notification-rules.js';
 import { groupNotificationTexts, notificationTexts } from './notification-texts.js';
 import { publishToNtfy } from './ntfy-publisher.js';
@@ -125,7 +126,7 @@ function undoAutoMaximize(window: BrowserWindow): void {
   setTimeout(() => window.off('maximize', undo), 2000);
 }
 
-async function start(): Promise<void> {
+async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<void> {
   const applicationMenu = Menu.getApplicationMenu();
   if (applicationMenu) Menu.setApplicationMenu(withoutPageZoom(applicationMenu));
   tray = new Tray(iconPath);
@@ -181,7 +182,7 @@ async function start(): Promise<void> {
   });
   await current.loadURL(startupPageUrl({ kind: 'loading' }));
 
-  const result = await launchBackend({ rootDir, logFile: path.join(app.getPath('logs'), 'backend.log') });
+  const result = await launchBackend({ rootDir, logFile: path.join(app.getPath('logs'), 'backend.log'), env: await serverEnvironment });
   backend = result;
   if (current.isDestroyed() || quitRunning || quitConfirmed) return;
   if (result.status === 'ready') {
@@ -206,11 +207,13 @@ async function start(): Promise<void> {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // A Mac app opened from the Dock or Spotlight gets no shell PATH: the backend takes the login shell's environment.
+  const serverEnvironment = process.platform === 'darwin' ? readLoginShellEnvironment() : undefined;
   app.on('second-instance', showWindow);
   app.on('before-quit', (event) => {
     if (quitConfirmed) return;
     event.preventDefault();
     void requestQuit();
   });
-  void app.whenReady().then(start);
+  void app.whenReady().then(() => start(serverEnvironment));
 }

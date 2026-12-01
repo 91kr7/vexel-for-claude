@@ -22,6 +22,7 @@ export interface LaunchOptions {
   nodePath?: string;
   command?: readonly string[];
   readyTimeoutMs?: number;
+  env?: NodeJS.ProcessEnv;
 }
 
 export type LaunchResult =
@@ -94,7 +95,7 @@ export async function launchBackend(options: LaunchOptions): Promise<LaunchResul
   const output = openSync(options.logFile, 'w');
   const child = spawn(file, args, {
     cwd: options.rootDir,
-    env: { ...process.env, NODE_ENV: 'production', PORT: String(port), ...launcherMarker() },
+    env: { ...(options.env ?? process.env), NODE_ENV: 'production', PORT: String(port), ...launcherMarker() },
     detached: true,
     stdio: ['ignore', output, output],
   });

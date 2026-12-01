@@ -13,6 +13,8 @@ type: Electron main process
 - launch → it shows the TrayIcon with no session that needs input, and opens one window "Vexel for Claude", 1280 × 800, on the StartupPage in the loading state. The window opens not maximized, also when the desktop maximizes new frameless windows by itself (GNOME `auto-maximize`): the app undoes a maximize it did not ask for in the first 2 s after it creates the window, then keeps 1280 × 800, centred, against the size the desktop restores in the next second. The window has no native frame, so the desktop draws no title bar. It has the AppIcon and the DesktopBridge preload. It shows no menu bar, also on Alt: the application menu stays and its keys keep working.
 - the application menu → the Electron default menu without "Actual Size", "Zoom In" and "Zoom Out". So Ctrl+=, Ctrl++, Ctrl+- and Ctrl+0 never zoom the page and reach the page as plain keys. The other menu items and their keys stay as they are.
 - then it runs `launchBackend` with the repository folder and the log file `backend.log` in the Electron logs folder.
+  - on macOS the started server gets the environment of `readLoginShellEnvironment` (LoginShellEnvironment), read once from the start of the app, so a session finds the tools of the user's shell also when the app opens from the Dock or Spotlight. The read ends within 3 s; on failure the server gets the app's own environment.
+  - on Linux the started server gets the app's own environment; the login shell is not read.
   - ready → it starts the AttentionClient on the backend origin, then the window loads `<origin>/`, the client page of the backend.
   - failed → the window shows the StartupPage in the error state, with the output lines.
 - the page asks to open a new window (`window.open`, a link with a target):
@@ -84,7 +86,7 @@ Tray:
 
 ## Dependencies
 
-- BackendLauncher, StartupPage, AppIcon, TrayIcon, QuitCheck
+- BackendLauncher, LoginShellEnvironment, StartupPage, AppIcon, TrayIcon, QuitCheck
 - DesktopBridge, WindowActions, AttentionClient, NotificationRules, NotificationTexts, SystemNotifications, AttentionIcon, SoundRule, RemoteSettingsStore, NtfyPublisher, RemoteRule, RemoteNotifier
 
 ## Requirements served
@@ -96,5 +98,6 @@ Tray:
 - `plan-terminal_addons/REQ-9`, `plan-terminal_addons/REQ-11`, `plan-terminal_addons/REQ-12`, `plan-terminal_addons/REQ-39`
 - `plan-app_processes/REQ-26`
 - `plan-input_sound/REQ-1`, `plan-input_sound/REQ-2`, `plan-input_sound/REQ-3`
+- `plan-macos_support/REQ-19`, `plan-macos_support/REQ-20`, `plan-macos_support/REQ-21`, `plan-macos_support/REQ-22`, `plan-macos_support/REQ-23`, `plan-macos_support/REQ-24`
 - `plan-remote_notifications/REQ-11`, `plan-remote_notifications/REQ-12`, `plan-remote_notifications/REQ-15`, `plan-remote_notifications/REQ-16`, `plan-remote_notifications/REQ-17`
 - `plan-remote_notifications/REQ-19`, `plan-remote_notifications/REQ-20`, `plan-remote_notifications/REQ-26`, `plan-remote_notifications/REQ-28`, `plan-remote_notifications/REQ-29`, `plan-remote_notifications/REQ-37`, `plan-remote_notifications/REQ-38`, `plan-remote_notifications/REQ-39`
