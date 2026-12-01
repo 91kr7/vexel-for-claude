@@ -21,6 +21,10 @@ export function trayIconFile(waitingCount: number): string {
   return waitingCount === 0 ? 'vexel-for-claude.png' : 'vexel-for-claude-attention.png';
 }
 
+export function menuBarIconFile(waitingCount: number): string {
+  return waitingCount === 0 ? 'vexel-for-claude-menu-barTemplate.png' : 'vexel-for-claude-menu-bar-attentionTemplate.png';
+}
+
 function waitingSinceTime(session: AttentionSession): number {
   const time = session.waitingSince === undefined ? Number.NaN : Date.parse(session.waitingSince);
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;

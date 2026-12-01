@@ -14,6 +14,7 @@ type: Electron main process
 - the window on macOS → no native title bar and no native window buttons: the top bar of the page draws the window buttons (TopBar, module app). The window cannot go full screen, and it resizes from every edge and corner. Linux keeps its window options.
 - a double click on a drag area on macOS → the window maximizes, or restores when it is maximized, as on Linux. The app sets its own `AppleActionOnDoubleClick` to `Maximize` at launch, so the macOS setting for a double click on a title bar (minimize, fill, nothing) does not apply to it. The system-wide setting does not change.
 - the application menu → the Electron default menu without "Actual Size", "Zoom In" and "Zoom Out". So Ctrl+=, Ctrl++, Ctrl+- and Ctrl+0 never zoom the page and reach the page as plain keys. The other menu items and their keys stay as they are.
+- the application menu on macOS → the MacAppMenu, with the app's quit request as its `quit` action. So ⌘Q asks and quits as "Quit" in the TrayIcon does, and ⌘W closes the window to the menu bar.
 - then it runs `launchBackend` with the repository folder and the log file `backend.log` in the Electron logs folder.
   - on macOS the started server gets the environment of `readLoginShellEnvironment` (LoginShellEnvironment), read once from the start of the app, so a session finds the tools of the user's shell also when the app opens from the Dock or Spotlight. The read ends within 3 s; on failure the server gets the app's own environment.
   - on Linux the started server gets the app's own environment; the login shell is not read.
@@ -26,7 +27,8 @@ type: Electron main process
 - a second launch while the app runs → the running app restores, shows and focuses its window, also when the window is hidden. The second launch exits and opens no window.
 - closing the window (the desktop's close shortcut and the red window button included) → the window hides and the app keeps running, with the backend and its sessions. The page stays loaded.
 - "Open Window" in the TrayIcon → the same as a second launch: the window restores, shows and focuses.
-- quit request ("Quit" in the TrayIcon, or any other quit of the app):
+- a click on the Dock icon on macOS, or an open from Spotlight or Launchpad while the app runs → the same as "Open Window", also when the window is closed to the menu bar.
+- quit request ("Quit" in the TrayIcon, "Quit Vexel for Claude" or ⌘Q in the MacAppMenu, or any other quit of the app):
   - it runs `confirmQuit` (QuitCheck) with the ready backend, and the native message box as `ask`.
   - `false` → the app keeps running, nothing changes.
   - `true` → `stopStartedBackend` (BackendLauncher), then the window and the TrayIcon close and the app exits.
@@ -73,6 +75,7 @@ Remote notification:
 Tray:
 
 - each list of the AttentionClient → the TrayIcon gets the icon, the tooltip and the menu of that list. This happens whatever the window focus.
+- the icon file → `menuBarIconFile` on macOS, `trayIconFile` on the other systems (TrayIcon).
 - a session entry of the tray menu → the same as a click on a notification of that session.
 
 ## Rules and invariants
@@ -88,7 +91,7 @@ Tray:
 
 ## Dependencies
 
-- BackendLauncher, LoginShellEnvironment, StartupPage, AppIcon, TrayIcon, QuitCheck
+- BackendLauncher, LoginShellEnvironment, StartupPage, AppIcon, TrayIcon, MacAppMenu, QuitCheck
 - DesktopBridge, WindowActions, AttentionClient, NotificationRules, NotificationTexts, SystemNotifications, AttentionIcon, SoundRule, RemoteSettingsStore, NtfyPublisher, RemoteRule, RemoteNotifier
 
 ## Requirements served
@@ -100,6 +103,6 @@ Tray:
 - `plan-terminal_addons/REQ-9`, `plan-terminal_addons/REQ-11`, `plan-terminal_addons/REQ-12`, `plan-terminal_addons/REQ-39`
 - `plan-app_processes/REQ-26`
 - `plan-input_sound/REQ-1`, `plan-input_sound/REQ-2`, `plan-input_sound/REQ-3`
-- `plan-macos_support/REQ-19`, `plan-macos_support/REQ-20`, `plan-macos_support/REQ-21`, `plan-macos_support/REQ-22`, `plan-macos_support/REQ-23`, `plan-macos_support/REQ-24`, `plan-macos_support/REQ-25`, `plan-macos_support/REQ-26`, `plan-macos_support/REQ-29`, `plan-macos_support/REQ-30`, `plan-macos_support/REQ-31`, `plan-macos_support/REQ-32`
+- `plan-macos_support/REQ-19`, `plan-macos_support/REQ-20`, `plan-macos_support/REQ-21`, `plan-macos_support/REQ-22`, `plan-macos_support/REQ-23`, `plan-macos_support/REQ-24`, `plan-macos_support/REQ-25`, `plan-macos_support/REQ-26`, `plan-macos_support/REQ-29`, `plan-macos_support/REQ-30`, `plan-macos_support/REQ-31`, `plan-macos_support/REQ-32`, `plan-macos_support/REQ-33`, `plan-macos_support/REQ-34`, `plan-macos_support/REQ-35`, `plan-macos_support/REQ-39`, `plan-macos_support/REQ-40`, `plan-macos_support/REQ-41`
 - `plan-remote_notifications/REQ-11`, `plan-remote_notifications/REQ-12`, `plan-remote_notifications/REQ-15`, `plan-remote_notifications/REQ-16`, `plan-remote_notifications/REQ-17`
 - `plan-remote_notifications/REQ-19`, `plan-remote_notifications/REQ-20`, `plan-remote_notifications/REQ-26`, `plan-remote_notifications/REQ-28`, `plan-remote_notifications/REQ-29`, `plan-remote_notifications/REQ-37`, `plan-remote_notifications/REQ-38`, `plan-remote_notifications/REQ-39`

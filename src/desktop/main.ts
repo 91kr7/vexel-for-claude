@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, shell, systemPrefe
 import { type AttentionSession, connectAttention } from './attention-client.js';
 import { type LaunchResult, launchBackend, stopStartedBackend } from './backend-launcher.js';
 import { readLoginShellEnvironment } from './login-shell-environment.js';
+import { macAppMenuTemplate } from './mac-app-menu.js';
 import { type NotificationCommand, NotificationRules } from './notification-rules.js';
 import { groupNotificationTexts, notificationTexts } from './notification-texts.js';
 import { publishToNtfy } from './ntfy-publisher.js';
@@ -14,7 +15,7 @@ import { parseRemoteSettings, RemoteSettingsStore } from './remote-settings-stor
 import { SoundRule } from './sound-rule.js';
 import { startupPageUrl } from './startup-page.js';
 import { SystemNotifications } from './system-notifications.js';
-import { trayIconFile, trayMenuTemplate, trayTooltip } from './tray-icon.js';
+import { menuBarIconFile, trayIconFile, trayMenuTemplate, trayTooltip } from './tray-icon.js';
 import { connectWindowActions } from './window-actions.js';
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url));
@@ -81,7 +82,8 @@ function openNotifiedSession(sessionId: string): void {
 
 function updateTray(sessions: readonly AttentionSession[]): void {
   if (!tray || tray.isDestroyed()) return;
-  tray.setImage(path.join(iconsDir, trayIconFile(sessions.length)));
+  const iconFile = process.platform === 'darwin' ? menuBarIconFile : trayIconFile;
+  tray.setImage(path.join(iconsDir, iconFile(sessions.length)));
   tray.setToolTip(trayTooltip(sessions.length));
   const actions = { openWindow: showWindow, quit: () => app.quit(), openSession: openNotifiedSession };
   tray.setContextMenu(Menu.buildFromTemplate(trayMenuTemplate(actions, sessions)));
@@ -127,11 +129,12 @@ function undoAutoMaximize(window: BrowserWindow): void {
 }
 
 async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<void> {
+  const mac = process.platform === 'darwin';
   const applicationMenu = Menu.getApplicationMenu();
-  if (applicationMenu) Menu.setApplicationMenu(withoutPageZoom(applicationMenu));
+  if (mac) Menu.setApplicationMenu(Menu.buildFromTemplate(macAppMenuTemplate({ quit: () => app.quit() })));
+  else if (applicationMenu) Menu.setApplicationMenu(withoutPageZoom(applicationMenu));
   tray = new Tray(iconPath);
   updateTray([]);
-  const mac = process.platform === 'darwin';
   // App-level value: a double click on a drag area maximizes or restores, whatever the system setting.
   if (mac) systemPreferences.setUserDefault('AppleActionOnDoubleClick', 'string', 'Maximize');
 
@@ -214,6 +217,7 @@ if (!app.requestSingleInstanceLock()) {
   // A Mac app opened from the Dock or Spotlight gets no shell PATH: the backend takes the login shell's environment.
   const serverEnvironment = process.platform === 'darwin' ? readLoginShellEnvironment() : undefined;
   app.on('second-instance', showWindow);
+  app.on('activate', showWindow);
   app.on('before-quit', (event) => {
     if (quitConfirmed) return;
     event.preventDefault();
