@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { droppedPathsText } from './dropped-paths-text';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /** The words a POSIX shell reads from `text`: blanks split words, '...' is literal, \x outside quotes is x. */
 function shellWords(text: string): string[] {
@@ -27,6 +31,11 @@ function shellWords(text: string): string[] {
 }
 
 describe('droppedPathsText', () => {
+  // The page runs on Linux: Node on macOS reports a Mac platform.
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+  });
+
   // plan-terminal_addons/REQ-48: drop order, one space after each path, the last one included
   it('keeps the drop order and puts one space after each path', () => {
     expect(droppedPathsText(['/a', '/b'])).toBe('/a /b ');
@@ -76,5 +85,67 @@ describe('droppedPathsText', () => {
   it('gives text that a shell reads back as the same paths, one word each', () => {
     const paths = ['/home/me/shot.png', '/home/me/My Docs', "/tmp/it's", '/tmp/$HOME & (x)*', '/tmp/back\\slash "q"', '~/t!lde', '/srv/città'];
     expect(shellWords(droppedPathsText(paths))).toEqual(paths);
+  });
+});
+
+describe('droppedPathsText on macOS', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+  });
+
+  // plan-macos_support/REQ-63, scenario "A dropped file and a link on the Mac"
+  it('escapes a space with a backslash, with no quotes, and puts one space after the path', () => {
+    expect(droppedPathsText(['/Users/me/Desktop/My File.txt'])).toBe('/Users/me/Desktop/My\\ File.txt ');
+  });
+
+  // plan-macos_support/REQ-63: the example of the droppedPathsText contract
+  it("escapes a quote and brackets: /tmp/it's (1)", () => {
+    expect(droppedPathsText(["/tmp/it's (1)"])).toBe("/tmp/it\\'s\\ \\(1\\) ");
+  });
+
+  // plan-macos_support/REQ-63: several paths in drop order, one space after each
+  it('keeps the drop order and puts one space after each path', () => {
+    expect(droppedPathsText(['/b', '/Users/me/a b', '/a'])).toBe('/b /Users/me/a\\ b /a ');
+  });
+
+  it('gives an empty string for no paths', () => {
+    expect(droppedPathsText([])).toBe('');
+  });
+
+  // droppedPathsText contract: plain characters stay as they are
+  it('leaves a path of plain characters as it is', () => {
+    const plain = '/srv/a.b_c-d+e,f:g=h@i%j/0123';
+    expect(droppedPathsText([plain])).toBe(`${plain} `);
+  });
+
+  // droppedPathsText contract: letters and digits of any script, and combining marks, are plain
+  it('leaves letters and digits of any script and decomposed accents as they are', () => {
+    const decomposed = '/Users/me/cafe\u0301/città/日本語/Ωmega٣';
+    expect(droppedPathsText([decomposed])).toBe(`${decomposed} `);
+  });
+
+  // plan-macos_support/REQ-63: each shell-special character gets one backslash before it
+  it.each(["'", '"', '$', '&', '(', ')', '*', '\\', '~', '!', ';', '|', '<', '>', '?', '[', ']', '#', '`', '{', '}', '\t', ' '])(
+    'puts a backslash before %j',
+    (special) => {
+      expect(droppedPathsText([`/tmp/a${special}b`])).toBe(`/tmp/a\\${special}b `);
+    },
+  );
+
+  it('puts a backslash before a leading ~', () => {
+    expect(droppedPathsText(['~/notes'])).toBe('\\~/notes ');
+  });
+
+  // droppedPathsText rule: a shell reads each path back as one word, equal to the path (a line break is the one exception)
+  it('gives text that a shell reads back as the same paths, one word each', () => {
+    const paths = ['/Users/me/shot.png', '/Users/me/My Docs', "/tmp/it's", '/tmp/$HOME & (x)*', '/tmp/back\\slash "q"', '~/t!lde', '/srv/città'];
+    expect(shellWords(droppedPathsText(paths))).toEqual(paths);
+  });
+
+  // droppedPathsText rule: the platform is read again at each call
+  it('follows a change of platform between two calls', () => {
+    expect(droppedPathsText(['/a b'])).toBe('/a\\ b ');
+    vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+    expect(droppedPathsText(['/a b'])).toBe("'/a b' ");
   });
 });

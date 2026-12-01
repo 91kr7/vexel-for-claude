@@ -15,8 +15,10 @@ const startedIds: string[] = [];
 test.beforeEach(async () => {
   await rm(E2E_CLAUDE_DIR, { recursive: true, force: true });
   await mkdir(path.join(E2E_CLAUDE_DIR, 'projects'), { recursive: true });
+  // The macOS temp folder (/var/folders/…) and /private/tmp always hold a "v": /tmp does not.
+  const tempRoot = process.platform === 'darwin' ? '/tmp' : os.tmpdir();
   for (;;) {
-    projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-project-search-'));
+    projectsRoot = await mkdtemp(path.join(tempRoot, 'ai-client-e2e-project-search-'));
     if (!SEARCHED.some((text) => projectsRoot.toLowerCase().includes(text))) break;
     await rm(projectsRoot, { recursive: true, force: true });
   }
