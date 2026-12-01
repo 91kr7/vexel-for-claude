@@ -25,3 +25,6 @@
 | 2026-12-01 | dev | G4 development, processes-on-mac | sent back | REQ-10 gap: `process-kind.ts` misses the macOS Electron executable; argv split at spaces breaks `argv[0]` with spaces in the path |
 | 2026-12-01 | dev | divergences processes-on-mac | decided | Circular import `mac-process-reader.ts` ↔ `process-reader.ts` and whole-second start marks accepted: the alternatives change the Linux file |
 | 2026-12-01 | dev | G4 development, processes-on-mac | pass | Build and desktop build green (re-run); files of INT-1..3 plus `process-kind.ts` (REQ-10 gap, gatekeeper decision), specs and indexes; Linux paths unchanged |
+| 2026-12-01 | test | G5 tests, processes-on-mac | pass | macOS re-run: 201 unit, 13 e2e green; Linux container: 221 unit and 13 e2e green, `process-reader.test.ts` "only processes of the current user" red also on 8224b78 in the container (pid 1 of `--init` runs as the same user); only test files; no `.only`/`.skip`; REQ-10..12 tested |
+| 2026-12-01 | test | 3 red tests of `backend-launcher.test.ts` on macOS (`ss`, temp path) | pass | Baseline failures, in the work list of `desktop-launch` |
+| 2026-12-01 | test | leftover test servers of `backend-launcher.test.ts` (PIDs 94388, 17486, 45845, 54371) | escalated | Left by runs before the fix of `desktop-launch`; stop by PID denied by the permission classifier: for the human |
