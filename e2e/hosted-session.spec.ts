@@ -1,6 +1,6 @@
 // e2e of plan-claude_sessions_client-ui_redesign-material3_mock, batch hosted-session, brought to the Studio subbar and terminal panel
 // of plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark, and to the footer of plan-session_list_width.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -21,7 +21,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-hosted-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-hosted-')));
 });
 
 test.afterEach(async ({ request }) => {

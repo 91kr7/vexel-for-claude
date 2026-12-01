@@ -3,7 +3,7 @@
 // The server reads the fixture Claude Code folder E2E_CLAUDE_DIR: the file name matches `claudeDirSpecs` in playwright.config.ts.
 /// <reference lib="dom" />
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -29,7 +29,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 test.beforeAll(async () => {
   // A short root keeps the sample paths on one line, as the board draws them.
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'bd-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'bd-')));
 });
 
 test.beforeEach(async () => {

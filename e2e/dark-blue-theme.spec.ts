@@ -2,7 +2,7 @@
 // the REQs and the specs ThemeTokens, ThemeStore, ThemeSection, WebEntry, SessionView and Windows11Look. The first frame and
 // the remembered choice (REQ-32, REQ-33, REQ-35) are in remembered-theme.spec.ts, the desktop part in desktop-window.spec.ts.
 /// <reference lib="dom" />
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -91,7 +91,8 @@ const createdIds: string[] = [];
 test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-dark-blue-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-dark-blue-')));
 });
 
 test.afterEach(async ({ request }) => {

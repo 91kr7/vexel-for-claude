@@ -1,6 +1,6 @@
 // e2e of plan-claude_sessions_client-ui_redesign, batch dialogs. The server reads the fixture Claude Code folder E2E_CLAUDE_DIR.
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -13,7 +13,8 @@ const terminals: ChildProcess[] = [];
 test.beforeAll(async () => {
   await rm(E2E_CLAUDE_DIR, { recursive: true, force: true });
   await mkdir(path.join(E2E_CLAUDE_DIR, 'projects'), { recursive: true });
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-dialogs-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-dialogs-')));
 });
 
 test.afterEach(async ({ request }) => {

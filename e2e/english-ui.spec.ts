@@ -1,7 +1,7 @@
 // e2e of plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui, batch english-ui.
 // The server runs the fake CLI (playwright.config.ts).
 /// <reference lib="dom" />
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -15,7 +15,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-english-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-english-')));
 });
 
 test.afterEach(async ({ request }) => {

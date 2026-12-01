@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,9 +15,17 @@ const electronSpecs = /desktop-(window|notifications|tray|links|font-zoom|file-d
 const electron = process.env.E2E_DESKTOP === '1';
 // No e2e server asks GitHub for releases: port 9 refuses, unless a spec points this at a fake source.
 const releaseSource = (process.env.AI_CLIENT_RELEASE_SOURCE_URL ??= 'http://127.0.0.1:9/releases/latest');
-// The launcher marker (`<pid>:<startTicks>` of this runner) lets the app mark a server left by a stopped run as hanging.
-const runnerStat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
-const launcherMarker = `${process.pid}:${runnerStat.slice(runnerStat.lastIndexOf(')') + 2).split(' ')[19]}`;
+// The launcher marker (`<pid>:<start mark>` of this runner) lets the app mark a server left by a stopped run as hanging.
+function runnerStartMark(): string {
+  if (process.platform === 'darwin') {
+    // No /proc on macOS: the start time in seconds. batch-processes-on-mac/INT-3 gives the final form.
+    const started = execFileSync('ps', ['-o', 'lstart=', '-p', String(process.pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } });
+    return String(Math.floor(Date.parse(started.trim()) / 1000));
+  }
+  const runnerStat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
+  return runnerStat.slice(runnerStat.lastIndexOf(')') + 2).split(' ')[19] ?? '';
+}
+const launcherMarker = `${process.pid}:${runnerStartMark()}`;
 // The specs of earlier plans were written for a client that started dark: the browser runs as a user who chose dark.
 // e2e/remembered-theme.spec.ts and e2e/dark-blue-theme.spec.ts clear this choice to test the first-start theme.
 const darkChoice = { cookies: [], origins: [{ origin: baseURL, localStorage: [{ name: 'ai-client.theme', value: 'dark' }] }] };

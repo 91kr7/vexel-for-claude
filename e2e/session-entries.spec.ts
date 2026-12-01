@@ -2,7 +2,7 @@
 // The server runs the fake CLI (playwright.config.ts).
 /// <reference lib="dom" />
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -27,7 +27,8 @@ const terminals: { process: ChildProcess; files: string[] }[] = [];
 test.use({ colorScheme: 'light' });
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-entries-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-entries-')));
   await mkdir(SESSIONS_DIR, { recursive: true });
 });
 

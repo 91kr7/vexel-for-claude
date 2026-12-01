@@ -1,6 +1,6 @@
 // e2e of plan-terminal_addons, batch font-zoom. The fake CLI echoes each key as `IN:<hex>`, each line as `LINE:<text>`,
 // and prints `WINCH:<cols>x<rows>` when the pty is resized.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -11,7 +11,10 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-zoom-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  // On macOS a short root keeps the CWD row on one terminal row at 31 px, as /tmp does on Linux.
+  const tempRoot = process.platform === 'darwin' ? path.join('/private/tmp', 'z-') : path.join(os.tmpdir(), 'ai-client-e2e-zoom-');
+  projectsRoot = await realpath(await mkdtemp(tempRoot));
 });
 
 test.afterEach(async ({ request }) => {

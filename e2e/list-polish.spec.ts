@@ -2,7 +2,7 @@
 // ListStyles, SessionList, ProjectList and SessionHeader. REQ-50 and REQ-53 (card line 3) are in session-cards.spec.ts.
 // It writes projects into the e2e Claude Code folder, so it runs in the claude-dir group.
 /// <reference lib="dom" />
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
@@ -23,7 +23,8 @@ const createdIds: string[] = [];
 const claudeProjectDirs: string[] = [];
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-list-polish-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-list-polish-')));
 });
 
 test.afterEach(async ({ request }) => {

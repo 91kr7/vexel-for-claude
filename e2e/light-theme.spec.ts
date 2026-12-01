@@ -2,7 +2,7 @@
 // SettingsButton, ThemeSection, TopBar, WebEntry and SessionView. The light colours follow table A of plan-cool_slate_light,
 // which replaces plan-light_theme/REQ-7 and REQ-9.
 /// <reference lib="dom" />
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
@@ -85,7 +85,8 @@ const createdIds: string[] = [];
 test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-light-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-light-')));
 });
 
 test.afterEach(async ({ request }) => {

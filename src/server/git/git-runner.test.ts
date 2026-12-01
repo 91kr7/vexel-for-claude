@@ -1,5 +1,5 @@
 // Unit tests of GitRunner (plan-git_explorer, batches explorer-access and uncommitted-changes). Fake git programs are shell scripts in a temp folder.
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,8 @@ import { GitCommandRejected, GitError, GitRunner, isReadCommand } from './git-ru
 let dir: string;
 
 beforeAll(async () => {
-  dir = await mkdtemp(path.join(os.tmpdir(), 'ai-client-git-runner-'));
+  // The real path: `pwd` in the fake git reports the folder as macOS resolves it (/var -> /private/var).
+  dir = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-git-runner-')));
 });
 
 afterAll(async () => {

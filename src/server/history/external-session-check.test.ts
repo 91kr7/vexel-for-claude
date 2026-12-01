@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -146,5 +146,32 @@ describe('ExternalSessionCheck.runningSessions', () => {
     expect(await settles(result)).toBe('settled');
     expect(await result).toEqual([{ pid: 831, sessionId: 'visible', kind: 'interactive' }]);
     expect(await snapshotTree(claudeDir)).toEqual(before);
+  });
+});
+
+// plan-macos_support/REQ-4, REQ-5, REQ-6: with no procDir, the system tells whether the process exists.
+describe('ExternalSessionCheck without procDir', () => {
+  const systemIds = async () => [...(await new ExternalSessionCheck({ claudeDir }).runningSessionIds([]))].sort();
+
+  it('gives a session whose process runs, and leaves out one whose process has ended', async () => {
+    const endedPid = spawnSync('true').pid;
+    await writeSessionFile(`${process.pid}.json`, JSON.stringify({ sessionId: 'running' }));
+    await writeSessionFile(`${endedPid}.json`, JSON.stringify({ sessionId: 'ended' }));
+    expect(await systemIds()).toEqual(['running']);
+  });
+
+  it('gives a session whose process belongs to another user', async () => {
+    await writeSessionFile('1.json', JSON.stringify({ sessionId: 'other-user' }));
+    expect(await systemIds()).toEqual(['other-user']);
+  });
+
+  it('never takes pid 0 as alive', async () => {
+    await writeSessionFile('0.json', JSON.stringify({ sessionId: 'pid-zero' }));
+    expect(await systemIds()).toEqual([]);
+  });
+
+  it('a given procDir wins over the system on every platform', async () => {
+    await writeSessionFile(`${process.pid}.json`, JSON.stringify({ sessionId: 'running-but-not-in-procdir' }));
+    expect(await ids()).toEqual([]);
   });
 });

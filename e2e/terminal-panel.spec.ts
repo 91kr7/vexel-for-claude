@@ -1,6 +1,6 @@
 // e2e of plan-ui_restyle, batch terminal: the terminal panel margin and its focus ring above the footer.
 // plan-dark_blue_theme/REQ-26 and REQ-28 changed the margin to a 12 px gap and the ring to a 1 px box-shadow.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -15,7 +15,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-terminal-panel-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-terminal-panel-')));
 });
 
 test.afterEach(async ({ request }) => {

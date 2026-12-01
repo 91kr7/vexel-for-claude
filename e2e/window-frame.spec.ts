@@ -1,7 +1,7 @@
 // e2e of plan-dark_blue_theme, batch window-frame: title bar, rail, bottom bar and toast.
 // The tests write the transcripts that Claude Code would write, so this spec runs in the claude-dir group.
 /// <reference lib="dom" />
-import { appendFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -23,7 +23,8 @@ const createdIds: string[] = [];
 const transcripts: string[] = [];
 
 test.beforeEach(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-window-frame-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-window-frame-')));
 });
 
 test.afterEach(async ({ request }) => {

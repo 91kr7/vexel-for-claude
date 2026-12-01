@@ -1,6 +1,6 @@
 // e2e of plan-terminal_addons, batch file-drop. A stub `window.desktopBridge` plays the desktop app and gives each dropped
 // file a path by its name. The fake CLI echoes each input chunk as `IN:<hex>` and each line ended by Enter as `LINE:<text>`.
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -17,7 +17,8 @@ let projectsRoot: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-drop-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-drop-')));
 });
 
 test.afterEach(async ({ request }) => {

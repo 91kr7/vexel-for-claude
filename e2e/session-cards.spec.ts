@@ -1,7 +1,7 @@
 // e2e of plan-dark_blue_theme, batch session-cards: list panel width and the session cards.
 // The tests write the transcripts that Claude Code would write, so this spec runs in the claude-dir group.
 /// <reference lib="dom" />
-import { appendFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
@@ -25,7 +25,8 @@ const transcripts: string[] = [];
 let injected: object[] = [];
 
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-session-cards-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-session-cards-')));
   injected = [];
   await showOnlyOwnSessions(page);
 });
@@ -213,7 +214,8 @@ async function expectBorder(card: Locator, colour: string, what: string, lineSty
   for (const side of SIDES) {
     expect(await style(card, `border-${side}-width`), `${what}: 1 px ${side} border`).toBe('1px');
     expect(await style(card, `border-${side}-style`), `${what}: ${side} border style`).toBe(lineStyle);
-    expect(await style(card, `border-${side}-color`), `${what}: ${side} border colour`).toBe(colour);
+    // The colour has a transition: wait for its final value.
+    await expect.poll(() => style(card, `border-${side}-color`), { message: `${what}: ${side} border colour` }).toBe(colour);
   }
 }
 

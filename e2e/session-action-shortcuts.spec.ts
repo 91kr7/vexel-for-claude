@@ -1,6 +1,6 @@
 // e2e of plan-keyboard_shortcuts, batch session-actions: the session action shortcuts on hosted sessions, the dialogs and the theme.
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, type Request, expect, test } from '@playwright/test';
@@ -23,7 +23,8 @@ test.afterEach(async ({ page }) => {
 
 // The page shows only the sessions of the running test: other specs and the earlier tests of this file leave theirs on the server.
 test.beforeEach(async ({ page }) => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-action-keys-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  projectsRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-action-keys-')));
   const own = (session: { folder?: unknown } | undefined) => typeof session?.folder === 'string' && session.folder.startsWith(projectsRoot + path.sep);
   await page.route(
     (url) => url.pathname === '/api/sessions',

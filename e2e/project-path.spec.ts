@@ -23,7 +23,10 @@ const transcripts: string[] = [];
 const marked: string[] = [];
 
 test.beforeAll(async () => {
-  projectsRoot = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-project-path-'));
+  // The temp folder of macOS is 44 characters longer than /tmp: the long path would make a Claude Code project folder name
+  // longer than 255 bytes. /private/tmp keeps it close to its length on Linux.
+  const tempRoot = process.platform === 'darwin' ? '/private/tmp' : os.tmpdir();
+  projectsRoot = await mkdtemp(path.join(tempRoot, 'ai-client-e2e-project-path-'));
 });
 
 test.beforeEach(async () => {
