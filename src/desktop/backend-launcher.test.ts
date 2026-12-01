@@ -77,6 +77,16 @@ async function stopPid(pid: number): Promise<void> {
   if (!(await waitFor(() => !isAlive(pid), 5000))) process.kill(pid, 'SIGKILL');
 }
 
+/** Linux: field 22 of /proc/<pid>/stat. macOS: `ps -o lstart` in UTC as whole epoch seconds (spec BackendLauncher). */
+async function ownStartTicks(): Promise<string | undefined> {
+  if (process.platform === 'darwin') {
+    const lstart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(process.pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC0' } });
+    return String(Math.floor(Date.parse(`${lstart.trim()} UTC`) / 1000));
+  }
+  const stat = await readFile(`/proc/${process.pid}/stat`, 'utf8');
+  return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+}
+
 /** PIDs of the processes listening on a TCP port of this user. */
 function listenerPids(port: number): number[] {
   const out = execFileSync('ss', ['-Hltnp', `sport = :${port}`], { encoding: 'utf8' });
@@ -200,7 +210,7 @@ describe('launchBackend with fake commands', () => {
     expect(text).toContain(`env production ${port}`);
   });
 
-  // plan-app_processes/REQ-19: the started server names the desktop app as its launcher
+  // plan-app_processes/REQ-19, plan-macos_support/REQ-11: the started server names the desktop app as its launcher
   it('starts the command with AI_CLIENT_LAUNCHER=<pid>:<startTicks> of the launching process', async () => {
     const port = await freePort();
     const log = logFile();
@@ -210,9 +220,7 @@ describe('launchBackend with fake commands', () => {
     const text = await readFile(log, 'utf8');
     pids.push(pidInLog(text));
     expect(result.status).toBe('ready');
-    const stat = await readFile(`/proc/${process.pid}/stat`, 'utf8');
-    const startTicks = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
-    expect(text).toContain(`launcher ${process.pid}:${startTicks}`);
+    expect(text).toContain(`launcher ${process.pid}:${await ownStartTicks()}`);
   });
 
   it('starts a server on the port when the program there does not answer the health check', async () => {

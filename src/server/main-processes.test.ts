@@ -1,8 +1,8 @@
-// REQ tests of plan-app_processes, batch processes-list, against real server processes.
+// REQ tests of plan-app_processes, batch processes-list, and of plan-macos_support/REQ-10, REQ-11, REQ-12, against real server processes.
 // Every process here is started by this file and stopped by its own PID (knowledge base no-kill-by-pattern).
-import { type ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rm } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,10 +40,38 @@ function freePort(): Promise<number> {
   });
 }
 
+const isMac = process.platform === 'darwin';
+const ps = (args: string[]) => execFileSync('/bin/ps', args, { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC0' } });
+
+/** Linux: field 22 of /proc/<pid>/stat. macOS: `ps -o lstart` in UTC as whole epoch seconds (spec MacProcessReader). */
 const startTicks = (pid: number) => {
+  if (isMac) return String(Math.floor(Date.parse(`${ps(['-o', 'lstart=', '-p', String(pid)]).trim()} UTC`) / 1000));
   const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
   return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] as string;
 };
+
+/** The environment entries of a pid; on macOS `ps -E` shows them after the arguments, which hold no `=` here. */
+async function environOf(pid: number): Promise<string[]> {
+  if (!isMac) return (await readFile(`/proc/${pid}/environ`, 'utf8')).split('\0');
+  return ps(['-E', '-ww', '-o', 'command=', '-p', String(pid)]).trim().split(' ').filter((word) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(word));
+}
+
+/** The owner uid of a pid, or undefined once it has ended. */
+function ownerOf(pid: number): number | undefined {
+  if (isMac) {
+    try {
+      return Number(ps(['-o', 'uid=', '-p', String(pid)]).trim());
+    } catch {
+      return undefined;
+    }
+  }
+  try {
+    return statSync(`/proc/${pid}`).uid;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
 
 function track(child: ChildProcess): ChildProcess {
   children.push(child);
@@ -104,7 +132,8 @@ let session: { id: string; folder: string };
 let liveLauncher: ChildProcess;
 
 beforeAll(async () => {
-  dir = await tempDir('ai-client-processes-');
+  // The real path: the folder of a process is resolved (/var -> /private/var on macOS).
+  dir = await realpath(await tempDir('ai-client-processes-'));
   liveLauncher = track(spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600000)'], { stdio: 'ignore' }));
   const goneLauncher = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600000)'], { stdio: 'ignore' });
   await waitFor(() => goneLauncher.pid !== undefined && liveLauncher.pid !== undefined, 'the launchers start');
@@ -199,9 +228,9 @@ describe('GET /api/processes on real servers', () => {
   // spec server: the sessions do not inherit the launcher marker
   it('does not pass the launcher marker to the processes of its sessions', async () => {
     const pid = sessionRow(await processes(b.base))?.pid as number;
-    const environ = await readFile(`/proc/${pid}/environ`, 'utf8');
-    expect(environ.split('\0').some((entry) => entry.startsWith('AI_CLIENT_LAUNCHER='))).toBe(false);
-    expect(environ.split('\0')).toContain(`AI_CLIENT_SESSION_ID=${session.id}`);
+    const environ = await environOf(pid);
+    expect(environ.some((entry) => entry.startsWith('AI_CLIENT_LAUNCHER='))).toBe(false);
+    expect(environ).toContain(`AI_CLIENT_SESSION_ID=${session.id}`);
   });
 
   // plan-app_processes/REQ-4, REQ-5, REQ-6, REQ-19: leftovers whose parent is not a server
@@ -237,13 +266,8 @@ describe('GET /api/processes on real servers', () => {
     // Other test files start and stop servers at the same time: a listed process can end before its check.
     let checked = 0;
     for (const row of rows) {
-      let owner: number;
-      try {
-        owner = statSync(`/proc/${row.pid}`).uid;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
-        throw error;
-      }
+      const owner = ownerOf(row.pid);
+      if (owner === undefined) continue;
       expect(owner, `owner of pid ${row.pid}`).toBe(uid);
       checked++;
     }

@@ -120,6 +120,8 @@ async function realRoute(options: { ownPid?: number; endTimeoutMs?: number; sign
 }
 
 const IDLE = 'setInterval(() => {}, 1000)';
+// With no space: on macOS ps shows an argument with spaces as several.
+const IDLE_ONE_ARG = 'setInterval(()=>{},1000)';
 
 describe('POST /api/processes/terminate on real processes', () => {
   // plan-app_processes/REQ-29, REQ-31: the process ends, its child keeps running
@@ -157,10 +159,10 @@ describe('POST /api/processes/terminate on real processes', () => {
 
   // plan-app_processes/REQ-30: a process that is not of the app is never signalled
   it('answers "gone" for a process that is not of the app', async () => {
-    const child = spawn(process.execPath, ['-e', IDLE], { stdio: 'ignore' });
+    const child = spawn(process.execPath, ['-e', IDLE_ONE_ARG], { stdio: 'ignore' });
     children.push(child);
     const pid = child.pid as number;
-    const startedAt = await listedStartedAt(pid, IDLE);
+    const startedAt = await listedStartedAt(pid, IDLE_ONE_ARG);
     const response = await post(await realRoute(), { pid, startedAt });
     expect(response.json()).toEqual({ outcome: 'gone' });
     expect(isAlive(pid)).toBe(true);

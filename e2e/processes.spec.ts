@@ -1,8 +1,8 @@
 // e2e of plan-app_processes, batch processes-list: the "Processes" menu of the settings popup.
 // The e2e server is the current instance. Every other process here is started by this file and stopped by its PID only
 // (knowledge base no-kill-by-pattern).
-import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,7 +19,8 @@ let root: string;
 const createdIds: string[] = [];
 
 test.beforeAll(async () => {
-  root = await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-processes-'));
+  // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
+  root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ai-client-e2e-processes-')));
 });
 
 test.afterAll(async () => {
@@ -106,12 +107,21 @@ async function stopPid(pid: number | undefined): Promise<void> {
   if (isAlive(pid)) process.kill(pid, 'SIGKILL');
 }
 
+/** Linux: field 22 of /proc/<pid>/stat. macOS: `ps -o lstart` in UTC as whole epoch seconds (spec MacProcessReader). */
+async function startTicks(pid: number): Promise<string | undefined> {
+  if (process.platform === 'darwin') {
+    const lstart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC0' } });
+    return String(Math.floor(Date.parse(`${lstart.trim()} UTC`) / 1000));
+  }
+  const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
+  return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+}
+
 /** `<pid>:<startTicks>` of a process that ran and has ended: the marker of a test runner that was stopped. */
 async function goneLauncherMarker(): Promise<string> {
   const launcher = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600000)'], { stdio: 'ignore' });
   const pid = launcher.pid as number;
-  const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
-  const marker = `${pid}:${stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]}`;
+  const marker = `${pid}:${await startTicks(pid)}`;
   const exited = new Promise((resolve) => launcher.once('exit', resolve));
   launcher.kill('SIGKILL');
   await exited;

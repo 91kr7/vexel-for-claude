@@ -18,9 +18,9 @@ const releaseSource = (process.env.AI_CLIENT_RELEASE_SOURCE_URL ??= 'http://127.
 // The launcher marker (`<pid>:<start mark>` of this runner) lets the app mark a server left by a stopped run as hanging.
 function runnerStartMark(): string {
   if (process.platform === 'darwin') {
-    // No /proc on macOS: the start time in seconds. batch-processes-on-mac/INT-3 gives the final form.
-    const started = execFileSync('ps', ['-o', 'lstart=', '-p', String(process.pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } });
-    return String(Math.floor(Date.parse(started.trim()) / 1000));
+    // No /proc on macOS: the start mark of the Mac process reader, `ps -o lstart` in UTC as whole epoch seconds.
+    const started = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(process.pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC0' } });
+    return String(Math.floor(Date.parse(`${started.trim()} UTC`) / 1000));
   }
   const runnerStat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
   return runnerStat.slice(runnerStat.lastIndexOf(')') + 2).split(' ')[19] ?? '';

@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { tempDir, waitFor } from '../test-support.js';
 import { ProcessReader } from './process-reader.js';
 
 // Unit tests of ProcessReader, plan-app_processes/REQ-6, REQ-8, REQ-9, REQ-20:
-// a fake /proc tree for the parsing rules, the real /proc for ownership and live ports.
+// a fake /proc tree for the parsing rules, the real machine (/proc, or ps and lsof on macOS) for ownership and live ports.
 const BTIME = 1_700_000_000;
 const dirs: string[] = [];
 const children: ChildProcess[] = [];
@@ -253,5 +253,16 @@ describe('ProcessReader on the real /proc', () => {
     const { port } = server.address() as net.AddressInfo;
     const ports = await new ProcessReader().readListeningPorts([process.pid]);
     expect(ports.get(process.pid)).toContain(port);
+  });
+});
+
+// plan-macos_support/REQ-10, REQ-11: with no procDir, macOS gives the facts of MacProcessReader
+describe.runIf(process.platform === 'darwin')('ProcessReader on macOS', () => {
+  it('gives the start mark of ps lstart in UTC epoch seconds, and the start time in ms', async () => {
+    const lstart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(process.pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC0' } });
+    const mark = String(Math.floor(Date.parse(`${lstart.trim()} UTC`) / 1000));
+    const own = (await new ProcessReader().readProcesses()).find((entry) => entry.pid === process.pid);
+    expect(own).toMatchObject({ startTicks: mark, startedAt: Number(mark) * 1000 });
+    expect(await new ProcessReader().isRunning(process.pid, mark)).toBe(true);
   });
 });
