@@ -9,7 +9,7 @@ status: validated
 |-------|---------|------------|---------|--------|------------------|
 | [sessions-on-mac](batches/batch-sessions-on-mac.md) | Sessions on macOS | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9 | — | certified | A Claude Code session of the macOS Terminal shows in the browser client |
 | [processes-on-mac](batches/batch-processes-on-mac.md) | Processes on macOS | REQ-10, REQ-11, REQ-12 | — | certified | The Processes section lists the app's processes on the Mac |
-| [usage-keychain](batches/batch-usage-keychain.md) | Usage limits with the Keychain login | REQ-13, REQ-14, REQ-15 | — | implemented | The usage limits show the plan of the Keychain login |
+| [usage-keychain](batches/batch-usage-keychain.md) | Usage limits with the Keychain login | REQ-13, REQ-14, REQ-15 | — | certified | The usage limits show the plan of the Keychain login |
 | [desktop-launch](batches/batch-desktop-launch.md) | Install and launch of the desktop app | REQ-16, REQ-17, REQ-18, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24 | processes-on-mac | todo | The user installs the app and opens it from Spotlight |
 | [mac-window](batches/batch-mac-window.md) | Window on macOS | REQ-25, REQ-26, REQ-27, REQ-28, REQ-29, REQ-30, REQ-31, REQ-32 | desktop-launch | todo | The window has the app's own dots and no macOS buttons |
 | [menu-bar-dock](batches/batch-menu-bar-dock.md) | Menu bar and Dock | REQ-33, REQ-34, REQ-35, REQ-36, REQ-37, REQ-38, REQ-39, REQ-40, REQ-41 | desktop-launch | todo | The menu bar icon signals a session that needs input |
