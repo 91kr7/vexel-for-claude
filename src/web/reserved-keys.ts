@@ -25,7 +25,7 @@ const is = (press: KeyPress, modifiers: Modifiers, codes: readonly string[]) =>
 
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((letter) => `Key${letter}`);
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-const DIGITS = [...'0123456789'].map((digit) => `Digit${digit}`);
+const MAC_BROWSER_DIGITS = [...'123456789'].map((digit) => `Digit${digit}`);
 
 type Owner = { owner: ReservedKeyOwner; owns: (press: KeyPress) => boolean };
 
@@ -77,7 +77,7 @@ const MAC_OWNERS: readonly Owner[] = [
   {
     owner: 'the browser',
     owns: (press) =>
-      is(press, 'Meta', [...MAC_BROWSER_LETTERS, ...DIGITS, 'BracketLeft', 'BracketRight']) ||
+      is(press, 'Meta', [...MAC_BROWSER_LETTERS, ...MAC_BROWSER_DIGITS, 'BracketLeft', 'BracketRight']) ||
       is(press, 'Shift+Meta', ['KeyT', 'KeyN', 'KeyW']) ||
       is(press, 'Alt+Meta', ['ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyC', 'KeyU']),
   },

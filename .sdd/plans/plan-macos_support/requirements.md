@@ -155,7 +155,8 @@ All come from the spec, unless marked as a planner or gatekeeper decision. The g
 
   Ctrl+Cmd keeps clear of Option, which types characters (REQ-51, REQ-60), and of Ctrl alone, which goes to Claude Code (REQ-59). macOS uses Ctrl+Cmd only with F, D, Q and Space. The client does not use F and D. The stop key stays ⌃⇧⌘Q: it also needs Shift, so it is not the lock-screen key ⌃⌘Q.
 - **Keys that macOS and the browser keep (REQ-52, REQ-53, REQ-56).** Planner decision. Lists used on macOS in place of the GNOME list. The Claude Code list stays as on Linux.
-  - The browser → Cmd+T, N, L, R, D, F, G, P, S, O, Y alone. Cmd + any digit alone. Cmd+Shift+T, N, W. Cmd+[ and Cmd+]. Cmd+Option + Left, Right, I, J, C, U.
+  - The browser → Cmd+T, N, L, R, D, F, G, P, S, O, Y alone. Cmd + any digit from 1 to 9 alone. Cmd+Shift+T, N, W. Cmd+[ and Cmd+]. Cmd+Option + Left, Right, I, J, C, U.
+  - ⌘0 is not in the browser list. Gatekeeper decision (2026-12-01): on Linux the browser list does not reserve Ctrl+0, so on macOS ⌘0 stays the app's own key for "Default text size".
   - macOS → Cmd + any other letter alone (Cmd+Q, W, H, M, C, V, X, Z, A and the others). Cmd+Tab, Cmd+Shift+Tab, Cmd+`, Cmd+comma, Cmd+Space, Cmd+Option+Space. Cmd+Option+H, M, D, Esc. Cmd+Shift+Q, Z, 3, 4, 5, /. Ctrl+Cmd+Q, F, D, Space. Ctrl+Shift+Cmd+3, 4, 5. Ctrl + any arrow, also with Shift. Ctrl+Space, Ctrl+Option+Space.
 - **Key text (REQ-54).** Gatekeeper decision (2026-12-01): the human chose the Mac conventions, and the symbols are the macOS idiom. On macOS the keys show with the Mac symbols in the Mac order ⌃ ⌥ ⇧ ⌘, then the key, for example ⇧⌘F. On Linux they keep today's text, for example Ctrl+Shift+F.
 - **Platform of the keys (REQ-54, REQ-55).** The client chooses the Mac keys from the operating system of the machine that shows the page, not from the backend.

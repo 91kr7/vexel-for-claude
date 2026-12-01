@@ -26,7 +26,7 @@ type: configuration
   |-------|--------------|
   | Claude Code | the same as on Linux |
   | macOS | Cmd + any letter that the browser does not have below, alone (Cmd+Q, W, H, M, C, V, X, Z, A and the others). Cmd+Tab, Cmd+Shift+Tab, Cmd+` (`Backquote`), Cmd+, (`Comma`), Cmd+Space, Cmd+Option+Space. Cmd+Option+H, M, D, Esc. Cmd+Shift+Q, Z, 3, 4, 5, / (`Slash`). Ctrl+Cmd+Q, F, D, Space. Ctrl+Shift+Cmd+3, 4, 5. Ctrl + any arrow, also with Shift. Ctrl+Space, Ctrl+Option+Space |
-  | the browser | Cmd+T, N, L, R, D, F, G, P, S, O, Y, alone. Cmd + any digit, alone. Cmd+Shift+T, N, W. Cmd+[ and Cmd+]. Cmd+Option + Left, Right, I, J, C, U |
+  | the browser | Cmd+T, N, L, R, D, F, G, P, S, O, Y, alone. Cmd + 1 … 9, alone. Not Cmd+0: it is the app's own text-size key, as Ctrl+0 on Linux. Cmd+Shift+T, N, W. Cmd+[ and Cmd+]. Cmd+Option + Left, Right, I, J, C, U |
   - a Meta press that is not in the table → no owner, e.g. ⌃⌘N.
 
 - the keys are physical keys (`code`): Ctrl+T is `KeyT` on every layout.
