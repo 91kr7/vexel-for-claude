@@ -43,3 +43,4 @@
 | 2026-12-01 | dev | G4 development, menu-bar-dock | sent back | The macOS app menu drops Reload and Toggle Developer Tools that Linux keeps: View menu with those roles only, no zoom or full screen |
 | 2026-12-01 | dev | divergences menu-bar-dock | decided | Accepted: `menuBarIconFile` as a separate export (Linux tests unchanged), menu in `mac-app-menu.ts`, default macOS app-menu items (⌘H), `Template` icon file names required by Electron |
 | 2026-12-01 | dev | G4 development, menu-bar-dock | pass | `tsc -b` and desktop build green (re-run); View menu with reload, force reload, dev tools only; files of INT-1..4 plus `mac-app-menu.ts`, specs and index |
+| 2026-12-01 | test | G5 tests, menu-bar-dock | pass | macOS and Linux container: 50 unit green; only test files; no platform condition; REQ-35, 38, 40, 41 tested at unit level, `main.ts` wiring (REQ-33, 34, 36, 37, 39) left to the human acceptance (no Electron run) |
