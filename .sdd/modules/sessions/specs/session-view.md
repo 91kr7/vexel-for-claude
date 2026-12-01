@@ -63,7 +63,7 @@ Reconnection:
 Actions:
 - every key typed in the terminal → sent to the pty as `input`, Esc included. The keys of the ShortcutMap, terminal rows included, are the only exceptions.
 - keys typed while the connection is still opening (first attach or a new attempt) → kept, then sent as `input` in typing order right after the `resize` of the open connection. A new `sessionId` drops the kept input: it never reaches another session. Input typed after a connection has closed, while no new attempt is opening, is lost as before.
-- the terminal rows "Search", "Larger text", "Smaller text", "Default text size" and "Focus the list" run on their active keys (`terminalShortcutOf`). The default keys match as below, by the typed character. A user key matches by physical key, Ctrl, Alt and Shift exactly, no Meta, no AltGr. The action is the same either way: nothing goes to the pty and the browser default is prevented.
+- the terminal rows "Search", "Larger text", "Smaller text", "Default text size" and "Focus the list" run on their active keys (`terminalShortcutOf`). The default keys match as below, by the typed character. A user key matches by physical key, Ctrl, Alt, Shift and Meta exactly, no AltGr. The action is the same either way: nothing goes to the pty and the browser default is prevented.
 - a key of the ShortcutMap (`shortcutCommandOf` gives a command) in the terminal → the terminal does not process it and nothing goes to the pty.
 - Ctrl+click on a link → LinkOpener `openLink` with the full address (a wrapped address included). The session stays on screen.
 - a plain click on a link (no Ctrl) → opens nothing; focus and text selection work as on any other text.
@@ -71,6 +71,7 @@ Actions:
 - Ctrl+Shift+F in the terminal (no Alt, no Meta, either case of F) → opens the search box and focuses its field. Nothing goes to the pty and the browser default is prevented. Outside the terminal the key does nothing here.
 - the zoom keys in the terminal → Ctrl, without Alt or Meta, with a key that produces `=` or `+` → `larger()`, `-` → `smaller()`, `0` → `reset()` of TerminalFontSizeStore. Shift does not matter: the produced character decides (on an Italian keyboard Ctrl+Shift+0 produces `=`). Nothing goes to the pty and the browser default (page zoom) is prevented. Outside the terminal these keys do nothing here.
   - Ctrl+Shift+- produces `_` (undo) → not a zoom key: it goes to the pty as today.
+- on macOS (PagePlatform) the default terminal keys above use Cmd in place of Ctrl, and Ctrl must not be pressed: ⇧⌘L, ⇧⌘F, ⌘= or ⌘+, ⌘-, ⌘0. The same keys with Ctrl in place of Cmd go to the pty. Every other map key is its Mac key too (ShortcutMap), and none reaches the pty.
 - "Smaller text", the default size button and "Larger text" of the TerminalZoomControls → `smaller()`, `reset()` and `larger()` of TerminalFontSizeStore.
 - a change of the TerminalFontSizeStore size → the terminal shows its text at the new size and fits the panel again. A new number of rows or columns goes to the pty as `resize`. This also holds for the terminal of an ended session.
 - "Search" → opens the search box and focuses its field.
@@ -138,6 +139,7 @@ Actions:
 - `plan-session_list_width/REQ-15`, `plan-session_list_width/REQ-19`, `plan-session_list_width/REQ-20`, `plan-session_list_width/REQ-28`, `plan-session_list_width/REQ-29`, `plan-session_list_width/REQ-30`, `plan-session_list_width/REQ-31`, `plan-session_list_width/REQ-32`, `plan-session_list_width/REQ-33`, `plan-session_list_width/REQ-36`
 - `plan-ui_restyle/REQ-34`, `plan-ui_restyle/REQ-35`
 - `plan-dark_blue_theme/REQ-31`, `plan-dark_blue_theme/REQ-38`
+- `plan-macos_support/REQ-49`, `plan-macos_support/REQ-50`
 - `plan-ui_transitions/REQ-6`, `plan-ui_transitions/REQ-11`, `plan-ui_transitions/REQ-12`, `plan-ui_transitions/REQ-13`, `plan-ui_transitions/REQ-28`, `plan-ui_transitions/REQ-33`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-26`, `plan-dark_blue_theme/REQ-27`, `plan-dark_blue_theme/REQ-28`, `plan-dark_blue_theme/REQ-29`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-6`

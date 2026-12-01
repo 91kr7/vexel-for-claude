@@ -1,10 +1,11 @@
+import { isMacPage } from './page-platform';
 import type { NavigationTarget } from './sessions/navigation-targets';
 import type { SessionCommand } from './shortcut-channel';
 import { pageUserShortcutKeys, type UserShortcutKeysStore } from './user-shortcut-keys';
 
 export type ShortcutArea = 'navigation' | 'sessions' | 'terminal' | 'general';
 
-export type ShortcutModifier = 'Ctrl' | 'Alt' | 'Shift';
+export type ShortcutModifier = 'Ctrl' | 'Alt' | 'Shift' | 'Meta';
 
 export type ShortcutCommand =
   | { kind: 'focus-list' }
@@ -125,6 +126,19 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'shortcut-settings', area: 'general', action: 'Shortcut settings', keys: [alt('KeyS', { kind: 'open-shortcut-settings' })] },
 ];
 
+function macKey(key: ShortcutKey): ShortcutKey {
+  const modifiers = key.modifiers.flatMap((modifier): ShortcutModifier[] =>
+    modifier === 'Alt' ? ['Ctrl', 'Meta'] : modifier === 'Ctrl' ? ['Meta'] : [modifier],
+  );
+  return { ...key, modifiers: [...new Set(modifiers)] };
+}
+
+export const MAC_SHORTCUTS: readonly Shortcut[] = SHORTCUTS.map((row) => ({ ...row, keys: row.keys.map(macKey) }));
+
+export function defaultShortcuts(): readonly Shortcut[] {
+  return isMacPage() ? MAC_SHORTCUTS : SHORTCUTS;
+}
+
 const PUNCTUATION: Readonly<Record<string, string>> = {
   Minus: '-',
   Equal: '=',
@@ -153,20 +167,37 @@ const NAMED_KEYS: Readonly<Record<string, string>> = {
   NumpadEnter: 'Enter',
 };
 
+const MAC_ARROWS: Readonly<Record<string, string>> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+
+const MAC_MODIFIERS: readonly (readonly [ShortcutModifier, string])[] = [
+  ['Ctrl', '⌃'],
+  ['Alt', '⌥'],
+  ['Shift', '⇧'],
+  ['Meta', '⌘'],
+];
+
 export function keyText(key: Pick<ShortcutKey, 'code' | 'byCharacter'>): string {
   if (key.byCharacter) return key.code.toUpperCase();
+  const macArrow = isMacPage() ? MAC_ARROWS[key.code] : undefined;
+  if (macArrow) return macArrow;
   const named = NAMED_KEYS[key.code] ?? PUNCTUATION[key.code];
   if (named) return named;
   if (/^Numpad\d$/.test(key.code)) return `Num ${key.code.slice(6)}`;
   return key.code.replace(/^(Key|Digit)/, '');
 }
 
+export function keyParts(key: Pick<ShortcutKey, 'code' | 'modifiers' | 'byCharacter'>): string[] {
+  if (!isMacPage()) return [...key.modifiers, keyText(key)];
+  const symbols = MAC_MODIFIERS.filter(([modifier]) => key.modifiers.includes(modifier)).map(([, symbol]) => symbol);
+  return [...symbols, keyText(key)];
+}
+
 export function keysText(key: Pick<ShortcutKey, 'code' | 'modifiers' | 'byCharacter'>): string {
-  return [...key.modifiers, keyText(key)].join('+');
+  return keyParts(key).join(isMacPage() ? '' : '+');
 }
 
 function defaultRow(id: ShortcutId): Shortcut {
-  const row = SHORTCUTS.find((candidate) => candidate.id === id);
+  const row = defaultShortcuts().find((candidate) => candidate.id === id);
   if (!row) throw new Error(`Unknown shortcut ${id}`);
   return row;
 }
@@ -179,7 +210,7 @@ function withActiveKeys(row: Shortcut, store: UserShortcutKeysStore): Shortcut {
 }
 
 export function shortcutRows(store: UserShortcutKeysStore = pageUserShortcutKeys()): readonly Shortcut[] {
-  return SHORTCUTS.map((row) => withActiveKeys(row, store));
+  return defaultShortcuts().map((row) => withActiveKeys(row, store));
 }
 
 export function activeKeys(id: ShortcutId, store: UserShortcutKeysStore = pageUserShortcutKeys()): readonly ShortcutKey[] {
@@ -231,11 +262,12 @@ export function pressOf(event: KeyboardEvent): KeyPress {
 
 export function keyMatches(key: ShortcutKey, press: KeyPress): boolean {
   const shift = key.modifiers.includes('Shift');
+  const meta = key.modifiers.includes('Meta');
   if (key.byCharacter) {
     return (
-      press.ctrlKey &&
+      press.ctrlKey === key.modifiers.includes('Ctrl') &&
+      press.metaKey === meta &&
       !press.altKey &&
-      !press.metaKey &&
       (!shift || press.shiftKey) &&
       press.key !== undefined &&
       press.key.toLowerCase() === key.code
@@ -246,7 +278,7 @@ export function keyMatches(key: ShortcutKey, press: KeyPress): boolean {
     press.ctrlKey === key.modifiers.includes('Ctrl') &&
     press.altKey === key.modifiers.includes('Alt') &&
     press.shiftKey === shift &&
-    !press.metaKey &&
+    press.metaKey === meta &&
     press.altGraph !== true
   );
 }

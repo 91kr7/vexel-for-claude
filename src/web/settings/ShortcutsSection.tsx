@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { WarningDialog } from '../dialogs/WarningDialog';
 import { PencilIcon, RotateCcwIcon } from '../icons/Icons';
+import { isMacPage } from '../page-platform';
 import { checkDefaultKeys, checkPress, modifiersOfPress } from '../shortcut-key-check';
 import {
   hasDefaultKeys,
-  keyText,
+  keyParts,
   pressOf,
   type Shortcut,
   type ShortcutArea,
@@ -28,12 +29,13 @@ const MAX_LISTED_KEYS = 4;
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'AltGraph', 'OS', 'Super', 'Hyper']);
 
 function KeyBadges({ shortcutKey }: { shortcutKey: ShortcutKey }) {
-  const parts = [...shortcutKey.modifiers, keyText(shortcutKey)];
+  const parts = keyParts(shortcutKey);
+  const separator = isMacPage() ? '' : '+';
   return (
     <kbd className="shortcuts-key">
       {parts.map((part, index) => (
         <Fragment key={part}>
-          {index > 0 && '+'}
+          {index > 0 && separator}
           <kbd className="kbd-badge">{part}</kbd>
         </Fragment>
       ))}

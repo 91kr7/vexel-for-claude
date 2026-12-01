@@ -11,11 +11,11 @@ type: frontend service
 ## Contract
 
 - `SHORTCUTS_KEY` → `'ai-client.shortcuts'`, the storage key.
-- a user key → `{ code, modifiers, character? }`: the physical key, the list of `Ctrl`, `Alt`, `Shift`, and the character it typed when the user chose it.
+- a user key → `{ code, modifiers, character? }`: the physical key, the list of `Ctrl`, `Alt`, `Shift`, `Meta`, and the character it typed when the user chose it.
 - `new UserShortcutKeysStore(storage?)` → reads the saved keys once, at creation.
   - the saved value is a JSON object from row id to user key.
   - value missing, not JSON, not an object, or `getItem` throws → no user keys.
-  - an entry that is not a valid user key (no `code`, empty `code`, `modifiers` not a list of distinct `Ctrl`, `Alt`, `Shift`, `character` not text) → ignored: that row keeps its defaults.
+  - an entry that is not a valid user key (no `code`, empty `code`, `modifiers` not a list of distinct `Ctrl`, `Alt`, `Shift`, `Meta`, `character` not text) → ignored: that row keeps its defaults.
 - `keyOf(id)` → the user key of the row, or `undefined`.
 - `set(id, key)` → the row gets this one key, replacing any previous one.
 - `restore(id)` → the row loses its user key. A row with no user key → nothing happens, no listener call.

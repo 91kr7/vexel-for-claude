@@ -21,7 +21,9 @@ Shows:
 - the region "Shortcut List" → the body under the header. It scrolls when the groups do not fit in the popup, and takes the focus with Tab, so the arrow keys scroll it.
 - four groups, in this order, each with its heading: "Navigation", "Sessions", "Terminal", "General". Each group lists the rows of its area, in map order, with their active keys.
 - one row per map row, on one line at a 1440 × 900 window → its action text on the left, then on the right its keys and the icon buttons "Change Keys" (pencil) and "Restore Default" (rotate-ccw). Each icon button has a tooltip (`title`) with its short name, "Change Keys" or "Restore Default".
-- a key → one `.kbd-badge` per modifier and one for the key, joined by "+", e.g. `[Alt]+[L]`, `[Alt]+[Shift]+[Q]`, `[Ctrl]+[Shift]+[F]`. Key text → `keyText` of the ShortcutMap.
+- a key → one `.kbd-badge` per part of `keyParts` of the ShortcutMap: one per modifier and one for the key.
+  - Linux → joined by "+", e.g. `[Alt]+[L]`, `[Alt]+[Shift]+[Q]`, `[Ctrl]+[Shift]+[F]`.
+  - macOS → Mac symbols in the order ⌃ ⌥ ⇧ ⌘, side by side with no "+", e.g. `[⌃][⌘][L]`, `[⌃][⇧][⌘][Q]`, `[⇧][⌘][F]`.
 - the keys of a row → joined by " / ". A row with more than four keys shows its first and its last key, joined by " … ".
 - "Change Keys" → accessible name "Change Keys: <action>".
 - "Restore Default" → accessible name "Restore Default: <action>". Enabled only when the row's active keys differ from its defaults (`hasDefaultKeys` false).
@@ -57,10 +59,11 @@ Keyboard:
 
 ## Dependencies
 
-- ShortcutMap, ShortcutKeyCheck, UserShortcutKeys, WarningDialog, SettingsDialog (its menu pane), IconSet (`PencilIcon`, `RotateCcwIcon`), ThemeTokens, ListStyles, WebEntry (`.kbd-badge`, `.button-neutral`)
+- ShortcutMap, ShortcutKeyCheck, UserShortcutKeys, PagePlatform, WarningDialog, SettingsDialog (its menu pane), IconSet (`PencilIcon`, `RotateCcwIcon`), ThemeTokens, ListStyles, WebEntry (`.kbd-badge`, `.button-neutral`)
 
 ## Requirements served
 
 - `plan-keyboard_shortcuts/REQ-26`, `plan-keyboard_shortcuts/REQ-27`, `plan-keyboard_shortcuts/REQ-28`, `plan-keyboard_shortcuts/REQ-32`, `plan-keyboard_shortcuts/REQ-33`
 - `plan-settings_dialog/REQ-22`, `plan-settings_dialog/REQ-23`, `plan-settings_dialog/REQ-26`, `plan-settings_dialog/REQ-31`, `plan-settings_dialog/REQ-32`, `plan-settings_dialog/REQ-33`, `plan-settings_dialog/REQ-34`, `plan-settings_dialog/REQ-35`, `plan-settings_dialog/REQ-36`, `plan-settings_dialog/REQ-39`, `plan-settings_dialog/REQ-41`, `plan-settings_dialog/REQ-42`, `plan-settings_dialog/REQ-58`, `plan-settings_dialog/REQ-59`
 - `plan-dark_blue_theme/REQ-47`
+- `plan-macos_support/REQ-54`

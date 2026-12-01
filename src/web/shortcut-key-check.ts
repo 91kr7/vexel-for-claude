@@ -1,3 +1,4 @@
+import { isMacPage } from './page-platform';
 import { reservedKeyOwner } from './reserved-keys';
 import {
   activeKeys,
@@ -25,7 +26,7 @@ function pressOfKey(key: ShortcutKey): KeyPress {
     ctrlKey: key.modifiers.includes('Ctrl'),
     altKey: key.modifiers.includes('Alt'),
     shiftKey: key.modifiers.includes('Shift'),
-    metaKey: false,
+    metaKey: key.modifiers.includes('Meta'),
   };
 }
 
@@ -34,12 +35,19 @@ export function modifiersOfPress(press: KeyPress): ShortcutModifier[] {
   if (press.ctrlKey) modifiers.push('Ctrl');
   if (press.altKey) modifiers.push('Alt');
   if (press.shiftKey) modifiers.push('Shift');
+  if (press.metaKey) modifiers.push('Meta');
   return modifiers;
+}
+
+function missingModifierMessage(press: KeyPress): string | null {
+  if (isMacPage()) return (!press.metaKey && !press.ctrlKey) || press.altGraph === true ? 'Use Cmd or Ctrl in the shortcut' : null;
+  return (!press.ctrlKey && !press.altKey) || press.altGraph === true ? 'Use Ctrl or Alt in the shortcut' : null;
 }
 
 function check(id: ShortcutId, candidates: readonly Candidate[], store: UserShortcutKeysStore): KeyCheck {
   for (const { press } of candidates) {
-    if ((!press.ctrlKey && !press.altKey) || press.altGraph === true) return { accepted: false, message: 'Use Ctrl or Alt in the shortcut' };
+    const message = missingModifierMessage(press);
+    if (message) return { accepted: false, message };
   }
   for (const { press } of candidates) {
     const owner = reservedKeyOwner(press);
