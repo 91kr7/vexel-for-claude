@@ -26,7 +26,7 @@ const STYLE = `
     width: 14px; height: 14px; padding: 0; border: 0.5px solid var(--window-border); border-radius: 50%;
     color: var(--window-symbol); background-color: var(--window-colour);
     background-image: radial-gradient(circle at 50% 80%, var(--window-glow), var(--window-colour) 55%, var(--window-rim) 100%);
-    cursor: pointer; box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.18);
+    cursor: pointer; box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.1);
     transition: transform 0.4s, color 0.4s;
   }
   .window-button::before {
