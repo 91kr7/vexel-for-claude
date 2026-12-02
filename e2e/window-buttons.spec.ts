@@ -24,7 +24,9 @@ const PRESSED = ['rgb(255, 156, 144)', 'rgb(253, 248, 67)', 'rgb(142, 234, 92)']
 const PRESSED_GLOWS = ['rgb(255, 196, 188)', 'rgb(253, 253, 120)', 'rgb(194, 247, 158)']; // #ffc4bc, #fdfd78, #c2f79e
 const HALOS = ['rgba(255, 120, 110, 0.55)', 'rgba(250, 230, 60, 0.6)', 'rgba(120, 220, 80, 0.55)'];
 const SYMBOLS_PRESSED = ['rgb(212, 0, 0)', 'rgb(255, 83, 0)', 'rgb(31, 153, 0)']; // #d40000, #ff5300, #1f9900
-const REST_SHADOW = 'rgba(0, 0, 0, 0.1) 0px 1px 1.5px 0px'; // 0 1px 1.5px --window-shadow
+// WindowButtons "at rest": the 0.5 px inset hairline in the darker shade, then 0 1px 1.5px --window-shadow below.
+const hairline = (colour: string) => `${colour} 0px 0px 0px 0.5px inset`;
+const restShadow = (rim: string) => `${hairline(rim)}, rgba(0, 0, 0, 0.1) 0px 1px 1.5px 0px`;
 // plan-golden_gate_dots, ThemeTokens: fill and border of the grey dots of an inactive window, by theme.
 const GREY_DARK = { fill: 'rgb(84, 84, 89)', border: 'rgb(64, 64, 69)' }; // #545459, #404045 (Dark and Dark Blue)
 const GREY_LIGHT = { fill: 'rgb(212, 212, 212)', border: 'rgb(180, 180, 180)' }; // #d4d4d4, #b4b4b4 (Light and StartupPage)
@@ -306,9 +308,9 @@ test.describe('WindowButtons in the desktop top bar', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', attribute);
       byTheme[theme] = await symbolContrasts(all);
       const bar = await topBar(page).evaluate((e) => getComputedStyle(e).backgroundColor);
-      const looks = await Promise.all(all.map((b) => b.evaluate((e) => ({ fill: getComputedStyle(e).backgroundColor, border: getComputedStyle(e).borderTopColor }))));
+      const looks = await Promise.all(all.map(buttonLook));
       // ThemeTokens rule: Light → each border reaches 3:1 on the bar; Dark and Dark Blue → each fill reaches 6:1 on it.
-      for (const { fill, border } of looks) {
+      for (const { background: fill, hairline: border } of looks) {
         if (theme === 'Light') expect(contrastOf(border, bar), `${theme}: border ${border} on the bar ${bar}`).toBeGreaterThanOrEqual(3);
         else expect(contrastOf(fill, bar), `${theme}: fill ${fill} on the bar ${bar}`).toBeGreaterThanOrEqual(6);
       }
@@ -402,37 +404,15 @@ test.describe('WindowButtons in the desktop top bar', () => {
   });
 });
 
-/**
- * The border widths that the rest-state `.window-button` rules matching the element declare. Chromium computes any
- * border under 1 px as 1px, so only the declared value tells 0.5 px apart. The widths are in px. A shorthand with var() leaves the
- * longhands empty in the CSSOM: its width is read from the shorthand text.
- */
-function declaredBorderWidths(button: Locator): Promise<number[]> {
-  return button.evaluate((element) => {
-    const widths: number[] = [];
-    const visit = (rules: CSSRuleList) => {
-      for (const rule of rules) {
-        if (rule instanceof CSSStyleRule) {
-          if (!element.matches(rule.selectorText) || !rule.selectorText.includes('window-button') || rule.selectorText.includes(':')) continue;
-          const width = rule.style.borderTopWidth || rule.style.getPropertyValue('border').match(/(?:^|\s)(\d*\.?\d+px|0)(?=\s|$)/)?.[1];
-          if (width) widths.push(parseFloat(width));
-        } else if ('cssRules' in rule) visit((rule as CSSGroupingRule).cssRules);
-      }
-    };
-    for (const sheet of document.styleSheets) visit(sheet.cssRules);
-    return widths;
-  });
-}
-
 const buttonLook = (button: Locator) =>
   button.evaluate((e) => {
     const s = getComputedStyle(e);
     return {
       background: s.backgroundColor,
       image: s.backgroundImage,
-      border: `${s.borderTopStyle} ${s.borderTopColor}`,
-      borders: [s.borderRightColor, s.borderBottomColor, s.borderLeftColor].map((c, i) => `${[s.borderRightStyle, s.borderBottomStyle, s.borderLeftStyle][i]} ${c}`),
-      borderWidths: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth],
+      borderStyles: [s.borderTopStyle, s.borderRightStyle, s.borderBottomStyle, s.borderLeftStyle],
+      // The colour of the first shadow layer when it is an inset hairline, else ''.
+      hairline: s.boxShadow.match(/^(rgba?\([^)]*\)) 0px 0px 0px [\d.]+px inset/)?.[1] ?? '',
       filter: s.filter,
       shadow: s.boxShadow,
       transitionProperty: s.transitionProperty,
@@ -476,7 +456,7 @@ function expectRestGlow(look: { background: string; image: string; shadow: strin
   expect(gradient!.stops[1]!.position, `${label}: the fill at 55 %`).toBe('55%');
   expect(luminance(GLOWS[i]!), `${label}: the centre is lighter than the fill`).toBeGreaterThan(luminance(look.background));
   expect(luminance(RIMS[i]!), `${label}: the rim is darker than the fill`).toBeLessThan(luminance(look.background));
-  expect(look.shadow, `${label}: a faint soft shadow below`).toBe(REST_SHADOW);
+  expect(look.shadow, `${label}: the 0.5 px inset hairline and a faint soft shadow below`).toBe(restShadow(BORDERS[i]!));
 }
 
 /** The colour of the symbol each button displays (the StartupPage keeps the other green symbol out of the layout). */
@@ -499,6 +479,7 @@ const pressLook = (button: Locator) =>
       layerOpacity: layer.opacity,
       layerImage: layer.backgroundImage,
       layerShadow: layer.boxShadow,
+      layerInset: [layer.top, layer.right, layer.bottom, layer.left],
       layerTransitionProperty: layer.transitionProperty,
       layerTransitionDuration: layer.transitionDuration,
     };
@@ -559,8 +540,8 @@ const surfaces: Surface[] = [
 // and the same dots on the StartupPage (REQ-11, REQ-34)
 for (const surface of surfaces) {
   test.describe(`Golden Gate dots, ${surface.name}`, () => {
-    // REQ-1, REQ-3, REQ-11, REQ-25, REQ-26, REQ-34: fill, 0.5 px border in the darker shade, rest glow and shadow below, in every theme; no symbol or filter at rest
-    test('at rest each dot has its fill, a 0.5 px border in its darker shade, the rest glow with its darker rim and a faint shadow below, and shows no symbol', async ({ page }) => {
+    // REQ-1, REQ-3, REQ-11, REQ-25, REQ-26, REQ-34: fill, 0.5 px inset hairline in the darker shade, rest glow and shadow below, in every theme; no symbol or filter at rest
+    test('at rest each dot has its fill, a 0.5 px inset hairline in its darker shade, the rest glow with its darker rim and a faint shadow below, and shows no symbol', async ({ page }) => {
       const { close, minimize, maximize } = await surface.open(page);
       const all = [close, minimize, maximize];
       await expect(close).toBeVisible();
@@ -573,10 +554,7 @@ for (const surface of surfaces) {
         for (const [i, button] of all.entries()) {
           const look = await buttonLook(button);
           const label = `${theme}, ${[RED, YELLOW, GREEN][i]}`;
-          expect(look.border, `${label}: border`).toBe(`solid ${BORDERS[i]}`);
-          expect(look.borders, `${label}: the same border on every side`).toEqual([look.border, look.border, look.border]);
-          expect(look.borderWidths, `${label}: a hairline border, as Chromium computes it`).toEqual(['1px', '1px', '1px', '1px']);
-          expect(await declaredBorderWidths(button), `${label}: declared border width in px`).toEqual([0.5]);
+          expect(look.borderStyles, `${label}: no CSS border, which Chromium draws as 1 px`).toEqual(['none', 'none', 'none', 'none']);
           expectRestGlow(look, i, label);
           expect(look.filter, `${label}: no filter at rest`).toBe('none');
         }
@@ -638,6 +616,7 @@ for (const surface of surfaces) {
         expect(luminance(PRESSED[i]!), `${name}: the pressed fill is lighter than the fill`).toBeGreaterThan(luminance([RED, YELLOW, GREEN][i]!));
         expect(look.filter, `${name} pressed: no filter`).toBe('none');
         // REQ-29: a soft halo of the dot's own colour.
+        expect(look.layerInset, `${name} pressed: the layer covers the dot exactly`).toEqual(['0px', '0px', '0px', '0px']);
         expect(look.layerShadow, `${name} pressed: the halo`).toBe(`${HALOS[i]} 0px 0px 3px 1px`);
         expect(hueDistance(HALOS[i]!, [RED, YELLOW, GREEN][i]!), `${name}: the halo hue is the hue of the dot`).toBeLessThan(20);
         // REQ-30: the symbol takes the vivid shade, more vivid than on hover.
@@ -734,15 +713,14 @@ for (const surface of surfaces) {
 const blurWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
 const focusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
-/** Flat grey dots of an inactive window: the grey fill and border on every side, no gradient, no shadow, no symbol. */
+/** Flat grey dots of an inactive window: the grey fill and 0.5 px inset hairline, no CSS border, no gradient, no drop shadow, no symbol. */
 async function expectGreyDots(buttons: Locator[], grey: { fill: string; border: string }, label: string): Promise<void> {
   for (const [i, button] of buttons.entries()) {
     await expect.poll(async () => (await buttonLook(button)).background, `${label}, dot ${i}: grey fill`).toBe(grey.fill);
     const look = await buttonLook(button);
-    expect(look.border, `${label}, dot ${i}: grey border`).toBe(`solid ${grey.border}`);
-    expect(look.borders, `${label}, dot ${i}: the same border on every side`).toEqual([look.border, look.border, look.border]);
+    expect(look.borderStyles, `${label}, dot ${i}: no CSS border`).toEqual(['none', 'none', 'none', 'none']);
     expect(look.image, `${label}, dot ${i}: no gradient`).toBe('none');
-    expect(look.shadow, `${label}, dot ${i}: no shadow`).toBe('none');
+    expect(look.shadow, `${label}, dot ${i}: the grey hairline and no drop shadow`).toBe(hairline(grey.border));
   }
   expect(await symbolsShown(buttons), `${label}: no symbol`).toEqual([false, false, false]);
 }
@@ -752,7 +730,7 @@ async function expectColouredDots(buttons: Locator[], label: string): Promise<vo
   for (const [i, button] of buttons.entries()) {
     await expect.poll(async () => (await buttonLook(button)).background, `${label}, dot ${i}: its colour`).toBe([RED, YELLOW, GREEN][i]);
     const look = await buttonLook(button);
-    expect(look.border, `${label}, dot ${i}: its border`).toBe(`solid ${BORDERS[i]}`);
+    expect(look.borderStyles, `${label}, dot ${i}: no CSS border`).toEqual(['none', 'none', 'none', 'none']);
     expectRestGlow(look, i, `${label}, dot ${i}`);
   }
 }
