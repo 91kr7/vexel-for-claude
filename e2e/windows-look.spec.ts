@@ -1,4 +1,4 @@
-// e2e of plan-wsl_support, batch windows-look, in the browser: the look choice of the settings popup (plan-settings_dialog), LookStore, the early look mark, Windows11Look and
+// e2e of plan-wsl_support, batch windows-look, and of plan-golden_gate_dots, batch alignment (REQ-24), in the browser: the look choice of the settings popup (plan-settings_dialog), LookStore, the early look mark, Windows11Look and
 // the Windows-style WindowButtons. A fake `window.desktopBridge` makes the page behave as in the desktop window; the real
 // window is checked in e2e/desktop-window.spec.ts. The window manager's drag and double click are checked by hand.
 import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
@@ -787,6 +787,37 @@ test.describe('Windows-style window buttons in the desktop top bar', () => {
         }
       });
     }
+});
+
+// plan-golden_gate_dots/REQ-24, TopBar "Windows 11 look": the shift of the macOS dots leaves the Windows 11 bar where it was
+test('in the Windows 11 look the logo starts 14 px from the left edge, as in the browser, and the window buttons stay flush with the right edge', async ({ page }) => {
+  await chooseLook(page, 'windows11');
+  await page.goto('/');
+  const bar = topBar(page);
+  const version = bar.getByText(/^v\d+\.\d+\.\d+$/);
+  const leftItems = [bar.getByText('VX', { exact: true }), bar.getByText('Vexel', { exact: true }), bar.getByText('for Claude', { exact: true }), version];
+  const lefts = () => Promise.all(leftItems.map(async (item) => (await item.boundingBox())!.x));
+  const planUsageRight = async () => {
+    const box = (await bar.getByRole('button', { name: 'Plan Usage', exact: true }).boundingBox())!;
+    return box.x + box.width;
+  };
+  await expect(version).toBeVisible();
+  const browserLefts = await lefts();
+
+  await installFakeBridge(page);
+  await page.reload();
+  const { close, minimize, maximize } = windowButtons(bar);
+  await expect(close).toBeVisible();
+  await expect(version).toBeVisible();
+  const desktopLefts = await lefts();
+  expect(desktopLefts[0], 'the logo mark after the 14 px side padding').toBeCloseTo(14, 0);
+  for (const [i, left] of desktopLefts.entries()) expect(left, `item ${i} as in the browser`).toBeCloseTo(browserLefts[i]!, 0);
+  const width = page.viewportSize()!.width;
+  const [min, max, cls] = await Promise.all([minimize, maximize, close].map(async (b) => (await b.boundingBox())!));
+  expect(cls!.x + cls!.width, 'flush with the right edge of the window').toBeCloseTo(width, 0);
+  expect(min!.x, 'three 46 px buttons from the right edge').toBeCloseTo(width - 3 * 46, 0);
+  expect(max!.x).toBeCloseTo(width - 2 * 46, 0);
+  expect(await planUsageRight(), '"Plan Usage" ends before the window buttons').toBeLessThanOrEqual(min!.x);
 });
 
 // plan-wsl_support/REQ-35: no window buttons in a browser, in either look

@@ -1,4 +1,4 @@
-// Tests of plan-desktop_app, batch desktop-window: StartupPage spec (REQ-7), of plan-mac_title_bar, batch window-buttons (REQ-23), and of plan-ui_restyle, batch startup-page (REQ-36, REQ-38), of plan-cool_slate_light, batch cool-slate-palette (light palette), and of plan-golden_gate_dots, batches golden-gate-look (REQ-11) and inactive-window (REQ-20).
+// Tests of plan-desktop_app, batch desktop-window: StartupPage spec (REQ-7), of plan-mac_title_bar, batch window-buttons (REQ-23), and of plan-ui_restyle, batch startup-page (REQ-36, REQ-38), of plan-cool_slate_light, batch cool-slate-palette (light palette), and of plan-golden_gate_dots, batches golden-gate-look (REQ-11), inactive-window (REQ-20) and alignment (REQ-23).
 // The computed look is checked in the browser by e2e/window-buttons.spec.ts and e2e/title-bar.spec.ts.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -129,6 +129,25 @@ describe('startupPageHtml dots (plan-golden_gate_dots)', () => {
     expect(inactiveBodies).toContain('#d4d4d4');
     expect(inactiveBodies).toContain('#b4b4b4');
     for (const dark of ['#545459', '#404045']) expect(css, dark).not.toContain(dark);
+  });
+});
+
+// plan-golden_gate_dots/REQ-23, StartupPage "Shows": the dots start 20 px from the left edge, as the TopBar dots.
+// The script hash is checked above; the laid-out distance is checked in the browser by e2e/window-buttons.spec.ts.
+describe('startupPageHtml dot distance (plan-golden_gate_dots)', () => {
+  const css = [...startupPageHtml({ kind: 'loading' }).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]).join('\n').replace(/\s+/g, ' ');
+  const rule = (selector: string) => css.match(new RegExp(`(?:^|[\\s}])${selector.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+  /** Left value of a box property, from its longhand or its 1 to 4 value shorthand. */
+  const leftOf = (body: string, property: 'padding' | 'margin') => {
+    const longhand = body.match(new RegExp(`(?:^|;)\\s*${property}-left: ?([^;]+)`))?.[1];
+    if (longhand) return parseFloat(longhand);
+    const values = body.match(new RegExp(`(?:^|;)\\s*${property}: ?([^;]+)`))?.[1]?.trim().split(' ');
+    if (!values) return 0;
+    return parseFloat(values[values.length === 4 ? 3 : values.length === 1 ? 0 : 1]!);
+  };
+
+  it('the bar and the button group put the red dot 20 px from the left edge, no longer 14 px', () => {
+    expect(leftOf(rule('.title-bar'), 'padding') + leftOf(rule('.window-buttons'), 'margin') + leftOf(rule('.window-buttons'), 'padding')).toBe(20);
   });
 });
 

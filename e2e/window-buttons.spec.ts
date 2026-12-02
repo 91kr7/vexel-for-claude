@@ -730,12 +730,67 @@ test('in the browser the top bar has no window buttons and the logo sits at its 
   expect(desktopLogo.x - logo.x, 'the desktop window adds the buttons before the logo').toBeGreaterThanOrEqual(14 * 3 + 9 * 2);
 });
 
+// plan-golden_gate_dots, batch alignment: the dots start at the distance of the native Golden Gate dots (REQ-21),
+// the left end of the bar follows them (REQ-22), and the StartupPage dots start at the same distance (REQ-23).
+test.describe('Golden Gate dots alignment', () => {
+  /** Left edge of the logo mark, "Vexel", "for Claude" and the installed version, and right edge of "Plan Usage". */
+  async function barEnds(page: Page) {
+    const bar = topBar(page);
+    const version = bar.getByText(/^v\d+\.\d+\.\d+$/);
+    await expect(version).toBeVisible();
+    const items = [bar.getByText('VX', { exact: true }), bar.getByText('Vexel', { exact: true }), bar.getByText('for Claude', { exact: true }), version];
+    const lefts = await Promise.all(items.map(async (item) => (await item.boundingBox())!.x));
+    const planUsage = (await bar.getByRole('button', { name: 'Plan Usage', exact: true }).boundingBox())!;
+    return { lefts, right: planUsage.x + planUsage.width };
+  }
+
+  // REQ-21, REQ-22, TopBar "Desktop window": red dot 20 px from the window edge, logo mark 14 px after the green dot
+  test('the red dot starts 20 px from the left window edge, and the logo mark 14 px after the green dot', async ({ page }) => {
+    await installFakeBridge(page);
+    await page.goto('/');
+    const { close, minimize, maximize } = windowButtons(topBar(page));
+    await expect(close).toBeVisible();
+    await expectMacLook([close, minimize, maximize]);
+    const [red, , green] = await boxes([close, minimize, maximize]);
+    expect(red!.x, 'red dot from the left window edge').toBeCloseTo(20, 0);
+    const logo = (await topBar(page).getByText('VX', { exact: true }).boundingBox())!;
+    expect(logo.x - (green!.x + green!.width), 'green dot to logo mark').toBeCloseTo(14, 0);
+  });
+
+  // REQ-22, TopBar "Desktop window": the rest of the left end moves with the dots, the right end does not move
+  test('the logo, "Vexel", "for Claude" and the version all move right by the same amount as the logo, and "Plan Usage" keeps its place', async ({ page }) => {
+    await page.goto('/');
+    const browser = await barEnds(page);
+    await installFakeBridge(page);
+    await page.reload();
+    await expect(windowButtons(topBar(page)).close).toBeVisible();
+    const desktop = await barEnds(page);
+    const shifts = desktop.lefts.map((left, i) => left - browser.lefts[i]!);
+    expect(shifts[0], 'the dots and their spacing come before the logo').toBeGreaterThan(0);
+    for (const [i, shift] of shifts.entries()) expect(shift, `item ${i} moves as the logo`).toBeCloseTo(shifts[0]!, 0);
+    expect(desktop.right, '"Plan Usage" keeps the right end').toBeCloseTo(browser.right, 0);
+  });
+
+  // REQ-23, StartupPage "Shows": the startup dots start where the TopBar dots start
+  test('the StartupPage red dot starts at the same distance from the left edge as the top bar red dot', async ({ page }) => {
+    await installFakeBridge(page);
+    await page.goto('/');
+    const topBarRed = (await windowButtons(topBar(page)).close.boundingBox())!;
+    await page.goto(startupPageUrl({ kind: 'loading' }));
+    const { close } = windowButtons(page);
+    await expect(close).toBeVisible();
+    const startupRed = (await close.boundingBox())!;
+    expect(startupRed.x, 'same distance from the left edge').toBeCloseTo(topBarRed.x, 0);
+  });
+});
+
 test.describe('WindowButtons on the StartupPage', () => {
   const states = [{ kind: 'loading' as const }, { kind: 'error' as const, outputLines: ['first line', 'Backend exited with code 1.'] }];
 
   for (const state of states) {
-    // REQ-23, plan-ui_restyle/REQ-36, REQ-37, StartupPage "Shows" and "Actions": the three buttons at the left of the 38 px bar (plan-dark_blue_theme/REQ-8), outside the drag area, and they act
-    test(`${state.kind} state: the three buttons sit 14 px from the left, centred in the bar, outside the drag area, and act`, async ({ page }) => {
+    // REQ-23, plan-ui_restyle/REQ-36, REQ-37, StartupPage "Shows" and "Actions": the three buttons at the left of the 38 px bar (plan-dark_blue_theme/REQ-8), outside the drag area, and they act.
+    // plan-golden_gate_dots/REQ-23: 20 px from the left edge, as the TopBar dots.
+    test(`${state.kind} state: the three buttons sit 20 px from the left, centred in the bar, outside the drag area, and act`, async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await installFakeBridge(page);
@@ -744,7 +799,7 @@ test.describe('WindowButtons on the StartupPage', () => {
       await expect(close).toBeVisible();
       await expectMacLook([close, minimize, maximize]);
       const [red, yellow, green] = await boxes([close, minimize, maximize]);
-      expect(red!.x).toBeCloseTo(14, 0);
+      expect(red!.x).toBeCloseTo(20, 0);
       // The 1 px bottom line sits inside the 38 px, so the centre may be half a pixel above 19.
       expect(Math.abs(red!.y + red!.height / 2 - 19), 'centred in the 38 px bar').toBeLessThanOrEqual(0.5);
       const middle = (box: { x: number; width: number }) => box.x + box.width / 2;
