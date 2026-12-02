@@ -17,6 +17,14 @@ const YELLOW = 'rgb(249, 187, 44)'; // #f9bb2c
 const GREEN = 'rgb(98, 204, 50)'; // #62cc32
 const BORDERS = ['rgb(196, 36, 27)', 'rgb(176, 105, 10)', 'rgb(35, 128, 10)']; // #c4241b, #b0690a, #23800a
 const SYMBOLS = ['rgb(154, 0, 0)', 'rgb(176, 63, 0)', 'rgb(42, 106, 0)']; // #9a0000, #b03f00, #2a6a00
+// plan-golden_gate_dots, ThemeTokens: rest glow and press highlight shades of each dot, the same in every theme.
+const GLOWS = ['rgb(252, 163, 154)', 'rgb(253, 216, 98)', 'rgb(160, 226, 122)']; // #fca39a, #fdd862, #a0e27a
+const RIMS = ['rgb(228, 85, 74)', 'rgb(234, 162, 28)', 'rgb(76, 181, 34)']; // #e4554a, #eaa21c, #4cb522
+const PRESSED = ['rgb(255, 156, 144)', 'rgb(253, 248, 67)', 'rgb(142, 234, 92)']; // #ff9c90, #fdf843, #8eea5c
+const PRESSED_GLOWS = ['rgb(255, 196, 188)', 'rgb(253, 253, 120)', 'rgb(194, 247, 158)']; // #ffc4bc, #fdfd78, #c2f79e
+const HALOS = ['rgba(255, 120, 110, 0.55)', 'rgba(250, 230, 60, 0.6)', 'rgba(120, 220, 80, 0.55)'];
+const SYMBOLS_PRESSED = ['rgb(212, 0, 0)', 'rgb(255, 83, 0)', 'rgb(31, 153, 0)']; // #d40000, #ff5300, #1f9900
+const REST_SHADOW = 'rgba(0, 0, 0, 0.18) 0px 1px 1.5px 0px'; // 0 1px 1.5px --window-shadow
 // plan-golden_gate_dots, ThemeTokens: fill and border of the grey dots of an inactive window, by theme.
 const GREY_DARK = { fill: 'rgb(84, 84, 89)', border: 'rgb(64, 64, 69)' }; // #545459, #404045 (Dark and Dark Blue)
 const GREY_LIGHT = { fill: 'rgb(212, 212, 212)', border: 'rgb(180, 180, 180)' }; // #d4d4d4, #b4b4b4 (Light and StartupPage)
@@ -126,7 +134,7 @@ async function expectMacLook(buttons: Locator[], colours = [RED, YELLOW, GREEN])
   for (const look of looks) expect(['50%', '6px', '9999px', '999px', '100%']).toContain(look.radius);
 }
 
-/** Symbol colour of each button, and its lowest contrast ratio on the fill: at the top of the depth gradient and with 22 % white over it at the bottom. */
+/** Symbol colour of each button, and its lowest contrast ratio on the fill and on the glow shade (first stop of the rest glow). */
 function symbolContrasts(buttons: Locator[]): Promise<{ fill: string; symbol: string; ratio: number }[]> {
   return Promise.all(
     buttons.map((button) =>
@@ -134,8 +142,10 @@ function symbolContrasts(buttons: Locator[]): Promise<{ fill: string; symbol: st
         const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
         const over = (top: number[], alpha: number, base: number[]) => base.map((v, i) => top[i]! * alpha + v * (1 - alpha));
         const fill = getComputedStyle(element).backgroundColor;
+        const glow = getComputedStyle(element).backgroundImage.match(/rgba?\([^)]*\)/)?.[0] ?? fill;
         const symbol = getComputedStyle(element.querySelector('svg')!).color;
         const [fr, fg, fb] = parse(fill);
+        const [gr, gg, gb] = parse(glow);
         const [sr, sg, sb, sa = 1] = parse(symbol);
         const lum = ([r, g, b]: number[]) =>
           [r!, g!, b!].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
@@ -144,7 +154,7 @@ function symbolContrasts(buttons: Locator[]): Promise<{ fill: string; symbol: st
           return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
         };
         const ratio = Math.min(
-          ...[[fr!, fg!, fb!], over([255, 255, 255], 0.22, [fr!, fg!, fb!])].map((base) => contrast(base, over([sr!, sg!, sb!], sa, base))),
+          ...[[fr!, fg!, fb!], [gr!, gg!, gb!]].map((base) => contrast(base, over([sr!, sg!, sb!], sa, base))),
         );
         return { fill, symbol, ratio };
       }),
@@ -308,7 +318,7 @@ test.describe('WindowButtons in the desktop top bar', () => {
     expect(dark.map((d) => d.symbol)).toEqual(SYMBOLS);
     expect(byTheme['Light']).toEqual(dark);
     expect(byTheme['Dark Blue']).toEqual(dark);
-    for (const { fill, ratio } of dark) expect(ratio, `symbol contrast on ${fill}, both ends of the gradient`).toBeGreaterThanOrEqual(3);
+    for (const { fill, ratio } of dark) expect(ratio, `symbol contrast on ${fill} and on its glow shade`).toBeGreaterThanOrEqual(3);
   });
 
   // REQ-28, WindowButtons "Keyboard": real buttons in the Tab order, with the focus ring of the bar, Enter and Space act
@@ -437,19 +447,88 @@ function transitionDurations(look: { transitionProperty: string; transitionDurat
   return Object.fromEntries(properties.map((p, i) => [p, durations[i % durations.length]!]));
 }
 
-/** The depth of the Golden Gate dots: a top-to-bottom gradient from no white to white at 22 %. */
-function expectDepth(image: string, label: string): void {
-  const match = image.match(/^linear-gradient\((?:to bottom, |180deg, )?(rgba?\([^)]*\)|transparent), (rgba?\([^)]*\))\)$/);
-  expect(match, `${label}: one top-to-bottom gradient, got ${image}`).not.toBeNull();
-  const [from, to] = [match![1]!, match![2]!].map((c) => (c === 'transparent' ? [0, 0, 0, 0] : (c.match(/[\d.]+/g) ?? []).map(Number)));
-  expect(from![3], `${label}: the gradient starts with no white`).toBe(0);
-  expect(to!.slice(0, 3), `${label}: the gradient ends in white`).toEqual([255, 255, 255]);
-  expect(to![3], `${label}: white at 22 %`).toBeCloseTo(0.22, 2);
+/** Relative luminance of a computed colour, alpha ignored. */
+function luminance(colour: string): number {
+  return (colour.match(/[\d.]+/g) ?? [])
+    .slice(0, 3)
+    .map(Number)
+    .map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+}
+
+/** The centre and the colour stops of a computed radial gradient, or null when the image is not one. */
+function radialGradient(image: string): { at: string; stops: { colour: string; position: string }[] } | null {
+  const match = image.match(/^radial-gradient\((?:circle )?at ([^,]+), (.*)\)$/);
+  if (!match) return null;
+  const stops = [...match[2]!.matchAll(/(rgba?\([^)]*\))(?: ([\d.]+%))?/g)].map((m) => ({ colour: m[1]!, position: m[2] ?? '' }));
+  return { at: match[1]!.trim(), stops };
+}
+
+/**
+ * plan-golden_gate_dots/REQ-25, REQ-26, WindowButtons "at rest": the rest glow of dot `i`, a radial gradient centred at the bottom
+ * centre from the light glow shade, to the fill at 55 %, to the darker rim; and the faint shadow below.
+ */
+function expectRestGlow(look: { background: string; image: string; shadow: string }, i: number, label: string): void {
+  const gradient = radialGradient(look.image);
+  expect(gradient, `${label}: one radial gradient, got ${look.image}`).not.toBeNull();
+  expect(gradient!.at, `${label}: centred at the bottom centre`).toBe('50% 80%');
+  expect(gradient!.stops.map((s) => s.colour), `${label}: glow, fill, rim`).toEqual([GLOWS[i], look.background, RIMS[i]]);
+  expect(gradient!.stops[1]!.position, `${label}: the fill at 55 %`).toBe('55%');
+  expect(luminance(GLOWS[i]!), `${label}: the centre is lighter than the fill`).toBeGreaterThan(luminance(look.background));
+  expect(luminance(RIMS[i]!), `${label}: the rim is darker than the fill`).toBeLessThan(luminance(look.background));
+  expect(look.shadow, `${label}: a faint soft shadow below`).toBe(REST_SHADOW);
 }
 
 /** The colour of the symbol each button displays (the StartupPage keeps the other green symbol out of the layout). */
 const symbolColours = (buttons: Locator[]) =>
   Promise.all(buttons.map((b) => b.evaluate((e) => [...e.querySelectorAll('svg')].filter((svg) => svg.getBoundingClientRect().width > 0).map((svg) => getComputedStyle(svg).color).join(' '))));
+
+/** The press highlight state: the button (transform, symbol, stacking, transitions) and its `::before` layer (fill, halo, opacity, transition). */
+const pressLook = (button: Locator) =>
+  button.evaluate((e) => {
+    const s = getComputedStyle(e);
+    const layer = getComputedStyle(e, '::before');
+    const svg = [...e.querySelectorAll('svg')].find((symbol) => symbol.getBoundingClientRect().width > 0);
+    return {
+      transform: s.transform,
+      zIndex: s.zIndex,
+      filter: s.filter,
+      symbol: svg ? getComputedStyle(svg).color : '',
+      transitionProperty: s.transitionProperty,
+      transitionDuration: s.transitionDuration,
+      layerOpacity: layer.opacity,
+      layerImage: layer.backgroundImage,
+      layerShadow: layer.boxShadow,
+      layerTransitionProperty: layer.transitionProperty,
+      layerTransitionDuration: layer.transitionDuration,
+    };
+  });
+
+/** Transition durations of the button transform and symbol colour, and of the opacity of its `::before` layer. */
+function fades(look: Awaited<ReturnType<typeof pressLook>>): { transform: string; color: string; layerOpacity: string } {
+  const button = transitionDurations(look);
+  const layer = transitionDurations({ transitionProperty: look.layerTransitionProperty, transitionDuration: look.layerTransitionDuration });
+  return { transform: button['transform'] ?? '', color: button['color'] ?? '', layerOpacity: layer['opacity'] ?? '' };
+}
+
+/** The vividness of a computed colour: its chroma, the spread of its channels. */
+function chroma(colour: string): number {
+  const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  return Math.max(r!, g!, b!) - Math.min(r!, g!, b!);
+}
+
+/** The distance in degrees between the hues of two computed colours. */
+function hueDistance(first: string, second: string): number {
+  const hue = (colour: string) => {
+    const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255);
+    const [max, min] = [Math.max(r!, g!, b!), Math.min(r!, g!, b!)];
+    const d = max - min;
+    const h = max === r ? ((g! - b!) / d) % 6 : max === g ? (b! - r!) / d + 2 : (r! - g!) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  const delta = Math.abs(hue(first) - hue(second));
+  return Math.min(delta, 360 - delta);
+}
 
 interface Surface {
   name: string;
@@ -476,11 +555,12 @@ const surfaces: Surface[] = [
   })),
 ];
 
-// plan-golden_gate_dots, batch golden-gate-look: the dots of the top bar (REQ-1 to REQ-9) and the same dots on the StartupPage (REQ-11)
+// plan-golden_gate_dots, batches golden-gate-look and alignment: the dots of the top bar (REQ-1 to REQ-9, rest glow and press highlight REQ-25 to REQ-33)
+// and the same dots on the StartupPage (REQ-11, REQ-34)
 for (const surface of surfaces) {
   test.describe(`Golden Gate dots, ${surface.name}`, () => {
-    // REQ-1, REQ-2, REQ-3, REQ-11: fill, 0.5 px border in the darker shade, depth gradient; no symbol, shadow or filter at rest
-    test('at rest each dot has its fill, a 0.5 px border in its darker shade and the depth gradient, and shows no symbol', async ({ page }) => {
+    // REQ-1, REQ-3, REQ-11, REQ-25, REQ-26, REQ-34: fill, 0.5 px border in the darker shade, rest glow and shadow below, in every theme; no symbol or filter at rest
+    test('at rest each dot has its fill, a 0.5 px border in its darker shade, the rest glow with its darker rim and a faint shadow below, and shows no symbol', async ({ page }) => {
       const { close, minimize, maximize } = await surface.open(page);
       const all = [close, minimize, maximize];
       await expect(close).toBeVisible();
@@ -497,9 +577,8 @@ for (const surface of surfaces) {
           expect(look.borders, `${label}: the same border on every side`).toEqual([look.border, look.border, look.border]);
           expect(look.borderWidths, `${label}: a hairline border, as Chromium computes it`).toEqual(['1px', '1px', '1px', '1px']);
           expect(await declaredBorderWidths(button), `${label}: declared border width in px`).toEqual([0.5]);
-          expectDepth(look.image, label);
+          expectRestGlow(look, i, label);
           expect(look.filter, `${label}: no filter at rest`).toBe('none');
-          expect(look.shadow, `${label}: no shadow at rest`).toBe('none');
         }
       }
     });
@@ -521,27 +600,119 @@ for (const surface of surfaces) {
           expect(box.height, '8 px symbol').toBeCloseTo(8, 0);
         }
         expect(await Promise.all(all.map(glyphShape)), 'red ×, yellow −, green triangles that point out').toEqual(['cross', 'minus', 'out']);
-        // The hover look settles after the 0.2 s transition: wait past it, then the hovered dot must still look as at rest.
-        await page.waitForTimeout(400);
+        // Wait past the 0.4 s transitions: the hovered dot must still look as at rest.
+        await page.waitForTimeout(500);
         const hovered = await buttonLook(button);
         expect(hovered, `dot ${i} under the pointer looks as at rest: no glow, no brightness`).toEqual(rest[i]);
       }
     });
 
-    // REQ-8, REQ-11: a pressed dot gets darker, with a 0.2 s transition
-    test('a pressed dot gets darker: brightness 0.85 while the pointer button is down, with a 0.2 s filter transition', async ({ page }) => {
+    // REQ-27, REQ-28, REQ-29, REQ-30, REQ-34 (they replace REQ-8), REQ-21, REQ-22: the press highlight while the pointer button is down over the dot
+    test('a pressed dot lights up: lighter fill, a halo of its colour, a vivid symbol and a larger size, drawn above the bar, while nothing else moves', async ({ page }) => {
       const { close, minimize, maximize } = await surface.open(page);
+      const all = [close, minimize, maximize];
       await expect(close).toBeVisible();
-      for (const button of [close, minimize, maximize]) {
-        const look = await buttonLook(button);
-        expect(transitionDurations(look)['filter'], `filter transition: ${look.transitionProperty} / ${look.transitionDuration}`).toBe('0.2s');
+      const logo = topBar(page).getByText('VX', { exact: true });
+      const withLogo = surface.name === 'top bar';
+      for (const [i, button] of all.entries()) {
+        const name = (await button.getAttribute('aria-label'))!;
+        await page.mouse.move(600, 400);
+        await expect.poll(async () => (await pressLook(button)).layerOpacity, `${name}: no highlight at rest`).toBe('0');
+        // The previous dot fades back to its size in 0.4 s: wait until every dot is at rest.
+        await expect.poll(async () => (await Promise.all(all.map(pressLook))).map((l) => l.transform), 'every dot at its size').toEqual(['none', 'none', 'none']);
+        const restBox = (await button.boundingBox())!;
+        const others = all.filter((other) => other !== button);
+        const placesAtRest = await boxes(withLogo ? [...others, logo] : others);
         await button.hover();
+        const hoverSymbol = (await symbolColours([button]))[0]!;
         await page.mouse.down();
-        await expect.poll(async () => (await buttonLook(button)).filter, `${await button.getAttribute('aria-label')} pressed`).toBe('brightness(0.85)');
+        await expect.poll(async () => (await pressLook(button)).layerOpacity, `${name} pressed: the highlight layer is opaque`).toBe('1');
+        await expect.poll(async () => (await pressLook(button)).transform, `${name} pressed: 12 % larger`).toBe('matrix(1.12, 0, 0, 1.12, 0, 0)');
+        const look = await pressLook(button);
+
+        // REQ-27: a lighter fill, from the pressed glow at the bottom centre to the pressed fill.
+        const layer = radialGradient(look.layerImage);
+        expect(layer, `${name} pressed: one radial gradient, got ${look.layerImage}`).not.toBeNull();
+        expect(layer!.stops.map((s) => s.colour), `${name} pressed: pressed glow, pressed fill`).toEqual([PRESSED_GLOWS[i], PRESSED[i]]);
+        expect(layer!.stops[1]!.position, `${name} pressed: the pressed fill at 70 %`).toBe('70%');
+        expect(luminance(PRESSED[i]!), `${name}: the pressed fill is lighter than the fill`).toBeGreaterThan(luminance([RED, YELLOW, GREEN][i]!));
+        expect(look.filter, `${name} pressed: no filter`).toBe('none');
+        // REQ-29: a soft halo of the dot's own colour.
+        expect(look.layerShadow, `${name} pressed: the halo`).toBe(`${HALOS[i]} 0px 0px 3px 1px`);
+        expect(hueDistance(HALOS[i]!, [RED, YELLOW, GREEN][i]!), `${name}: the halo hue is the hue of the dot`).toBeLessThan(20);
+        // REQ-30: the symbol takes the vivid shade, more vivid than on hover.
+        expect(hoverSymbol, `${name}: the hover symbol`).toBe(SYMBOLS[i]);
+        expect(look.symbol, `${name} pressed: the vivid symbol`).toBe(SYMBOLS_PRESSED[i]);
+        expect(chroma(look.symbol), `${name}: pressed symbol more vivid than on hover`).toBeGreaterThan(chroma(hoverSymbol));
+        await expect.poll(() => symbolsShown([button]), `${name} pressed: the symbol shows`).toEqual([true]);
+        // REQ-28: larger, drawn above the neighbours; REQ-21, REQ-22: the other dots and the logo keep their place.
+        const pressedBox = (await button.boundingBox())!;
+        expect(pressedBox.width, `${name} pressed: wider than at rest`).toBeGreaterThan(restBox.width);
+        expect(pressedBox.x + pressedBox.width / 2, `${name} pressed: same centre`).toBeCloseTo(restBox.x + restBox.width / 2, 1);
+        expect(look.zIndex, `${name} pressed: above the neighbours`).toBe('1');
+        expect(await boxes(withLogo ? [...others, logo] : others), `${name} pressed: nothing else moves`).toEqual(placesAtRest);
+        // The halo (3 px blur, 1 px spread) and the larger dot are not clipped by any ancestor.
+        const clippedBy = await button.evaluate((element, margin) => {
+          const box = element.getBoundingClientRect();
+          for (let node = element.parentElement; node; node = node.parentElement) {
+            const s = getComputedStyle(node);
+            if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+            const r = node.getBoundingClientRect();
+            if (box.left - margin < r.left || box.right + margin > r.right || box.top - margin < r.top || box.bottom + margin > r.bottom) return node.className || node.tagName;
+          }
+          return null;
+        }, 4);
+        expect(clippedBy, `${name} pressed: the halo is not clipped`).toBeNull();
         await page.mouse.move(600, 400);
         await page.mouse.up();
       }
-      expect(await windowCalls(page), 'releasing outside the button asks nothing').toEqual([]);
+      expect(await windowCalls(page), 'releasing away from the button asks nothing').toEqual([]);
+    });
+
+    // REQ-31, REQ-32, REQ-34: the highlight fades in on press and fades out in 0.3 to 0.5 s; durations as declared, never measured with a clock
+    test('the press highlight fades in over 0.12 s and fades out over 0.4 s after release', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
+      await expect(close).toBeVisible();
+      for (const button of [close, minimize, maximize]) {
+        const name = (await button.getAttribute('aria-label'))!;
+        await page.mouse.move(600, 400);
+        const rest = await pressLook(button);
+        const fadeOut = fades(rest);
+        expect(fadeOut, `${name}: fade out on release`).toEqual(expect.objectContaining({ transform: '0.4s', color: '0.4s', layerOpacity: '0.4s' }));
+        for (const duration of [fadeOut.transform, fadeOut.color, fadeOut.layerOpacity]) {
+          expect(parseFloat(duration!), `${name}: fade out about 0.3 to 0.5 s`).toBeGreaterThanOrEqual(0.3);
+          expect(parseFloat(duration!), `${name}: fade out about 0.3 to 0.5 s`).toBeLessThanOrEqual(0.5);
+        }
+
+        await button.hover();
+        await page.mouse.down();
+        await expect.poll(async () => (await pressLook(button)).layerOpacity, `${name} pressed`).toBe('1');
+        const pressed = await pressLook(button);
+        const fadeIn = fades(pressed);
+        expect(fadeIn, `${name}: fade in on press`).toEqual(expect.objectContaining({ transform: '0.12s', color: '0.12s', layerOpacity: '0.12s' }));
+        await page.mouse.up();
+        await expect.poll(async () => (await pressLook(button)).layerOpacity, `${name} released: the highlight fades out`).toBe('0');
+      }
+    });
+
+    // REQ-33, REQ-34: the pointer leaves a pressed dot before release → the highlight fades out, and the release runs no action
+    test('a press that leaves the dot before release fades the highlight out and asks nothing', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
+      await expect(close).toBeVisible();
+      for (const button of [close, minimize, maximize]) {
+        const name = (await button.getAttribute('aria-label'))!;
+        await button.hover();
+        await page.mouse.down();
+        await expect.poll(async () => (await pressLook(button)).layerOpacity, `${name} pressed`).toBe('1');
+        await page.mouse.move(600, 400);
+        await expect.poll(async () => (await pressLook(button)).layerOpacity, `${name}: pointer away, button still down: no highlight`).toBe('0');
+        const away = await pressLook(button);
+        expect(away.transform, `${name}: pointer away: back to its size`).toBe('none');
+        expect(away.symbol, `${name}: pointer away: no vivid symbol`).not.toBe(SYMBOLS_PRESSED[[close, minimize, maximize].indexOf(button)]);
+        expect(transitionDurations({ transitionProperty: away.layerTransitionProperty, transitionDuration: away.layerTransitionDuration })['opacity'], `${name}: it fades out`).toBe('0.4s');
+        await page.mouse.up();
+      }
+      expect(await windowCalls(page), 'a release away from the dot asks nothing').toEqual([]);
     });
 
     // REQ-6, REQ-11: outward triangles when a click maximizes, inward when it restores, following each change
@@ -563,7 +734,7 @@ for (const surface of surfaces) {
 const blurWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
 const focusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
-/** Flat grey dots of an inactive window: the grey fill and border on every side, no gradient, no symbol. */
+/** Flat grey dots of an inactive window: the grey fill and border on every side, no gradient, no shadow, no symbol. */
 async function expectGreyDots(buttons: Locator[], grey: { fill: string; border: string }, label: string): Promise<void> {
   for (const [i, button] of buttons.entries()) {
     await expect.poll(async () => (await buttonLook(button)).background, `${label}, dot ${i}: grey fill`).toBe(grey.fill);
@@ -571,17 +742,18 @@ async function expectGreyDots(buttons: Locator[], grey: { fill: string; border: 
     expect(look.border, `${label}, dot ${i}: grey border`).toBe(`solid ${grey.border}`);
     expect(look.borders, `${label}, dot ${i}: the same border on every side`).toEqual([look.border, look.border, look.border]);
     expect(look.image, `${label}, dot ${i}: no gradient`).toBe('none');
+    expect(look.shadow, `${label}, dot ${i}: no shadow`).toBe('none');
   }
   expect(await symbolsShown(buttons), `${label}: no symbol`).toEqual([false, false, false]);
 }
 
-/** The Golden Gate dots of an active window: fill, border and depth gradient of each dot. */
+/** The Golden Gate dots of an active window: fill, border, rest glow and shadow of each dot. */
 async function expectColouredDots(buttons: Locator[], label: string): Promise<void> {
   for (const [i, button] of buttons.entries()) {
     await expect.poll(async () => (await buttonLook(button)).background, `${label}, dot ${i}: its colour`).toBe([RED, YELLOW, GREEN][i]);
     const look = await buttonLook(button);
     expect(look.border, `${label}, dot ${i}: its border`).toBe(`solid ${BORDERS[i]}`);
-    expectDepth(look.image, `${label}, dot ${i}`);
+    expectRestGlow(look, i, `${label}, dot ${i}`);
   }
 }
 
@@ -607,8 +779,8 @@ for (const surface of surfaces) {
       expect(await symbolsShown(all), 'after focus: no symbol at rest').toEqual([false, false, false]);
     });
 
-    // REQ-18, REQ-20: pointer over the group of an inactive window → colours, gradient and symbols; pointer away → grey again
-    test('with the window inactive, the pointer over the group shows the colours and the symbols; away from it the dots are grey again', async ({ page }) => {
+    // REQ-18, REQ-20, REQ-26: pointer over the group of an inactive window → colours, rest glow, shadow, symbols and the press highlight; pointer away → grey again
+    test('with the window inactive, the pointer over the group shows the colours, the rest glow and the symbols, and a press lights up; away from it the dots are grey again', async ({ page }) => {
       const { close, minimize, maximize } = await surface.open(page);
       const all = [close, minimize, maximize];
       await expect(close).toBeVisible();
@@ -620,8 +792,11 @@ for (const surface of surfaces) {
       await expectColouredDots(all, 'inactive, pointer over the group');
       await expect.poll(() => symbolsShown(all), { message: 'inactive, pointer over the group: symbols' }).toEqual([true, true, true]);
       expect(await symbolColours(all), 'each symbol in the dark shade of its dot').toEqual(SYMBOLS);
-
+      await page.mouse.down();
+      await expect.poll(async () => (await pressLook(minimize)).layerOpacity, 'inactive, yellow pressed: the highlight').toBe('1');
       await page.mouse.move(600, 400);
+      await page.mouse.up();
+
       await expectGreyDots(all, grey, 'inactive, pointer away again');
     });
 

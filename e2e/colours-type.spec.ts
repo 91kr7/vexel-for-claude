@@ -155,8 +155,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
     // ThemeTokens "Rules": no token is orange, indigo, violet or pink; the Material 3 roles are not defined.
     // Exempt: the amber search highlights (plan-terminal_addons/REQ-22, REQ-31) and the orange action tokens of "Interrupt",
-    // which are not accents (plan-session_list_width/REQ-32), and the fixed shades of the window dots (plan-golden_gate_dots/REQ-1, REQ-5).
-    const dotShades = ['close', 'minimize', 'maximize'].flatMap((dot) => [`--window-${dot}`, `--window-${dot}-border`, `--window-${dot}-symbol`]);
+    // which are not accents (plan-session_list_width/REQ-32), and the fixed shades of the window dots (plan-golden_gate_dots/REQ-1, REQ-5, REQ-25, REQ-27, REQ-29, REQ-30).
+    const dotSuffixes = ['', '-border', '-symbol', '-glow', '-rim', '-pressed', '-pressed-glow', '-halo', '-symbol-pressed'];
+    const dotShades = ['close', 'minimize', 'maximize'].flatMap((dot) => dotSuffixes.map((suffix) => `--window-${dot}${suffix}`));
     const EXEMPT = new Set(['--term-match-bg', '--term-match-current-bg', '--orange-400', '--orange-500', '--orange-500-15', '--orange-500-25', '--orange-500-30', ...dotShades]);
     test('no colour token is orange, indigo, violet or pink, and the Material 3 roles are not defined', async ({ page }) => {
       await page.goto('/');

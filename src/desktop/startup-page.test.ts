@@ -1,4 +1,4 @@
-// Tests of plan-desktop_app, batch desktop-window: StartupPage spec (REQ-7), of plan-mac_title_bar, batch window-buttons (REQ-23), and of plan-ui_restyle, batch startup-page (REQ-36, REQ-38), of plan-cool_slate_light, batch cool-slate-palette (light palette), and of plan-golden_gate_dots, batches golden-gate-look (REQ-11), inactive-window (REQ-20) and alignment (REQ-23).
+// Tests of plan-desktop_app, batch desktop-window: StartupPage spec (REQ-7), of plan-mac_title_bar, batch window-buttons (REQ-23), and of plan-ui_restyle, batch startup-page (REQ-36, REQ-38), of plan-cool_slate_light, batch cool-slate-palette (light palette), and of plan-golden_gate_dots, batches golden-gate-look (REQ-11), inactive-window (REQ-20) and alignment (REQ-23, REQ-34).
 // The computed look is checked in the browser by e2e/window-buttons.spec.ts and e2e/title-bar.spec.ts.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -82,8 +82,9 @@ describe('startupPageHtml style (plan-ui_restyle)', () => {
     expect(css).not.toMatch(/height: ?(44|48)px/);
   });
 
-  it('REQ-38: pressed → brightness 0.85', () => {
-    expect(css).toMatch(/:active[^{]*\{[^}]*brightness\(0?\.85\)/);
+  // plan-golden_gate_dots/REQ-27 to REQ-33 replace the darker press of REQ-38: a pressed dot lights up, with no filter.
+  it('REQ-38, replaced: a pressed dot takes no brightness filter', () => {
+    expect(css).not.toMatch(/brightness\(/);
   });
 });
 
@@ -91,7 +92,10 @@ describe('startupPageHtml style (plan-ui_restyle)', () => {
 describe('startupPageHtml dots (plan-golden_gate_dots)', () => {
   const style = (html: string) => [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]).join('\n');
   const css = style(startupPageHtml({ kind: 'loading' })).replace(/\s+/g, ' ').toLowerCase();
-  const hoverRules = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)].map((m) => ({ selector: m[1]!.trim(), body: m[2]! }));
+  // Rules of the hover state: the press (`:active:hover`) and the inactive group with the pointer away (`:not(:hover)`) are other states.
+  const hoverRules = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)]
+    .map((m) => ({ selector: m[1]!.trim(), body: m[2]! }))
+    .filter(({ selector }) => !selector.includes(':active') && !selector.includes(':not(:hover)'));
 
   it.each([
     ['red', '#fa6e64', '#c4241b', '#9a0000'],
@@ -118,9 +122,6 @@ describe('startupPageHtml dots (plan-golden_gate_dots)', () => {
     for (const { selector, body } of hoverRules) expect(body, selector).not.toMatch(/(?:^|;)\s*(?:filter|box-shadow):/);
   });
 
-  it('the filter changes with a 0.2 s transition', () => {
-    expect(css).toMatch(/\.window-button \{[^}]*transition:[^;}]*filter 0?\.2s/);
-  });
 
   // plan-golden_gate_dots/REQ-20, StartupPage "inactive window": the light greys of ThemeTokens, never the dark ones.
   // The blur and focus behaviour runs in the browser, under the page policy: e2e/window-buttons.spec.ts.
@@ -148,6 +149,72 @@ describe('startupPageHtml dot distance (plan-golden_gate_dots)', () => {
 
   it('the bar and the button group put the red dot 20 px from the left edge, no longer 14 px', () => {
     expect(leftOf(rule('.title-bar'), 'padding') + leftOf(rule('.window-buttons'), 'margin') + leftOf(rule('.window-buttons'), 'padding')).toBe(20);
+  });
+});
+
+// plan-golden_gate_dots/REQ-34, StartupPage "Shows": the rest glow, the press highlight and the fades of the WindowButtons,
+// with the ThemeTokens values repeated. The computed look, the same as in the top bar, is checked by e2e/window-buttons.spec.ts.
+describe('startupPageHtml rest glow and press highlight (plan-golden_gate_dots)', () => {
+  const css = [...startupPageHtml({ kind: 'loading' }).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+    .map((match) => match[1])
+    .join('\n')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ selector: m[1]!.trim(), body: m[2]! }));
+  const bodiesOf = (test: (selector: string) => boolean) =>
+    rules
+      .filter((r) => test(r.selector))
+      .map((r) => r.body)
+      .join(';');
+  const pressed = (selector: string) => /:active:hover|:hover:active/.test(selector);
+  const shadow = /(rgb\(0 0 0 \/ 0?\.18\)|rgba\(0, ?0, ?0, ?0?\.18\))/;
+
+  it.each([
+    ['red', '#fca39a', '#e4554a', '#ff9c90', '#ffc4bc', /rgba?\(255,? 120,? 110,? (\/ )?0?\.55\)/, '#d40000'],
+    ['yellow', '#fdd862', '#eaa21c', '#fdf843', '#fdfd78', /rgba?\(250,? 230,? 60,? (\/ )?0?\.6\)/, '#ff5300'],
+    ['green', '#a0e27a', '#4cb522', '#8eea5c', '#c2f79e', /rgba?\(120,? 220,? 80,? (\/ )?0?\.55\)/, '#1f9900'],
+  ])('%s dot: glow %s, rim %s, pressed %s, pressed glow %s, halo, pressed symbol %s', (_, glow, rim, fill, pressedGlow, halo, symbol) => {
+    for (const colour of [glow, rim, fill, pressedGlow, symbol]) expect(css, colour).toContain(colour);
+    expect(css).toMatch(halo);
+  });
+
+  it('at rest → a radial gradient centred at 50 % 80 %, the fill at 55 %, a 0.5 px border and a 0 1px 1.5px shadow below', () => {
+    const rest = bodiesOf((s) => /\.window-button\b/.test(s) && !s.includes(':') && !s.includes('.inactive'));
+    expect(rest).toMatch(/radial-gradient\([^;]*at 50% 80%[^;]*55%/);
+    expect(rest).toMatch(/border: ?0?\.5px solid/);
+    expect(rest).toMatch(new RegExp(`box-shadow: ?0 1px 1\\.5px ${shadow.source}`));
+  });
+
+  it('pressed with the pointer over the dot → an opaque layer with a 0 0 3px 1px halo, scale 1.12 above the neighbours, no filter', () => {
+    const before = bodiesOf((s) => /\.window-button::before/.test(s) && !s.includes(':active'));
+    expect(before).toMatch(/opacity: ?0\b/);
+    expect(before).toMatch(/box-shadow: ?0 0 3px 1px/);
+    expect(before).toMatch(/radial-gradient\([^;]*70%/);
+    const pressedLayer = bodiesOf((s) => pressed(s) && s.includes('::before'));
+    expect(pressedLayer).toMatch(/opacity: ?1\b/);
+    const pressedButton = bodiesOf((s) => pressed(s) && !s.includes('::before'));
+    expect(pressedButton).toMatch(/transform: ?scale\(1\.12\)/);
+    expect(pressedButton).toMatch(/z-index: ?1\b/);
+    expect(bodiesOf(pressed)).not.toMatch(/(?:^|;)\s*filter:/);
+  });
+
+  it('only a press with the pointer over the dot shows the highlight: no rule for a plain :active', () => {
+    for (const { selector } of rules) if (/:active/.test(selector)) expect(selector).toMatch(/:active:hover|:hover:active/);
+  });
+
+  it('fades → 0.4 s at rest, so the highlight fades out on release or when the pointer leaves; 0.12 s while pressed, so it fades in', () => {
+    const rest = bodiesOf((s) => /\.window-button\b/.test(s) && !s.includes(':') && !s.includes('.inactive'));
+    expect(rest).toMatch(/transition:[^;]*transform 0?\.4s/);
+    expect(rest).toMatch(/transition:[^;]*color 0?\.4s/);
+    expect(bodiesOf((s) => /\.window-button::before/.test(s) && !s.includes(':active'))).toMatch(/transition:[^;]*opacity 0?\.4s/);
+    expect(bodiesOf((s) => pressed(s) && !s.includes('::before'))).toMatch(/transition(-duration)?:[^;]*0?\.12s/);
+    expect(bodiesOf((s) => pressed(s) && s.includes('::before'))).toMatch(/transition(-duration)?:[^;]*0?\.12s/);
+  });
+
+  it('inactive group with the pointer away → flat grey: no gradient and no shadow', () => {
+    const inactive = bodiesOf((s) => s.includes('.inactive'));
+    expect(inactive).toMatch(/background-image: ?none/);
+    expect(inactive).toMatch(/box-shadow: ?none/);
   });
 });
 
