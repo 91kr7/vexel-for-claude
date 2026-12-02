@@ -14,13 +14,13 @@ reference: .sdd/analysis/ui_restyle.md
 
 The screenshot shows the native Golden Gate dots at the top, with the pointer over them, and the current Vexel dots below.
 
-Fix request, same day: "vi è un disallineamento in merito agli allineamenti [screenshot: /Users/christianmariani/Desktop/Screenshot 2026-12-02 alle 12.13.13.png]"
+Fix request, same day: "vi è un disallineamento in merito agli allineamenti [screenshot: /Users/christianmariani/Desktop/Screenshot 2026-12-02 alle 12.13.13.png]". This screenshot shows a native Golden Gate window above and Vexel below. Size and gap of the dots match. The Vexel dots start about 14 px from the left edge of the window, the native ones about 20 px. The human decided to move the Vexel dots right.
 
-This screenshot shows a native Golden Gate window above and Vexel below. Size and gap of the dots match. The Vexel dots start about 14 px from the left edge of the window, the native ones about 20 px. The human decided to move the Vexel dots right.
+Second fix request, same day: "riesci ad analizzare questo video? vorrei lo stesso effetto al click sui semafori! se noti hanno tipo un effetto highlight. inoltre se analizzi bene l'immagine c'è una sorta di effetto glow che mi piacerebbe implementassi mediante flusso /sdd-auto riaprendo l'ultimo batch! [video: /Users/christianmariani/Movies/2026-12-02 14-02-47.mov; still image: /Users/christianmariani/Desktop/Screenshot 2026-12-02 alle 14.04.00.png]". In the video a pressed native dot lights up, with a halo, and fades back after release. In the still image each dot at rest has an inner glow.
 
 ## Reference
 
-[ui_restyle.md](ui_restyle.md) (lines 50-58) gave the dots a flat look: 12px circles in `#e0443c`, `#e8b616` and `#25b033`, with no gloss, no shadow and a glow on hover. Their behaviour comes from [mac_title_bar.md](mac_title_bar.md) (lines 39-46). Changes: the Golden Gate look replaces the flat look, the dots turn grey in an inactive window, the hover glow goes away, and the dots start at the native distance from the window edge.
+[ui_restyle.md](ui_restyle.md) (lines 50-58) gave the dots a flat look: 12px circles in `#e0443c`, `#e8b616` and `#25b033`, with no gloss, no shadow and a glow on hover. Their behaviour comes from [mac_title_bar.md](mac_title_bar.md) (lines 39-46). Changes: the Golden Gate look replaces the flat look, the dots turn grey in an inactive window, the hover glow goes away, and the dots start at the native distance from the window edge. Each dot gets an inner glow at rest, and a pressed dot lights up instead of getting darker.
 
 ## Summary
 
@@ -34,12 +34,13 @@ Look
 - The dots must match the Golden Gate dots of the screenshot in colour, border, depth, size and spacing, when the two are compared side by side.
 - The first dot must start at the same distance from the left edge of the window as the native Golden Gate dots.
 - The logo, the name and the rest of the top bar must move right by the same amount as the dots.
-- Each dot must have a border in a darker shade of its own colour, as in the screenshot.
+- Each dot must have an inner glow at rest: lighter towards the bottom centre, a darker rim of its own colour, and a faint soft shadow below.
 - At rest the dots must show no symbol.
 - With the pointer over the group, all three dots must show their Golden Gate symbol: × on red, − on yellow, two triangles on green.
 - The symbols must be dark, in the shade of their dot, as in the screenshot.
 - The green dot must show outward triangles when a click maximizes, and inward triangles when a click restores.
-- The dots must show no glow on hover. A pressed dot must get darker, as today.
+- The dots must show no glow on hover. A pressed dot must light up: a lighter, brighter fill (red to light pink, yellow to bright lemon), a slightly larger size, a soft halo of its own colour and a more vivid symbol.
+- The highlight must fade in on press and fade out in about 0.3–0.5 s after release.
 
 Inactive window
 - While the window is not active, the three dots must be grey.
@@ -61,7 +62,7 @@ Platforms and behaviour
 - The screenshots are the visual reference for colours, sizes and the distance from the edge (about 20 px). No exact values were given.
 - The inactive window shows colours on hover, as the native Golden Gate dots do.
 - The colours stay the same in the light and in the dark theme. Only the grey of the inactive state may follow the theme.
-- The new distance applies wherever the macOS-style dots are shown: macOS, Ubuntu and WSL. The Windows 11 buttons keep their position.
+- If the pointer leaves a pressed dot before release, the highlight fades out and no action runs, as on macOS.
 
 ## Scope
 

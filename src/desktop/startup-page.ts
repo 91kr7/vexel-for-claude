@@ -22,26 +22,47 @@ const STYLE = `
     -webkit-app-region: no-drag;
   }
   .window-button {
-    display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+    position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
     width: 14px; height: 14px; padding: 0; border: 0.5px solid var(--window-border); border-radius: 50%;
     color: var(--window-symbol); background-color: var(--window-colour);
-    background-image: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22)); cursor: pointer;
-    box-shadow: none;
-    transition: filter 0.2s;
+    background-image: radial-gradient(circle at 50% 80%, var(--window-glow), var(--window-colour) 55%, var(--window-rim) 100%);
+    cursor: pointer; box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.18);
+    transition: transform 0.4s, color 0.4s;
   }
-  .window-button:active { filter: brightness(0.85); }
+  .window-button::before {
+    content: ''; position: absolute; inset: -0.5px; border-radius: 50%;
+    background-image: radial-gradient(circle at 50% 80%, var(--window-pressed-glow), var(--window-pressed) 70%);
+    box-shadow: 0 0 3px 1px var(--window-halo); opacity: 0; pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .window-button:active:hover {
+    z-index: 1; transform: scale(1.12); color: var(--window-symbol-pressed); transition-duration: 0.12s;
+  }
+  .window-button:active:hover::before { opacity: 1; transition-duration: 0.12s; }
   .window-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-  .window-close { --window-colour: #fa6e64; --window-border: #c4241b; --window-symbol: #9a0000; }
-  .window-minimize { --window-colour: #f9bb2c; --window-border: #b0690a; --window-symbol: #b03f00; }
-  .window-maximize { --window-colour: #62cc32; --window-border: #23800a; --window-symbol: #2a6a00; }
+  .window-close {
+    --window-colour: #fa6e64; --window-border: #c4241b; --window-symbol: #9a0000;
+    --window-glow: #fca39a; --window-rim: #e4554a; --window-pressed: #ff9c90; --window-pressed-glow: #ffc4bc;
+    --window-halo: rgb(255 120 110 / 0.55); --window-symbol-pressed: #d40000;
+  }
+  .window-minimize {
+    --window-colour: #f9bb2c; --window-border: #b0690a; --window-symbol: #b03f00;
+    --window-glow: #fdd862; --window-rim: #eaa21c; --window-pressed: #fdf843; --window-pressed-glow: #fdfd78;
+    --window-halo: rgb(250 230 60 / 0.6); --window-symbol-pressed: #ff5300;
+  }
+  .window-maximize {
+    --window-colour: #62cc32; --window-border: #23800a; --window-symbol: #2a6a00;
+    --window-glow: #a0e27a; --window-rim: #4cb522; --window-pressed: #8eea5c; --window-pressed-glow: #c2f79e;
+    --window-halo: rgb(120 220 80 / 0.55); --window-symbol-pressed: #1f9900;
+  }
   .window-button svg {
-    width: 8px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.75;
+    position: relative; width: 8px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.75;
     stroke-linecap: round; visibility: hidden;
   }
   .window-button .triangles { fill: currentColor; stroke: none; }
   .window-buttons:hover svg { visibility: visible; }
   .window-buttons.inactive:not(:hover) .window-button {
-    --window-colour: #d4d4d4; --window-border: #b4b4b4; background-image: none;
+    --window-colour: #d4d4d4; --window-border: #b4b4b4; background-image: none; box-shadow: none;
   }
   .window-maximize.maximized .maximize-symbol, .window-maximize:not(.maximized) .restore-symbol { display: none; }
   .spinner {

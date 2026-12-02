@@ -54,6 +54,15 @@ type: configuration
   - red → `--window-close` `#fa6e64`, `--window-close-border` `#c4241b`, `--window-close-symbol` `#9a0000`
   - yellow → `--window-minimize` `#f9bb2c`, `--window-minimize-border` `#b0690a`, `--window-minimize-symbol` `#b03f00`
   - green → `--window-maximize` `#62cc32`, `--window-maximize-border` `#23800a`, `--window-maximize-symbol` `#2a6a00`
+- Rest glow and press highlight of the dots, the same in every set: glow (light centre), rim (darker edge), pressed fill, pressed glow, halo, vivid pressed symbol:
+
+  | Dot | `-glow` | `-rim` | `-pressed` | `-pressed-glow` | `-halo` | `-symbol-pressed` |
+  |-----|---------|--------|------------|-----------------|---------|-------------------|
+  | `--window-close-*` | `#fca39a` | `#e4554a` | `#ff9c90` | `#ffc4bc` | `rgb(255 120 110 / 0.55)` | `#d40000` |
+  | `--window-minimize-*` | `#fdd862` | `#eaa21c` | `#fdf843` | `#fdfd78` | `rgb(250 230 60 / 0.6)` | `#ff5300` |
+  | `--window-maximize-*` | `#a0e27a` | `#4cb522` | `#8eea5c` | `#c2f79e` | `rgb(120 220 80 / 0.55)` | `#1f9900` |
+
+- Shadow below a dot at rest: `--window-shadow` `rgb(0 0 0 / 0.18)`, the same in every set.
 - Grey dots of an inactive window: `--window-inactive` `#545459` (fill), `--window-inactive-border` `#404045`. Dark Blue keeps these values.
 - Terminal search tokens, in `#RRGGBB` form: `--term-match-bg` `#713f12` (a match), `--term-match-current-bg` `#92400e` and `--term-match-current-border` `#fcd34d` (the current match).
 - Other groups, the same in both sets: `--font-ui` (Roboto Flex), `--font-mono` (Roboto Mono), `--focus-ring-width` and `--focus-ring-offset` (2 px), and the Tailwind shadows `--shadow-sm`, `--shadow`, `--shadow-lg`, `--shadow-2xl`.
@@ -226,7 +235,7 @@ type: configuration
 - Light: every ANSI token reaches 4.5:1 on `--term-bg` (lowest: bright magenta, about 4.7:1). `--term-fg` reaches 4.5:1 on `--term-selection` over `--term-bg` (about 11:1).
 - Light: `--term-fg` reaches 4.5:1 on `--term-match-bg` (about 13:1) and on `--term-match-current-bg` (about 10:1). `--term-match-current-border` reaches 3:1 on `--term-bg` (about 5.0:1).
 - Light: `--tool-output-text` reaches 4.5:1 on `--tool-output-bg` (about 14.6:1).
-- Each `--window-*-symbol` reaches 3:1 on its own fill (lowest: red, about 3.15:1), and on that fill with 22 % white over it.
+- Each `--window-*-symbol` reaches 3:1 on its own fill (lowest: red, about 3.15:1) and on its own `-glow` shade.
 - Light: each `--window-*-border` reaches 3:1 on the top bar `--role-chrome` (lowest: yellow, about 4.0:1). Dark and Dark Blue: each `--window-*` fill reaches 6:1 on it (lowest: red on Dark Blue, about 6.1:1).
 - Dark and Dark Blue: `--term-fg` reaches 4.5:1 on `--term-match-bg` (about 7.7:1) and on `--term-match-current-bg` (about 6.3:1). `--term-match-current-border` reaches 3:1 on `--term-bg` (about 13.6:1).
 - `--font-ui` and `--font-mono` load the BundledFont files.
@@ -255,4 +264,4 @@ type: configuration
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-2`, `plan-cool_slate_light/REQ-3`, `plan-cool_slate_light/REQ-4`, `plan-cool_slate_light/REQ-5`, `plan-cool_slate_light/REQ-6`, `plan-cool_slate_light/REQ-7`
 - `plan-cool_slate_light/REQ-8`, `plan-cool_slate_light/REQ-10`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-13`, `plan-cool_slate_light/REQ-14`, `plan-cool_slate_light/REQ-15`, `plan-cool_slate_light/REQ-16`
 - `plan-cool_slate_light/REQ-17` to `plan-cool_slate_light/REQ-22`, `plan-cool_slate_light/REQ-24`
-- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-19`
+- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-25`, `plan-golden_gate_dots/REQ-26`, `plan-golden_gate_dots/REQ-27`, `plan-golden_gate_dots/REQ-29`, `plan-golden_gate_dots/REQ-30`

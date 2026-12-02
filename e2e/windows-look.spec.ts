@@ -678,7 +678,10 @@ test.describe('Windows-style window buttons in the desktop top bar', () => {
       const looks = (button: Locator) =>
         button.evaluate((e) => {
           const s = getComputedStyle(e);
-          return { background: s.backgroundColor, filter: s.filter, shadow: s.boxShadow, glyph: getComputedStyle(e.querySelector('svg')!).color };
+          const layer = getComputedStyle(e, '::before');
+          // plan-golden_gate_dots/REQ-12: the press highlight layer of the dots paints nothing here.
+          const highlight = layer.content !== 'none' && Number(layer.opacity) > 0 && (layer.backgroundImage !== 'none' || layer.boxShadow !== 'none');
+          return { background: s.backgroundColor, filter: s.filter, shadow: s.boxShadow, transform: s.transform, highlight, glyph: getComputedStyle(e.querySelector('svg')!).color };
         });
       const states = [
         { button: minimize, hover: colours.hover, pressed: colours.pressed },
@@ -701,6 +704,8 @@ test.describe('Windows-style window buttons in the desktop top bar', () => {
         await expect.poll(async () => (await looks(button)).background, `${name} pressed`).toBe(pressed);
         expect((await looks(button)).filter, `${name} pressed`).toBe('none');
         expect((await looks(button)).shadow, `${name} pressed`).toBe('none');
+        expect((await looks(button)).transform, `${name} pressed: no dot scale`).toBe('none');
+        expect((await looks(button)).highlight, `${name} pressed: no dot highlight`).toBe(false);
         await page.mouse.move(5, 300);
         await page.mouse.up();
       }

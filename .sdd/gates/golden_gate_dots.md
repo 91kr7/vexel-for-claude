@@ -31,3 +31,12 @@
 | 2026-12-02 | dev | G4 development, alignment | pass | Builds green (re-run); `.window-buttons` margin 0 6px (14 + 6 = 20 px), startup `.title-bar` padding 0 20px; `.top-bar` padding unchanged; specs updated; no test file |
 | 2026-12-02 | test | G5 tests, alignment | pass | Only test files; no `.only`/`.skip`; REQ-21..24 tested; macOS closing run 1147 e2e green, unit 5749 green and 1 load timeout outside the plan (`main.test.ts`, passes alone); Linux by the tester: 1147 e2e green, unit 5743 green and the container-only `process-reader` |
 | 2026-12-02 | test | test runs by the orchestrator | human decision | Test runs go through `sdd-tester` only; KB `tests-run-by-tester` |
+| 2026-12-02 | analysis (fix 2) | question analyst: fix or evolution | human decision | Fix: the human asked to reopen the last batch |
+| 2026-12-02 | analysis (fix 2) | G1 analysis | pass | 79/80 lines; press highlight replaces "pressed gets darker", rest inner glow, fade 0.3-0.5 s; leave-before-release assumption follows macOS |
+| 2026-12-02 | plan (fix 2) | questions planner: inactive glow, green press colour, REQ-33 | decided | Inactive grey stays flat (`alignment.png`); green follows the same lighter rule; REQ-33 kept as a checkable spec assumption |
+| 2026-12-02 | plan (fix 2) | G2 requirements | pass | REQ-25..34 cover the new spec lines; REQ-2 and REQ-8 marked replaced, ids kept |
+| 2026-12-02 | plan (fix 2) | G3 coverage | pass | `alignment` reopened (human decision); INT-3..7 code only, paths exist; REQ-25..34 covered and in acceptance scenarios; no departure |
+| 2026-12-02 | dev | G4 development, alignment (reopened) | pass | Builds green (re-run); only INT-3..7 files plus specs and index; no test file |
+| 2026-12-02 | dev | divergences: `::before` press layer, green press shades guessed, pressed red symbol 2.7:1 | decided | Technical: a gradient cannot fade, so a layer does; no pressed green frame exists; the 3:1 rule covers the rest state only |
+| 2026-12-02 | test | G5 tests, alignment (reopened) | pass | Only test files; no `.only`/`.skip`; REQ-25..34 tested, old REQ-2/REQ-8 checks replaced; tester runs: macOS 1153 e2e green after the `colours-type` exemption fix, unit 5756 green and 1 known load timeout; Linux 1153 e2e green, unit 5750 green and the container-only `process-reader` |
+| 2026-12-02 | test | `colours-type.spec.ts` exemption for the new dot shades | decided | Test fix accepted: the new tokens are fixed dot shades, not accents; same exemption as before |

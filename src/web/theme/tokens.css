@@ -98,6 +98,25 @@
   --window-maximize: #62cc32;
   --window-maximize-border: #23800a;
   --window-maximize-symbol: #2a6a00;
+  --window-close-glow: #fca39a;
+  --window-close-rim: #e4554a;
+  --window-close-pressed: #ff9c90;
+  --window-close-pressed-glow: #ffc4bc;
+  --window-close-halo: rgb(255 120 110 / 0.55);
+  --window-close-symbol-pressed: #d40000;
+  --window-minimize-glow: #fdd862;
+  --window-minimize-rim: #eaa21c;
+  --window-minimize-pressed: #fdf843;
+  --window-minimize-pressed-glow: #fdfd78;
+  --window-minimize-halo: rgb(250 230 60 / 0.6);
+  --window-minimize-symbol-pressed: #ff5300;
+  --window-maximize-glow: #a0e27a;
+  --window-maximize-rim: #4cb522;
+  --window-maximize-pressed: #8eea5c;
+  --window-maximize-pressed-glow: #c2f79e;
+  --window-maximize-halo: rgb(120 220 80 / 0.55);
+  --window-maximize-symbol-pressed: #1f9900;
+  --window-shadow: rgb(0 0 0 / 0.18);
   --window-inactive: #545459;
   --window-inactive-border: #404045;
 
