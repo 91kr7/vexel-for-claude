@@ -15,3 +15,4 @@
 | 2026-12-02 | plan | G3 coverage | sent back | Test INTs in developer batches (golden-gate-look INT-7..9, inactive-window INT-5..6): move them to the tester notes |
 | 2026-12-02 | plan | G3 coverage | pass | Code INTs only (6 + 4 `modify`, paths exist); every REQ covered; REQ lists match; no cycle; acceptance scenarios cover REQ-1..20 |
 | 2026-12-02 | dev | G4 development, golden-gate-look | pass | `tsc -b`, web and desktop builds green (re-run); only the 6 INT files plus 4 specs; no test file; `windows11.css` untouched; values sampled from the reference after P3 → sRGB |
+| 2026-12-02 | test | G5 tests, golden-gate-look | pass | Only test files; no `.only`/`.skip`; REQ-1..15 tested (REQ-14 by `window-actions.test.ts`); re-run green on macOS and in the Linux container (209 unit, 87 e2e); old `plan-ui_restyle` look tests replaced by this plan |
