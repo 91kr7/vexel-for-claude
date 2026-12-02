@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/91kr7/vexel-for-claude/actions/workflows/ci.yml/badge.svg)](https://github.com/91kr7/vexel-for-claude/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform: Ubuntu and WSL](https://img.shields.io/badge/platform-Ubuntu%20%7C%20WSL-E95420)
+![Platform: Ubuntu, WSL and macOS](https://img.shields.io/badge/platform-Ubuntu%20%7C%20WSL%20%7C%20macOS-E95420)
 ![Node >= 22](https://img.shields.io/badge/node-%3E%3D22-339933)
 
 <p align="center">
@@ -40,7 +40,9 @@ Claude Code is a terminal tool. When you work on several tasks at once you end u
 - **External sessions** – sessions you started in another terminal show in their own group, and you can read them. Past sessions come from Claude Code's own history, and you can resume them.
 - **Session states** – working, needs input, idle, ended. A badge counts the sessions waiting for you. A session that needs input shows which tool waits, and a **Reply** button.
 - **Running tool** – a working session shows the tool it runs now, for example `Bash: npm test`.
-- **Notifications** – a snackbar in the page, and in the desktop app system notifications and a tray icon, when a session needs your input.
+- **Live activity** – a working session shows the latest text Claude wrote, also from a running subagent. After 5 minutes with no activity it says what the session is waiting for.
+- **Subagents** – a panel next to the terminal lists the subagents running now, nested under their parent, with their task, model, duration and running tool. Click one to read its conversation live.
+- **Notifications** – a snackbar in the page, and in the desktop app system notifications and a tray icon (in the menu bar on macOS), when a session needs your input.
 - **Context, tokens and cost** – context window occupancy, tokens consumed and an estimated cost for every session, subagents included.
 - **Plan usage** – your Claude plan limits and when they reset.
 - **Git explorer** – the changes of the session's folder (staged and unstaged, with diffs) and its history as a commit graph with merges. A folder with several git repositories shows each repository in its own colour, and you can filter by repository. It refreshes at the end of each turn.
@@ -59,18 +61,23 @@ Claude Code is a terminal tool. When you work on several tasks at once you end u
 |----------|--------|
 | **Ubuntu** | Fully supported. Developed and tested on Ubuntu 24.04 LTS (X11) |
 | Other Linux distributions | Should work, but untested |
+| **macOS 27 Golden Gate** (Apple silicon) | Fully supported since v2.0.0, as the desktop app and in the browser |
+| Earlier macOS versions, Intel Macs | Untested |
 | **Windows with WSL 2** | Works since v0.4.0. Run Vexel in a Linux distribution under WSL 2. The desktop window shows through WSLg. There are no system notifications unless a notification service runs |
 | **Windows (native)** | Not supported |
-| **macOS** | Not supported |
 
-Vexel relies on Linux desktop features: system notifications go through D-Bus (`org.freedesktop.Notifications`), the application-menu entry is a freedesktop `.desktop` file, and the project declares `os: linux`. WSL is a Linux environment, so the same code runs there. The *Windows 11* window look is only a style. It does not mean the app runs natively on Windows. A native Windows or macOS build is not planned for now.
+On Linux, system notifications go through D-Bus (`org.freedesktop.Notifications`) and the application-menu entry is a freedesktop `.desktop` file. WSL is a Linux environment, so the same code runs there.
+
+On macOS, Vexel follows the conventions of the Mac: the tray icon sits in the menu bar, notifications go to Notification Center, the app shortcuts use ⌘ instead of Ctrl, ⌘W closes the window to the menu bar and ⌘Q quits. In the terminal, Ctrl keys still reach Claude Code and Option types the characters of your keyboard layout. The window keeps the app's own red, yellow and green dots, so the green dot maximizes the window and never opens full screen. You build the Mac app from the repository on your own Mac: it is not signed or notarized, and there is no `.dmg` or App Store version.
+
+The *Windows 11* window look is only a style. It does not mean the app runs natively on Windows. A native Windows build is not planned for now.
 
 ## Requirements
 
-- **Ubuntu** (or another Linux desktop, or a Linux distribution under WSL 2)
+- **Ubuntu** (or another Linux desktop, or a Linux distribution under WSL 2), or **macOS 27 Golden Gate** on Apple silicon
 - **Node.js 22 or newer**
 - The [`claude` CLI](https://code.claude.com/docs/en/setup) installed and logged in
-- Build tools for the native `node-pty` module (`build-essential` and `python3` on Debian/Ubuntu)
+- On Linux, build tools for the native `node-pty` module (`build-essential` and `python3` on Debian/Ubuntu). On macOS, `node-pty` comes prebuilt for Apple silicon
 
 ## Install and run
 
@@ -87,14 +94,17 @@ Then pick how you want to use it:
 # Desktop window with tray icon (Electron). Starts the backend for you.
 npm run desktop
 
-# Add a "Vexel for Claude" entry to your Linux application menu
+# Linux: add a "Vexel for Claude" entry to your application menu
+# macOS: add the "Vexel for Claude" app to ~/Applications, to open it from Spotlight or the Dock
 npm run desktop:install
 
 # Or in a browser, at http://127.0.0.1:4001
 npm start
 ```
 
-Closing the desktop window does not stop your sessions: they keep running in the background and the tray icon brings the window back. Quit from the tray icon to stop them.
+Closing the desktop window does not stop your sessions: they keep running in the background and the tray icon brings the window back. Quit from the tray icon to stop them. On macOS, a click on the Dock icon also brings the window back, and ⌘Q quits.
+
+The Mac app finds `claude`, `git` and your other tools also when you open it from the Dock or Spotlight: it takes its `PATH` from your login shell.
 
 ### Development
 
@@ -123,7 +133,7 @@ Please read this before you install.
 
 - **Local only.** The backend listens on `127.0.0.1` and rejects requests whose `Host` or `Origin` is not local, so other websites and other machines cannot reach your sessions.
 - **It reads your Claude Code files.** To list sessions and compute usage it reads the transcripts under `~/.claude` (read-only).
-- **It reads your Claude login token (for plan usage only).** The "Plan usage" view reads `claudeAiOauth.accessToken` from `~/.claude/.credentials.json` and sends it to `https://api.anthropic.com/api/oauth/usage`, the same endpoint Claude Code's `/usage` uses. The token never reaches the browser page and is never stored. That endpoint is undocumented, so it may change or stop working at any time, and you should decide for yourself whether you are comfortable with this use of your token.
+- **It reads your Claude login token (for plan usage only).** The "Plan usage" view reads `claudeAiOauth.accessToken` from `~/.claude/.credentials.json`, or on macOS, where Claude Code keeps its login in the Keychain, from the Keychain item `Claude Code-credentials` (macOS may ask you to allow it). It sends the token to `https://api.anthropic.com/api/oauth/usage`, the same endpoint Claude Code's `/usage` uses. The token never reaches the browser page and is never stored. That endpoint is undocumented, so it may change or stop working at any time, and you should decide for yourself whether you are comfortable with this use of your token.
 - **It checks GitHub for updates.** At launch, and when you press *Check for Updates*, Vexel asks `https://api.github.com` for the latest release of this project and its changelogs. The request carries no token and no data about you or your sessions. These two requests are the only outbound network requests the app makes.
 - **Hooks.** To know when a session needs input, Vexel starts the sessions it hosts with a temporary settings file that registers Claude Code hooks pointing at its own local backend. Your own `~/.claude/settings.json` is not modified.
 - **Session content is sensitive.** Terminals, transcripts and git diffs can contain secrets. Be careful with screen sharing.
