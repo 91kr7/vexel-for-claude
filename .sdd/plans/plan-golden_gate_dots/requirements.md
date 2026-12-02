@@ -17,19 +17,22 @@ Words used below, as in the spec:
 - "Inactive window" → the desktop window does not have the focus.
 - "Alignment screenshot" (fix of 2026-12-02) → `.sdd/mockups/golden_gate_dots/alignment.png`: a native Golden Gate window above, Vexel below.
 - "Distance from the edge" → the space between the left edge of the window and the left side of the first dot (red).
+- "Press frames" (second fix of 2026-12-02) → `.sdd/mockups/golden_gate_dots/press-frames.png`: native dots at 10 frames per second while pointed and pressed, read left to right, top to bottom.
+- "Rest glow image" (second fix of 2026-12-02) → `.sdd/mockups/golden_gate_dots/rest-glow.png`: native dots at rest.
+- "Press highlight" → how a pressed dot lights up (REQ-27 to REQ-33). "Rest glow" → the inner glow of a dot at rest (REQ-25, REQ-26). Both words come from the request.
 
 ## Feature: Golden Gate look
 
 | ID | Requirement |
 |----|-------------|
 | REQ-1 | Side by side with the reference screenshot, the dots match the Golden Gate dots in colour, border, depth, size and spacing. |
-| REQ-2 | Each dot has a border in a darker shade of its own colour. |
+| REQ-2 | Each dot has a border in a darker shade of its own colour. **Replaced by REQ-25 and REQ-26** (second fix of 2026-12-02). |
 | REQ-3 | At rest the dots show no symbol. |
 | REQ-4 | With the pointer over the group, all three dots show their Golden Gate symbol: × on red, − on yellow, two triangles on green. |
 | REQ-5 | Each symbol is dark, in a shade of the colour of its own dot. |
 | REQ-6 | The green dot shows outward triangles when a click maximizes the window, and inward triangles when a click restores it. |
 | REQ-7 | The dots show no glow on hover. |
-| REQ-8 | A pressed dot gets darker. |
+| REQ-8 | A pressed dot gets darker. **Replaced by REQ-27 to REQ-33** (second fix of 2026-12-02). |
 | REQ-9 | The dots and their symbols are readable on the top bar in the dark and in the light theme. |
 | REQ-10 | The dots have the new look on macOS, on Ubuntu and on WSL. |
 | REQ-11 | The dots of the startup screen have the same look as the dots of the top bar, at rest, on hover and when pressed. |
@@ -59,6 +62,23 @@ Today the first dot starts about 14 px from the left edge of the window. The nat
 | REQ-23 | On the startup screen, the distance from the edge of the dots is the same as in the top bar. |
 | REQ-24 | In the Windows 11 look, the window buttons and the rest of the top bar keep their place. |
 
+## Feature: Rest glow and press highlight (second fix of 2026-12-02)
+
+Human decision: this feature goes into the batch `alignment`, which is reopened. It does not get a batch of its own.
+
+| ID | Requirement |
+|----|-------------|
+| REQ-25 | At rest each dot has an inner glow, as in the rest glow image: lighter towards the bottom centre, with a darker rim of its own colour. |
+| REQ-26 | At rest each dot has a faint soft shadow below it. |
+| REQ-27 | A pressed dot has a lighter and brighter fill, as in the press frames: red turns light pink, yellow turns bright lemon, green turns a lighter, brighter green. |
+| REQ-28 | A pressed dot is slightly larger than at rest. |
+| REQ-29 | A pressed dot has a soft halo of its own colour around it. |
+| REQ-30 | The symbol of a pressed dot is more vivid than on hover. |
+| REQ-31 | The press highlight fades in when the dot is pressed, it does not appear at once. |
+| REQ-32 | After release, the press highlight fades out in about 0.3 to 0.5 s. |
+| REQ-33 | If the pointer leaves a pressed dot before release, the press highlight fades out and the dot runs no action. |
+| REQ-34 | The dots of the startup screen have the same rest glow and the same press highlight as the dots of the top bar. |
+
 ## Assumptions
 
 The gatekeeper validated REQ-1 to REQ-20 and the two features on 2026-12-02.
@@ -78,6 +98,15 @@ Fix of 2026-12-02. The gatekeeper validated REQ-21 to REQ-24 and confirmed the t
 - **Browser.** The browser shows no dots, so its top bar does not move (`plan-mac_title_bar/REQ-25`). No new REQ.
 - **Same size and gap.** Size and gap of the dots already match the alignment screenshot (spec). REQ-1 stays as it is.
 
+Second fix of 2026-12-02. The gatekeeper validated REQ-25 to REQ-34 and confirmed the assumptions on the inactive window, the green press colour and REQ-33 on 2026-12-02.
+
+- **What is replaced.** REQ-25 and REQ-26 replace the plain darker border of REQ-2. REQ-27 to REQ-33 replace the darker press of REQ-8. REQ-2 and REQ-8 keep their ids and are no longer in force. The "border" of REQ-1 is now the darker rim of REQ-25.
+- **Values (REQ-25 to REQ-32).** The request gives no exact values. The implementer takes colours, glow, halo and size from the press frames and the rest glow image. The green press colour is not named by the spec: it follows the same rule as red and yellow, lighter and brighter. This comes from the spec.
+- **Pointer leaves before release (REQ-33).** This is an assumption of the spec, as on macOS. It is written as a REQ because it can be checked.
+- **Inactive window.** The grey dots of an inactive window (REQ-16) keep their current look: no rest glow, no shadow. On hover they take the active look (REQ-18), so they show the rest glow, and a press shows the press highlight. The native inactive dots of the alignment screenshot are flat grey circles.
+- **Group and top bar stay still.** A pressed dot grows over its neighbours, it does not push them. The other dots, the logo and the distance from the edge (REQ-21, REQ-22) do not move during a press. Out of scope, as in the spec: the stretch or bounce animation of the native dots.
+- **Themes and platforms.** The rest glow and the press highlight are the same in every theme (REQ-9) and on macOS, Ubuntu and WSL (REQ-10). The Windows 11 look does not change (REQ-12).
+
 ## Constraints on the whole plan
 
 These are not REQs. They apply to every REQ above.
@@ -86,4 +115,5 @@ These are not REQs. They apply to every REQ above.
 - Every other requirement of `plan-mac_title_bar`, `plan-ui_restyle` and `plan-macos_support` stays true.
 - The browser client still shows no dots (`plan-mac_title_bar/REQ-25`).
 - REQ-21 to REQ-23 replace the 14 px distance from the edge of the dots, in the top bar and on the startup screen.
+- REQ-25 to REQ-34 replace the darker border and the darker press set by REQ-2 and REQ-8.
 - Out of scope: drag, double click and resize; the stretch or bounce animation of the native dots; native macOS window buttons, full screen and the tiling menu; the vertical position of the dots and the height of the top bar; the rest of the top bar, apart from its shift to the right (REQ-22).

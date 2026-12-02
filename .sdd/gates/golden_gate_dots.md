@@ -33,3 +33,6 @@
 | 2026-12-02 | test | test runs by the orchestrator | human decision | Test runs go through `sdd-tester` only; KB `tests-run-by-tester` |
 | 2026-12-02 | analysis (fix 2) | question analyst: fix or evolution | human decision | Fix: the human asked to reopen the last batch |
 | 2026-12-02 | analysis (fix 2) | G1 analysis | pass | 79/80 lines; press highlight replaces "pressed gets darker", rest inner glow, fade 0.3-0.5 s; leave-before-release assumption follows macOS |
+| 2026-12-02 | plan (fix 2) | questions planner: inactive glow, green press colour, REQ-33 | decided | Inactive grey stays flat (`alignment.png`); green follows the same lighter rule; REQ-33 kept as a checkable spec assumption |
+| 2026-12-02 | plan (fix 2) | G2 requirements | pass | REQ-25..34 cover the new spec lines; REQ-2 and REQ-8 marked replaced, ids kept |
+| 2026-12-02 | plan (fix 2) | G3 coverage | pass | `alignment` reopened (human decision); INT-3..7 code only, paths exist; REQ-25..34 covered and in acceptance scenarios; no departure |
