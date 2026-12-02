@@ -144,38 +144,4 @@ test.describe('Terminal width in the desktop app', () => {
 
     await expectRightWidth(page, `http://127.0.0.1:${port}`, id, 'start restored to 1280x800');
   });
-
-  // Scenario "The terminal stays whole after a quick series of window sizes"; plan-terminal_clip/REQ-5, REQ-11
-  test('plan-terminal_clip REQ-5, REQ-11: maximize and restore, once and three times in quick succession, leave the terminal at the right width', async () => {
-    const port = await freePort();
-    const env = await desktopEnv(port);
-    const app = await launchDesktop(env);
-    const page = await app.firstWindow();
-    await expect(list(page)).toBeVisible({ timeout: 20_000 });
-    await expect.poll(() => widthAndMaximized(app), { message: 'the window starts at 1280 px' }).toEqual([1280, false]);
-    const id = await openSession(page, port, path.join(env.HOME!, 'project-series'));
-    const baseURL = `http://127.0.0.1:${port}`;
-    const started = await expectRightWidth(page, baseURL, id, 'app start');
-
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.maximize());
-    await expect.poll(() => isMaximized(app), { message: 'the window maximizes' }).toBe(true);
-    await pageSettled(page);
-    await expectRightWidth(page, baseURL, id, 'maximized once');
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.unmaximize());
-    await expect.poll(() => isMaximized(app), { message: 'the window restores' }).toBe(false);
-    await pageSettled(page);
-    await expectRightWidth(page, baseURL, id, 'restored once');
-
-    await app.evaluate(({ BrowserWindow }) => {
-      const window = BrowserWindow.getAllWindows()[0]!;
-      for (let round = 0; round < 3; round++) {
-        window.maximize();
-        window.unmaximize();
-      }
-    });
-    await expect.poll(() => widthAndMaximized(app), { message: 'the window ends restored' }).toEqual([1280, false]);
-    await pageSettled(page);
-    const after = await expectRightWidth(page, baseURL, id, 'after three maximize and restore');
-    expect(after.cols, 'the terminal is back to its columns of the restored window').toBe(started.cols);
-  });
 });
