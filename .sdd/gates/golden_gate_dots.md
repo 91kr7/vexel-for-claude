@@ -31,3 +31,5 @@
 | 2026-12-02 | dev | G4 development, alignment | pass | Builds green (re-run); `.window-buttons` margin 0 6px (14 + 6 = 20 px), startup `.title-bar` padding 0 20px; `.top-bar` padding unchanged; specs updated; no test file |
 | 2026-12-02 | test | G5 tests, alignment | pass | Only test files; no `.only`/`.skip`; REQ-21..24 tested; macOS closing run 1147 e2e green, unit 5749 green and 1 load timeout outside the plan (`main.test.ts`, passes alone); Linux by the tester: 1147 e2e green, unit 5743 green and the container-only `process-reader` |
 | 2026-12-02 | test | test runs by the orchestrator | human decision | Test runs go through `sdd-tester` only; KB `tests-run-by-tester` |
+| 2026-12-02 | analysis (fix 2) | question analyst: fix or evolution | human decision | Fix: the human asked to reopen the last batch |
+| 2026-12-02 | analysis (fix 2) | G1 analysis | pass | 79/80 lines; press highlight replaces "pressed gets darker", rest inner glow, fade 0.3-0.5 s; leave-before-release assumption follows macOS |
