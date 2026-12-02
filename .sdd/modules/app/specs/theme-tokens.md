@@ -50,7 +50,10 @@ type: configuration
 - No ANSI token (`--term-ansi-*`) is set: the terminal keeps the xterm.js ANSI defaults.
 - Tool output block of external sessions: `--tool-output-bg` → `--role-canvas`, `--tool-output-text` → `--text-secondary`, `--tool-output-line` (its top line) → `--role-border-subtle`.
 - Theme preview tokens, the same in every set, so each preview card of ThemeSection shows its own theme: `--preview-dark-canvas` `#0b0b0e`, `--preview-dark-surface` `#21212b`, `--preview-dark-line` `#f3f2ee`, `--preview-dark-accent` `#8ccfff`; `--preview-light-canvas` `#f3f5f8`, `--preview-light-surface` `#ffffff`, `--preview-light-line` `#0f172a`, `--preview-light-accent` `#2563eb`; `--preview-dark-blue-canvas` `#12151e`, `--preview-dark-blue-surface` `#212736`, `--preview-dark-blue-line` `#f1f5f9`, `--preview-dark-blue-accent` `#38bdf8`.
-- Window button tokens, the same in both sets: `--window-close` `#e0443c`, `--window-minimize` `#e8b616`, `--window-maximize` `#25b033`, `--window-symbol` black at 60 %.
+- Window button tokens, the Golden Gate dots, the same in every set (fill, darker border shade, dark symbol shade):
+  - red → `--window-close` `#fa6e64`, `--window-close-border` `#c4241b`, `--window-close-symbol` `#9a0000`
+  - yellow → `--window-minimize` `#f9bb2c`, `--window-minimize-border` `#b0690a`, `--window-minimize-symbol` `#b03f00`
+  - green → `--window-maximize` `#62cc32`, `--window-maximize-border` `#23800a`, `--window-maximize-symbol` `#2a6a00`
 - Terminal search tokens, in `#RRGGBB` form: `--term-match-bg` `#713f12` (a match), `--term-match-current-bg` `#92400e` and `--term-match-current-border` `#fcd34d` (the current match).
 - Other groups, the same in both sets: `--font-ui` (Roboto Flex), `--font-mono` (Roboto Mono), `--focus-ring-width` and `--focus-ring-offset` (2 px), and the Tailwind shadows `--shadow-sm`, `--shadow`, `--shadow-lg`, `--shadow-2xl`.
 
@@ -221,7 +224,8 @@ type: configuration
 - Light: every ANSI token reaches 4.5:1 on `--term-bg` (lowest: bright magenta, about 4.7:1). `--term-fg` reaches 4.5:1 on `--term-selection` over `--term-bg` (about 11:1).
 - Light: `--term-fg` reaches 4.5:1 on `--term-match-bg` (about 13:1) and on `--term-match-current-bg` (about 10:1). `--term-match-current-border` reaches 3:1 on `--term-bg` (about 5.0:1).
 - Light: `--tool-output-text` reaches 4.5:1 on `--tool-output-bg` (about 14.6:1).
-- `--window-symbol` over each window button colour reaches 3:1 (about 3.16:1 on the red, the lowest). 52 % would give 2.72:1.
+- Each `--window-*-symbol` reaches 3:1 on its own fill (lowest: red, about 3.15:1), and on that fill with 22 % white over it.
+- Light: each `--window-*-border` reaches 3:1 on the top bar `--role-chrome` (lowest: yellow, about 4.0:1). Dark and Dark Blue: each `--window-*` fill reaches 6:1 on it (lowest: red on Dark Blue, about 6.1:1).
 - Dark and Dark Blue: `--term-fg` reaches 4.5:1 on `--term-match-bg` (about 7.7:1) and on `--term-match-current-bg` (about 6.3:1). `--term-match-current-border` reaches 3:1 on `--term-bg` (about 13.6:1).
 - `--font-ui` and `--font-mono` load the BundledFont files.
 - In Dark a role token never has a value of its own: it always equals its level. In Dark Blue only `--role-list` and `--role-raised` have their own value. In Light only `--role-rail`, `--role-hover`, `--role-card-active`, `--role-pill`, `--role-track` and the three context pill tokens have their own value.
@@ -249,3 +253,4 @@ type: configuration
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-2`, `plan-cool_slate_light/REQ-3`, `plan-cool_slate_light/REQ-4`, `plan-cool_slate_light/REQ-5`, `plan-cool_slate_light/REQ-6`, `plan-cool_slate_light/REQ-7`
 - `plan-cool_slate_light/REQ-8`, `plan-cool_slate_light/REQ-10`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-13`, `plan-cool_slate_light/REQ-14`, `plan-cool_slate_light/REQ-15`, `plan-cool_slate_light/REQ-16`
 - `plan-cool_slate_light/REQ-17` to `plan-cool_slate_light/REQ-22`, `plan-cool_slate_light/REQ-24`
+- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`

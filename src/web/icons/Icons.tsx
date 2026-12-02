@@ -437,6 +437,57 @@ export function MacWindowIcon() {
   );
 }
 
+// Golden Gate symbols of the macOS-style window dots, drawn on an 8x8 grid.
+function DotGlyph({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      className="dot-glyph"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 8 8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function DotCloseGlyph() {
+  return (
+    <DotGlyph>
+      <path d="M1 1l6 6M7 1L1 7" />
+    </DotGlyph>
+  );
+}
+
+export function DotMinimizeGlyph() {
+  return (
+    <DotGlyph>
+      <path d="M0.875 4h6.25" />
+    </DotGlyph>
+  );
+}
+
+export function DotMaximizeGlyph() {
+  return (
+    <DotGlyph>
+      <path d="M0.5 0.5H6L0.5 6zM7.5 7.5H2L7.5 2z" fill="currentColor" stroke="none" />
+    </DotGlyph>
+  );
+}
+
+export function DotRestoreGlyph() {
+  return (
+    <DotGlyph>
+      <path d="M3.5 3.5V0L0 3.5zM4.5 4.5V8L8 4.5z" fill="currentColor" stroke="none" />
+    </DotGlyph>
+  );
+}
+
 // Thin Fluent-style caption glyphs for the Windows 11 window buttons, drawn on a 10x10 grid.
 function CaptionGlyph({ children }: { children: ReactNode }) {
   return (

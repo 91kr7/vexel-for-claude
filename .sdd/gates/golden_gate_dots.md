@@ -14,3 +14,4 @@
 | 2026-12-02 | plan | G2 requirements | pass | REQ-1..20 cover every requirement of the spec; REQ-1 is a side-by-side visual check |
 | 2026-12-02 | plan | G3 coverage | sent back | Test INTs in developer batches (golden-gate-look INT-7..9, inactive-window INT-5..6): move them to the tester notes |
 | 2026-12-02 | plan | G3 coverage | pass | Code INTs only (6 + 4 `modify`, paths exist); every REQ covered; REQ lists match; no cycle; acceptance scenarios cover REQ-1..20 |
+| 2026-12-02 | dev | G4 development, golden-gate-look | pass | `tsc -b`, web and desktop builds green (re-run); only the 6 INT files plus 4 specs; no test file; `windows11.css` untouched; values sampled from the reference after P3 → sRGB |

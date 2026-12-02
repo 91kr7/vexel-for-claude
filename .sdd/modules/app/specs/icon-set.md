@@ -15,7 +15,7 @@ Shows:
 
 Components and where the client uses them today:
 - `PlusIcon` → "New Session" in the top bar and the EmptyState, "New Claude Code Session" in the rail, "Larger text" in the TerminalZoomControls
-- `MinusIcon` → "Smaller text" in the TerminalZoomControls, the yellow WindowButtons button
+- `MinusIcon` → "Smaller text" in the TerminalZoomControls
 - `HistoryIcon` → "Resume Session" in the EmptyState, "Resume" in the rail, the empty state of the ResumeDialog
 - `SquareTerminalIcon` → the tile of an empty AreaState
 - `LogInIcon` → "Resume Here"
@@ -28,9 +28,9 @@ Components and where the client uses them today:
 - `TriangleAlertIcon` → the amber banner of a WarningDialog (RunningElsewhereWarning)
 - `FolderIcon` → the "Folders" rows of the FolderChooser
 - `SearchIcon` → the search bar of the ResumeDialog, "Search" in the SessionView subbar, the TerminalSearchBox
-- `XIcon` → "Clear Search" in the search bar of the ResumeDialog, "Close search" in the TerminalSearchBox, the red WindowButtons button
+- `XIcon` → "Clear Search" in the search bar of the ResumeDialog, "Close search" in the TerminalSearchBox
 - `ChevronUpIcon`, `ChevronDownIcon` → "Previous match" and "Next match" in the TerminalSearchBox
-- `Maximize2Icon`, `Minimize2Icon` → the green WindowButtons button, to maximize and to restore
+- `DotCloseGlyph`, `DotMinimizeGlyph`, `DotMaximizeGlyph`, `DotRestoreGlyph` → the red, yellow and green WindowButtons dots in the current look. Drawn for the client after the Golden Gate symbols, on an 8 × 8 grid, class `dot-glyph` instead of `icon`: a cross and a minus with a 1.75 line and round ends; two filled right triangles on the diagonal, with their right angles at the outer corners (maximize, they point out) or at the centre (restore, they point in)
 - `CaptionMinimizeGlyph`, `CaptionMaximizeGlyph`, `CaptionRestoreGlyph`, `CaptionCloseGlyph` → the WindowButtons in the Windows 11 look. Drawn for the client on a 10 × 10 grid with a 1 px line, class `caption-glyph` instead of `icon`
 - `GaugeIcon` → the PlanUsageButton
 - `SettingsIcon` (Lucide "settings", a gear) → the SettingsButton
@@ -45,13 +45,14 @@ Components and where the client uses them today:
 - `StarIcon` → "Mark as Favorite" and "Remove Favorite" of a list entry (FavoriteButton), and the FavoriteIndicator. It has a filled variant (`filled`): the SVG has the class `icon-filled` and its computed `fill` is `currentColor`; the other icons keep `fill: none`
 - `CirclePauseIcon` → "Interrupt" in the SessionView subbar
 - `ClockIcon` (Lucide "clock") → the stall signal of a list entry (SessionList, module sessions)
+- no user since the Golden Gate dots → `Maximize2Icon`, `Minimize2Icon`
 - no user since the dark Studio restyle → `FolderPlusIcon`, `CircleStopIcon`, `PowerIcon`, `CircleAlertIcon`, `CircleOffIcon`, `CircleMinusIcon`, `WrenchIcon`, `ChevronRightIcon`, and `SparkIcon` (the ember four-point star, mock artwork and not a Lucide icon: a filled shape with the class `spark`, painted with `currentColor`)
 
 ## Rules and invariants
 
 - Each icon is decorative: `aria-hidden="true"` and not focusable. It never changes the accessible name of the button that holds it.
 - The SVG is inline, so an icon makes no network request.
-- Only the icons the client uses are added to the set. A new icon is copied from the same Lucide version (except the look and caption glyphs above, drawn for the client), cited in `THIRD-PARTY-NOTICES.md`. When a board of `.sdd/mockups/vexel-material3/` draws the icon, its path data comes from the board.
+- Only the icons the client uses are added to the set. A new icon is copied from the same Lucide version (except the look, dot and caption glyphs above, drawn for the client), cited in `THIRD-PARTY-NOTICES.md`. When a board of `.sdd/mockups/vexel-material3/` draws the icon, its path data comes from the board.
 - The Lucide licence file sits next to the components.
 
 ## Requirements served
@@ -74,3 +75,4 @@ Components and where the client uses them today:
 - `plan-wsl_support/REQ-19`, `plan-wsl_support/REQ-28`
 - `plan-settings_dialog/REQ-1`, `plan-settings_dialog/REQ-24`, `plan-settings_dialog/REQ-57`, `plan-settings_dialog/REQ-58`
 - `plan-session_activity/REQ-24`, `plan-session_activity/REQ-27`, `plan-session_activity/REQ-54`
+- `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-6`

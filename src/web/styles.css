@@ -467,24 +467,21 @@ input {
   position: relative;
   z-index: 120;
   display: flex;
-  gap: 8px;
+  gap: 9px;
   margin-right: 6px;
 }
 
 .window-button {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
+  border: 0.5px solid var(--window-border);
   border-radius: 50%;
   color: var(--window-symbol);
   background-color: var(--window-colour);
+  background-image: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22));
   box-shadow: none;
-  transition: filter 0.2s, box-shadow 0.2s;
-}
-
-.window-button:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--window-colour) 60%, transparent);
+  transition: filter 0.2s;
 }
 
 .window-button:active {
@@ -493,24 +490,29 @@ input {
 
 .window-close {
   --window-colour: var(--window-close);
+  --window-border: var(--window-close-border);
+  --window-symbol: var(--window-close-symbol);
 }
 
 .window-minimize {
   --window-colour: var(--window-minimize);
+  --window-border: var(--window-minimize-border);
+  --window-symbol: var(--window-minimize-symbol);
 }
 
 .window-maximize {
   --window-colour: var(--window-maximize);
+  --window-border: var(--window-maximize-border);
+  --window-symbol: var(--window-maximize-symbol);
 }
 
-.window-button .icon {
+.window-button .dot-glyph {
   width: 8px;
   height: 8px;
-  stroke-width: 3;
   visibility: hidden;
 }
 
-.window-buttons:hover .icon {
+.window-buttons:hover .dot-glyph {
   visibility: visible;
 }
 

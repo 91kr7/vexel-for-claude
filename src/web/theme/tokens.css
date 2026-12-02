@@ -89,11 +89,15 @@
   --preview-dark-blue-line: #f1f5f9;
   --preview-dark-blue-accent: #38bdf8;
 
-  --window-close: #e0443c;
-  --window-minimize: #e8b616;
-  --window-maximize: #25b033;
-  /* 60 %: the red needs at least 58 % for 3:1. */
-  --window-symbol: rgba(0, 0, 0, 0.6);
+  --window-close: #fa6e64;
+  --window-close-border: #c4241b;
+  --window-close-symbol: #9a0000;
+  --window-minimize: #f9bb2c;
+  --window-minimize-border: #b0690a;
+  --window-minimize-symbol: #b03f00;
+  --window-maximize: #62cc32;
+  --window-maximize-border: #23800a;
+  --window-maximize-symbol: #2a6a00;
 
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;

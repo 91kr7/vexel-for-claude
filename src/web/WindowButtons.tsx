@@ -5,10 +5,10 @@ import {
   CaptionMaximizeGlyph,
   CaptionMinimizeGlyph,
   CaptionRestoreGlyph,
-  Maximize2Icon,
-  Minimize2Icon,
-  MinusIcon,
-  XIcon,
+  DotCloseGlyph,
+  DotMaximizeGlyph,
+  DotMinimizeGlyph,
+  DotRestoreGlyph,
 } from './icons/Icons';
 import type { Look } from './theme/look-store';
 
@@ -40,13 +40,13 @@ export function WindowButtons({ look = 'vexel' }: { look?: Look }) {
   return (
     <div className="window-buttons">
       <button type="button" className="window-button window-close" aria-label="Close" onMouseDown={keepFocus} onClick={closeWindow}>
-        <XIcon />
+        <DotCloseGlyph />
       </button>
       <button type="button" className="window-button window-minimize" aria-label="Minimize" onMouseDown={keepFocus} onClick={minimizeWindow}>
-        <MinusIcon />
+        <DotMinimizeGlyph />
       </button>
       <button type="button" className="window-button window-maximize" aria-label={maximizeLabel} onMouseDown={keepFocus} onClick={toggleMaximizeWindow}>
-        {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
+        {maximized ? <DotRestoreGlyph /> : <DotMaximizeGlyph />}
       </button>
     </div>
   );
