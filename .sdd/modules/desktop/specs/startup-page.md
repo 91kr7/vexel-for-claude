@@ -23,6 +23,7 @@ Shows:
 - at rest → the fill, the border, a top-to-bottom gradient from no white to white at 22 %; no symbol, no shadow, no filter.
 - pointer over the group → the three symbols of the dot glyphs (IconSet, module app) show: cross, minus, triangles. No glow, no filter.
 - pressed → `brightness(0.85)`, with a 0.2 s transition.
+- inactive window → the group follows the window focus, as the WindowButtons of the current look: class `inactive` when `document.hasFocus()` is false at load and on window `blur`, removed on window `focus`. Inactive with the pointer away → flat grey dots, fill `#d4d4d4`, 0.5 px border `#b4b4b4` (the light `--window-inactive` tokens), no gradient, no symbol. Pointer over the group → colours, gradient and symbols. Without the bridge too.
 - loading → "Starting the backend…" with a rotating indicator.
 - error → "The backend could not start." in the error colour. Below it, the output lines in a monospace block, one per row, in the order given.
 - the output lines are shown as plain text: HTML in a line is never interpreted.
@@ -50,4 +51,4 @@ Actions (through `window.desktopBridge`, the DesktopBridge):
 - `plan-ui_restyle/REQ-36`, `plan-ui_restyle/REQ-37`, `plan-ui_restyle/REQ-38`, `plan-ui_restyle/REQ-39`, `plan-ui_restyle/REQ-40`
 - `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
 - `plan-cool_slate_light/REQ-9`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-12`
-- `plan-golden_gate_dots/REQ-11`
+- `plan-golden_gate_dots/REQ-11`, `plan-golden_gate_dots/REQ-20`

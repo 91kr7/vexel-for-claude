@@ -40,6 +40,9 @@ const STYLE = `
   }
   .window-button .triangles { fill: currentColor; stroke: none; }
   .window-buttons:hover svg { visibility: visible; }
+  .window-buttons.inactive:not(:hover) .window-button {
+    --window-colour: #d4d4d4; --window-border: #b4b4b4; background-image: none;
+  }
   .window-maximize.maximized .maximize-symbol, .window-maximize:not(.maximized) .restore-symbol { display: none; }
   .spinner {
     width: 24px; height: 24px; border-radius: 50%;
@@ -70,6 +73,10 @@ ${SVG_OPEN} class="restore-symbol"><path class="triangles" d="M3.5 3.5V0L0 3.5zM
 const SCRIPT = `
 const bridge = window.desktopBridge;
 const maximize = document.getElementById('window-maximize');
+const group = document.querySelector('.window-buttons');
+window.addEventListener('blur', () => group.classList.add('inactive'));
+window.addEventListener('focus', () => group.classList.remove('inactive'));
+group.classList.toggle('inactive', !document.hasFocus());
 const showMaximized = (maximized) => {
   maximize.classList.toggle('maximized', maximized);
   maximize.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');

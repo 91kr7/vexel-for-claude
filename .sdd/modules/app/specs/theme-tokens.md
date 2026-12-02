@@ -54,6 +54,7 @@ type: configuration
   - red → `--window-close` `#fa6e64`, `--window-close-border` `#c4241b`, `--window-close-symbol` `#9a0000`
   - yellow → `--window-minimize` `#f9bb2c`, `--window-minimize-border` `#b0690a`, `--window-minimize-symbol` `#b03f00`
   - green → `--window-maximize` `#62cc32`, `--window-maximize-border` `#23800a`, `--window-maximize-symbol` `#2a6a00`
+- Grey dots of an inactive window: `--window-inactive` `#545459` (fill), `--window-inactive-border` `#404045`. Dark Blue keeps these values.
 - Terminal search tokens, in `#RRGGBB` form: `--term-match-bg` `#713f12` (a match), `--term-match-current-bg` `#92400e` and `--term-match-current-border` `#fcd34d` (the current match).
 - Other groups, the same in both sets: `--font-ui` (Roboto Flex), `--font-mono` (Roboto Mono), `--focus-ring-width` and `--focus-ring-offset` (2 px), and the Tailwind shadows `--shadow-sm`, `--shadow`, `--shadow-lg`, `--shadow-2xl`.
 
@@ -165,6 +166,7 @@ type: configuration
 | cyan | `--term-ansi-cyan` | `#0e7490` | `--term-ansi-bright-cyan` | `#0f766e` |
 | white | `--term-ansi-white` | `#475569` (mid-grey) | `--term-ansi-bright-white` | `#5c6a7f` (mid-grey) |
 
+- Grey dots of an inactive window: `--window-inactive` `#d4d4d4`, `--window-inactive-border` `#b4b4b4`.
 - Tool output block: `--tool-output-bg` `#ffffff`, `--tool-output-text` `#1e293b`, `--tool-output-line` `#0f172a` at 10 % (the divider of table B).
 - `--color-backdrop` → `#0f172a` at 20 %: the lightest slate dim that still sets a dialog apart from the page. Over it the 60 % popup glass composites to a light surface (about `#e8e9ec` on the canvas), not grey (Gatekeeper decision, 2026-11-20, on the human's request).
 - `--popup-inner-fill` → white at 50 %. Inside any `.vx-popup-glass` element, `--bg-surface-2`, `--role-card`, `--role-raised` and `--field-bg` take this value, so cards, rows, fields and neutral buttons of a popup are a soft tint over the glass, never solid white. Hover (`--role-hover`), selected (`--role-card-active`), accent and status fills keep their values (Gatekeeper decision, 2026-11-20, on the human's request; for these elements in Light it supersedes `plan-popup_glass/REQ-5`).
@@ -253,4 +255,4 @@ type: configuration
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-2`, `plan-cool_slate_light/REQ-3`, `plan-cool_slate_light/REQ-4`, `plan-cool_slate_light/REQ-5`, `plan-cool_slate_light/REQ-6`, `plan-cool_slate_light/REQ-7`
 - `plan-cool_slate_light/REQ-8`, `plan-cool_slate_light/REQ-10`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-13`, `plan-cool_slate_light/REQ-14`, `plan-cool_slate_light/REQ-15`, `plan-cool_slate_light/REQ-16`
 - `plan-cool_slate_light/REQ-17` to `plan-cool_slate_light/REQ-22`, `plan-cool_slate_light/REQ-24`
-- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`
+- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-19`

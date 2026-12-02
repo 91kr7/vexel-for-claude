@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { closeWindow, minimizeWindow, toggleMaximizeWindow, useWindowMaximized } from './desktop-bridge';
 import {
   CaptionCloseGlyph,
@@ -17,8 +17,24 @@ function keepFocus(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault();
 }
 
+function useWindowFocused(): boolean {
+  const [focused, setFocused] = useState(() => typeof document === 'undefined' || document.hasFocus());
+  useEffect(() => {
+    const onFocus = () => setFocused(true);
+    const onBlur = () => setFocused(false);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+  return focused;
+}
+
 export function WindowButtons({ look = 'vexel' }: { look?: Look }) {
   const maximized = useWindowMaximized();
+  const focused = useWindowFocused();
   const maximizeLabel = maximized ? 'Restore' : 'Maximize';
 
   if (look === 'windows11') {
@@ -38,7 +54,7 @@ export function WindowButtons({ look = 'vexel' }: { look?: Look }) {
   }
 
   return (
-    <div className="window-buttons">
+    <div className={focused ? 'window-buttons' : 'window-buttons inactive'}>
       <button type="button" className="window-button window-close" aria-label="Close" onMouseDown={keepFocus} onClick={closeWindow}>
         <DotCloseGlyph />
       </button>

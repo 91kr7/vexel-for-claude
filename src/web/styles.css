@@ -506,6 +506,13 @@ input {
   --window-symbol: var(--window-maximize-symbol);
 }
 
+/* Inactive window: grey dots, back to their colours under the pointer. */
+.window-buttons.inactive:not(:hover) .window-button {
+  --window-colour: var(--window-inactive);
+  --window-border: var(--window-inactive-border);
+  background-image: none;
+}
+
 .window-button .dot-glyph {
   width: 8px;
   height: 8px;
