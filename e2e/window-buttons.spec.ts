@@ -1,4 +1,4 @@
-// e2e of plan-mac_title_bar and plan-ui_restyle, batches window-buttons and startup-page, in the browser: WindowButtons in the TopBar and on the StartupPage.
+// e2e of plan-mac_title_bar, plan-ui_restyle and plan-golden_gate_dots, in the browser: WindowButtons in the TopBar and on the StartupPage.
 // A fake `window.desktopBridge` records the window requests and plays the maximized state; Electron is checked in e2e/desktop-window.spec.ts.
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { startupPageUrl } from '../src/desktop/startup-page.js';
@@ -10,10 +10,12 @@ interface FakeOptions {
   withWindowFunctions?: boolean;
 }
 
-// plan-ui_restyle/REQ-5: #e0443c, #e8b616, #25b033.
-const RED = 'rgb(224, 68, 60)';
-const YELLOW = 'rgb(232, 182, 22)';
-const GREEN = 'rgb(37, 176, 51)';
+// plan-golden_gate_dots, ThemeTokens: fill, border and symbol shade of each dot, the same in every theme.
+const RED = 'rgb(250, 110, 100)'; // #fa6e64
+const YELLOW = 'rgb(249, 187, 44)'; // #f9bb2c
+const GREEN = 'rgb(98, 204, 50)'; // #62cc32
+const BORDERS = ['rgb(196, 36, 27)', 'rgb(176, 105, 10)', 'rgb(35, 128, 10)']; // #c4241b, #b0690a, #23800a
+const SYMBOLS = ['rgb(154, 0, 0)', 'rgb(176, 63, 0)', 'rgb(42, 106, 0)']; // #9a0000, #b03f00, #2a6a00
 
 const topBar = (page: Page) => page.getByRole('banner');
 const newSessionDialog = (page: Page) => page.getByRole('dialog', { name: 'New Claude Code Session' });
@@ -105,44 +107,97 @@ async function boxes(buttons: Locator[]) {
   return Promise.all(buttons.map(async (button) => (await button.boundingBox())!));
 }
 
-/** The look shared by the TopBar and the StartupPage: three 12 px circles, 8 px apart, red, yellow, green, left to right. */
+/** The look shared by the TopBar and the StartupPage: three 14 px circles, 9 px apart, red, yellow, green, left to right. */
 async function expectMacLook(buttons: Locator[], colours = [RED, YELLOW, GREEN]): Promise<void> {
   const [close, minimize, maximize] = await boxes(buttons);
   for (const box of [close!, minimize!, maximize!]) {
-    expect(box.width).toBeCloseTo(12, 0);
-    expect(box.height).toBeCloseTo(12, 0);
+    expect(box.width).toBeCloseTo(14, 0);
+    expect(box.height).toBeCloseTo(14, 0);
   }
-  expect(minimize!.x - (close!.x + close!.width), 'gap red-yellow').toBeCloseTo(8, 0);
-  expect(maximize!.x - (minimize!.x + minimize!.width), 'gap yellow-green').toBeCloseTo(8, 0);
+  expect(minimize!.x - (close!.x + close!.width), 'gap red-yellow').toBeCloseTo(9, 0);
+  expect(maximize!.x - (minimize!.x + minimize!.width), 'gap yellow-green').toBeCloseTo(9, 0);
   expect(Math.abs(close!.y - maximize!.y), 'one row').toBeLessThan(1);
   const looks = await Promise.all(buttons.map((b) => b.evaluate((e) => ({ background: getComputedStyle(e).backgroundColor, radius: getComputedStyle(e).borderRadius }))));
   expect(looks.map((look) => look.background)).toEqual(colours);
   for (const look of looks) expect(['50%', '6px', '9999px', '999px', '100%']).toContain(look.radius);
 }
 
-/** Symbol colour blended on each button fill, and its contrast ratio. */
+/** Symbol colour of each button, and its lowest contrast ratio on the fill: at the top of the depth gradient and with 22 % white over it at the bottom. */
 function symbolContrasts(buttons: Locator[]): Promise<{ fill: string; symbol: string; ratio: number }[]> {
   return Promise.all(
     buttons.map((button) =>
       button.evaluate((element) => {
         const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+        const over = (top: number[], alpha: number, base: number[]) => base.map((v, i) => top[i]! * alpha + v * (1 - alpha));
         const fill = getComputedStyle(element).backgroundColor;
         const symbol = getComputedStyle(element.querySelector('svg')!).color;
         const [fr, fg, fb] = parse(fill);
         const [sr, sg, sb, sa = 1] = parse(symbol);
-        const blend = [sr! * sa + fr! * (1 - sa), sg! * sa + fg! * (1 - sa), sb! * sa + fb! * (1 - sa)];
         const lum = ([r, g, b]: number[]) =>
           [r!, g!, b!].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
-        const [a, b] = [lum([fr!, fg!, fb!]), lum(blend)];
-        return { fill, symbol, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+        const contrast = (x: number[], y: number[]) => {
+          const [a, b] = [lum(x), lum(y)];
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        };
+        const ratio = Math.min(
+          ...[[fr!, fg!, fb!], over([255, 255, 255], 0.22, [fr!, fg!, fb!])].map((base) => contrast(base, over([sr!, sg!, sb!], sa, base))),
+        );
+        return { fill, symbol, ratio };
       }),
     ),
   );
 }
 
+/** Contrast ratio of two computed colours, alpha ignored. */
+function contrastOf(first: string, second: string): number {
+  const lum = (c: string) =>
+    (c.match(/[\d.]+/g) ?? [])
+      .slice(0, 3)
+      .map(Number)
+      .map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const [a, b] = [lum(first), lum(second)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+/**
+ * The shape the symbol of the button paints on its 8 × 8 grid: a cross, a minus, two triangles that point out or in, or other.
+ * A pair of right triangles on a diagonal is narrow at its right angle: "out" when that end is the far one from the centre.
+ */
+function glyphShape(button: Locator): Promise<string> {
+  return button.evaluate((element) => {
+    const displayed = [...element.querySelectorAll('svg')].filter((svg) => svg.getBoundingClientRect().width > 0);
+    if (displayed.length !== 1) return `${displayed.length} symbols`;
+    const svg = displayed[0]!;
+    const shapes = [...svg.querySelectorAll<SVGGeometryElement>('path, line, polygon, polyline, rect, circle')];
+    const painted = (x: number, y: number) =>
+      shapes.some((shape) => {
+        const s = getComputedStyle(shape);
+        const point = new DOMPoint(x, y);
+        return (s.fill !== 'none' && shape.isPointInFill(point)) || (s.stroke !== 'none' && shape.isPointInStroke(point));
+      });
+    const all = (points: number[][]) => points.every(([x, y]) => painted(x!, y!));
+    const none = (points: number[][]) => points.every(([x, y]) => !painted(x!, y!));
+    if (all([[4, 4], [1.5, 1.5], [6.5, 6.5], [1.5, 6.5], [6.5, 1.5]]) && none([[4, 1.2], [1.2, 4], [4, 6.8], [6.8, 4]])) return 'cross';
+    if (all([[4, 4], [1.5, 4], [6.5, 4]]) && none([[4, 2], [4, 6], [1.5, 1.5], [6.5, 6.5], [1.5, 6.5], [6.5, 1.5]])) return 'minus';
+    const samples: number[][] = [];
+    for (let x = 0.125; x < 8; x += 0.25) for (let y = 0.125; y < 8; y += 0.25) if (painted(x, y)) samples.push([x - 4, y - 4]);
+    if (samples.length === 0) return 'other';
+    const sign = samples.reduce((sum, [x, y]) => sum + x! * y!, 0) >= 0 ? 1 : -1;
+    const side = samples.map(([x, y]) => x! + sign * y!);
+    if (!side.some((v) => v < 0) || !side.some((v) => v > 0)) return 'other';
+    const along = side.map((v) => Math.abs(v) / Math.SQRT2);
+    const [min, max] = [Math.min(...along), Math.max(...along)];
+    const mean = along.reduce((sum, t) => sum + t, 0) / along.length;
+    if (mean - min > 1.5 * (max - mean)) return 'in';
+    if (max - mean > 1.5 * (mean - min)) return 'out';
+    return 'other';
+  });
+}
+
 test.describe('WindowButtons in the desktop top bar', () => {
   // REQ-15, REQ-27, WindowButtons "Shows": red, yellow, green circles at the left end of the bar, before the logo
-  test('the bar starts with "Close", "Minimize" and "Maximize": red, yellow, green 12 px circles 8 px apart, before the logo', async ({ page }) => {
+  test('the bar starts with "Close", "Minimize" and "Maximize": red, yellow, green 14 px circles 9 px apart, before the logo', async ({ page }) => {
     await installFakeBridge(page);
     await page.goto('/');
     const { close, minimize, maximize } = windowButtons(topBar(page));
@@ -224,22 +279,32 @@ test.describe('WindowButtons in the desktop top bar', () => {
     expect(await symbolsShown(all), 'keyboard focus does not show the symbols').toEqual([false, false, false]);
   });
 
-  // REQ-22, REQ-26, WindowButtons rule: same colours and symbol colour in both themes, the symbols readable on each fill
-  test('the colours and the symbol colour are the same in both themes, and the symbols keep a 3:1 contrast on each fill', async ({ page }) => {
+  // REQ-22, REQ-26, plan-golden_gate_dots/REQ-5, REQ-9, WindowButtons and ThemeTokens rules: one set of shades in every theme, readable on each fill and on the bar
+  test('fill and symbol shades are the same in Dark, Light and Dark Blue; the symbols keep 3:1 on each fill and the dots stand out from the bar', async ({ page }) => {
     await installFakeBridge(page);
     await page.goto('/');
     const { close, minimize, maximize } = windowButtons(topBar(page));
     const all = [close, minimize, maximize];
-    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
-    const dark = await symbolContrasts(all);
-
-    await chooseInSettings(page, 'Light');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    const light = await symbolContrasts(all);
-
+    await expect(close).toBeVisible();
+    const byTheme: Record<string, Awaited<ReturnType<typeof symbolContrasts>>> = {};
+    for (const [theme, attribute] of [['Dark', 'dark'], ['Light', 'light'], ['Dark Blue', 'dark-blue']] as const) {
+      if (theme !== 'Dark') await chooseInSettings(page, theme);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', attribute);
+      byTheme[theme] = await symbolContrasts(all);
+      const bar = await topBar(page).evaluate((e) => getComputedStyle(e).backgroundColor);
+      const looks = await Promise.all(all.map((b) => b.evaluate((e) => ({ fill: getComputedStyle(e).backgroundColor, border: getComputedStyle(e).borderTopColor }))));
+      // ThemeTokens rule: Light → each border reaches 3:1 on the bar; Dark and Dark Blue → each fill reaches 6:1 on it.
+      for (const { fill, border } of looks) {
+        if (theme === 'Light') expect(contrastOf(border, bar), `${theme}: border ${border} on the bar ${bar}`).toBeGreaterThanOrEqual(3);
+        else expect(contrastOf(fill, bar), `${theme}: fill ${fill} on the bar ${bar}`).toBeGreaterThanOrEqual(6);
+      }
+    }
+    const dark = byTheme['Dark']!;
     expect(dark.map((d) => d.fill)).toEqual([RED, YELLOW, GREEN]);
-    expect(light).toEqual(dark);
-    for (const { fill, ratio } of dark) expect(ratio, `symbol contrast on ${fill}`).toBeGreaterThanOrEqual(3);
+    expect(dark.map((d) => d.symbol)).toEqual(SYMBOLS);
+    expect(byTheme['Light']).toEqual(dark);
+    expect(byTheme['Dark Blue']).toEqual(dark);
+    for (const { fill, ratio } of dark) expect(ratio, `symbol contrast on ${fill}, both ends of the gradient`).toBeGreaterThanOrEqual(3);
   });
 
   // REQ-28, WindowButtons "Keyboard": real buttons in the Tab order, with the focus ring of the bar, Enter and Space act
@@ -323,36 +388,42 @@ test.describe('WindowButtons in the desktop top bar', () => {
   });
 });
 
-type Rgba = [number, number, number, number];
-
-/** Splits a computed box-shadow list and reads the colour and lengths of each shadow (rgb(), rgba() or color(srgb ...)). */
-function parseShadows(value: string): { colour: Rgba; lengths: string }[] {
-  if (value === 'none') return [];
-  return value.split(/,(?![^(]*\))/).map((shadow) => {
-    const match = shadow.trim().match(/^(rgba?\([^)]*\)|color\(srgb [^)]*\))\s+(.*)$/);
-    if (!match) throw new Error(`unexpected shadow: ${shadow}`);
-    const [, colour, lengths] = match;
-    const numbers = (colour!.match(/[\d.]+/g) ?? []).map(Number);
-    const rgba: Rgba = colour!.startsWith('color(')
-      ? [numbers[0]! * 255, numbers[1]! * 255, numbers[2]! * 255, numbers[3] ?? 1]
-      : [numbers[0]!, numbers[1]!, numbers[2]!, numbers[3] ?? 1];
-    return { colour: rgba, lengths: lengths!.trim() };
+/**
+ * The border widths that the rest-state `.window-button` rules matching the element declare. Chromium computes any
+ * border under 1 px as 1px, so only the declared value tells 0.5 px apart. The widths are in px. A shorthand with var() leaves the
+ * longhands empty in the CSSOM: its width is read from the shorthand text.
+ */
+function declaredBorderWidths(button: Locator): Promise<number[]> {
+  return button.evaluate((element) => {
+    const widths: number[] = [];
+    const visit = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule) {
+          if (!element.matches(rule.selectorText) || !rule.selectorText.includes('window-button') || rule.selectorText.includes(':')) continue;
+          const width = rule.style.borderTopWidth || rule.style.getPropertyValue('border').match(/(?:^|\s)(\d*\.?\d+px|0)(?=\s|$)/)?.[1];
+          if (width) widths.push(parseFloat(width));
+        } else if ('cssRules' in rule) visit((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) visit(sheet.cssRules);
+    return widths;
   });
 }
-
-function expectColour(actual: Rgba, expected: Rgba, label: string): void {
-  actual.slice(0, 3).forEach((channel, i) => expect(Math.abs(channel - expected[i]!), `${label}, channel ${i}: ${actual.join(' ')}`).toBeLessThanOrEqual(2));
-  expect(Math.abs(actual[3] - expected[3]), `${label}, alpha`).toBeLessThanOrEqual(0.02);
-}
-
-const rgbOf = (colour: string) => (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
-/** The glow colour of plan-ui_restyle/REQ-9: the button colour at 60 % opacity. */
-const glowOf = (colour: string): Rgba => [...rgbOf(colour), 0.6] as Rgba;
 
 const buttonLook = (button: Locator) =>
   button.evaluate((e) => {
     const s = getComputedStyle(e);
-    return { background: s.backgroundColor, image: s.backgroundImage, filter: s.filter, shadow: s.boxShadow, transitionProperty: s.transitionProperty, transitionDuration: s.transitionDuration };
+    return {
+      background: s.backgroundColor,
+      image: s.backgroundImage,
+      border: `${s.borderTopStyle} ${s.borderTopColor}`,
+      borders: [s.borderRightColor, s.borderBottomColor, s.borderLeftColor].map((c, i) => `${[s.borderRightStyle, s.borderBottomStyle, s.borderLeftStyle][i]} ${c}`),
+      borderWidths: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth],
+      filter: s.filter,
+      shadow: s.boxShadow,
+      transitionProperty: s.transitionProperty,
+      transitionDuration: s.transitionDuration,
+    };
   });
 
 /** The duration of each transitioned property, as the browser pairs the two lists. */
@@ -362,154 +433,128 @@ function transitionDurations(look: { transitionProperty: string; transitionDurat
   return Object.fromEntries(properties.map((p, i) => [p, durations[i % durations.length]!]));
 }
 
-test.describe('Flat macOS window buttons with a hover glow (plan-ui_restyle)', () => {
-  // plan-ui_restyle/REQ-4, REQ-5, REQ-6, REQ-7: flat solid circles, no border, nothing else at rest (border removed on the human request of 2026-11-16)
-  test('at rest each button is a flat solid circle with no border or shadow, in both themes', async ({ page }) => {
-    await installFakeBridge(page);
-    await page.goto('/');
-    const { close, minimize, maximize } = windowButtons(topBar(page));
-    const all = [close, minimize, maximize];
-    await expect(close).toBeVisible();
-    await page.mouse.move(600, 400);
-    await expectMacLook(all);
-    for (const theme of ['dark', 'light']) {
-      if (theme === 'light') {
-        await chooseInSettings(page, 'Light');
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-        await page.mouse.move(600, 400);
-      }
-      for (const [i, button] of all.entries()) {
-        const colour = [RED, YELLOW, GREEN][i]!;
-        const look = await buttonLook(button);
-        expect(look.background, `${theme}: solid fill`).toBe(colour);
-        expect(look.image, `${theme}: no gradient or gloss`).toBe('none');
-        expect(look.filter, `${theme}: no filter at rest`).toBe('none');
-        expect(look.shadow, `${theme}: no border or shadow at rest`).toBe('none');
-      }
-    }
-  });
+/** The depth of the Golden Gate dots: a top-to-bottom gradient from no white to white at 22 %. */
+function expectDepth(image: string, label: string): void {
+  const match = image.match(/^linear-gradient\((?:to bottom, |180deg, )?(rgba?\([^)]*\)|transparent), (rgba?\([^)]*\))\)$/);
+  expect(match, `${label}: one top-to-bottom gradient, got ${image}`).not.toBeNull();
+  const [from, to] = [match![1]!, match![2]!].map((c) => (c === 'transparent' ? [0, 0, 0, 0] : (c.match(/[\d.]+/g) ?? []).map(Number)));
+  expect(from![3], `${label}: the gradient starts with no white`).toBe(0);
+  expect(to!.slice(0, 3), `${label}: the gradient ends in white`).toEqual([255, 255, 255]);
+  expect(to![3], `${label}: white at 22 %`).toBeCloseTo(0.22, 2);
+}
 
-  // plan-ui_restyle/REQ-8, REQ-9: all symbols on group hover; the hovered button alone gets brighter with a glow in its colour, 0.2 s transition
-  test('the hovered button gets brighter with a soft glow of its own colour, with a 0.2 s transition; the others stay at rest and all symbols show', async ({ page }) => {
-    await installFakeBridge(page);
-    await page.goto('/');
-    const { close, minimize, maximize } = windowButtons(topBar(page));
-    const all = [close, minimize, maximize];
-    await expect(close).toBeVisible();
-    for (const [i, button] of all.entries()) {
-      const colour = [RED, YELLOW, GREEN][i]!;
-      await page.mouse.move(600, 400);
-      await button.hover();
-      await expect.poll(async () => (await buttonLook(button)).filter, `${colour} hovered`).toBe('brightness(1.08)');
-      await expect.poll(async () => parseShadows((await buttonLook(button)).shadow).length, `${colour}: glow only`).toBe(1);
-      const look = await buttonLook(button);
-      const shadows = parseShadows(look.shadow);
-      const glow = shadows.find((shadow) => shadow.lengths === '0px 0px 8px 1px');
-      expect(glow, `a 0 0 8px 1px glow and no border: ${look.shadow}`).toBeDefined();
-      expectColour(glow!.colour, glowOf(colour), `glow of ${colour}`);
-      const durations = transitionDurations(look);
-      expect(durations['filter'], `filter transition: ${look.transitionProperty} / ${look.transitionDuration}`).toBe('0.2s');
-      expect(durations['box-shadow'], `box-shadow transition: ${look.transitionProperty} / ${look.transitionDuration}`).toBe('0.2s');
+/** The colour of the symbol each button displays (the StartupPage keeps the other green symbol out of the layout). */
+const symbolColours = (buttons: Locator[]) =>
+  Promise.all(buttons.map((b) => b.evaluate((e) => [...e.querySelectorAll('svg')].filter((svg) => svg.getBoundingClientRect().width > 0).map((svg) => getComputedStyle(svg).color).join(' '))));
 
-      for (const other of all.filter((b) => b !== button)) {
-        const rest = await buttonLook(other);
-        expect(rest.filter, 'a button not under the pointer has no filter').toBe('none');
-        expect(rest.shadow, 'a button not under the pointer has no glow').toBe('none');
-      }
-      await expect.poll(() => symbolsShown(all), { message: `symbols with the pointer over ${colour}` }).toEqual([true, true, true]);
-    }
-  });
+interface Surface {
+  name: string;
+  /** Opens the surface with the fake bridge and returns its window buttons. */
+  open: (page: Page, options?: FakeOptions) => Promise<ReturnType<typeof windowButtons>>;
+}
 
-  // plan-ui_restyle/REQ-10: a pressed button gets darker
-  test('a pressed button gets darker: brightness 0.85 while the pointer button is down', async ({ page }) => {
-    await installFakeBridge(page);
-    await page.goto('/');
-    const { close, minimize, maximize } = windowButtons(topBar(page));
-    await expect(close).toBeVisible();
-    for (const button of [close, minimize, maximize]) {
-      await button.hover();
-      await page.mouse.down();
-      await expect.poll(async () => (await buttonLook(button)).filter, `${await button.getAttribute('aria-label')} pressed`).toBe('brightness(0.85)');
-      await page.mouse.move(600, 400);
-      await page.mouse.up();
-    }
-    expect(await windowCalls(page), 'releasing outside the button asks nothing').toEqual([]);
-  });
-});
-
-// plan-ui_restyle, batch startup-page: the StartupPage repeats the flat look, hover and press of the client buttons
-test.describe('Flat window buttons on the StartupPage (plan-ui_restyle)', () => {
-  // REQ-37, REQ-39: flat circles in the client colours, no border at rest, symbols black at 60 % with 3:1 contrast
-  for (const state of [{ kind: 'loading' as const }, { kind: 'error' as const, outputLines: ['first line'] }]) {
-    test(`${state.kind} state: at rest each button has no border, no gloss, no filter; symbols black at 60 %`, async ({ page }) => {
-      await installFakeBridge(page);
+const surfaces: Surface[] = [
+  {
+    name: 'top bar',
+    open: async (page, options) => {
+      await installFakeBridge(page, options);
+      await page.goto('/');
+      return windowButtons(topBar(page));
+    },
+  },
+  ...[{ kind: 'loading' as const }, { kind: 'error' as const, outputLines: ['first line'] }].map((state) => ({
+    name: `StartupPage, ${state.kind} state`,
+    open: async (page: Page, options?: FakeOptions) => {
+      await installFakeBridge(page, options);
       await page.goto(startupPageUrl(state));
-      const { close, minimize, maximize } = windowButtons(page);
+      return windowButtons(page);
+    },
+  })),
+];
+
+// plan-golden_gate_dots, batch golden-gate-look: the dots of the top bar (REQ-1 to REQ-9) and the same dots on the StartupPage (REQ-11)
+for (const surface of surfaces) {
+  test.describe(`Golden Gate dots, ${surface.name}`, () => {
+    // REQ-1, REQ-2, REQ-3, REQ-11: fill, 0.5 px border in the darker shade, depth gradient; no symbol, shadow or filter at rest
+    test('at rest each dot has its fill, a 0.5 px border in its darker shade and the depth gradient, and shows no symbol', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
+      const all = [close, minimize, maximize];
+      await expect(close).toBeVisible();
+      const themes = surface.name === 'top bar' ? (['Dark', 'Light', 'Dark Blue'] as const) : (['the page'] as const);
+      for (const theme of themes) {
+        if (theme === 'Light' || theme === 'Dark Blue') await chooseInSettings(page, theme);
+        await page.mouse.move(600, 400);
+        await expectMacLook(all);
+        await expect.poll(() => symbolsShown(all), { message: `${theme}: no symbol at rest` }).toEqual([false, false, false]);
+        for (const [i, button] of all.entries()) {
+          const look = await buttonLook(button);
+          const label = `${theme}, ${[RED, YELLOW, GREEN][i]}`;
+          expect(look.border, `${label}: border`).toBe(`solid ${BORDERS[i]}`);
+          expect(look.borders, `${label}: the same border on every side`).toEqual([look.border, look.border, look.border]);
+          expect(look.borderWidths, `${label}: a hairline border, as Chromium computes it`).toEqual(['1px', '1px', '1px', '1px']);
+          expect(await declaredBorderWidths(button), `${label}: declared border width in px`).toEqual([0.5]);
+          expectDepth(look.image, label);
+          expect(look.filter, `${label}: no filter at rest`).toBe('none');
+          expect(look.shadow, `${label}: no shadow at rest`).toBe('none');
+        }
+      }
+    });
+
+    // REQ-4, REQ-5, REQ-7, REQ-11: pointer over the group → the three symbols in their dark shades; the hovered dot gets no glow or filter
+    test('the pointer over any dot shows ×, − and the outward triangles in their dark shades, with no glow or filter on the hovered dot', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
       const all = [close, minimize, maximize];
       await expect(close).toBeVisible();
       await page.mouse.move(600, 400);
-      await expectMacLook(all);
+      const rest = await Promise.all(all.map(buttonLook));
       for (const [i, button] of all.entries()) {
-        const colour = [RED, YELLOW, GREEN][i]!;
-        const look = await buttonLook(button);
-        expect(look.image, `${colour}: no gradient or gloss`).toBe('none');
-        expect(look.filter, `${colour}: no filter at rest`).toBe('none');
-        expect(look.shadow, `${colour}: no border or shadow at rest`).toBe('none');
-      }
-      await maximize.hover();
-      const contrasts = await symbolContrasts(all);
-      for (const { fill, symbol, ratio } of contrasts) {
-        expectColour(parseShadows(`${symbol} 0px`)[0]!.colour, [0, 0, 0, 0.6], `symbol on ${fill}`);
-        expect(ratio, `symbol contrast on ${fill}`).toBeGreaterThanOrEqual(3);
+        await page.mouse.move(600, 400);
+        await button.hover();
+        await expect.poll(() => symbolsShown(all), { message: `symbols with the pointer over dot ${i}` }).toEqual([true, true, true]);
+        expect(await symbolColours(all), 'each symbol in the dark shade of its dot').toEqual(SYMBOLS);
+        for (const box of await boxes(all.map((b) => b.locator('svg:visible')))) {
+          expect(box.width, '8 px symbol').toBeCloseTo(8, 0);
+          expect(box.height, '8 px symbol').toBeCloseTo(8, 0);
+        }
+        expect(await Promise.all(all.map(glyphShape)), 'red ×, yellow −, green triangles that point out').toEqual(['cross', 'minus', 'out']);
+        // The hover look settles after the 0.2 s transition: wait past it, then the hovered dot must still look as at rest.
+        await page.waitForTimeout(400);
+        const hovered = await buttonLook(button);
+        expect(hovered, `dot ${i} under the pointer looks as at rest: no glow, no brightness`).toEqual(rest[i]);
       }
     });
-  }
 
-  // REQ-38: the hovered button gets brighter with a glow of its colour, 0.2 s transition; the others stay at rest
-  test('the hovered button gets brighter with a soft glow of its own colour, with a 0.2 s transition', async ({ page }) => {
-    await installFakeBridge(page);
-    await page.goto(startupPageUrl({ kind: 'loading' }));
-    const { close, minimize, maximize } = windowButtons(page);
-    const all = [close, minimize, maximize];
-    await expect(close).toBeVisible();
-    for (const [i, button] of all.entries()) {
-      const colour = [RED, YELLOW, GREEN][i]!;
-      await page.mouse.move(600, 400);
-      await button.hover();
-      await expect.poll(async () => (await buttonLook(button)).filter, `${colour} hovered`).toBe('brightness(1.08)');
-      await expect.poll(async () => parseShadows((await buttonLook(button)).shadow).length, `${colour}: glow only`).toBe(1);
-      const look = await buttonLook(button);
-      const shadows = parseShadows(look.shadow);
-      const glow = shadows.find((shadow) => shadow.lengths === '0px 0px 8px 1px');
-      expect(glow, `a 0 0 8px 1px glow and no border: ${look.shadow}`).toBeDefined();
-      expectColour(glow!.colour, glowOf(colour), `glow of ${colour}`);
-      const durations = transitionDurations(look);
-      expect(durations['filter'], `filter transition: ${look.transitionProperty} / ${look.transitionDuration}`).toBe('0.2s');
-      expect(durations['box-shadow'], `box-shadow transition: ${look.transitionProperty} / ${look.transitionDuration}`).toBe('0.2s');
-      for (const other of all.filter((b) => b !== button)) {
-        const rest = await buttonLook(other);
-        expect(rest.filter, 'a button not under the pointer has no filter').toBe('none');
-        expect(rest.shadow, 'a button not under the pointer has no glow').toBe('none');
+    // REQ-8, REQ-11: a pressed dot gets darker, with a 0.2 s transition
+    test('a pressed dot gets darker: brightness 0.85 while the pointer button is down, with a 0.2 s filter transition', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
+      await expect(close).toBeVisible();
+      for (const button of [close, minimize, maximize]) {
+        const look = await buttonLook(button);
+        expect(transitionDurations(look)['filter'], `filter transition: ${look.transitionProperty} / ${look.transitionDuration}`).toBe('0.2s');
+        await button.hover();
+        await page.mouse.down();
+        await expect.poll(async () => (await buttonLook(button)).filter, `${await button.getAttribute('aria-label')} pressed`).toBe('brightness(0.85)');
+        await page.mouse.move(600, 400);
+        await page.mouse.up();
       }
-    }
-  });
+      expect(await windowCalls(page), 'releasing outside the button asks nothing').toEqual([]);
+    });
 
-  // REQ-38: a pressed button gets darker
-  test('a pressed button gets darker: brightness 0.85 while the pointer button is down', async ({ page }) => {
-    await installFakeBridge(page);
-    await page.goto(startupPageUrl({ kind: 'loading' }));
-    const { close, minimize, maximize } = windowButtons(page);
-    await expect(close).toBeVisible();
-    for (const button of [close, minimize, maximize]) {
-      await button.hover();
-      await page.mouse.down();
-      await expect.poll(async () => (await buttonLook(button)).filter, `${await button.getAttribute('aria-label')} pressed`).toBe('brightness(0.85)');
-      await page.mouse.move(600, 400);
-      await page.mouse.up();
-    }
-    expect(await windowCalls(page), 'releasing outside the button asks nothing').toEqual([]);
+    // REQ-6, REQ-11: outward triangles when a click maximizes, inward when it restores, following each change
+    test('the green dot shows inward triangles while maximized and outward triangles otherwise, following each change', async ({ page }) => {
+      const { maximize, restore } = await surface.open(page, { maximized: true });
+      await expect(restore).toBeVisible();
+      await restore.hover();
+      await expect.poll(() => glyphShape(restore), { message: 'maximized: triangles point in' }).toBe('in');
+      await emitMaximized(page, false);
+      await expect(maximize).toBeVisible();
+      await expect.poll(() => glyphShape(maximize), { message: 'not maximized: triangles point out' }).toBe('out');
+      await emitMaximized(page, true);
+      await expect(restore).toBeVisible();
+      await expect.poll(() => glyphShape(restore), { message: 'maximized again: triangles point in' }).toBe('in');
+    });
   });
-});
+}
 
 // useDesktopBridge contract: a bridge without the window functions leaves the buttons inert, never broken
 test('with a desktop bridge that has no window functions the buttons show "Maximize" and a click raises no error', async ({ page }) => {
@@ -541,7 +586,7 @@ test('in the browser the top bar has no window buttons and the logo sits at its 
   await installFakeBridge(page);
   await page.reload();
   const desktopLogo = (await bar.getByText('VX', { exact: true }).boundingBox())!;
-  expect(desktopLogo.x - logo.x, 'the desktop window adds the buttons before the logo').toBeGreaterThanOrEqual(12 * 3 + 8 * 2);
+  expect(desktopLogo.x - logo.x, 'the desktop window adds the buttons before the logo').toBeGreaterThanOrEqual(14 * 3 + 9 * 2);
 });
 
 test.describe('WindowButtons on the StartupPage', () => {
@@ -561,7 +606,8 @@ test.describe('WindowButtons on the StartupPage', () => {
       expect(red!.x).toBeCloseTo(14, 0);
       // The 1 px bottom line sits inside the 38 px, so the centre may be half a pixel above 19.
       expect(Math.abs(red!.y + red!.height / 2 - 19), 'centred in the 38 px bar').toBeLessThanOrEqual(0.5);
-      for (const x of [red!.x + 6, (red!.x + 12 + yellow!.x) / 2, yellow!.x + 6, (yellow!.x + 12 + green!.x) / 2, green!.x + 6]) {
+      const middle = (box: { x: number; width: number }) => box.x + box.width / 2;
+      for (const x of [middle(red!), (red!.x + red!.width + yellow!.x) / 2, middle(yellow!), (yellow!.x + yellow!.width + green!.x) / 2, middle(green!)]) {
         expect(await regionAt(page, x, 19), `at ${x}`).toBe('no-drag');
       }
       expect(await regionAt(page, green!.x + 40, 19), 'the bar right of the buttons').toBe('drag');
