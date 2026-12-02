@@ -167,7 +167,7 @@ describe('startupPageHtml rest glow and press highlight (plan-golden_gate_dots)'
       .map((r) => r.body)
       .join(';');
   const pressed = (selector: string) => /:active:hover|:hover:active/.test(selector);
-  const shadow = /(rgb\(0 0 0 \/ 0?\.18\)|rgba\(0, ?0, ?0, ?0?\.18\))/;
+  const shadow = /(rgb\(0 0 0 \/ 0?\.1\)|rgba\(0, ?0, ?0, ?0?\.1\))/;
 
   it.each([
     ['red', '#fca39a', '#e4554a', '#ff9c90', '#ffc4bc', /rgba?\(255,? 120,? 110,? (\/ )?0?\.55\)/, '#d40000'],
