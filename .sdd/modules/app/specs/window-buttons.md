@@ -17,25 +17,32 @@ Current look shows (the Golden Gate dots of `.sdd/mockups/golden_gate_dots/refer
 - a row of three 14 px circles, 9 px apart, in this order: red, yellow, green. 6 px of extra space before the red one and after the green one.
 - each dot, by its tokens (ThemeTokens):
 
-  | Dot | Fill | Border | Symbol |
-  |-----|------|--------|--------|
-  | red (close) | `--window-close` | `--window-close-border` | `--window-close-symbol` |
-  | yellow (minimize) | `--window-minimize` | `--window-minimize-border` | `--window-minimize-symbol` |
-  | green (maximize) | `--window-maximize` | `--window-maximize-border` | `--window-maximize-symbol` |
+  | Dot | Fill | Border | Glow | Rim | Symbol |
+  |-----|------|--------|------|-----|--------|
+  | red (close) | `--window-close` | `--window-close-border` | `--window-close-glow` | `--window-close-rim` | `--window-close-symbol` |
+  | yellow (minimize) | `--window-minimize` | `--window-minimize-border` | `--window-minimize-glow` | `--window-minimize-rim` | `--window-minimize-symbol` |
+  | green (maximize) | `--window-maximize` | `--window-maximize-border` | `--window-maximize-glow` | `--window-maximize-rim` | `--window-maximize-symbol` |
 
-- at rest → the fill, a 0.5 px border in the darker shade, and the depth: a top-to-bottom gradient from no white to white at 22 % over the fill. No symbol, no shadow, no filter.
+  Press tokens, per dot `<dot>` = `close`, `minimize`, `maximize`: `--window-<dot>-pressed` (fill), `--window-<dot>-pressed-glow`, `--window-<dot>-halo`, `--window-<dot>-symbol-pressed`.
+
+- at rest → the rest glow of `.sdd/mockups/golden_gate_dots/rest-glow.png`: over the fill, a radial gradient centred at 50 % 80 % (bottom centre), from the glow shade, to the fill at 55 %, to the rim shade at the edge; a 0.5 px border in the darker shade; a faint soft shadow below (`0 1px 1.5px` `--window-shadow`). No symbol, no filter.
 - each button holds an 8 px symbol in its own symbol shade:
   - red → a cross (`DotCloseGlyph`). Yellow → a minus (`DotMinimizeGlyph`).
   - green, window not maximized → two filled triangles that point out (`DotMaximizeGlyph`). Maximized → two filled triangles that point in (`DotRestoreGlyph`).
 - pointer over the group, gaps included → all three symbols are visible.
 - pointer away from the group → the symbols are hidden. Keyboard focus does not show them.
 - hovered button → no glow and no filter: it looks as at rest, plus the symbols.
-- pressed button → `filter: brightness(0.85)`, with a 0.2 s transition.
+- pressed with the pointer over it (`:active:hover`) → the press highlight of `.sdd/mockups/golden_gate_dots/press-frames.png`:
+  - a layer over the dot (`::before`, border included) becomes opaque: a radial gradient from the pressed glow (bottom centre) to the pressed fill at 70 %, with a halo `0 0 3px 1px` in the halo shade.
+  - the button grows with `transform: scale(1.12)` and is drawn above its neighbours (`z-index: 1`); the other dots and the logo keep their place.
+  - the symbol takes the vivid pressed shade, drawn above the layer.
+  - no filter.
+- fades → fade in on press in 0.12 s (opacity of the layer, transform, symbol colour). Fade out in 0.4 s on release, and when the pointer leaves the dot while the button is still down. A release away from the dot is no click: no action.
 
 Current look, inactive window:
 - the group follows the window focus: `document.hasFocus()` at mount, then the `focus` and `blur` events of `window`. While the window has no focus the group carries the class `inactive`; `focus` removes it.
-- inactive, pointer away from the group → the three dots are flat grey: fill `--window-inactive`, 0.5 px border `--window-inactive-border`, no gradient, no symbol.
-- inactive, pointer over the group → the dots show their colours, gradient and symbols, as in an active window.
+- inactive, pointer away from the group → the three dots are flat grey: fill `--window-inactive`, 0.5 px border `--window-inactive-border`, no gradient, no shadow, no symbol.
+- inactive, pointer over the group → the dots show their colours, rest glow, shadow and symbols, and a press shows the highlight, as in an active window.
 - window focused again → the dots get their colours back.
 
 Windows 11 look shows:
@@ -58,7 +65,7 @@ Keyboard:
 
 - The group is never a drag area (`-webkit-app-region: no-drag`), also in the gaps between the buttons.
 - The group sits above the dialog backdrop (z-index 120, above 100 and 110): visible and clickable while a dialog is open.
-- Current look: fill, border and symbol shades are the same in every theme. Each symbol has at least 3:1 contrast on its fill, from top to bottom of the gradient.
+- Current look: all the dot shades (fill, border, glow, rim, press, halo, symbols, shadow) are the same in every theme. Each symbol has at least 3:1 contrast on its fill and on its glow shade.
 - Current look: the grey of an inactive window follows the theme and stays visible on the top bar in Light, Dark and Dark Blue.
 - Windows 11 look: the window focus changes nothing.
 - Current look: one look on every platform (macOS, Ubuntu, WSL): no platform branch.
@@ -76,4 +83,4 @@ Keyboard:
 - `plan-wsl_support/REQ-28`, `plan-wsl_support/REQ-29`, `plan-wsl_support/REQ-30`, `plan-wsl_support/REQ-31`, `plan-wsl_support/REQ-34`, `plan-wsl_support/REQ-39`, `plan-wsl_support/REQ-40`
 - `plan-ui_restyle/REQ-4`, `plan-ui_restyle/REQ-5`, `plan-ui_restyle/REQ-6`, `plan-ui_restyle/REQ-7`, `plan-ui_restyle/REQ-8`, `plan-ui_restyle/REQ-9`, `plan-ui_restyle/REQ-10`, `plan-ui_restyle/REQ-11`
 - `plan-dark_blue_theme/REQ-7`, `plan-dark_blue_theme/REQ-8`
-- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-3`, `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-6`, `plan-golden_gate_dots/REQ-7`, `plan-golden_gate_dots/REQ-8`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-10`, `plan-golden_gate_dots/REQ-12`, `plan-golden_gate_dots/REQ-13`, `plan-golden_gate_dots/REQ-14`, `plan-golden_gate_dots/REQ-15`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-17`, `plan-golden_gate_dots/REQ-18`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`
+- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-3`, `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-6`, `plan-golden_gate_dots/REQ-7`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-10`, `plan-golden_gate_dots/REQ-12`, `plan-golden_gate_dots/REQ-13`, `plan-golden_gate_dots/REQ-14`, `plan-golden_gate_dots/REQ-15`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-17`, `plan-golden_gate_dots/REQ-18`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`, `plan-golden_gate_dots/REQ-25`, `plan-golden_gate_dots/REQ-26`, `plan-golden_gate_dots/REQ-27`, `plan-golden_gate_dots/REQ-28`, `plan-golden_gate_dots/REQ-29`, `plan-golden_gate_dots/REQ-30`, `plan-golden_gate_dots/REQ-31`, `plan-golden_gate_dots/REQ-32`, `plan-golden_gate_dots/REQ-33`

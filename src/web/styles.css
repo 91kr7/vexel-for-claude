@@ -473,47 +473,89 @@ input {
 
 .window-button {
   flex: none;
+  position: relative;
   width: 14px;
   height: 14px;
   border: 0.5px solid var(--window-border);
   border-radius: 50%;
   color: var(--window-symbol);
   background-color: var(--window-colour);
-  background-image: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22));
-  box-shadow: none;
-  transition: filter 0.2s;
+  background-image: radial-gradient(circle at 50% 80%, var(--window-glow), var(--window-colour) 55%, var(--window-rim) 100%);
+  box-shadow: 0 1px 1.5px var(--window-shadow);
+  transition: transform 0.4s, color 0.4s;
 }
 
-.window-button:active {
-  filter: brightness(0.85);
+/* Press highlight: lighter fill and halo, faded in on press and out on release or when the pointer leaves. */
+.window-button::before {
+  content: '';
+  position: absolute;
+  inset: -0.5px;
+  border-radius: 50%;
+  background-image: radial-gradient(circle at 50% 80%, var(--window-pressed-glow), var(--window-pressed) 70%);
+  box-shadow: 0 0 3px 1px var(--window-halo);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.window-button:active:hover {
+  z-index: 1;
+  transform: scale(1.12);
+  color: var(--window-symbol-pressed);
+  transition-duration: 0.12s;
+}
+
+.window-button:active:hover::before {
+  opacity: 1;
+  transition-duration: 0.12s;
 }
 
 .window-close {
   --window-colour: var(--window-close);
   --window-border: var(--window-close-border);
   --window-symbol: var(--window-close-symbol);
+  --window-glow: var(--window-close-glow);
+  --window-rim: var(--window-close-rim);
+  --window-pressed: var(--window-close-pressed);
+  --window-pressed-glow: var(--window-close-pressed-glow);
+  --window-halo: var(--window-close-halo);
+  --window-symbol-pressed: var(--window-close-symbol-pressed);
 }
 
 .window-minimize {
   --window-colour: var(--window-minimize);
   --window-border: var(--window-minimize-border);
   --window-symbol: var(--window-minimize-symbol);
+  --window-glow: var(--window-minimize-glow);
+  --window-rim: var(--window-minimize-rim);
+  --window-pressed: var(--window-minimize-pressed);
+  --window-pressed-glow: var(--window-minimize-pressed-glow);
+  --window-halo: var(--window-minimize-halo);
+  --window-symbol-pressed: var(--window-minimize-symbol-pressed);
 }
 
 .window-maximize {
   --window-colour: var(--window-maximize);
   --window-border: var(--window-maximize-border);
   --window-symbol: var(--window-maximize-symbol);
+  --window-glow: var(--window-maximize-glow);
+  --window-rim: var(--window-maximize-rim);
+  --window-pressed: var(--window-maximize-pressed);
+  --window-pressed-glow: var(--window-maximize-pressed-glow);
+  --window-halo: var(--window-maximize-halo);
+  --window-symbol-pressed: var(--window-maximize-symbol-pressed);
 }
 
-/* Inactive window: grey dots, back to their colours under the pointer. */
+/* Inactive window: flat grey dots, back to their colours under the pointer. */
 .window-buttons.inactive:not(:hover) .window-button {
   --window-colour: var(--window-inactive);
   --window-border: var(--window-inactive-border);
   background-image: none;
+  box-shadow: none;
 }
 
 .window-button .dot-glyph {
+  position: relative;
   width: 8px;
   height: 8px;
   visibility: hidden;

@@ -36,3 +36,5 @@
 | 2026-12-02 | plan (fix 2) | questions planner: inactive glow, green press colour, REQ-33 | decided | Inactive grey stays flat (`alignment.png`); green follows the same lighter rule; REQ-33 kept as a checkable spec assumption |
 | 2026-12-02 | plan (fix 2) | G2 requirements | pass | REQ-25..34 cover the new spec lines; REQ-2 and REQ-8 marked replaced, ids kept |
 | 2026-12-02 | plan (fix 2) | G3 coverage | pass | `alignment` reopened (human decision); INT-3..7 code only, paths exist; REQ-25..34 covered and in acceptance scenarios; no departure |
+| 2026-12-02 | dev | G4 development, alignment (reopened) | pass | Builds green (re-run); only INT-3..7 files plus specs and index; no test file |
+| 2026-12-02 | dev | divergences: `::before` press layer, green press shades guessed, pressed red symbol 2.7:1 | decided | Technical: a gradient cannot fade, so a layer does; no pressed green frame exists; the 3:1 rule covers the rest state only |
