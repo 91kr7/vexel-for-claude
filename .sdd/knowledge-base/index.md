@@ -20,3 +20,4 @@
 | e2e-load-proof-time-limits | guideline | development, test | No e2e test fails only from load: timeouts and limits on measured durations are load-proof | `entries/e2e-load-proof-time-limits.md` |
 | settings-updates-last | guideline | analysis, planning, development, test | The Updates section is always the last one of the settings popup | `entries/settings-updates-last.md` |
 | macos-keeps-linux-tests | guideline | planning, development, test | A test adapted for macOS keeps passing on Linux; no Linux test is removed, weakened or turned off on Linux | `entries/macos-keeps-linux-tests.md` |
+| tests-run-by-tester | guideline | test, orchestration | The orchestrator runs no test suite itself; every test run, the Linux container check included, goes through the sdd-tester subagent | `entries/tests-run-by-tester.md` |
