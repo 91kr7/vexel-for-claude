@@ -25,7 +25,7 @@ Current look shows (the Golden Gate dots of `.sdd/mockups/golden_gate_dots/refer
 
   Press tokens, per dot `<dot>` = `close`, `minimize`, `maximize`: `--window-<dot>-pressed` (fill), `--window-<dot>-pressed-glow`, `--window-<dot>-halo`, `--window-<dot>-symbol-pressed`.
 
-- at rest → the rest glow of `.sdd/mockups/golden_gate_dots/rest-glow.png`: over the fill, a radial gradient centred at 50 % 80 % (bottom centre), from the glow shade, to the fill at 55 %, to the rim shade at the edge; a 0.5 px border in the darker shade; a faint soft shadow below (`0 1px 1.5px` `--window-shadow`). No symbol, no filter.
+- at rest → the rest glow of `.sdd/mockups/golden_gate_dots/rest-glow.png`: over the fill, a radial gradient centred at 50 % 80 % (bottom centre), from the glow shade, to the fill at 55 %, to the rim shade at the edge; a 0.5 px hairline (an inset `box-shadow`, not a CSS border, which Chromium draws as 1 px) in the darker shade; a faint soft shadow below (`0 1px 1.5px` `--window-shadow`). No symbol, no filter.
 - each button holds an 8 px symbol in its own symbol shade:
   - red → a cross (`DotCloseGlyph`). Yellow → a minus (`DotMinimizeGlyph`).
   - green, window not maximized → two filled triangles that point out (`DotMaximizeGlyph`). Maximized → two filled triangles that point in (`DotRestoreGlyph`).
@@ -41,7 +41,7 @@ Current look shows (the Golden Gate dots of `.sdd/mockups/golden_gate_dots/refer
 
 Current look, inactive window:
 - the group follows the window focus: `document.hasFocus()` at mount, then the `focus` and `blur` events of `window`. While the window has no focus the group carries the class `inactive`; `focus` removes it.
-- inactive, pointer away from the group → the three dots are flat grey: fill `--window-inactive`, 0.5 px border `--window-inactive-border`, no gradient, no shadow, no symbol.
+- inactive, pointer away from the group → the three dots are flat grey: fill `--window-inactive`, 0.5 px inset hairline `--window-inactive-border`, no gradient, no shadow, no symbol.
 - inactive, pointer over the group → the dots show their colours, rest glow, shadow and symbols, and a press shows the highlight, as in an active window.
 - window focused again → the dots get their colours back.
 

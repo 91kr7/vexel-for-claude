@@ -476,12 +476,13 @@ input {
   position: relative;
   width: 14px;
   height: 14px;
-  border: 0.5px solid var(--window-border);
+  border: none;
   border-radius: 50%;
   color: var(--window-symbol);
   background-color: var(--window-colour);
   background-image: radial-gradient(circle at 50% 80%, var(--window-glow), var(--window-colour) 55%, var(--window-rim) 100%);
-  box-shadow: 0 1px 1.5px var(--window-shadow);
+  /* A real 0.5 px hairline: Chromium draws a 0.5 px border as a full 1 px. */
+  box-shadow: inset 0 0 0 0.5px var(--window-border), 0 1px 1.5px var(--window-shadow);
   transition: transform 0.4s, color 0.4s;
 }
 
@@ -489,7 +490,7 @@ input {
 .window-button::before {
   content: '';
   position: absolute;
-  inset: -0.5px;
+  inset: 0;
   border-radius: 50%;
   background-image: radial-gradient(circle at 50% 80%, var(--window-pressed-glow), var(--window-pressed) 70%);
   box-shadow: 0 0 3px 1px var(--window-halo);
@@ -551,7 +552,7 @@ input {
   --window-colour: var(--window-inactive);
   --window-border: var(--window-inactive-border);
   background-image: none;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 0.5px var(--window-border);
 }
 
 .window-button .dot-glyph {
