@@ -25,3 +25,6 @@
 | 2026-12-02 | analysis (fix) | question analyst: fix or evolution | decided | Fix: the analysis asks for dots that match the native ones side by side in size and spacing; the human calls the result a misalignment; same-day work merged in PR #51 |
 | 2026-12-02 | analysis (fix) | size check | sent back | `narrow` budget 80, actual 90 (once only) |
 | 2026-12-02 | analysis (fix) | G1 analysis | pass | 78 lines; fix request kept raw; two requirements (edge distance about 20 px, top bar shifts by the same amount); vertical position out of scope |
+| 2026-12-02 | plan (fix) | questions planner: REQ-22 extent, REQ-23 startup screen, REQ-24 Windows 11 | decided | All derived from the fixed spec: logo and name move, right end stays; startup screen included; Windows 11 unchanged |
+| 2026-12-02 | plan (fix) | G2 requirements | pass | REQ-21..24 cover the two new spec lines; REQ-23 and REQ-24 split for separate checks |
+| 2026-12-02 | plan (fix) | G3 coverage | pass | Batch `alignment`: 2 code INTs (`styles.css`, `startup-page.ts`), tests in the notes only; REQ-21..24 covered and in acceptance scenarios; certified batches not reopened |

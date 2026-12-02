@@ -15,6 +15,8 @@ Words used below, as in the spec:
 - "Reference screenshot" → `.sdd/mockups/golden_gate_dots/reference.png`, the screenshot of the request: the native Golden Gate dots above, the current Vexel dots below.
 - "Startup screen" → what the desktop window shows while the backend starts, or when it cannot start (`plan-ui_restyle`).
 - "Inactive window" → the desktop window does not have the focus.
+- "Alignment screenshot" (fix of 2026-12-02) → `.sdd/mockups/golden_gate_dots/alignment.png`: a native Golden Gate window above, Vexel below.
+- "Distance from the edge" → the space between the left edge of the window and the left side of the first dot (red).
 
 ## Feature: Golden Gate look
 
@@ -46,6 +48,17 @@ Words used below, as in the spec:
 | REQ-19 | The grey dots are visible on the top bar in the dark and in the light theme. |
 | REQ-20 | The dots of the startup screen follow REQ-16 to REQ-18 too. |
 
+## Feature: Alignment (fix of 2026-12-02)
+
+Today the first dot starts about 14 px from the left edge of the window. The native Golden Gate dots start about 20 px from it.
+
+| ID | Requirement |
+|----|-------------|
+| REQ-21 | In the top bar, the distance from the edge of the dots is the one of the native Golden Gate dots in the alignment screenshot. |
+| REQ-22 | The logo, the name and the rest of the top bar move right by the same amount as the dots: the space between the green dot and the logo does not change. |
+| REQ-23 | On the startup screen, the distance from the edge of the dots is the same as in the top bar. |
+| REQ-24 | In the Windows 11 look, the window buttons and the rest of the top bar keep their place. |
+
 ## Assumptions
 
 The gatekeeper validated REQ-1 to REQ-20 and the two features on 2026-12-02.
@@ -56,6 +69,15 @@ The gatekeeper validated REQ-1 to REQ-20 and the two features on 2026-12-02.
 - **Startup screen (REQ-11, REQ-20).** The spec asks for the new look "wherever the app shows the macOS-style dots". The startup screen shows them, so it gets the same look and the same inactive state. The gatekeeper confirmed it.
 - **Order of the features.** "Golden Gate look" comes first. "Inactive window" builds on its colours.
 
+Fix of 2026-12-02. The gatekeeper validated REQ-21 to REQ-24 and confirmed the three assumptions on REQ-22, REQ-23 and REQ-24 on 2026-12-02.
+
+- **Value (REQ-21).** The request gives no exact value. The implementer takes the distance from the alignment screenshot, about 20 px. This comes from the spec.
+- **"The rest of the top bar" (REQ-22).** It means what follows the dots on the left: the logo, "Vexel", "for Claude" and the installed version. The plan usage button stays at the right end of the bar: it does not sit after the dots, and the spec does not move the right end.
+- **Startup screen (REQ-23).** The spec asks for the new distance "wherever the app shows the macOS-style dots". The startup screen shows them, as for REQ-11 and REQ-20. It has no logo or name, so REQ-22 does not apply to it.
+- **Windows 11 look (REQ-24).** The spec keeps the Windows 11 buttons in their place and leaves the Windows 11 look out of scope. The logo of that look has no dots before it, so it does not move either.
+- **Browser.** The browser shows no dots, so its top bar does not move (`plan-mac_title_bar/REQ-25`). No new REQ.
+- **Same size and gap.** Size and gap of the dots already match the alignment screenshot (spec). REQ-1 stays as it is.
+
 ## Constraints on the whole plan
 
 These are not REQs. They apply to every REQ above.
@@ -63,4 +85,5 @@ These are not REQs. They apply to every REQ above.
 - This plan replaces the look set by `plan-ui_restyle/REQ-4` to `REQ-7`, `REQ-9`, and the matching parts of `REQ-37` to `REQ-39`. It also replaces the `plan-mac_title_bar` assumption that the dots keep their colours in an inactive window.
 - Every other requirement of `plan-mac_title_bar`, `plan-ui_restyle` and `plan-macos_support` stays true.
 - The browser client still shows no dots (`plan-mac_title_bar/REQ-25`).
-- Out of scope: drag, double click and resize; the stretch or bounce animation of the native dots; native macOS window buttons, full screen and the tiling menu; the rest of the top bar.
+- REQ-21 to REQ-23 replace the 14 px distance from the edge of the dots, in the top bar and on the startup screen.
+- Out of scope: drag, double click and resize; the stretch or bounce animation of the native dots; native macOS window buttons, full screen and the tiling menu; the vertical position of the dots and the height of the top bar; the rest of the top bar, apart from its shift to the right (REQ-22).
