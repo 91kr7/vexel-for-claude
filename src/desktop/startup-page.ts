@@ -13,7 +13,7 @@ const STYLE = `
   }
   .title-bar {
     position: fixed; top: 0; left: 0; right: 0; height: 38px; box-sizing: border-box;
-    display: flex; align-items: center; padding: 0 14px;
+    display: flex; align-items: center; padding: 0 20px;
     background: #f6f8fb; border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     -webkit-app-region: drag;
   }

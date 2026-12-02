@@ -22,7 +22,7 @@ Shows:
 - on the right: the PlanUsageButton.
 
 Desktop window (`isDesktopWindow()` is `true`):
-- current look → the WindowButtons (macOS buttons) at the left end, before the logo mark.
+- current look → the WindowButtons (macOS buttons) at the left end, before the logo mark. The red dot starts 20 px from the window edge, as the native Golden Gate dots of `.sdd/mockups/golden_gate_dots/alignment.png`; the logo mark starts 14 px after the green dot (the 6 px after the dots and the 8 px brand gap), as before the shift. The rest of the left end moves right with them; the right end does not move.
 - Windows 11 look → the WindowButtons (Windows-style buttons) at the right end, after the PlanUsageButton, flush with the window edge. Nothing before the logo mark.
   - at every window width the WindowButtons stay whole at the right end. When the bar is too narrow, the controls before them go under them and are hidden; the logo and "Vexel" stay visible.
 - a change of look moves the WindowButtons at once; the rest of the bar keeps its state.
@@ -58,3 +58,4 @@ Browser (`isDesktopWindow()` is `false`):
 - `plan-ui_restyle/REQ-1`, `plan-ui_restyle/REQ-2`
 - `plan-settings_dialog/REQ-16`, `plan-settings_dialog/REQ-17`, `plan-settings_dialog/REQ-24`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
+- `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`, `plan-golden_gate_dots/REQ-24`

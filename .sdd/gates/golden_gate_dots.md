@@ -22,3 +22,12 @@
 | 2026-12-02 | test | `session-registry.test.ts:216` timeout in the full macOS unit run | decided | Outside the plan; passes alone; same 5 s timeout under load seen on the `macos_support` base commit |
 | 2026-12-02 | test | G5 tests, inactive-window | pass | Only test files; no `.only`/`.skip`; REQ-16..20 tested; batch re-run green on macOS (74 unit, 57 e2e); tester closing run on macOS 1141 e2e green after the `colours-type` fix, unit 5748 green and 1 load timeout outside the plan |
 | 2026-12-02 | test | closing run in the Linux container | pass | e2e 1142 green, 1 red `fixed-order.spec.ts:127` (flaky on the base commit; 9/9 green on re-run); unit 5742 green, 1 red `process-reader` (container pid 1, red on the base commit) |
+| 2026-12-02 | analysis (fix) | question analyst: fix or evolution | decided | Fix: the analysis asks for dots that match the native ones side by side in size and spacing; the human calls the result a misalignment; same-day work merged in PR #51 |
+| 2026-12-02 | analysis (fix) | size check | sent back | `narrow` budget 80, actual 90 (once only) |
+| 2026-12-02 | analysis (fix) | G1 analysis | pass | 78 lines; fix request kept raw; two requirements (edge distance about 20 px, top bar shifts by the same amount); vertical position out of scope |
+| 2026-12-02 | plan (fix) | questions planner: REQ-22 extent, REQ-23 startup screen, REQ-24 Windows 11 | decided | All derived from the fixed spec: logo and name move, right end stays; startup screen included; Windows 11 unchanged |
+| 2026-12-02 | plan (fix) | G2 requirements | pass | REQ-21..24 cover the two new spec lines; REQ-23 and REQ-24 split for separate checks |
+| 2026-12-02 | plan (fix) | G3 coverage | pass | Batch `alignment`: 2 code INTs (`styles.css`, `startup-page.ts`), tests in the notes only; REQ-21..24 covered and in acceptance scenarios; certified batches not reopened |
+| 2026-12-02 | dev | G4 development, alignment | pass | Builds green (re-run); `.window-buttons` margin 0 6px (14 + 6 = 20 px), startup `.title-bar` padding 0 20px; `.top-bar` padding unchanged; specs updated; no test file |
+| 2026-12-02 | test | G5 tests, alignment | pass | Only test files; no `.only`/`.skip`; REQ-21..24 tested; macOS closing run 1147 e2e green, unit 5749 green and 1 load timeout outside the plan (`main.test.ts`, passes alone); Linux by the tester: 1147 e2e green, unit 5743 green and the container-only `process-reader` |
+| 2026-12-02 | test | test runs by the orchestrator | human decision | Test runs go through `sdd-tester` only; KB `tests-run-by-tester` |
