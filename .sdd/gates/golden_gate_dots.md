@@ -9,3 +9,8 @@
 | 2026-12-02 | analysis | question analyst: grey dots in an inactive window | human decision | Yes, as on Golden Gate |
 | 2026-12-02 | analysis | question analyst: green dot symbol | decided | Golden Gate triangles, outward to maximize and inward to restore; never full screen (`macos_support` human decision) |
 | 2026-12-02 | analysis | G1 analysis | pass | 78/80 lines (narrow); request kept raw; hover glow removal and hover colours in an inactive window follow the Golden Gate reference |
+| 2026-12-02 | plan | question planner: reference screenshot in the repository | decided | Copied to `.sdd/mockups/golden_gate_dots/reference.png`, following the existing `.sdd/mockups/` folders |
+| 2026-12-02 | plan | question planner: startup screen dots | decided | Included, with the inactive state: spec asks for the look wherever the Mac-style dots show |
+| 2026-12-02 | plan | G2 requirements | pass | REQ-1..20 cover every requirement of the spec; REQ-1 is a side-by-side visual check |
+| 2026-12-02 | plan | G3 coverage | sent back | Test INTs in developer batches (golden-gate-look INT-7..9, inactive-window INT-5..6): move them to the tester notes |
+| 2026-12-02 | plan | G3 coverage | pass | Code INTs only (6 + 4 `modify`, paths exist); every REQ covered; REQ lists match; no cycle; acceptance scenarios cover REQ-1..20 |
