@@ -1,4 +1,4 @@
-// Tests of plan-desktop_app, batch desktop-window: StartupPage spec (REQ-7), of plan-mac_title_bar, batch window-buttons (REQ-23), and of plan-ui_restyle, batch startup-page (REQ-36, REQ-38), of plan-cool_slate_light, batch cool-slate-palette (light palette), and of plan-golden_gate_dots, batch golden-gate-look (REQ-11).
+// Tests of plan-desktop_app, batch desktop-window: StartupPage spec (REQ-7), of plan-mac_title_bar, batch window-buttons (REQ-23), and of plan-ui_restyle, batch startup-page (REQ-36, REQ-38), of plan-cool_slate_light, batch cool-slate-palette (light palette), and of plan-golden_gate_dots, batches golden-gate-look (REQ-11) and inactive-window (REQ-20).
 // The computed look is checked in the browser by e2e/window-buttons.spec.ts and e2e/title-bar.spec.ts.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -120,6 +120,15 @@ describe('startupPageHtml dots (plan-golden_gate_dots)', () => {
 
   it('the filter changes with a 0.2 s transition', () => {
     expect(css).toMatch(/\.window-button \{[^}]*transition:[^;}]*filter 0?\.2s/);
+  });
+
+  // plan-golden_gate_dots/REQ-20, StartupPage "inactive window": the light greys of ThemeTokens, never the dark ones.
+  // The blur and focus behaviour runs in the browser, under the page policy: e2e/window-buttons.spec.ts.
+  it('inactive group → fill #d4d4d4 and border #b4b4b4, in rules of the inactive class', () => {
+    const inactiveBodies = [...css.matchAll(/([^{}]*\.inactive[^{}]*)\{([^}]*)\}/g)].map((m) => m[2]!).join(';');
+    expect(inactiveBodies).toContain('#d4d4d4');
+    expect(inactiveBodies).toContain('#b4b4b4');
+    for (const dark of ['#545459', '#404045']) expect(css, dark).not.toContain(dark);
   });
 });
 

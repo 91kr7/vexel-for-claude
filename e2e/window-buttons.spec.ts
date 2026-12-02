@@ -1,4 +1,5 @@
 // e2e of plan-mac_title_bar, plan-ui_restyle and plan-golden_gate_dots, in the browser: WindowButtons in the TopBar and on the StartupPage.
+// The window focus is played with synthetic `blur` and `focus` events: the real focus of the window needs Electron.
 // A fake `window.desktopBridge` records the window requests and plays the maximized state; Electron is checked in e2e/desktop-window.spec.ts.
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { startupPageUrl } from '../src/desktop/startup-page.js';
@@ -16,6 +17,9 @@ const YELLOW = 'rgb(249, 187, 44)'; // #f9bb2c
 const GREEN = 'rgb(98, 204, 50)'; // #62cc32
 const BORDERS = ['rgb(196, 36, 27)', 'rgb(176, 105, 10)', 'rgb(35, 128, 10)']; // #c4241b, #b0690a, #23800a
 const SYMBOLS = ['rgb(154, 0, 0)', 'rgb(176, 63, 0)', 'rgb(42, 106, 0)']; // #9a0000, #b03f00, #2a6a00
+// plan-golden_gate_dots, ThemeTokens: fill and border of the grey dots of an inactive window, by theme.
+const GREY_DARK = { fill: 'rgb(84, 84, 89)', border: 'rgb(64, 64, 69)' }; // #545459, #404045 (Dark and Dark Blue)
+const GREY_LIGHT = { fill: 'rgb(212, 212, 212)', border: 'rgb(180, 180, 180)' }; // #d4d4d4, #b4b4b4 (Light and StartupPage)
 
 const topBar = (page: Page) => page.getByRole('banner');
 const newSessionDialog = (page: Page) => page.getByRole('dialog', { name: 'New Claude Code Session' });
@@ -555,6 +559,143 @@ for (const surface of surfaces) {
     });
   });
 }
+
+const blurWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
+const focusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+/** Flat grey dots of an inactive window: the grey fill and border on every side, no gradient, no symbol. */
+async function expectGreyDots(buttons: Locator[], grey: { fill: string; border: string }, label: string): Promise<void> {
+  for (const [i, button] of buttons.entries()) {
+    await expect.poll(async () => (await buttonLook(button)).background, `${label}, dot ${i}: grey fill`).toBe(grey.fill);
+    const look = await buttonLook(button);
+    expect(look.border, `${label}, dot ${i}: grey border`).toBe(`solid ${grey.border}`);
+    expect(look.borders, `${label}, dot ${i}: the same border on every side`).toEqual([look.border, look.border, look.border]);
+    expect(look.image, `${label}, dot ${i}: no gradient`).toBe('none');
+  }
+  expect(await symbolsShown(buttons), `${label}: no symbol`).toEqual([false, false, false]);
+}
+
+/** The Golden Gate dots of an active window: fill, border and depth gradient of each dot. */
+async function expectColouredDots(buttons: Locator[], label: string): Promise<void> {
+  for (const [i, button] of buttons.entries()) {
+    await expect.poll(async () => (await buttonLook(button)).background, `${label}, dot ${i}: its colour`).toBe([RED, YELLOW, GREEN][i]);
+    const look = await buttonLook(button);
+    expect(look.border, `${label}, dot ${i}: its border`).toBe(`solid ${BORDERS[i]}`);
+    expectDepth(look.image, `${label}, dot ${i}`);
+  }
+}
+
+// plan-golden_gate_dots, batch inactive-window: grey dots while the window has no focus (REQ-16 to REQ-18), on the StartupPage too (REQ-20)
+for (const surface of surfaces) {
+  test.describe(`Inactive window dots, ${surface.name}`, () => {
+    // The top bar runs in Dark (the browser's stored choice); the StartupPage is always light.
+    const grey = surface.name === 'top bar' ? GREY_DARK : GREY_LIGHT;
+
+    // REQ-16, REQ-17, REQ-20, WindowButtons and StartupPage "inactive window": grey on window blur, colours back on window focus
+    test('a window blur turns the three dots flat grey with no symbol, and a window focus gives their colours back', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
+      const all = [close, minimize, maximize];
+      await expect(close).toBeVisible();
+      await page.mouse.move(600, 400);
+      await expectColouredDots(all, 'focused window');
+
+      await blurWindow(page);
+      await expectGreyDots(all, grey, 'after blur');
+
+      await focusWindow(page);
+      await expectColouredDots(all, 'after focus');
+      expect(await symbolsShown(all), 'after focus: no symbol at rest').toEqual([false, false, false]);
+    });
+
+    // REQ-18, REQ-20: pointer over the group of an inactive window → colours, gradient and symbols; pointer away → grey again
+    test('with the window inactive, the pointer over the group shows the colours and the symbols; away from it the dots are grey again', async ({ page }) => {
+      const { close, minimize, maximize } = await surface.open(page);
+      const all = [close, minimize, maximize];
+      await expect(close).toBeVisible();
+      await page.mouse.move(600, 400);
+      await blurWindow(page);
+      await expectGreyDots(all, grey, 'inactive, pointer away');
+
+      await minimize.hover();
+      await expectColouredDots(all, 'inactive, pointer over the group');
+      await expect.poll(() => symbolsShown(all), { message: 'inactive, pointer over the group: symbols' }).toEqual([true, true, true]);
+      expect(await symbolColours(all), 'each symbol in the dark shade of its dot').toEqual(SYMBOLS);
+
+      await page.mouse.move(600, 400);
+      await expectGreyDots(all, grey, 'inactive, pointer away again');
+    });
+
+    // REQ-16, REQ-20, WindowButtons and StartupPage "inactive window": `document.hasFocus()` false at load → grey from the start
+    test('a page that loads without the window focus shows grey dots until the window gets the focus', async ({ page }) => {
+      await page.addInitScript(() => {
+        Document.prototype.hasFocus = () => false;
+      });
+      const { close, minimize, maximize } = await surface.open(page);
+      const all = [close, minimize, maximize];
+      await expect(close).toBeVisible();
+      await page.mouse.move(600, 400);
+      await expectGreyDots(all, grey, 'loaded without focus');
+
+      await focusWindow(page);
+      await expectColouredDots(all, 'after focus');
+    });
+  });
+}
+
+// REQ-20, StartupPage "inactive window": the focus is followed without the desktop bridge too
+test('StartupPage with no desktop bridge: grey dots on window blur, colours on window focus', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(startupPageUrl({ kind: 'loading' }));
+  const { close, minimize, maximize } = windowButtons(page);
+  const all = [close, minimize, maximize];
+  await expect(close).toBeVisible();
+  await page.mouse.move(600, 400);
+  await blurWindow(page);
+  await expectGreyDots(all, GREY_LIGHT, 'after blur');
+  await focusWindow(page);
+  await expectColouredDots(all, 'after focus');
+  expect(errors).toEqual([]);
+});
+
+// REQ-19, ThemeTokens and WindowButtons rule: the grey follows the theme and stays visible on the top bar
+test('the grey dots of an inactive window take the grey of each theme and stand out from the top bar in Dark, Light and Dark Blue', async ({ page }) => {
+  await installFakeBridge(page);
+  await page.goto('/');
+  const { close, minimize, maximize } = windowButtons(topBar(page));
+  const all = [close, minimize, maximize];
+  await expect(close).toBeVisible();
+  for (const [theme, attribute, grey] of [['Dark', 'dark', GREY_DARK], ['Light', 'light', GREY_LIGHT], ['Dark Blue', 'dark-blue', GREY_DARK]] as const) {
+    if (theme !== 'Dark') await chooseInSettings(page, theme);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', attribute);
+    await page.mouse.move(600, 400);
+    await blurWindow(page);
+    await expectGreyDots(all, grey, theme);
+    const bar = await topBar(page).evaluate((e) => getComputedStyle(e).backgroundColor);
+    // No contract sets a ratio for the grey: "visible" here means its fill or its border is told apart from the bar at 1.5:1 or more.
+    const best = Math.max(contrastOf(grey.fill, bar), contrastOf(grey.border, bar));
+    expect(best, `${theme}: grey ${grey.fill} / ${grey.border} on the bar ${bar}`).toBeGreaterThanOrEqual(1.5);
+    await focusWindow(page);
+    await expectColouredDots(all, `${theme}, focused again`);
+  }
+});
+
+// WindowButtons rule: in the Windows 11 look the window focus changes nothing
+test('in the Windows 11 look a window blur leaves the caption buttons as they are', async ({ page }) => {
+  await installFakeBridge(page);
+  await page.goto('/');
+  await chooseInSettings(page, 'Windows 11');
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'windows11');
+  const { close, minimize, maximize } = windowButtons(topBar(page));
+  const all = [close, minimize, maximize];
+  await expect(close).toBeVisible();
+  await page.mouse.move(600, 400);
+  const look = () => Promise.all(all.map(async (b) => ({ ...(await buttonLook(b)), symbol: (await symbolColours([b]))[0] })));
+  const focused = await look();
+  await blurWindow(page);
+  await page.waitForTimeout(400);
+  expect(await look(), 'the same look after a window blur').toEqual(focused);
+});
 
 // useDesktopBridge contract: a bridge without the window functions leaves the buttons inert, never broken
 test('with a desktop bridge that has no window functions the buttons show "Maximize" and a click raises no error', async ({ page }) => {
