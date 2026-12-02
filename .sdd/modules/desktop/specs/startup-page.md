@@ -19,7 +19,7 @@ Description:
 
 Shows:
 - both states → the top bar, in the light top bar colours (`#f6f8fb`, 1 px line `rgba(15, 23, 42, 0.08)` at the bottom). It is a drag area (`-webkit-app-region: drag`): it moves the window, and a double click maximizes or restores it.
-- both states → the three window buttons at the left of the bar, 14 px from the edge and centred in its height. Same look, symbols, names, hover and press as the WindowButtons of the current look (module app), with the ThemeTokens values repeated: 14 px circles 9 px apart; fill, 0.5 px border and symbol red `#fa6e64`, `#c4241b`, `#9a0000`; yellow `#f9bb2c`, `#b0690a`, `#b03f00`; green `#62cc32`, `#23800a`, `#2a6a00`. Focus from the keyboard shows a 2 px `#2563eb` ring 2 px away. The group is not a drag area.
+- both states → the three window buttons at the left of the bar, 20 px from the edge (the distance of the TopBar dots, module app) and centred in its height. Same look, symbols, names, hover and press as the WindowButtons of the current look (module app), with the ThemeTokens values repeated: 14 px circles 9 px apart; fill, 0.5 px border and symbol red `#fa6e64`, `#c4241b`, `#9a0000`; yellow `#f9bb2c`, `#b0690a`, `#b03f00`; green `#62cc32`, `#23800a`, `#2a6a00`. Focus from the keyboard shows a 2 px `#2563eb` ring 2 px away. The group is not a drag area.
 - at rest → the fill, the border, a top-to-bottom gradient from no white to white at 22 %; no symbol, no shadow, no filter.
 - pointer over the group → the three symbols of the dot glyphs (IconSet, module app) show: cross, minus, triangles. No glow, no filter.
 - pressed → `brightness(0.85)`, with a 0.2 s transition.
@@ -51,4 +51,4 @@ Actions (through `window.desktopBridge`, the DesktopBridge):
 - `plan-ui_restyle/REQ-36`, `plan-ui_restyle/REQ-37`, `plan-ui_restyle/REQ-38`, `plan-ui_restyle/REQ-39`, `plan-ui_restyle/REQ-40`
 - `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
 - `plan-cool_slate_light/REQ-9`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-12`
-- `plan-golden_gate_dots/REQ-11`, `plan-golden_gate_dots/REQ-20`
+- `plan-golden_gate_dots/REQ-11`, `plan-golden_gate_dots/REQ-20`, `plan-golden_gate_dots/REQ-23`

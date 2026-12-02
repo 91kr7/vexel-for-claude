@@ -28,3 +28,4 @@
 | 2026-12-02 | plan (fix) | questions planner: REQ-22 extent, REQ-23 startup screen, REQ-24 Windows 11 | decided | All derived from the fixed spec: logo and name move, right end stays; startup screen included; Windows 11 unchanged |
 | 2026-12-02 | plan (fix) | G2 requirements | pass | REQ-21..24 cover the two new spec lines; REQ-23 and REQ-24 split for separate checks |
 | 2026-12-02 | plan (fix) | G3 coverage | pass | Batch `alignment`: 2 code INTs (`styles.css`, `startup-page.ts`), tests in the notes only; REQ-21..24 covered and in acceptance scenarios; certified batches not reopened |
+| 2026-12-02 | dev | G4 development, alignment | pass | Builds green (re-run); `.window-buttons` margin 0 6px (14 + 6 = 20 px), startup `.title-bar` padding 0 20px; `.top-bar` padding unchanged; specs updated; no test file |

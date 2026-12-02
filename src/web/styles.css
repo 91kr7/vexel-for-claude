@@ -468,7 +468,7 @@ input {
   z-index: 120;
   display: flex;
   gap: 9px;
-  margin-right: 6px;
+  margin: 0 6px;
 }
 
 .window-button {

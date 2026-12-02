@@ -14,7 +14,7 @@ Props:
 - `look` → `'vexel'` or `'windows11'` (LookStore `Look`). Default: `'vexel'`.
 
 Current look shows (the Golden Gate dots of `.sdd/mockups/golden_gate_dots/reference.png`):
-- a row of three 14 px circles, 9 px apart, in this order: red, yellow, green. 6 px of extra space after the green one.
+- a row of three 14 px circles, 9 px apart, in this order: red, yellow, green. 6 px of extra space before the red one and after the green one.
 - each dot, by its tokens (ThemeTokens):
 
   | Dot | Fill | Border | Symbol |
@@ -76,4 +76,4 @@ Keyboard:
 - `plan-wsl_support/REQ-28`, `plan-wsl_support/REQ-29`, `plan-wsl_support/REQ-30`, `plan-wsl_support/REQ-31`, `plan-wsl_support/REQ-34`, `plan-wsl_support/REQ-39`, `plan-wsl_support/REQ-40`
 - `plan-ui_restyle/REQ-4`, `plan-ui_restyle/REQ-5`, `plan-ui_restyle/REQ-6`, `plan-ui_restyle/REQ-7`, `plan-ui_restyle/REQ-8`, `plan-ui_restyle/REQ-9`, `plan-ui_restyle/REQ-10`, `plan-ui_restyle/REQ-11`
 - `plan-dark_blue_theme/REQ-7`, `plan-dark_blue_theme/REQ-8`
-- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-3`, `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-6`, `plan-golden_gate_dots/REQ-7`, `plan-golden_gate_dots/REQ-8`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-10`, `plan-golden_gate_dots/REQ-12`, `plan-golden_gate_dots/REQ-13`, `plan-golden_gate_dots/REQ-14`, `plan-golden_gate_dots/REQ-15`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-17`, `plan-golden_gate_dots/REQ-18`, `plan-golden_gate_dots/REQ-19`
+- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-3`, `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-6`, `plan-golden_gate_dots/REQ-7`, `plan-golden_gate_dots/REQ-8`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-10`, `plan-golden_gate_dots/REQ-12`, `plan-golden_gate_dots/REQ-13`, `plan-golden_gate_dots/REQ-14`, `plan-golden_gate_dots/REQ-15`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-17`, `plan-golden_gate_dots/REQ-18`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`

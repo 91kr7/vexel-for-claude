@@ -10,7 +10,7 @@ Requirements: `requirements.md`. Visual reference: `.sdd/mockups/golden_gate_dot
 |-------|---------|------------|---------|--------|------------------|
 | [golden-gate-look](batches/batch-golden-gate-look.md) | Golden Gate look | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15 | — | certified | The dots look like the Golden Gate dots |
 | [inactive-window](batches/batch-inactive-window.md) | Inactive window | REQ-16, REQ-17, REQ-18, REQ-19, REQ-20 | golden-gate-look | certified | The dots turn grey while the window is inactive |
-| [alignment](batches/batch-alignment.md) | Alignment (fix of 2026-12-02) | REQ-21, REQ-22, REQ-23, REQ-24 | golden-gate-look | todo | The dots start at the native distance from the edge |
+| [alignment](batches/batch-alignment.md) | Alignment (fix of 2026-12-02) | REQ-21, REQ-22, REQ-23, REQ-24 | golden-gate-look | implemented | The dots start at the native distance from the edge |
 
 Order: golden-gate-look, then inactive-window. The grey state and its hover start from the colours and symbols of the first batch. alignment is the fix of 2026-12-02. It runs alone, because the other two batches are certified.
 
