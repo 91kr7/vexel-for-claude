@@ -24,7 +24,7 @@ const PRESSED = ['rgb(255, 156, 144)', 'rgb(253, 248, 67)', 'rgb(142, 234, 92)']
 const PRESSED_GLOWS = ['rgb(255, 196, 188)', 'rgb(253, 253, 120)', 'rgb(194, 247, 158)']; // #ffc4bc, #fdfd78, #c2f79e
 const HALOS = ['rgba(255, 120, 110, 0.55)', 'rgba(250, 230, 60, 0.6)', 'rgba(120, 220, 80, 0.55)'];
 const SYMBOLS_PRESSED = ['rgb(212, 0, 0)', 'rgb(255, 83, 0)', 'rgb(31, 153, 0)']; // #d40000, #ff5300, #1f9900
-const REST_SHADOW = 'rgba(0, 0, 0, 0.18) 0px 1px 1.5px 0px'; // 0 1px 1.5px --window-shadow
+const REST_SHADOW = 'rgba(0, 0, 0, 0.1) 0px 1px 1.5px 0px'; // 0 1px 1.5px --window-shadow
 // plan-golden_gate_dots, ThemeTokens: fill and border of the grey dots of an inactive window, by theme.
 const GREY_DARK = { fill: 'rgb(84, 84, 89)', border: 'rgb(64, 64, 69)' }; // #545459, #404045 (Dark and Dark Blue)
 const GREY_LIGHT = { fill: 'rgb(212, 212, 212)', border: 'rgb(180, 180, 180)' }; // #d4d4d4, #b4b4b4 (Light and StartupPage)

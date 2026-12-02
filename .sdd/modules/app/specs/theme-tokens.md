@@ -62,7 +62,7 @@ type: configuration
   | `--window-minimize-*` | `#fdd862` | `#eaa21c` | `#fdf843` | `#fdfd78` | `rgb(250 230 60 / 0.6)` | `#ff5300` |
   | `--window-maximize-*` | `#a0e27a` | `#4cb522` | `#8eea5c` | `#c2f79e` | `rgb(120 220 80 / 0.55)` | `#1f9900` |
 
-- Shadow below a dot at rest: `--window-shadow` `rgb(0 0 0 / 0.18)`, the same in every set.
+- Shadow below a dot at rest: `--window-shadow` `rgb(0 0 0 / 0.1)`, the same in every set.
 - Grey dots of an inactive window: `--window-inactive` `#545459` (fill), `--window-inactive-border` `#404045`. Dark Blue keeps these values.
 - Terminal search tokens, in `#RRGGBB` form: `--term-match-bg` `#713f12` (a match), `--term-match-current-bg` `#92400e` and `--term-match-current-border` `#fcd34d` (the current match).
 - Other groups, the same in both sets: `--font-ui` (Roboto Flex), `--font-mono` (Roboto Mono), `--focus-ring-width` and `--focus-ring-offset` (2 px), and the Tailwind shadows `--shadow-sm`, `--shadow`, `--shadow-lg`, `--shadow-2xl`.

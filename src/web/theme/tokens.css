@@ -116,7 +116,7 @@
   --window-maximize-pressed-glow: #c2f79e;
   --window-maximize-halo: rgb(120 220 80 / 0.55);
   --window-maximize-symbol-pressed: #1f9900;
-  --window-shadow: rgb(0 0 0 / 0.18);
+  --window-shadow: rgb(0 0 0 / 0.1);
   --window-inactive: #545459;
   --window-inactive-border: #404045;
 
