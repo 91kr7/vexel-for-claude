@@ -89,11 +89,17 @@
   --preview-dark-blue-line: #f1f5f9;
   --preview-dark-blue-accent: #38bdf8;
 
-  --window-close: #e0443c;
-  --window-minimize: #e8b616;
-  --window-maximize: #25b033;
-  /* 60 %: the red needs at least 58 % for 3:1. */
-  --window-symbol: rgba(0, 0, 0, 0.6);
+  --window-close: #fa6e64;
+  --window-close-border: #c4241b;
+  --window-close-symbol: #9a0000;
+  --window-minimize: #f9bb2c;
+  --window-minimize-border: #b0690a;
+  --window-minimize-symbol: #b03f00;
+  --window-maximize: #62cc32;
+  --window-maximize-border: #23800a;
+  --window-maximize-symbol: #2a6a00;
+  --window-inactive: #545459;
+  --window-inactive-border: #404045;
 
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
@@ -252,6 +258,8 @@
   --tool-output-bg: #ffffff;
   --tool-output-text: #1e293b;
   --tool-output-line: rgba(15, 23, 42, 0.1);
+  --window-inactive: #d4d4d4;
+  --window-inactive-border: #b4b4b4;
 }
 
 /* Dark Blue: colours of .sdd/mockups/dark_blue_theme/mock.html. */

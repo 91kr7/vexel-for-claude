@@ -13,16 +13,30 @@ type: UI component
 Props:
 - `look` → `'vexel'` or `'windows11'` (LookStore `Look`). Default: `'vexel'`.
 
-Current look shows:
-- a row of three flat 12 px circles, 8 px apart, in this order: red `--window-close` (`#e0443c`), yellow `--window-minimize` (`#e8b616`), green `--window-maximize` (`#25b033`). 6 px of extra space after the green one.
-- each circle has a solid fill in its colour and no border (removed on the human request of 2026-11-16). At rest: no gradient, no gloss, no other shadow, no filter.
-- each button holds an 8 px symbol in `--window-symbol`:
-  - red → a cross (`XIcon`). Yellow → a minus (`MinusIcon`).
-  - green, window not maximized → two arrows that point out (`Maximize2Icon`). Maximized → two arrows that point in (`Minimize2Icon`).
+Current look shows (the Golden Gate dots of `.sdd/mockups/golden_gate_dots/reference.png`):
+- a row of three 14 px circles, 9 px apart, in this order: red, yellow, green. 6 px of extra space after the green one.
+- each dot, by its tokens (ThemeTokens):
+
+  | Dot | Fill | Border | Symbol |
+  |-----|------|--------|--------|
+  | red (close) | `--window-close` | `--window-close-border` | `--window-close-symbol` |
+  | yellow (minimize) | `--window-minimize` | `--window-minimize-border` | `--window-minimize-symbol` |
+  | green (maximize) | `--window-maximize` | `--window-maximize-border` | `--window-maximize-symbol` |
+
+- at rest → the fill, a 0.5 px border in the darker shade, and the depth: a top-to-bottom gradient from no white to white at 22 % over the fill. No symbol, no shadow, no filter.
+- each button holds an 8 px symbol in its own symbol shade:
+  - red → a cross (`DotCloseGlyph`). Yellow → a minus (`DotMinimizeGlyph`).
+  - green, window not maximized → two filled triangles that point out (`DotMaximizeGlyph`). Maximized → two filled triangles that point in (`DotRestoreGlyph`).
 - pointer over the group, gaps included → all three symbols are visible.
-- pointer away from the group → the symbols are hidden: only the colours show. Keyboard focus does not show them.
-- hovered button → `filter: brightness(1.08)` and a glow `0 0 8px 1px` of its colour at 60 % opacity. Both change with a 0.2 s transition.
-- pressed button → `filter: brightness(0.85)`.
+- pointer away from the group → the symbols are hidden. Keyboard focus does not show them.
+- hovered button → no glow and no filter: it looks as at rest, plus the symbols.
+- pressed button → `filter: brightness(0.85)`, with a 0.2 s transition.
+
+Current look, inactive window:
+- the group follows the window focus: `document.hasFocus()` at mount, then the `focus` and `blur` events of `window`. While the window has no focus the group carries the class `inactive`; `focus` removes it.
+- inactive, pointer away from the group → the three dots are flat grey: fill `--window-inactive`, 0.5 px border `--window-inactive-border`, no gradient, no symbol.
+- inactive, pointer over the group → the dots show their colours, gradient and symbols, as in an active window.
+- window focused again → the dots get their colours back.
 
 Windows 11 look shows:
 - a row of three buttons, in this order: minimize, maximize or restore, close. Each is 46 px wide and as high as the top bar (38 px), with no gap and no radius. The row ends flush with the right edge of the window at every window width, and never shrinks. It has the background of the top bar, so nothing shows through it.
@@ -44,14 +58,17 @@ Keyboard:
 
 - The group is never a drag area (`-webkit-app-region: no-drag`), also in the gaps between the buttons.
 - The group sits above the dialog backdrop (z-index 120, above 100 and 110): visible and clickable while a dialog is open.
-- Current look: the colours and the symbol colour are the same in both themes. The symbol has at least 3:1 contrast on each fill.
+- Current look: fill, border and symbol shades are the same in every theme. Each symbol has at least 3:1 contrast on its fill, from top to bottom of the gradient.
+- Current look: the grey of an inactive window follows the theme and stays visible on the top bar in Light, Dark and Dark Blue.
+- Windows 11 look: the window focus changes nothing.
+- Current look: one look on every platform (macOS, Ubuntu, WSL): no platform branch.
 - Current look styles never reach the Windows 11 buttons: these keep their own look.
 - Windows 11 look: the glyph and hover colours follow the theme. The close red is the same in both.
 
 ## Dependencies
 
 - useDesktopBridge (`closeWindow`, `minimizeWindow`, `toggleMaximizeWindow`, `useWindowMaximized`)
-- IconSet (`XIcon`, `MinusIcon`, `Maximize2Icon`, `Minimize2Icon`, `CaptionMinimizeGlyph`, `CaptionMaximizeGlyph`, `CaptionRestoreGlyph`, `CaptionCloseGlyph`), ThemeTokens, Windows11Look
+- IconSet (`DotCloseGlyph`, `DotMinimizeGlyph`, `DotMaximizeGlyph`, `DotRestoreGlyph`, `CaptionMinimizeGlyph`, `CaptionMaximizeGlyph`, `CaptionRestoreGlyph`, `CaptionCloseGlyph`), ThemeTokens, Windows11Look
 
 ## Requirements served
 
@@ -59,3 +76,4 @@ Keyboard:
 - `plan-wsl_support/REQ-28`, `plan-wsl_support/REQ-29`, `plan-wsl_support/REQ-30`, `plan-wsl_support/REQ-31`, `plan-wsl_support/REQ-34`, `plan-wsl_support/REQ-39`, `plan-wsl_support/REQ-40`
 - `plan-ui_restyle/REQ-4`, `plan-ui_restyle/REQ-5`, `plan-ui_restyle/REQ-6`, `plan-ui_restyle/REQ-7`, `plan-ui_restyle/REQ-8`, `plan-ui_restyle/REQ-9`, `plan-ui_restyle/REQ-10`, `plan-ui_restyle/REQ-11`
 - `plan-dark_blue_theme/REQ-7`, `plan-dark_blue_theme/REQ-8`
+- `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-2`, `plan-golden_gate_dots/REQ-3`, `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-6`, `plan-golden_gate_dots/REQ-7`, `plan-golden_gate_dots/REQ-8`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-10`, `plan-golden_gate_dots/REQ-12`, `plan-golden_gate_dots/REQ-13`, `plan-golden_gate_dots/REQ-14`, `plan-golden_gate_dots/REQ-15`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-17`, `plan-golden_gate_dots/REQ-18`, `plan-golden_gate_dots/REQ-19`

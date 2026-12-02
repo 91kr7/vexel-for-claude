@@ -1,0 +1,24 @@
+# Gates — golden_gate_dots
+
+| Date | Phase | Gate | Verdict | Reason |
+|------|-------|------|---------|--------|
+| 2026-12-02 | analysis | question analyst: fix or evolution | decided | Evolution: `ui_restyle.md` lines 50-58 chose the flat look on purpose |
+| 2026-12-02 | analysis | question analyst: where the look applies | escalated | Business: macOS only or every Mac-style platform |
+| 2026-12-02 | analysis | question analyst: where the look applies | human decision | Everywhere the Mac-style dots show (macOS, Ubuntu, WSL); Windows 11 look unchanged |
+| 2026-12-02 | analysis | question analyst: grey dots in an inactive window | escalated | Business: visible behaviour |
+| 2026-12-02 | analysis | question analyst: grey dots in an inactive window | human decision | Yes, as on Golden Gate |
+| 2026-12-02 | analysis | question analyst: green dot symbol | decided | Golden Gate triangles, outward to maximize and inward to restore; never full screen (`macos_support` human decision) |
+| 2026-12-02 | analysis | G1 analysis | pass | 78/80 lines (narrow); request kept raw; hover glow removal and hover colours in an inactive window follow the Golden Gate reference |
+| 2026-12-02 | plan | question planner: reference screenshot in the repository | decided | Copied to `.sdd/mockups/golden_gate_dots/reference.png`, following the existing `.sdd/mockups/` folders |
+| 2026-12-02 | plan | question planner: startup screen dots | decided | Included, with the inactive state: spec asks for the look wherever the Mac-style dots show |
+| 2026-12-02 | plan | G2 requirements | pass | REQ-1..20 cover every requirement of the spec; REQ-1 is a side-by-side visual check |
+| 2026-12-02 | plan | G3 coverage | sent back | Test INTs in developer batches (golden-gate-look INT-7..9, inactive-window INT-5..6): move them to the tester notes |
+| 2026-12-02 | plan | G3 coverage | pass | Code INTs only (6 + 4 `modify`, paths exist); every REQ covered; REQ lists match; no cycle; acceptance scenarios cover REQ-1..20 |
+| 2026-12-02 | dev | G4 development, golden-gate-look | pass | `tsc -b`, web and desktop builds green (re-run); only the 6 INT files plus 4 specs; no test file; `windows11.css` untouched; values sampled from the reference after P3 → sRGB |
+| 2026-12-02 | test | G5 tests, golden-gate-look | pass | Only test files; no `.only`/`.skip`; REQ-1..15 tested (REQ-14 by `window-actions.test.ts`); re-run green on macOS and in the Linux container (209 unit, 87 e2e); old `plan-ui_restyle` look tests replaced by this plan |
+| 2026-12-02 | dev | G4 development, inactive-window | pass | `tsc -b`, web and desktop builds green (re-run); only the 4 INT files plus specs and the app index row; no test file; focus read from `window` focus/blur and `document.hasFocus()`, no bridge channel |
+| 2026-12-02 | test | question tester: contrast of the grey dots (REQ-19) | decided | Keep the current greys: the human chose grey "as on Golden Gate", whose inactive dots are low-contrast too; no contract sets a ratio; the test asks 1.5:1 |
+| 2026-12-02 | test | `colours-type.spec.ts` orange check on dot tokens | decided | Test fix accepted: the ThemeTokens rule bans orange for accent tokens only; the 9 dot shades join the existing exception list; the check of the other tokens is unchanged |
+| 2026-12-02 | test | `session-registry.test.ts:216` timeout in the full macOS unit run | decided | Outside the plan; passes alone; same 5 s timeout under load seen on the `macos_support` base commit |
+| 2026-12-02 | test | G5 tests, inactive-window | pass | Only test files; no `.only`/`.skip`; REQ-16..20 tested; batch re-run green on macOS (74 unit, 57 e2e); tester closing run on macOS 1141 e2e green after the `colours-type` fix, unit 5748 green and 1 load timeout outside the plan |
+| 2026-12-02 | test | closing run in the Linux container | pass | e2e 1142 green, 1 red `fixed-order.spec.ts:127` (flaky on the base commit; 9/9 green on re-run); unit 5742 green, 1 red `process-reader` (container pid 1, red on the base commit) |

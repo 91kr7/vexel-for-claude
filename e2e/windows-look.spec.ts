@@ -613,7 +613,7 @@ test.describe('Windows-style window buttons in the desktop top bar', () => {
     expect(Math.min(...controlsLeft), 'no control before the logo').toBeGreaterThan(logo.x);
     expect(await bar.getByRole('button', { name: /^(Close|Minimize|Maximize|Restore)$/ }).count(), 'one set of window buttons').toBe(3);
     const backgrounds = await Promise.all([close, minimize, maximize].map((b) => b.evaluate((e) => getComputedStyle(e).backgroundColor)));
-    expect(backgrounds, 'not the macOS colours').not.toContain('rgb(224, 68, 60)');
+    expect(backgrounds, 'not the macOS colours').not.toContain('rgb(250, 110, 100)');
   });
 
   // plan-wsl_support/REQ-28: each glyph shows without hover; REQ-31: Restore while maximized
@@ -715,9 +715,9 @@ test.describe('Windows-style window buttons in the desktop top bar', () => {
     await expect(close).toBeVisible();
     const logoX = async () => (await bar.getByText('VX', { exact: true }).boundingBox())!.x;
     const macRed = (await close.boundingBox())!;
-    expect(macRed.width, 'a 12 px macOS circle').toBeCloseTo(12, 0);
+    expect(macRed.width, 'a 14 px macOS circle').toBeCloseTo(14, 0);
     expect(macRed.x + macRed.width).toBeLessThan(await logoX());
-    expect(await close.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(224, 68, 60)');
+    expect(await close.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(250, 110, 100)');
     const macOrder = await Promise.all([close, minimize, maximize].map(async (b) => (await b.boundingBox())!.x));
     expect(macOrder[0]).toBeLessThan(macOrder[1]!);
     expect(macOrder[1]).toBeLessThan(macOrder[2]!);
@@ -730,7 +730,7 @@ test.describe('Windows-style window buttons in the desktop top bar', () => {
     await setLook(page, 'vexel');
     const back = (await close.boundingBox())!;
     expect(back.x).toBeCloseTo(macRed.x, 0);
-    expect(back.width).toBeCloseTo(12, 0);
+    expect(back.width).toBeCloseTo(14, 0);
   });
 
   // plan-wsl_support/REQ-39: Tab reaches the Windows-style buttons, with a visible focus; Enter acts

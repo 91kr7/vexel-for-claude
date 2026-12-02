@@ -19,16 +19,18 @@ Description:
 
 Shows:
 - both states → the top bar, in the light top bar colours (`#f6f8fb`, 1 px line `rgba(15, 23, 42, 0.08)` at the bottom). It is a drag area (`-webkit-app-region: drag`): it moves the window, and a double click maximizes or restores it.
-- both states → the three window buttons at the left of the bar, 14 px from the edge and centred in its height. Same look, symbols, names and hover rule as the WindowButtons (module app): flat 12 px circles 8 px apart, `#e0443c`, `#e8b616`, `#25b033`, symbols in black at 60 %. Focus from the keyboard shows a 2 px `#2563eb` ring 2 px away. The group is not a drag area.
-- at rest → no border (removed on the human request of 2026-11-16), no gloss, no shadow.
-- pointer over a button → `brightness(1.08)` and a glow `0 0 8px 1px color-mix(in srgb, <colour> 60%, transparent)`, with a 0.2 s transition. Pressed → `brightness(0.85)`.
+- both states → the three window buttons at the left of the bar, 14 px from the edge and centred in its height. Same look, symbols, names, hover and press as the WindowButtons of the current look (module app), with the ThemeTokens values repeated: 14 px circles 9 px apart; fill, 0.5 px border and symbol red `#fa6e64`, `#c4241b`, `#9a0000`; yellow `#f9bb2c`, `#b0690a`, `#b03f00`; green `#62cc32`, `#23800a`, `#2a6a00`. Focus from the keyboard shows a 2 px `#2563eb` ring 2 px away. The group is not a drag area.
+- at rest → the fill, the border, a top-to-bottom gradient from no white to white at 22 %; no symbol, no shadow, no filter.
+- pointer over the group → the three symbols of the dot glyphs (IconSet, module app) show: cross, minus, triangles. No glow, no filter.
+- pressed → `brightness(0.85)`, with a 0.2 s transition.
+- inactive window → the group follows the window focus, as the WindowButtons of the current look: class `inactive` when `document.hasFocus()` is false at load and on window `blur`, removed on window `focus`. Inactive with the pointer away → flat grey dots, fill `#d4d4d4`, 0.5 px border `#b4b4b4` (the light `--window-inactive` tokens), no gradient, no symbol. Pointer over the group → colours, gradient and symbols. Without the bridge too.
 - loading → "Starting the backend…" with a rotating indicator.
 - error → "The backend could not start." in the error colour. Below it, the output lines in a monospace block, one per row, in the order given.
 - the output lines are shown as plain text: HTML in a line is never interpreted.
 
 Actions (through `window.desktopBridge`, the DesktopBridge):
 - red → `closeWindow()`. Yellow → `minimizeWindow()`. Green → `toggleMaximizeWindow()`.
-- the green button asks `isWindowMaximized()` at load and follows `onWindowMaximizedChange`: maximized → name "Restore" and the arrows that point in; else "Maximize" and the arrows that point out.
+- the green button asks `isWindowMaximized()` at load and follows `onWindowMaximizedChange`: maximized → name "Restore" and the triangles that point in; else "Maximize" and the triangles that point out.
 - no bridge → the buttons show and do nothing.
 
 ## Rules and invariants
@@ -49,3 +51,4 @@ Actions (through `window.desktopBridge`, the DesktopBridge):
 - `plan-ui_restyle/REQ-36`, `plan-ui_restyle/REQ-37`, `plan-ui_restyle/REQ-38`, `plan-ui_restyle/REQ-39`, `plan-ui_restyle/REQ-40`
 - `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
 - `plan-cool_slate_light/REQ-9`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-12`
+- `plan-golden_gate_dots/REQ-11`, `plan-golden_gate_dots/REQ-20`

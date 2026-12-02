@@ -14,6 +14,10 @@ import {
   CircleStopIcon,
   CircleXIcon,
   ClockIcon,
+  DotCloseGlyph,
+  DotMaximizeGlyph,
+  DotMinimizeGlyph,
+  DotRestoreGlyph,
   FolderIcon,
   FolderPlusIcon,
   HistoryIcon,
@@ -258,5 +262,118 @@ describe('IconSet', () => {
     expect(html).not.toMatch(/\s(?:xlink:)?href=/);
     expect(html).not.toMatch(/url\(/);
     expect(html).not.toMatch(/<(?:image|use|foreignObject)\b/);
+  });
+});
+
+type Point = [number, number];
+
+/** The point lists of the shapes of a dot glyph: paths (a closing Z repeats no point), lines, polygons and polylines. */
+function dotShapes(html: string): Point[][] {
+  const paths = [...html.matchAll(/<path\b[^>]*\sd="([^"]*)"/g)].map((m) => m[1]!.replace(/z/gi, ''));
+  for (const line of html.matchAll(/<line\b([^>]*)>/g)) {
+    const at = (name: string) => line[1]!.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? '0';
+    paths.push(`M${at('x1')} ${at('y1')}L${at('x2')} ${at('y2')}`);
+  }
+  for (const poly of html.matchAll(/<poly(?:gon|line)\b[^>]*\spoints="([^"]*)"/g)) paths.push(`M${poly[1]}`);
+  return subpathsOf(paths).map((subpath) => {
+    const points = subpath.split(' ').map((p) => p.split(',').map(Number) as Point);
+    return points.filter((p, i) => points.findIndex((q) => q[0] === p[0] && q[1] === p[1]) === i);
+  });
+}
+
+const CENTRE: Point = [4, 4];
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** The vertex whose two edges are perpendicular, or undefined. */
+function rightAngleOf(triangle: Point[]): Point | undefined {
+  return triangle.find((v, i) => {
+    const [a, b] = triangle.filter((_, j) => j !== i) as [Point, Point];
+    return Math.abs((a[0] - v[0]) * (b[0] - v[0]) + (a[1] - v[1]) * (b[1] - v[1])) < 1e-6;
+  });
+}
+
+// IconSet "dot glyphs", plan-golden_gate_dots/REQ-4, REQ-6: drawn for the client on an 8 × 8 grid, class "dot-glyph"
+describe('IconSet dot glyphs (plan-golden_gate_dots)', () => {
+  const glyphs: [string, ComponentType][] = [
+    ['DotCloseGlyph', DotCloseGlyph],
+    ['DotMinimizeGlyph', DotMinimizeGlyph],
+    ['DotMaximizeGlyph', DotMaximizeGlyph],
+    ['DotRestoreGlyph', DotRestoreGlyph],
+  ];
+
+  it.each(glyphs)('%s is one decorative inline svg on an 8 × 8 grid, with the class "dot-glyph" and not "icon"', (_, Glyph) => {
+    const html = renderToStaticMarkup(<Glyph />);
+    expect(html.match(/<svg\b/g)).toHaveLength(1);
+    const tag = svgTag(html);
+    expect(tag).toMatch(/\sclass="(?:[^"]*\s)?dot-glyph(?:\s[^"]*)?"/);
+    expect(tag).not.toMatch(/\sclass="(?:[^"]*\s)?icon(?:\s[^"]*)?"/);
+    expect(tag).toMatch(/\sviewBox="0 0 8 8"/);
+    expect(tag).toContain('aria-hidden="true"');
+    expect(tag).toContain('focusable="false"');
+    expect(tag).not.toMatch(/\s(?:aria-label|role|tabindex)=/i);
+  });
+
+  it.each(glyphs)('%s paints only with currentColor and references no external resource', (_, Glyph) => {
+    const html = renderToStaticMarkup(<Glyph />);
+    expect(html).toContain('currentColor');
+    for (const paint of [...html.matchAll(/\s(?:stroke|fill)="([^"]*)"/g)].map((m) => m[1])) expect(['currentColor', 'none']).toContain(paint);
+    expect(html).not.toMatch(/\s(?:xlink:)?href=|url\(|<(?:image|use|foreignObject)\b/);
+  });
+
+  it.each([
+    ['DotCloseGlyph', DotCloseGlyph],
+    ['DotMinimizeGlyph', DotMinimizeGlyph],
+  ] as [string, ComponentType][])('%s has a 1.75 line with round ends', (_, Glyph) => {
+    const html = renderToStaticMarkup(<Glyph />);
+    expect(html).toMatch(/\sstroke-width="1\.75"/);
+    expect(html).toMatch(/\sstroke-linecap="round"/);
+  });
+
+  it('DotCloseGlyph is a cross: two diagonal strokes that cross at the centre', () => {
+    const shapes = dotShapes(renderToStaticMarkup(<DotCloseGlyph />));
+    const segments = shapes.flatMap((points) => points.slice(1).map((p, i) => [points[i]!, p] as [Point, Point]));
+    expect(segments).toHaveLength(2);
+    const slopes = segments.map(([a, b]) => {
+      expect(Math.abs(b[0] - a[0]), 'diagonal').toBeCloseTo(Math.abs(b[1] - a[1]), 6);
+      expect(distance([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], CENTRE), 'centred').toBeLessThan(1e-6);
+      return Math.sign((b[0] - a[0]) * (b[1] - a[1]));
+    });
+    expect(slopes.sort()).toEqual([-1, 1]);
+  });
+
+  it('DotMinimizeGlyph is a minus: one horizontal stroke through the centre', () => {
+    const shapes = dotShapes(renderToStaticMarkup(<DotMinimizeGlyph />));
+    expect(shapes).toHaveLength(1);
+    const [a, b] = shapes[0] as [Point, Point];
+    expect(shapes[0]).toHaveLength(2);
+    expect(a[1]).toBe(4);
+    expect(b[1]).toBe(4);
+    expect((a[0] + b[0]) / 2).toBeCloseTo(4, 6);
+  });
+
+  // REQ-6: maximize → the right angles at the outer corners (out); restore → at the centre (in)
+  it.each([
+    ['DotMaximizeGlyph', DotMaximizeGlyph, 'out'],
+    ['DotRestoreGlyph', DotRestoreGlyph, 'in'],
+  ] as [string, ComponentType, 'out' | 'in'][])('%s is two filled right triangles on a diagonal that point %s', (_, Glyph, direction) => {
+    const html = renderToStaticMarkup(<Glyph />);
+    expect(html).toMatch(/\sfill="currentColor"/);
+    const triangles = dotShapes(html);
+    expect(triangles).toHaveLength(2);
+    const corners = triangles.map((triangle) => {
+      expect(triangle).toHaveLength(3);
+      const corner = rightAngleOf(triangle);
+      expect(corner, `a right triangle: ${JSON.stringify(triangle)}`).toBeDefined();
+      const others = triangle.filter((p) => p !== corner);
+      for (const other of others) {
+        if (direction === 'out') expect(distance(corner!, CENTRE), 'right angle at the outer corner').toBeGreaterThan(distance(other, CENTRE));
+        else expect(distance(corner!, CENTRE), 'right angle at the centre').toBeLessThan(distance(other, CENTRE));
+      }
+      return corner!;
+    });
+    const [a, b] = corners as [Point, Point];
+    const [da, db] = [a, b].map((p) => [p[0] - 4, p[1] - 4] as Point) as [Point, Point];
+    expect(Math.abs(Math.abs(da[0]) - Math.abs(da[1])), 'on a diagonal').toBeLessThan(1e-6);
+    expect(da[0] + db[0], 'opposite sides of the centre').toBeCloseTo(0, 6);
+    expect(da[1] + db[1], 'opposite sides of the centre').toBeCloseTo(0, 6);
   });
 });
