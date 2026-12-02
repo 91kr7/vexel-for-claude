@@ -110,10 +110,11 @@ describe('startupPageHtml dots (plan-golden_gate_dots)', () => {
     expect(css).not.toMatch(/rgba\(0, ?0, ?0, ?0?\.6\)/);
   });
 
-  it('14 px circles with a 0.5 px border', () => {
+  it('14 px circles with a 0.5 px inset hairline and no CSS border', () => {
     expect(css).toMatch(/\.window-button \{[^}]*width: ?14px/);
     expect(css).toMatch(/\.window-button \{[^}]*height: ?14px/);
-    expect(css).toMatch(/\.window-button \{[^}]*border: ?0?\.5px solid/);
+    expect(css).toMatch(/\.window-button \{[^}]*border: ?(none|0)\s*;/);
+    expect(css).toMatch(/\.window-button \{[^}]*box-shadow: ?inset 0 0 0 0?\.5px /);
   });
 
   it('no glow and no brightness on hover', () => {
@@ -178,16 +179,17 @@ describe('startupPageHtml rest glow and press highlight (plan-golden_gate_dots)'
     expect(css).toMatch(halo);
   });
 
-  it('at rest → a radial gradient centred at 50 % 80 %, the fill at 55 %, a 0.5 px border and a 0 1px 1.5px shadow below', () => {
+  it('at rest → a radial gradient centred at 50 % 80 %, the fill at 55 %, a 0.5 px inset hairline and a 0 1px 1.5px shadow below', () => {
     const rest = bodiesOf((s) => /\.window-button\b/.test(s) && !s.includes(':') && !s.includes('.inactive'));
     expect(rest).toMatch(/radial-gradient\([^;]*at 50% 80%[^;]*55%/);
-    expect(rest).toMatch(/border: ?0?\.5px solid/);
-    expect(rest).toMatch(new RegExp(`box-shadow: ?0 1px 1\\.5px ${shadow.source}`));
+    expect(rest).toMatch(/border: ?(none|0)\s*;/);
+    expect(rest).toMatch(new RegExp(`box-shadow: ?inset 0 0 0 0?\\.5px [^,;]+, ?0 1px 1\\.5px ${shadow.source}`));
   });
 
   it('pressed with the pointer over the dot → an opaque layer with a 0 0 3px 1px halo, scale 1.12 above the neighbours, no filter', () => {
     const before = bodiesOf((s) => /\.window-button::before/.test(s) && !s.includes(':active'));
     expect(before).toMatch(/opacity: ?0\b/);
+    expect(before, 'the layer covers the dot exactly').toMatch(/(?:^|;)\s*inset: ?0\s*;/);
     expect(before).toMatch(/box-shadow: ?0 0 3px 1px/);
     expect(before).toMatch(/radial-gradient\([^;]*70%/);
     const pressedLayer = bodiesOf((s) => pressed(s) && s.includes('::before'));
@@ -211,10 +213,10 @@ describe('startupPageHtml rest glow and press highlight (plan-golden_gate_dots)'
     expect(bodiesOf((s) => pressed(s) && s.includes('::before'))).toMatch(/transition(-duration)?:[^;]*0?\.12s/);
   });
 
-  it('inactive group with the pointer away → flat grey: no gradient and no shadow', () => {
+  it('inactive group with the pointer away → flat grey: no gradient, the 0.5 px inset hairline and no drop shadow', () => {
     const inactive = bodiesOf((s) => s.includes('.inactive'));
     expect(inactive).toMatch(/background-image: ?none/);
-    expect(inactive).toMatch(/box-shadow: ?none/);
+    expect(inactive).toMatch(/box-shadow: ?inset 0 0 0 0?\.5px [^,;]+;/);
   });
 });
 
