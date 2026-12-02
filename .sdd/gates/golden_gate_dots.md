@@ -38,3 +38,5 @@
 | 2026-12-02 | plan (fix 2) | G3 coverage | pass | `alignment` reopened (human decision); INT-3..7 code only, paths exist; REQ-25..34 covered and in acceptance scenarios; no departure |
 | 2026-12-02 | dev | G4 development, alignment (reopened) | pass | Builds green (re-run); only INT-3..7 files plus specs and index; no test file |
 | 2026-12-02 | dev | divergences: `::before` press layer, green press shades guessed, pressed red symbol 2.7:1 | decided | Technical: a gradient cannot fade, so a layer does; no pressed green frame exists; the 3:1 rule covers the rest state only |
+| 2026-12-02 | test | G5 tests, alignment (reopened) | pass | Only test files; no `.only`/`.skip`; REQ-25..34 tested, old REQ-2/REQ-8 checks replaced; tester runs: macOS 1153 e2e green after the `colours-type` exemption fix, unit 5756 green and 1 known load timeout; Linux 1153 e2e green, unit 5750 green and the container-only `process-reader` |
+| 2026-12-02 | test | `colours-type.spec.ts` exemption for the new dot shades | decided | Test fix accepted: the new tokens are fixed dot shades, not accents; same exemption as before |
