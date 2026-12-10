@@ -1,6 +1,7 @@
-import { lstat, readdir, realpath, stat } from 'node:fs/promises';
-import { basename, dirname, join, relative } from 'node:path';
+import { lstat, readdir } from 'node:fs/promises';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
+import { windowsFolderForm } from '../folders/windows-folder-form.js';
+import { type GitFolders, LOCAL_GIT_FOLDERS } from './git-environment.js';
 import { GitError, type GitRunner } from './git-runner.js';
 import { branchOf, lookupRepository, type BranchInfo } from './repository-lookup.js';
 
@@ -38,32 +39,23 @@ type Runner = Pick<GitRunner, 'run'>;
 
 const NONE: RepositoryDetection = { status: 'none' };
 
-async function realFolderOf(folder: string): Promise<string | undefined> {
+async function hasGitEntry(folders: GitFolders, folder: string): Promise<boolean> {
   try {
-    const real = await realpath(folder);
-    return (await stat(real)).isDirectory() ? real : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-async function hasGitEntry(folder: string): Promise<boolean> {
-  try {
-    const entry = await lstat(join(folder, '.git'));
+    const entry = await lstat(folders.readable(folders.path.join(folder, '.git')));
     return entry.isDirectory() || entry.isFile();
   } catch {
     return false;
   }
 }
 
-async function readFolder(folder: string): Promise<{ hasGit: boolean; children: string[] }> {
+async function readFolder(folders: GitFolders, folder: string): Promise<{ hasGit: boolean; children: string[] }> {
   try {
-    const entries = await readdir(folder, { withFileTypes: true });
+    const entries = await readdir(folders.readable(folder), { withFileTypes: true });
     return {
       hasGit: entries.some((entry) => entry.name === '.git' && (entry.isDirectory() || entry.isFile())),
       children: entries
         .filter((entry) => entry.isDirectory() && entry.name !== '.git' && !SKIPPED_FOLDERS.has(entry.name))
-        .map((entry) => join(folder, entry.name)),
+        .map((entry) => folders.path.join(folder, entry.name)),
     };
   } catch {
     return { hasGit: false, children: [] };
@@ -71,10 +63,10 @@ async function readFolder(folder: string): Promise<{ hasGit: boolean; children: 
 }
 
 /** Whether the repository around `folder` tracks it as a gitlink (mode 160000), as a submodule. */
-async function isGitlink(runner: Runner, folder: string): Promise<boolean> {
-  const name = basename(folder);
+async function isGitlink(runner: Runner, folders: GitFolders, folder: string): Promise<boolean> {
+  const name = folders.path.basename(folder);
   try {
-    const output = await runner.run(dirname(folder), ['ls-files', '--stage', '-z', '--', `:(literal)${name}`]);
+    const output = await runner.run(folders.path.dirname(folder), ['ls-files', '--stage', '-z', '--', `:(literal)${name}`]);
     return output.split('\0').some((line) => line.startsWith('160000 ') && line.slice(line.indexOf('\t') + 1) === name);
   } catch {
     return false;
@@ -82,15 +74,15 @@ async function isGitlink(runner: Runner, folder: string): Promise<boolean> {
 }
 
 /** Folders with a `.git` entry, at most MAX_DETECTION_DEPTH levels below `top`; symbolic links are not followed. */
-async function findCandidates(runner: Runner, top: string): Promise<string[]> {
+async function findCandidates(runner: Runner, folders: GitFolders, top: string): Promise<string[]> {
   const candidates: string[] = [];
   const queue: { folder: string; level: number }[] = [{ folder: top, level: 0 }];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
     const { folder, level } = next;
     await yieldToEventLoop();
-    const { hasGit, children } = level < MAX_DETECTION_DEPTH ? await readFolder(folder) : { hasGit: await hasGitEntry(folder), children: [] };
+    const { hasGit, children } = level < MAX_DETECTION_DEPTH ? await readFolder(folders, folder) : { hasGit: await hasGitEntry(folders, folder), children: [] };
     if (hasGit) {
-      if (level > 0 && (await isGitlink(runner, folder))) continue;
+      if (level > 0 && (await isGitlink(runner, folders, folder))) continue;
       candidates.push(folder);
     }
     for (const child of children) queue.push({ folder: child, level: level + 1 });
@@ -101,7 +93,7 @@ async function findCandidates(runner: Runner, top: string): Promise<string[]> {
 /** Rejects with the GitError only when git is not installed. */
 async function describe(runner: Runner, root: string): Promise<{ branch: BranchInfo } | { error: string }> {
   try {
-    const toplevel = (await runner.run(root, ['rev-parse', '--show-toplevel'])).trim();
+    const toplevel = await windowsFolderForm((await runner.run(root, ['rev-parse', '--show-toplevel'])).trim());
     if (toplevel !== root) return { error: NOT_A_REPOSITORY };
     return { branch: await branchOf(runner, root) };
   } catch (error) {
@@ -123,9 +115,9 @@ async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, map:
   return results;
 }
 
-function comparePaths(left: string, right: string): number {
-  const a = left.split('/');
-  const b = right.split('/');
+function comparePaths(sep: string, left: string, right: string): number {
+  const a = left.split(sep);
+  const b = right.split(sep);
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
     const x = a[i] as string;
     const y = b[i] as string;
@@ -135,23 +127,24 @@ function comparePaths(left: string, right: string): number {
 }
 
 /** The covered repositories of `folder`: the one around it first, then the ones below it in path order. */
-export async function detectRepositories(runner: Runner, folder: string): Promise<RepositoryDetection> {
-  const top = await realFolderOf(folder);
+export async function detectRepositories(runner: Runner, folder: string, folders: GitFolders = LOCAL_GIT_FOLDERS): Promise<RepositoryDetection> {
+  const top = await folders.realFolder(folder);
   if (top === undefined) return NONE;
+  const { basename, relative, sep } = folders.path;
   const entryOf = (root: string) => ({ root, name: basename(root), path: relative(top, root) || '.' });
 
   let first: CoveredRepository | undefined;
   try {
-    const around = await lookupRepository(runner, top);
+    const around = await lookupRepository(runner, top, folders);
     if (around.status === 'repository') first = { ...entryOf(around.root), branch: around.branch };
   } catch (error) {
     if (!(error instanceof GitError)) throw error;
     first = { ...entryOf(top), error: error.message };
   }
 
-  const roots = (await findCandidates(runner, top))
+  const roots = (await findCandidates(runner, folders, top))
     .filter((root) => root !== first?.root)
-    .sort((left, right) => comparePaths(relative(top, left), relative(top, right)));
+    .sort((left, right) => comparePaths(sep, relative(top, left), relative(top, right)));
   let nested: CoveredRepository[];
   try {
     nested = await mapWithConcurrency(roots, BRANCH_LOOKUP_CONCURRENCY, async (root) => ({ ...entryOf(root), ...(await describe(runner, root)) }));

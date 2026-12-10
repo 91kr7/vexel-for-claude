@@ -4,6 +4,7 @@ export interface CenterNotificationOptions {
   title: string;
   body: string;
   silent: boolean;
+  timeoutType?: 'default' | 'never';
 }
 
 export interface CenterNotification {
@@ -15,10 +16,18 @@ export interface CenterNotification {
 
 export type CreateCenterNotification = (options: CenterNotificationOptions) => CenterNotification;
 
+export interface NotificationCenterServerOptions {
+  /** Windows toasts: honor the expire timeout, and report a failure that comes after the show. */
+  windows?: boolean;
+}
+
 const REPLY_TIMEOUT_MS = 5_000;
 const DEFAULT_ACTION = 'default';
 
-export function createNotificationCenterServer(createNotification: CreateCenterNotification): NotificationServer {
+export function createNotificationCenterServer(
+  createNotification: CreateCenterNotification,
+  { windows = false }: NotificationCenterServerOptions = {},
+): NotificationServer {
   const notifications = new Map<number, CenterNotification>();
   let lastId = 0;
   let onAction: (id: number, actionKey: string) => void = () => {};
@@ -51,9 +60,18 @@ export function createNotificationCenterServer(createNotification: CreateCenterN
     async capabilities() {
       return [];
     },
-    async notify({ replacesId, summary, body }) {
-      const notification = createNotification({ title: summary, body, silent: true });
+    async notify({ replacesId, summary, body, expireTimeoutMs }) {
+      const options: CenterNotificationOptions = { title: summary, body, silent: true };
+      if (windows) options.timeoutType = expireTimeoutMs === 0 ? 'never' : 'default';
+      const notification = createNotification(options);
       const id = ++lastId;
+      if (windows) {
+        notification.on('failed', (_event, error) => {
+          if (!notifications.has(id)) return;
+          console.warn(`System notification failed: ${error}`);
+          if (forget(id)) onClosed(id);
+        });
+      }
       notification.on('click', () => {
         if (!notifications.has(id)) return;
         onAction(id, DEFAULT_ACTION);

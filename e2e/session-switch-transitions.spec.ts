@@ -443,7 +443,7 @@ test.describe('typing right after a switch', () => {
     await page.goto('/');
     for (const folder of folders) await expect(entry(page, folder)).toBeVisible();
     const order = await list(page)
-      .locator(`[title^="${projectsRoot}${path.sep}"]`)
+      .locator(`[title^="${`${projectsRoot}${path.sep}`.replaceAll('\\', '\\\\')}"]`)
       .evaluateAll((elements) => [...new Set(elements.map((el) => el.getAttribute('title') ?? ''))]);
     const [first, second] = order as [string, string];
     await openHosted(page, first);

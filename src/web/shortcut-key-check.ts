@@ -1,4 +1,4 @@
-import { isMacPage } from './page-platform';
+import { isMacPage, isWindowsBackend } from './page-platform';
 import { reservedKeyOwner } from './reserved-keys';
 import {
   activeKeys,
@@ -41,6 +41,8 @@ export function modifiersOfPress(press: KeyPress): ShortcutModifier[] {
 
 function missingModifierMessage(press: KeyPress): string | null {
   if (isMacPage()) return (!press.metaKey && !press.ctrlKey) || press.altGraph === true ? 'Use Cmd or Ctrl in the shortcut' : null;
+  // Windows keys, AltGr included, are left to ReservedKeys: it names Windows as their owner.
+  if (isWindowsBackend() && (press.metaKey || (press.ctrlKey && press.altKey))) return null;
   return (!press.ctrlKey && !press.altKey) || press.altGraph === true ? 'Use Ctrl or Alt in the shortcut' : null;
 }
 

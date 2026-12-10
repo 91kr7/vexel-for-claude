@@ -29,6 +29,10 @@ type: backend service
   - a folder not removed → nothing changes, no listener is called, nothing is written.
   - otherwise the listeners are called before the call returns. The promise resolves once the file is saved.
 - `onChange(listener) → unsubscribe` → `listener()` after each change.
+- `projectMarkKey(folder, environment?) → string` (exported function) → the key of a project mark: `folder` when `environment` is absent or `"Windows"`, else `<environment>:<folder>`. e.g. `Ubuntu`, `/home/me/demo` → `Ubuntu:/home/me/demo`. So a Windows folder keeps its key of a saved file.
+- `requestedMarkKey(folder, environment, platform?) → Promise<string | undefined>` (exported function) → the key for a request; `platform` defaults to the server platform.
+  - `platform` is `win32`, `environment` set and not `"Windows"` → a valid distribution name and an absolute Linux `folder` give `projectMarkKey(<Linux folder form>, environment)`; else `undefined`.
+  - otherwise → an absolute folder (WindowsFolderForm `isAbsoluteFolder`) gives its WindowsFolderForm; else `undefined`.
 
 ## Rules and invariants
 
@@ -46,3 +50,4 @@ type: backend service
 
 - `plan-project_list_actions/REQ-14`, `plan-project_list_actions/REQ-15`, `plan-project_list_actions/REQ-18`, `plan-project_list_actions/REQ-19`
 - `plan-project_list_actions/REQ-27`, `plan-project_list_actions/REQ-28`
+- `plan-windows_native/REQ-78`

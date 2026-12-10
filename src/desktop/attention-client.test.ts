@@ -10,6 +10,9 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type AttentionConnection, type AttentionEvent, type AttentionSession, connectAttention } from './attention-client.js';
 
+// Linux and macOS only: the real backend starts through the tsx shell wrapper and runs the Node fake CLI directly.
+const onWindows = process.platform === 'win32';
+
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const fakeCli = fileURLToPath(new URL('../../test-support/fake-claude.mjs', import.meta.url));
 
@@ -311,7 +314,7 @@ describe('connectAttention with the real backend', () => {
   });
 
   // plan-session_notifications/REQ-1, REQ-2: the desktop client gets the backend's event within 5 seconds
-  it('passes on the list and the event of a hosted session that enters needs input', async () => {
+  it.skipIf(onWindows)('passes on the list and the event of a hosted session that enters needs input', async () => {
     const claudeDir = await mkdtemp(path.join(os.tmpdir(), 'ai-client-attention-client-claude-'));
     const projects = await mkdtemp(path.join(os.tmpdir(), 'ai-client-attention-client-projects-'));
     tempDirs.push(claudeDir, projects);

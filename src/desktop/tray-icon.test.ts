@@ -1,9 +1,9 @@
-// Tests of plan-desktop_app, batch window-tray, of plan-session_notifications, batch tray-signal, and of plan-macos_support, batch menu-bar-dock: TrayIcon spec.
+// Tests of plan-desktop_app, batch window-tray, of plan-session_notifications, batch tray-signal, of plan-macos_support, batch menu-bar-dock, and of plan-windows_native, batch windows-tray: TrayIcon spec.
 import { existsSync } from 'node:fs';
 import type { MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import type { AttentionSession } from './attention-client.js';
-import { menuBarIconFile, TRAY_TOOLTIP, trayIconFile, trayMenuTemplate, trayTooltip } from './tray-icon.js';
+import { menuBarIconFile, TRAY_TOOLTIP, trayIconFile, trayMenuTemplate, trayTooltip, windowsTrayIconFile } from './tray-icon.js';
 
 const noActions = { openWindow: () => undefined, quit: () => undefined };
 const SEPARATOR = '---';
@@ -60,6 +60,16 @@ describe('TrayIcon tooltip and icon', () => {
   // TrayIcon: both icon files are in the icons folder of the desktop app
   it('names icon files that exist in the icons folder', () => {
     for (const file of [trayIconFile(0), trayIconFile(1)]) expect(existsSync(new URL(`./icons/${file}`, import.meta.url)), file).toBe(true);
+  });
+
+  // plan-windows_native/REQ-37: the AppIcon ICO at 0, the AttentionIcon ICO with one or more
+  it('uses the AppIcon ICO on Windows with no session that needs input, and the AttentionIcon ICO with one or more', () => {
+    expect(windowsTrayIconFile(0)).toBe('vexel-for-claude.ico');
+    expect([1, 2, 7].map(windowsTrayIconFile)).toEqual(['vexel-for-claude-attention.ico', 'vexel-for-claude-attention.ico', 'vexel-for-claude-attention.ico']);
+  });
+
+  it('names Windows icon files that exist in the icons folder', () => {
+    for (const file of [windowsTrayIconFile(0), windowsTrayIconFile(1)]) expect(existsSync(new URL(`./icons/${file}`, import.meta.url)), file).toBe(true);
   });
 
   // plan-macos_support/REQ-35: the normal menu bar icon at 0, the attention look with one or more

@@ -92,7 +92,7 @@ async function postHook(request: APIRequestContext, id: string, event: Record<st
 /** Writes a Claude Code session file for a project folder, as the Projects view reads them. */
 async function project(name: string): Promise<string> {
   const folder = await newFolder(name);
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   claudeProjectDirs.push(dir);
   const common = { cwd: folder, sessionId: `${name}-session`, isSidechain: false };

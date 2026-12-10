@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEntry } from './changes-store';
 import type { CommitFile } from './commit-files-store';
+import { withEnvironment } from './git-query';
 
 export type DiffLineKind = 'added' | 'removed' | 'context' | 'hunk';
 
@@ -69,15 +70,15 @@ function useDiffAt(url: string | undefined, key: unknown): FileDiffState {
   return stored.key === key ? stored.state : LOADING;
 }
 
-export function useFileDiff(root: string, entry: ChangeEntry | undefined): FileDiffState {
-  const url = entry === undefined ? undefined : diffUrl(root, entry);
-  const key = useMemo(() => ({ root, entry }), [root, entry]);
+export function useFileDiff(root: string, entry: ChangeEntry | undefined, environment?: string): FileDiffState {
+  const url = entry === undefined ? undefined : withEnvironment(diffUrl(root, entry), environment);
+  const key = useMemo(() => ({ root, entry, environment }), [root, entry, environment]);
   return useDiffAt(url, key);
 }
 
 /** As useFileDiff, for one file of the commit `hash`. */
-export function useCommitFileDiff(root: string, hash: string, file: CommitFile | undefined): FileDiffState {
-  const url = file === undefined ? undefined : commitDiffUrl(root, hash, file);
-  const key = useMemo(() => ({ root, hash, file }), [root, hash, file]);
+export function useCommitFileDiff(root: string, hash: string, file: CommitFile | undefined, environment?: string): FileDiffState {
+  const url = file === undefined ? undefined : withEnvironment(commitDiffUrl(root, hash, file), environment);
+  const key = useMemo(() => ({ root, hash, file, environment }), [root, hash, file, environment]);
   return useDiffAt(url, key);
 }

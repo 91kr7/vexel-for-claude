@@ -77,7 +77,7 @@ async function startServer(name: string): Promise<Running> {
   const base = `http://127.0.0.1:${port}`;
   const server = spawn(process.execPath, ['--import', 'tsx', 'src/server/main.ts'], {
     cwd: repoRoot,
-    env: { ...process.env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: slowCli, SHUTDOWN_MARKS: marks, CLAUDE_CONFIG_DIR: path.join(dir, 'claude') },
+    env: { ...process.env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: slowCli, SHUTDOWN_MARKS: marks, CLAUDE_CONFIG_DIR: path.join(dir, 'claude'), AI_CLIENT_DATA_DIR: path.join(dir, 'data') },
     stdio: 'ignore',
   });
   servers.push(server);

@@ -17,6 +17,7 @@ Props:
 - `repositories` → the covered repositories (CoveredRepository of useRepositoryLookup), in list order.
 - `changes` → the states of useChanges, one per repository, in the same order.
 - `colors` → optional, the colour of each repository, in the same order; default: repositoryColor of its position.
+- `environment` → optional, the environment of the session, sent with the diff request (useFileDiff).
 - `several` → optional, true to group by repository; default: more than one repository. GitExplorerPanel sets it when the folder covers several repositories, so a filter on one keeps its group.
 
 Shows, with one repository and `several` false (no repository group, as before `plan-multi_repo_workspace`):
@@ -70,3 +71,4 @@ After a refresh (new states):
 - `plan-git_explorer/REQ-9`, `plan-git_explorer/REQ-10`, `plan-git_explorer/REQ-11`, `plan-git_explorer/REQ-12`, `plan-git_explorer/REQ-26`
 - `plan-multi_repo_workspace/REQ-14`, `plan-multi_repo_workspace/REQ-15`, `plan-multi_repo_workspace/REQ-16`, `plan-multi_repo_workspace/REQ-17`, `plan-multi_repo_workspace/REQ-18`, `plan-multi_repo_workspace/REQ-19`, `plan-multi_repo_workspace/REQ-20`, `plan-multi_repo_workspace/REQ-29`
 - `plan-dark_blue_theme/REQ-47`
+- `plan-windows_native/REQ-79`

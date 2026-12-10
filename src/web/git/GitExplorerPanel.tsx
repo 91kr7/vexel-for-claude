@@ -28,14 +28,16 @@ function ChangesBody({
   changes,
   colors,
   several,
+  environment,
 }: {
   repositories: readonly CoveredRepository[];
   changes: readonly ChangesState[];
   colors: readonly string[];
   several: boolean;
+  environment?: string;
 }) {
   if (changes.some((state) => state.status === 'loading')) return <ProgressIndicator className="git-explorer-message" />;
-  return <ChangesTab repositories={repositories} changes={changes} colors={colors} several={several} />;
+  return <ChangesTab repositories={repositories} changes={changes} colors={colors} several={several} environment={environment} />;
 }
 
 function HistoryBody({
@@ -43,11 +45,13 @@ function HistoryBody({
   several,
   history,
   onLoadMore,
+  environment,
 }: {
   repositories: readonly HistoryRepository[];
   several: boolean;
   history: HistoryState;
   onLoadMore: () => void;
+  environment?: string;
 }) {
   if (history.status === 'idle') return null;
   if (history.status === 'loading') return <ProgressIndicator className="git-explorer-message" />;
@@ -71,6 +75,7 @@ function HistoryBody({
           loadingMore={history.loadingMore}
           moreError={history.moreError}
           onLoadMore={onLoadMore}
+          environment={environment}
         />
       )}
     </>
@@ -88,9 +93,11 @@ interface GitExplorerPanelProps {
   /** Asks the owner to read the repository again. */
   onRefresh?: () => void;
   sessions?: readonly SessionSummary[];
+  /** Environment of the session, sent with each git request. */
+  environment?: string;
 }
 
-export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESSIONS }: GitExplorerPanelProps) {
+export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESSIONS, environment }: GitExplorerPanelProps) {
   const repositories = lookup.status === 'repositories' ? lookup.repositories : NO_REPOSITORIES;
   const single = repositories.length === 1 ? repositories[0] : undefined;
   const errorMessage = lookup.status === 'error' ? lookup.message : single !== undefined && 'error' in single ? single.error : undefined;
@@ -121,11 +128,11 @@ export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESS
     setRevision((current) => current + 1);
     onRefresh?.();
   };
-  const changes = useChanges(showTabs ? shownRoots : NO_ROOTS, revision);
+  const changes = useChanges(showTabs ? shownRoots : NO_ROOTS, revision, environment);
   const [tab, setTab] = useState<Tab>('changes');
   const [tabSwitched, setTabSwitched] = useState(false);
   const [historyOpened, setHistoryOpened] = useState(false);
-  const { history, loadMore } = useHistory(showTabs && historyOpened ? shownRoots : NO_ROOTS, revision);
+  const { history, loadMore } = useHistory(showTabs && historyOpened ? shownRoots : NO_ROOTS, revision, environment);
   useTurnEndSignal(sessions, roots, refresh);
   const idPrefix = useId();
   const leaving = useLeaving();
@@ -183,7 +190,7 @@ export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESS
             aria-labelledby={tabId('changes')}
             hidden={tab !== 'changes'}
           >
-            <ChangesBody repositories={shownRepositories} changes={changes} colors={shownColors} several={several} />
+            <ChangesBody repositories={shownRepositories} changes={changes} colors={shownColors} several={several} environment={environment} />
           </div>
           <div
             className={tabPanelClass}
@@ -192,7 +199,7 @@ export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESS
             aria-labelledby={tabId('history')}
             hidden={tab !== 'history'}
           >
-            <HistoryBody repositories={historyRepositories} several={several} history={history} onLoadMore={loadMore} />
+            <HistoryBody repositories={historyRepositories} several={several} history={history} onLoadMore={loadMore} environment={environment} />
           </div>
         </>
       )}

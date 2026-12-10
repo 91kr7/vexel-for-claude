@@ -6,6 +6,9 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GitCommandRejected, GitError, GitRunner, isReadCommand } from './git-runner.js';
 
+// Linux and macOS only: the fake git programs are shell scripts.
+const onWindows = process.platform === 'win32';
+
 let dir: string;
 
 beforeAll(async () => {
@@ -81,7 +84,7 @@ describe('GitRunner.run', () => {
   });
 
   // plan-git_explorer/REQ-8: --no-optional-locks first, a clean git environment, the folder as working folder
-  it('runs git with --no-optional-locks in the folder, with the fixed environment and no server GIT_* variable', async () => {
+  it.skipIf(onWindows)('runs git with --no-optional-locks in the folder, with the fixed environment and no server GIT_* variable', async () => {
     const log = path.join(dir, 'env.log');
     const git = await fakeGit(`{ echo "ARGS:$*"; echo "PWD:$(pwd)"; env; } > '${log}'; echo out`);
     const saved = { GIT_DIR: process.env.GIT_DIR, GIT_WORK_TREE: process.env.GIT_WORK_TREE };
@@ -127,7 +130,7 @@ describe('GitRunner.run', () => {
   });
 
   // plan-git_explorer/REQ-6: git's own message reaches the caller
-  it('rejects with failed, git error output trimmed and the exit code', async () => {
+  it.skipIf(onWindows)('rejects with failed, git error output trimmed and the exit code', async () => {
     const git = await fakeGit(`echo '  fatal: something broke  ' >&2; exit 3`);
     const error = await gitErrorOf(new GitRunner(git).run(dir, ['rev-parse', 'HEAD']));
     expect(error.kind).toBe('failed');
@@ -135,7 +138,7 @@ describe('GitRunner.run', () => {
     expect(error.exitCode).toBe(3);
   });
 
-  it('rejects with failed and a non-empty message when git writes no error output', async () => {
+  it.skipIf(onWindows)('rejects with failed and a non-empty message when git writes no error output', async () => {
     const git = await fakeGit('exit 2');
     const error = await gitErrorOf(new GitRunner(git).run(dir, ['rev-parse', 'HEAD']));
     expect(error.kind).toBe('failed');
@@ -143,19 +146,19 @@ describe('GitRunner.run', () => {
     expect(error.message.trim()).not.toBe('');
   });
 
-  it('rejects with output_too_large when the output passes 5 MB', async () => {
+  it.skipIf(onWindows)('rejects with output_too_large when the output passes 5 MB', async () => {
     const git = await fakeGit('head -c 6000000 /dev/zero');
     const error = await gitErrorOf(new GitRunner(git).run(dir, ['rev-parse', 'HEAD']));
     expect(error.kind).toBe('output_too_large');
     expect(error.message).toBe('The git output is larger than 5 MB.');
   });
 
-  it('gives an output just under 5 MB', async () => {
+  it.skipIf(onWindows)('gives an output just under 5 MB', async () => {
     const git = await fakeGit('head -c 5000000 /dev/zero');
     expect((await new GitRunner(git).run(dir, ['rev-parse', 'HEAD'])).length).toBe(5_000_000);
   });
 
-  it('rejects with timeout and stops git after 10 s', { timeout: 20_000 }, async () => {
+  it.skipIf(onWindows)('rejects with timeout and stops git after 10 s', { timeout: 20_000 }, async () => {
     const pidFile = path.join(dir, 'slow.pid');
     const git = await fakeGit(`echo $$ > '${pidFile}'; exec sleep 30`);
     const started = Date.now();
@@ -171,19 +174,19 @@ describe('GitRunner.run', () => {
 });
 
 describe('GitRunner.run with successExitCodes', () => {
-  it('gives the stdout of an exit code listed as success', async () => {
+  it.skipIf(onWindows)('gives the stdout of an exit code listed as success', async () => {
     const git = await fakeGit('echo listed; exit 1');
     expect(await new GitRunner(git).run(dir, ['diff', '--no-index'], { successExitCodes: [1] })).toBe('listed\n');
   });
 
-  it('still rejects with failed for an exit code not listed', async () => {
+  it.skipIf(onWindows)('still rejects with failed for an exit code not listed', async () => {
     const git = await fakeGit('echo boom >&2; exit 2');
     const error = await gitErrorOf(new GitRunner(git).run(dir, ['diff'], { successExitCodes: [1] }));
     expect(error.kind).toBe('failed');
     expect(error.exitCode).toBe(2);
   });
 
-  it('rejects exit code 1 when no success codes are given', async () => {
+  it.skipIf(onWindows)('rejects exit code 1 when no success codes are given', async () => {
     const git = await fakeGit('exit 1');
     expect((await gitErrorOf(new GitRunner(git).run(dir, ['diff']))).kind).toBe('failed');
   });
@@ -191,19 +194,19 @@ describe('GitRunner.run with successExitCodes', () => {
 
 describe('GitRunner.runCapped', () => {
   // plan-git_explorer/REQ-15: a huge diff output is cut, not an error
-  it('gives the first 5 MB and truncated: true for an output over 5 MB', async () => {
+  it.skipIf(onWindows)('gives the first 5 MB and truncated: true for an output over 5 MB', async () => {
     const git = await fakeGit('head -c 6000000 /dev/zero');
     const result = await new GitRunner(git).runCapped(dir, ['diff']);
     expect(result.truncated).toBe(true);
     expect(result.output.length).toBe(5 * 1024 * 1024);
   });
 
-  it('gives the whole output and truncated: false under 5 MB', async () => {
+  it.skipIf(onWindows)('gives the whole output and truncated: false under 5 MB', async () => {
     const git = await fakeGit('echo small');
     expect(await new GitRunner(git).runCapped(dir, ['diff'])).toEqual({ output: 'small\n', truncated: false });
   });
 
-  it('applies successExitCodes as run does', async () => {
+  it.skipIf(onWindows)('applies successExitCodes as run does', async () => {
     const git = await fakeGit('echo listed; exit 1');
     expect(await new GitRunner(git).runCapped(dir, ['diff', '--no-index'], { successExitCodes: [1] })).toEqual({ output: 'listed\n', truncated: false });
   });
@@ -215,7 +218,7 @@ describe('GitRunner.runCapped', () => {
     expect(existsSync(log)).toBe(false);
   });
 
-  it('rejects with failed on a git error', async () => {
+  it.skipIf(onWindows)('rejects with failed on a git error', async () => {
     const git = await fakeGit(`echo 'fatal: bad revision' >&2; exit 128`);
     const error = await gitErrorOf(new GitRunner(git).runCapped(dir, ['diff']));
     expect(error.kind).toBe('failed');

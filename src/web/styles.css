@@ -4446,6 +4446,18 @@ input {
   opacity: 0.5;
 }
 
+.session-restore-error {
+  padding: 0 18px 16px;
+}
+
+.session-restore-hint {
+  margin: -8px 0 0;
+  padding: 0 18px 16px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 17px;
+}
+
 .remote-fields {
   display: flex;
   flex-direction: column;
@@ -4682,6 +4694,32 @@ input {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.past-session-environment {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.past-session-environment-heading {
+  padding: 0 6px;
+  color: var(--text-primary);
+}
+
+.past-session-stopped {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 0 6px;
+}
+
+.project-row-environment,
+.folder-recent-environment {
+  align-self: flex-start;
+  flex-shrink: 0;
 }
 
 .dialog-rows {

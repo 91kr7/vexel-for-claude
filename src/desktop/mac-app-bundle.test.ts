@@ -10,6 +10,9 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleStarter, icnsFromPng, installMacAppBundle, MAC_APP_BUNDLE, MAC_APP_NAME, MAC_BUNDLE_ID, MAC_ICON_FILE } from './mac-app-bundle.js';
 
+// Linux and macOS only: a folder name with characters that Windows refuses.
+const onWindows = process.platform === 'win32';
+
 const run = promisify(execFile);
 const repoRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const appIconPng = path.join(repoRoot, 'src/desktop/icons/vexel-for-claude.png');
@@ -77,7 +80,7 @@ describe('icnsFromPng', () => {
 
 describe('bundleStarter', () => {
   // MacAppBundle spec: sets AI_CLIENT_NODE, imports <repoRoot>/dist/desktop/main.js and waits for it, special paths unchanged
-  it('sets AI_CLIENT_NODE, then imports and waits for the desktop build, with special characters in the paths', async () => {
+  it.skipIf(onWindows)('sets AI_CLIENT_NODE, then imports and waits for the desktop build, with special characters in the paths', async () => {
     const fakeRepo = path.join(tmp, `repo "q" 'a' $HOME %20 #x (y);z&`);
     const nodePath = `/opt/my "node" $PATH 'x' %41/bin/node`;
     const marker = path.join(tmp, 'starter-marker');

@@ -7,6 +7,9 @@ import { registerAttachSessionRoute } from './attach-session-route.js';
 import { type Session, SessionRegistry } from './session-registry.js';
 import { SessionStateTracker } from './session-state-tracker.js';
 
+// Linux and macOS only: a Windows pseudo-terminal cannot start the Node fake CLI directly.
+const onWindows = process.platform === 'win32';
+
 let app: FastifyInstance;
 let registry: SessionRegistry;
 let baseUrl: string;
@@ -56,7 +59,7 @@ describe('GET /api/sessions/:id/attach', () => {
     expect(await client.closed).toBe(4404);
   });
 
-  it('sends the snapshot first, then the live output', async () => {
+  it.skipIf(onWindows)('sends the snapshot first, then the live output', async () => {
     const session = startSession();
     await attach(session);
     const late = await attach(session);
@@ -66,7 +69,7 @@ describe('GET /api/sessions/:id/attach', () => {
     await waitFor(() => late.text().includes('LINE:live'), 'live output');
   });
 
-  it('forwards input to the pty unchanged, Esc and control characters included', async () => {
+  it.skipIf(onWindows)('forwards input to the pty unchanged, Esc and control characters included', async () => {
     const client = await attach(startSession());
     const data = '/help\r\x1b\x03\x1b[A';
     client.send({ type: 'input', data });
@@ -75,7 +78,7 @@ describe('GET /api/sessions/:id/attach', () => {
     expect(receivedInput(client)).toBe(hex(data));
   });
 
-  it('writes nothing to the pty except the client input', async () => {
+  it.skipIf(onWindows)('writes nothing to the pty except the client input', async () => {
     const client = await attach(startSession());
     client.send({ type: 'resize', cols: 100, rows: 40 });
     await waitFor(() => client.text().includes('WINCH:100x40'), 'resize');
@@ -83,13 +86,13 @@ describe('GET /api/sessions/:id/attach', () => {
     expect(receivedInput(client)).toBe('');
   });
 
-  it('a valid resize resizes the pty', async () => {
+  it.skipIf(onWindows)('a valid resize resizes the pty', async () => {
     const client = await attach(startSession());
     client.send({ type: 'resize', cols: 1, rows: 1000 });
     await waitFor(() => client.text().includes('WINCH:1x1000'), 'resize');
   });
 
-  it('ignores resize values that are not integers from 1 to 1000, and unknown frames', async () => {
+  it.skipIf(onWindows)('ignores resize values that are not integers from 1 to 1000, and unknown frames', async () => {
     const client = await attach(startSession());
     const ignored: unknown[] = [
       { type: 'resize', cols: 0, rows: 30 },
@@ -111,13 +114,13 @@ describe('GET /api/sessions/:id/attach', () => {
     expect(client.closeCode).toBeUndefined();
   });
 
-  it('closes with 1000 when the session process ends', async () => {
+  it.skipIf(onWindows)('closes with 1000 when the session process ends', async () => {
     const client = await attach(startSession());
     client.send({ type: 'input', data: '/exit\r' });
     expect(await client.closed).toBe(1000);
   });
 
-  it('closing the socket never stops the session', async () => {
+  it.skipIf(onWindows)('closing the socket never stops the session', async () => {
     const session = startSession();
     const first = await attach(session);
     first.socket.close();
@@ -163,7 +166,7 @@ describe('GET /api/sessions/:id/attach with a state tracker', () => {
     ['Ctrl+C', '\x03'],
   ] as const) {
     // plan-claude_sessions_client/REQ-14: a lone interrupt key sets a working session idle and still reaches the pty
-    it(`${key} alone sets a working session idle and reaches the pty unchanged`, async () => {
+    it.skipIf(onWindows)(`${key} alone sets a working session idle and reaches the pty unchanged`, async () => {
       const session = startSession();
       const client = await attachTracked(session);
       tracker.applyHookEvent(session.id, { hook_event_name: 'UserPromptSubmit', prompt: 'x' });
@@ -175,7 +178,7 @@ describe('GET /api/sessions/:id/attach with a state tracker', () => {
   }
 
   // plan-claude_sessions_client/REQ-14, REQ-12: other input only sets last activity
-  it('an arrow key keeps the state and updates last activity', async () => {
+  it.skipIf(onWindows)('an arrow key keeps the state and updates last activity', async () => {
     const session = startSession();
     const client = await attachTracked(session);
     tracker.applyHookEvent(session.id, { hook_event_name: 'PermissionRequest' });

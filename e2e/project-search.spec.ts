@@ -50,7 +50,7 @@ async function project(name: string, modified?: Date): Promise<string> {
   const folder = path.join(projectsRoot, name);
   await mkdir(folder, { recursive: true });
   const id = `${name.replaceAll('/', '-')}-session`;
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: id, isSidechain: false };
   const lines = [

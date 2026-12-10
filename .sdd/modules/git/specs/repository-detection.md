@@ -10,11 +10,12 @@ type: backend function
 
 ## Contract
 
-- `detectRepositories(runner, folder) → RepositoryDetection`
+- `detectRepositories(runner, folder, folders = LOCAL_GIT_FOLDERS) → RepositoryDetection`
+  - `folders` → the GitFolders of the environment of `folder` (GitEnvironment): they resolve `folder`, give the paths that the backend reads, and the path rules (`/` in a distribution). Every path of the result is in the form of that environment: a Linux path for a distribution.
   - `{ status: "repositories", repositories }` → at least one covered repository. Each entry:
-    - `root` → absolute path of the repository root, with symbolic links resolved;
+    - `root` → absolute path of the repository root, with symbolic links resolved; on Windows in its WindowsFolderForm, so it matches the session folder;
     - `name` → the last segment of `root`;
-    - `path` → `root` relative to `folder`: `.` for `folder` itself, a `..` path for a repository above it, e.g. `web/app` below it;
+    - `path` → `root` relative to `folder`: `.` for `folder` itself, a `..` path for a repository above it, e.g. `web/app` below it; with the separator of the environment's path rules: `/` in a distribution and on Linux and macOS, `\` on a native Windows backend (`web\app`, `..\..`);
     - `branch` → `{ kind: "branch", name }` or `{ kind: "detached", hash }`, as lookupRepository gives it;
     - or `error` in place of `branch` → the git message of a repository that git cannot read.
   - `{ status: "none" }` →
@@ -48,8 +49,10 @@ Errors:
 
 ## Dependencies
 
-- lookupRepository, GitRunner
+- lookupRepository, GitRunner, GitEnvironment
+- WindowsFolderForm (module folders)
 
 ## Requirements served
 
+- `plan-windows_native/REQ-7`, `plan-windows_native/REQ-79`
 - `plan-multi_repo_workspace/REQ-1`, `plan-multi_repo_workspace/REQ-2`, `plan-multi_repo_workspace/REQ-3`, `plan-multi_repo_workspace/REQ-4`, `plan-multi_repo_workspace/REQ-6`, `plan-multi_repo_workspace/REQ-8`, `plan-multi_repo_workspace/REQ-9`, `plan-multi_repo_workspace/REQ-10`, `plan-multi_repo_workspace/REQ-12`

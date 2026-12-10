@@ -8,6 +8,9 @@ import type { DiffLine } from './diff-parser.js';
 import { git, repoWithCommit, tempFolder } from './git-fixtures.js';
 import { GitError, GitRunner } from './git-runner.js';
 
+// Linux and macOS only: a file name with a character that Windows refuses.
+const onWindows = process.platform === 'win32';
+
 let dir: string;
 const runner = new GitRunner();
 
@@ -154,7 +157,7 @@ describe('lookupFileDiff', () => {
     expect(diff.lines.filter((line) => line.kind === 'added').every((line) => line.text === longLine)).toBe(true);
   });
 
-  it('takes the file name literally: a glob character matches only that name', async () => {
+  it.skipIf(onWindows)('takes the file name literally: a glob character matches only that name', async () => {
     const repo = await repoWithCommit(dir, 'glob');
     await writeFile(path.join(repo, 'a*.txt'), 'star\n');
     await writeFile(path.join(repo, 'ab.txt'), 'plain\n');

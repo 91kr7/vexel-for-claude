@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { snapshotTree, tempDir } from '../test-support.js';
 import { subagentFilesOf } from './transcript-reader.js';
 
+// Linux and macOS only: a folder made unreadable by its mode.
+const onWindows = process.platform === 'win32';
+
 let dir: string;
 let main: string;
 let subagents: string;
@@ -39,7 +42,7 @@ describe('subagentFilesOf', () => {
   });
 
   // TranscriptReader spec: a folder that cannot be read → []
-  it.skipIf(process.getuid?.() === 0)('gives no file when the subagents folder cannot be read', async () => {
+  it.skipIf(process.getuid?.() === 0 || onWindows)('gives no file when the subagents folder cannot be read', async () => {
     await mkdir(subagents, { recursive: true });
     await writeFile(path.join(subagents, 'agent-a1.jsonl'), '');
     await chmod(subagents, 0o000);

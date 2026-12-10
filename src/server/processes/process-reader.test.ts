@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { tempDir, waitFor } from '../test-support.js';
 import { ProcessReader } from './process-reader.js';
 
+// Linux and macOS only: the real /proc.
+const onWindows = process.platform === 'win32';
+
 // Unit tests of ProcessReader, plan-app_processes/REQ-6, REQ-8, REQ-9, REQ-20:
 // a fake /proc tree for the parsing rules, the real machine (/proc, or ps and lsof on macOS) for ownership and live ports.
 const BTIME = 1_700_000_000;
@@ -222,14 +225,14 @@ describe('ProcessReader.isRunning on a fake /proc', () => {
 
 describe('ProcessReader on the real /proc', () => {
   // plan-app_processes/REQ-8: only the processes of the current user
-  it('lists the own process and only processes of the current user', async () => {
+  it.skipIf(onWindows)('lists the own process and only processes of the current user', async () => {
     const facts = await new ProcessReader().readProcesses();
     const own = facts.find((entry) => entry.pid === process.pid);
     expect(own).toMatchObject({ pid: process.pid, ppid: process.ppid, cwd: process.cwd() });
     if (process.getuid?.() !== 0) expect(facts.some((entry) => entry.pid === 1)).toBe(false);
   });
 
-  it('reads the markers of a child started with them', async () => {
+  it.skipIf(onWindows)('reads the markers of a child started with them', async () => {
     const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], {
       env: { ...process.env, AI_CLIENT_SESSION_ID: 'real-1', AI_CLIENT_TEST_SERVER: '1', AI_CLIENT_LAUNCHER: '7:8' },
       stdio: 'ignore',

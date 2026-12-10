@@ -404,3 +404,147 @@ describe('SystemNotifications on the Notification Center server', () => {
     expect(logLines()[0]).toMatch(/^System notification failed: /);
   });
 });
+
+/** The server as DesktopApp wires it on Windows (`windows: true`). */
+describe('NotificationCenterServer on Windows', () => {
+  let windowsServer: NotificationServer;
+
+  const logLines = () =>
+    (['error', 'warn', 'log', 'info'] as const).flatMap((method) => vi.mocked(console[method]).mock.calls.map((args) => args.map(String).join(' ')));
+
+  async function shownOn(target: NotificationServer, expireTimeoutMs = 0): Promise<number> {
+    const pending = target.notify({ ...serverNotification(0), expireTimeoutMs });
+    last().emit('show');
+    return pending;
+  }
+
+  beforeEach(() => {
+    for (const method of ['error', 'warn', 'log', 'info'] as const) vi.spyOn(console, method).mockImplementation(() => {});
+    windowsServer = createNotificationCenterServer(createNotification, { windows: true });
+    windowsServer.onActionInvoked((id, actionKey) => clicks.push([id, actionKey]));
+    windowsServer.onNotificationClosed((id) => closes.push(id));
+  });
+
+  // plan-windows_native/REQ-42: a needs-input notification stays until it is closed
+  it('gives a notification with no expire timeout the timeout type "never"', async () => {
+    await shownOn(windowsServer, 0);
+    expect(last().options).toEqual({ title: 'ai-client · Fix the login form', body: 'Permission for Bash', silent: true, timeoutType: 'never' });
+  });
+
+  it('gives the other notifications the Windows timeout ("default")', async () => {
+    await shownOn(windowsServer, -1);
+    expect(last().options).toEqual({ title: 'ai-client · Fix the login form', body: 'Permission for Bash', silent: true, timeoutType: 'default' });
+  });
+
+  it('keeps the macOS options with no timeout type when windows is not set', async () => {
+    await shownOn(server, -1);
+    expect(last().options).toEqual({ title: 'ai-client · Fix the login form', body: 'Permission for Bash', silent: true });
+    await shownOn(createNotificationCenterServer(createNotification, {}), 0);
+    expect(last().options).not.toHaveProperty('timeoutType');
+  });
+
+  // plan-windows_native/REQ-44
+  it('logs a failure after the show once, reports it as a close, and forgets the id', async () => {
+    const id = await shownOn(windowsServer);
+    const failedNotification = last();
+    failedNotification.fail('Toast dropped by Windows');
+    expect(logLines()).toEqual(['System notification failed: Toast dropped by Windows']);
+    expect(closes).toEqual([id]);
+
+    failedNotification.fail('Toast dropped by Windows');
+    failedNotification.emit('click');
+    failedNotification.emit('close');
+    await windowsServer.closeNotification(id);
+    expect(failedNotification.closes).toBe(0);
+    expect(clicks).toEqual([]);
+    expect(closes).toEqual([id]);
+    expect(logLines()).toHaveLength(1);
+  });
+
+  it('rejects notify on a failure before the show, with no log line and no close report', async () => {
+    const pending = windowsServer.notify(serverNotification(0));
+    last().fail('Notifications are turned off for this app');
+    await expect(pending).rejects.toThrow(new Error('Notifications are turned off for this app'));
+    expect(logLines()).toEqual([]);
+    expect(closes).toEqual([]);
+  });
+
+  it('ignores a failure of a notification that was clicked, cleared or closed by the app', async () => {
+    const clicked = await shownOn(windowsServer);
+    const clickedNotification = last();
+    clickedNotification.emit('click');
+    await shownOn(windowsServer);
+    const clearedNotification = last();
+    clearedNotification.emit('close');
+    const closedByApp = await shownOn(windowsServer);
+    const closedNotification = last();
+    await windowsServer.closeNotification(closedByApp);
+
+    for (const notification of [clickedNotification, clearedNotification, closedNotification]) notification.fail('Toast dropped by Windows');
+    expect(logLines()).toEqual([]);
+    expect(closes).toEqual([clicked, 2]);
+  });
+
+  it('ignores a failure after the show when windows is not set', async () => {
+    const id = await shownOn(server);
+    last().fail('Toast dropped by Windows');
+    expect(logLines()).toEqual([]);
+    expect(closes).toEqual([]);
+    await server.closeNotification(id);
+    expect(last().closes).toBe(1);
+  });
+});
+
+/** SystemNotifications as DesktopApp wires it on Windows: the needs-input kind maps to a notification that never times out. */
+describe('SystemNotifications on the Windows notification centre server', () => {
+  const APP = { appName: 'Vexel for Claude', iconPath: 'C:\\vexel\\icons\\vexel-for-claude.png' };
+  let notifications: SystemNotifications;
+  let closedSessions: string[];
+
+  const logLines = () =>
+    (['error', 'warn', 'log', 'info'] as const).flatMap((method) => vi.mocked(console[method]).mock.calls.map((args) => args.map(String).join(' ')));
+
+  async function showShown(kind: 'needs_input' | 'turn_end' | 'session_end', sessionId = 'a'): Promise<FakeNotification> {
+    const count = created.length;
+    const pending = notifications.show({ sessionId, kind, title: `${sessionId} · Fix the login form`, body: 'Permission for Bash' });
+    await vi.waitFor(() => expect(created.length).toBe(count + 1));
+    last().emit('show');
+    await pending;
+    return last();
+  }
+
+  beforeEach(() => {
+    for (const method of ['error', 'warn', 'log', 'info'] as const) vi.spyOn(console, method).mockImplementation(() => {});
+    const windowsServer = createNotificationCenterServer(createNotification, { windows: true });
+    notifications = new SystemNotifications({ ...APP, connect: async () => windowsServer });
+    closedSessions = [];
+    notifications.onClosed((sessionId) => closedSessions.push(sessionId));
+  });
+
+  // plan-windows_native/REQ-41, REQ-42
+  it('shows a needs-input notification that never times out, and the other kinds with the Windows timeout', async () => {
+    expect((await showShown('needs_input', 'a')).options.timeoutType).toBe('never');
+    expect((await showShown('turn_end', 'b')).options.timeoutType).toBe('default');
+    expect((await showShown('session_end', 'c')).options.timeoutType).toBe('default');
+  });
+
+  // plan-windows_native/REQ-42: replacement as on Linux
+  it('replaces the notification of a session in place', async () => {
+    const first = await showShown('needs_input');
+    const second = await showShown('turn_end');
+    expect(first.closes).toBe(1);
+    expect(second.closes).toBe(0);
+    expect(closedSessions).toEqual([]);
+  });
+
+  // plan-windows_native/REQ-44
+  it('reports a notification that fails after the show as closed for its session, and logs the failure', async () => {
+    const failed = await showShown('needs_input');
+    failed.fail('Toast dropped by Windows');
+    await vi.waitFor(() => expect(closedSessions).toEqual(['a']));
+    expect(logLines()).toEqual(['System notification failed: Toast dropped by Windows']);
+
+    await notifications.close('a');
+    expect(failed.closes).toBe(0);
+  });
+});

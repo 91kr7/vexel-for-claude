@@ -30,8 +30,10 @@ type: backend service
 Transcript of a session:
 
 ```
-hosted   → reader.locate(folder, tracker.claudeSessionId(id)); no Claude Code session id → no transcript
-external → reader.locate(folder, id)
+hosted   → reader.locate(folder, tracker.claudeSessionId(id), environment); no Claude Code session id → no transcript
+external → reader.locate(folder, id, environment)
+           environment → the environment of the session summary: a WSL session is read in the Claude Code folder
+                         of its distribution
 no file found yet → no value; the next poll tries again
 subagent files → subagentFilesOf(main transcript), listed again at each poll
 the Claude Code session id of a hosted session changes → the old transcript, its subagent files, its ledger
@@ -72,3 +74,4 @@ a poll reaches the end of every file → the value is published (get, onChange)
 - `plan-session_usage/REQ-1`, `plan-session_usage/REQ-2`, `plan-session_usage/REQ-9`, `plan-session_usage/REQ-10`, `plan-session_usage/REQ-12`
 - `plan-session_usage/REQ-14`, `plan-session_usage/REQ-15`, `plan-session_usage/REQ-16`, `plan-session_usage/REQ-17`, `plan-session_usage/REQ-18`, `plan-session_usage/REQ-19`, `plan-session_usage/REQ-20`, `plan-session_usage/REQ-21`
 - `plan-session_usage/REQ-22`, `plan-session_usage/REQ-23`, `plan-session_usage/REQ-33`, `plan-session_usage/REQ-34`, `plan-session_usage/REQ-35`
+- `plan-windows_native/REQ-82`

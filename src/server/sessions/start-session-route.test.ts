@@ -7,6 +7,9 @@ import { SessionNameStore } from './session-name-store.js';
 import { SessionRegistry } from './session-registry.js';
 import { registerStartSessionRoute } from './start-session-route.js';
 
+// Linux and macOS only: a Windows pseudo-terminal cannot start the Node fake CLI directly; start-session-route-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 let app: FastifyInstance;
 let registry: SessionRegistry;
 let projectDir: string;
@@ -42,7 +45,7 @@ async function start(payload: object) {
 }
 
 describe('POST /api/sessions', () => {
-  it('201 with the id of a session started in the folder', async () => {
+  it.skipIf(onWindows)('201 with the id of a session started in the folder', async () => {
     const response = await app.inject({ method: 'POST', url: '/api/sessions', payload: { path: projectDir } });
     expect(response.statusCode).toBe(201);
     const { id } = response.json<{ id: string }>();
@@ -74,7 +77,7 @@ describe('POST /api/sessions', () => {
   });
 
   // plan-recent_projects/REQ-16, REQ-18: the trimmed name is held before the 201, under the session id when there is no Claude Code session id
-  it('201 and the trimmed name held for the session id', async () => {
+  it.skipIf(onWindows)('201 and the trimmed name held for the session id', async () => {
     const response = await start({ path: projectDir, name: '  Rate limiter tests  ' });
     expect(response.statusCode).toBe(201);
     const { id } = response.json<{ id: string }>();
@@ -83,7 +86,7 @@ describe('POST /api/sessions', () => {
   });
 
   // StartSessionRoute: the key follows RenameSessionRoute, the Claude Code session id first
-  it('holds the name for the Claude Code session id when the tracker knows it', async () => {
+  it.skipIf(onWindows)('holds the name for the Claude Code session id when the tracker knows it', async () => {
     claudeSessionIdOf = (id) => `claude-of-${id}`;
     const response = await start({ path: projectDir, name: 'Named' });
     expect(response.statusCode).toBe(201);
@@ -93,7 +96,7 @@ describe('POST /api/sessions', () => {
   });
 
   // plan-recent_projects/REQ-19
-  it.each([
+  it.skipIf(onWindows).each([
     ['missing', {}],
     ['empty', { name: '' }],
     ['spaces only', { name: '   ' }],
@@ -108,7 +111,7 @@ describe('POST /api/sessions', () => {
   });
 
   // plan-recent_projects/REQ-18: at most 200 characters after trim, counted as code points
-  it('accepts a name of 200 characters after trim, counted as code points', async () => {
+  it.skipIf(onWindows)('accepts a name of 200 characters after trim, counted as code points', async () => {
     const name = '😀'.repeat(200);
     const response = await start({ path: projectDir, name: `  ${name}  ` });
     expect(response.statusCode).toBe(201);

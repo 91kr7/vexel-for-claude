@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- a Dialog with the title "Resume Session" and no description. In the body, a search bar with the toggle "Only Favorites" on its right, then one scrolling area with the past sessions grouped by folder. Then the footer with "Cancel" and "Resume" (primary action).
+- a Dialog with the title "Resume Session" and no description. In the body, a search bar with the toggle "Only Favorites" on its right, then one scrolling area with the past sessions grouped by folder (on a Windows backend, by environment, then by folder). Then the footer with "Cancel" and "Resume" (primary action).
 
 Size (shared with FolderChooser, module folders, which has the same size and place):
 - width → 672 px, about 1.5 times the 448 px of the other dialogs. Never wider than the backdrop: in a narrower window the frame takes the backdrop width, inside its 16 px padding.
@@ -38,6 +38,9 @@ Shows:
 - one section per visible group, in the order of the route, named by the full folder path. Its heading is the folder path in `.section-label .section-label-path`: mono 10 px, `--text-muted`, not uppercase.
   - while the rows of its group scroll, the heading sticks to the top of the past sessions area. It has no background colour, only the `--popup-glass-blur` backdrop blur, in every theme: the rows pass under it, blurred. Gatekeeper decision, 2026-11-20, on the human's request.
   - always one line. A path that does not fit starts with an ellipsis: its last folders stay visible. The tooltip of the heading is the full path.
+- groups with `environment` (Windows backend) → under one section per environment, named by it, with the environment name as its heading (`.section-label`, `--text-primary`), above its folder sections. "Windows" comes first, then the other environments in the order the route first gives them.
+  - a `stopped` group (filter off) → in its environment section, "Stopped" and the button "Start <name> and Load Its Sessions". Pressing it → `GET /api/past-sessions?environment=<name>` (it starts the distribution); while it runs, the button shows "Starting…", is busy, and every such button is disabled. Its groups then replace the stopped group; none → "No sessions." in that section. A failure → the error "Could not load the sessions of this environment." and the stopped group stays.
+  - with the search text or the toggle on, a stopped or empty environment group is hidden (it has no visible session).
 - one radio row per visible session, in the order of the route, drawn as a "Recent" row of FolderChooser: the Avatar of the folder, the label (12 px) above its date and time ("DD/MM/YYYY HH:MM:SS", 24-hour clock, mono 11 px with tabular figures, `--text-muted`), and the radio.
   - the radio is named by the label and described by the date and time.
   - a FavoriteButton (with `pastSession`) right after the label, on the same line, outside the radio's label. Marked → the filled star, always shown. Not marked → the outline star, shown while the pointer is over the row or the keyboard focus is visible in the row. Its error "Could not change the favorite mark." shows under the row.
@@ -118,3 +121,4 @@ Errors (an ErrorMessage under the scrolling area, the dialog stays open):
 - `plan-dark_blue_theme/REQ-3`, `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-45`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-48`, `plan-dark_blue_theme/REQ-49`
 - `plan-resume_favorites/REQ-1`, `plan-resume_favorites/REQ-2`, `plan-resume_favorites/REQ-3`, `plan-resume_favorites/REQ-4`, `plan-resume_favorites/REQ-5`, `plan-resume_favorites/REQ-6`, `plan-resume_favorites/REQ-7`, `plan-resume_favorites/REQ-9`, `plan-resume_favorites/REQ-10`, `plan-resume_favorites/REQ-11`, `plan-resume_favorites/REQ-12`, `plan-resume_favorites/REQ-13`, `plan-resume_favorites/REQ-14`, `plan-resume_favorites/REQ-15`, `plan-resume_favorites/REQ-16`, `plan-resume_favorites/REQ-17`, `plan-resume_favorites/REQ-18`, `plan-resume_favorites/REQ-19`, `plan-resume_favorites/REQ-20`, `plan-resume_favorites/REQ-21`
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-11`
+- `plan-windows_native/REQ-71`, `plan-windows_native/REQ-74`, `plan-windows_native/REQ-77`

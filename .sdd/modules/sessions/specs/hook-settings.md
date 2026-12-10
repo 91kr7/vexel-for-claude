@@ -13,7 +13,7 @@ type: configuration
 - `writeHookSettings(serverUrl, dir?) → Promise<path>` → writes `hook-settings.json` and returns its absolute path.
   - `dir` missing → a new private folder under the system temp folder (`ai-client-hooks-*`).
   - the file has mode `0600`.
-- `buildHookSettings(serverUrl)` → the file content. It has only the key `hooks`:
+- `buildHookSettings(serverUrl, platform?)` → the file content. `platform` defaults to the server platform. It has only the key `hooks`:
 
 | Event | Matcher |
 |-------|---------|
@@ -24,7 +24,10 @@ type: configuration
 | `Notification` | `permission_prompt\|elicitation_dialog\|idle_prompt` (matched on `notification_type`) |
 | `Stop` | none |
 
-- every event has one hook: `{ type: "command", command: hookCommand(serverUrl), timeout: 10 }`.
+- `hookSettingsOf(handler) → object` → the same content, with `handler` as the one hook of every event. WslSessionLaunch (module wsl) builds the WSL hook settings with it.
+- every event has one hook:
+  - Linux and macOS → `{ type: "command", command: hookCommand(serverUrl), timeout: 10 }`.
+  - Windows → exec form: `{ type: "command", command: "<node>", args: ["<forwarder>", "<serverUrl>"], timeout: 10 }`. Claude Code runs it with no shell, so it works with and without Git for Windows.
 - `hookCommand(serverUrl)` → `'<node>' '<forwarder>' '<serverUrl>'`, each part single-quoted for the shell. `<node>` is the Node.js executable of the server. `<forwarder>` is the absolute path of `hook-forwarder.mjs`.
 
 Forwarder (`node <forwarder> <serverUrl>`):
@@ -49,3 +52,4 @@ How a test fires a hook without the real CLI: run `hookCommand(serverUrl)` in `s
 ## Requirements served
 
 - `plan-claude_sessions_client/REQ-14`
+- `plan-windows_native/REQ-3`, `plan-windows_native/REQ-69`

@@ -12,13 +12,14 @@ type: UI entry point
 
 - the page has `lang="en"` and the title "Vexel for Claude".
 - `color-scheme` on `:root` follows the active theme: `light` when the root carries `data-theme="light"`, `dark` in Dark and Dark Blue. Scrollbars and native controls render in the active theme, whatever the system theme.
+- the head first loads the backend platform signal (`/api/backend-platform.js`, BackendPlatformRoute) as a blocking classic script, before the inline script. A failed load leaves no mark.
 - before the first paint, an inline script in the head, before the styles, reads `localStorage` key `ai-client.theme` (ThemeStore `THEME_KEY`):
   - value `light`, `dark` or `dark-blue` → that theme. A valid saved theme always wins.
   - anything else, missing, or storage not reachable → `dark-blue`, the first-start theme.
   - effect: `data-theme` on the root carries that theme; the `color-scheme` meta is `light` for Light, `dark` for Dark and Dark Blue. The page never paints another theme first.
 - the same script reads `localStorage` key `ai-client.look` (LookStore `LOOK_KEY`):
   - value `vexel` or `windows11` → that look.
-  - anything else, missing, or storage not reachable → `vexel`.
+  - anything else, missing, or storage not reachable → the start look: `windows11` when the root carries `data-backend-platform="windows"`, else `vexel`. A valid saved look always wins.
   - effect: `data-look` on the root carries that look. The page never paints the other look first.
 - the `color-scheme` meta is `dark` in the HTML file, so a first start shows no light flash. It only applies before the styles load: the `:root` value overrides it.
 - the script renders AppLayout in `#root`, with the global styles. The global styles load ThemeTokens, then Windows11Look.
@@ -71,6 +72,7 @@ Client classes built from the mock's parts:
 - ThemeTokens
 - ThemeStore (takes over the first mark)
 - LookStore (takes over the first look mark), Windows11Look
+- BackendPlatformRoute
 - BundledFont
 - MotionTokens
 
@@ -86,3 +88,4 @@ Client classes built from the mock's parts:
 - `plan-dark_blue_theme/REQ-32`, `plan-dark_blue_theme/REQ-33`, `plan-dark_blue_theme/REQ-35`, `plan-dark_blue_theme/REQ-40`, `plan-dark_blue_theme/REQ-42`
 - `plan-ui_transitions/REQ-25`, `plan-ui_transitions/REQ-30`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-5`, `plan-popup_glass/REQ-7`
+- `plan-windows_native/REQ-25`, `plan-windows_native/REQ-29`

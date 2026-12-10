@@ -29,6 +29,18 @@ function windowButtons(scope: Page | Locator) {
   };
 }
 
+/** On a Windows backend the default look is Windows 11 (backend-platform-look.spec.ts): there the page is told the backend is not Windows. */
+async function defaultLookOfOtherBackends(page: Page): Promise<void> {
+  if (process.platform !== 'win32') return;
+  await page.route('**/api/backend-platform.js', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' },
+      body: "document.documentElement.setAttribute('data-backend-platform', 'other');\n",
+    }),
+  );
+}
+
 /** Saves a look choice before the page loads, as an earlier visit would. */
 async function chooseLook(page: Page, look: Look): Promise<void> {
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [LOOK_KEY, look] as const);
@@ -202,6 +214,7 @@ const differences = (a: (string | null)[], b: (string | null)[]) => a.filter((li
 test.describe('Look choice and look store', () => {
   // plan-wsl_support/REQ-24, REQ-16: with no saved choice the client shows the current look
   test('a first visit shows the current look: the root carries "vexel" and the settings show macOS', async ({ page }) => {
+    await defaultLookOfOtherBackends(page);
     await recordLookMarks(page);
     await page.goto('/');
     await expect(settingsButton(page)).toBeVisible();
@@ -292,6 +305,7 @@ test.describe('Look choice and look store', () => {
 
   // LookStore / WebEntry validity rule: only "vexel" and "windows11" are read back
   test('an unknown saved value shows the current look', async ({ page }) => {
+    await defaultLookOfOtherBackends(page);
     await page.addInitScript((key) => localStorage.setItem(key, 'aero'), LOOK_KEY);
     await recordLookMarks(page);
     await page.goto('/');

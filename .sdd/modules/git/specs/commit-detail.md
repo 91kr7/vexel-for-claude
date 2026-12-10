@@ -16,6 +16,7 @@ Description:
 Props:
 - `root` → the repository root.
 - `commit` → a `Commit` of useHistory.
+- `environment` → optional, the environment of the session, sent with its requests (useCommitFiles, useCommitFileDiff).
 - `onBack` → called by "Back".
 
 Shows:
@@ -47,3 +48,4 @@ Actions:
 - `plan-git_explorer/REQ-18`, `plan-git_explorer/REQ-19`, `plan-git_explorer/REQ-22`
 - `plan-git_graph/REQ-14`, `plan-git_graph/REQ-15`, `plan-git_graph/REQ-16`
 - `plan-dark_blue_theme/REQ-47`
+- `plan-windows_native/REQ-79`

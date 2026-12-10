@@ -5,6 +5,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_REMOTE_SETTINGS, parseRemoteSettings, RemoteSettingsStore } from './remote-settings-store.js';
 
+// Linux and macOS only: POSIX file modes.
+const onWindows = process.platform === 'win32';
+
 const DEFAULTS = { enabled: false, topicUrl: '', token: '' };
 const SET = { enabled: true, topicUrl: 'https://ntfy.sh/my-topic', token: 'tk_secret' };
 
@@ -102,12 +105,12 @@ describe('RemoteSettingsStore', () => {
     expect(await new RemoteSettingsStore(nested).read()).toEqual(SET);
   });
 
-  it('leaves the file with mode 0600', async () => {
+  it.skipIf(onWindows)('leaves the file with mode 0600', async () => {
     await new RemoteSettingsStore(file).save(SET);
     expect(await mode(file)).toBe(0o600);
   });
 
-  it('gives mode 0600 to a file that existed with another mode', async () => {
+  it.skipIf(onWindows)('gives mode 0600 to a file that existed with another mode', async () => {
     await writeFile(file, JSON.stringify(DEFAULTS), { mode: 0o644 });
     await chmod(file, 0o644);
     expect(await mode(file)).toBe(0o644);
@@ -133,7 +136,7 @@ describe('RemoteSettingsStore', () => {
     expect(await store.read()).toEqual(last);
   });
 
-  it.skipIf(process.getuid?.() === 0)('rejects a failed write, and a later save still runs', async () => {
+  it.skipIf(process.getuid?.() === 0 || onWindows)('rejects a failed write, and a later save still runs', async () => {
     const folder = path.join(dir, 'locked');
     await mkdir(folder);
     const target = path.join(folder, 'remote-notifications.json');

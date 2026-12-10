@@ -10,7 +10,8 @@ type: frontend hook
 
 ## Contract
 
-- `useHistory(roots, revision = 0) → { history, loadMore }`
+- `useHistory(roots, revision = 0, environment?) → { history, loadMore }`
+  - `environment` → optional, the environment of the open session. When set, each request also carries `&environment=<environment>`; else the request is as before. A new `environment` counts as a new list of roots.
   - `{ status: "idle" }` → `roots` is empty; nothing is requested.
   - `{ status: "loading" }` → some root has no answer yet for its first page.
   - `{ status: "loaded", commits, hasMore, loadingMore, moreError?, errors }` →
@@ -46,3 +47,4 @@ type: frontend hook
 
 - `plan-git_explorer/REQ-16`, `plan-git_explorer/REQ-21`, `plan-git_explorer/REQ-24`
 - `plan-multi_repo_workspace/REQ-21`, `plan-multi_repo_workspace/REQ-24`, `plan-multi_repo_workspace/REQ-26`
+- `plan-windows_native/REQ-79`

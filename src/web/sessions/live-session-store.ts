@@ -63,6 +63,7 @@ export interface SessionSummary {
   waitingTool?: string;
   resumable?: true;
   favorite?: true;
+  environment?: string;
   runningTool?: RunningTool;
   usage?: SessionUsage;
   liveActivity?: LiveActivity;

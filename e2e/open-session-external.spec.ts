@@ -321,7 +321,7 @@ test('with 10 active sessions, a transcript with large outputs opens, and the vi
 
   await page.goto('/');
   // The ended entries of the earlier tests of this file stay listed (plan-wsl_support/REQ-8): count the running ones.
-  await expect(list(page).locator('.session-entry:not(.ended)').filter({ has: page.locator(`[title^="${projectsRoot}"]`) })).toHaveCount(10, SCAN);
+  await expect(list(page).locator('.session-entry:not(.ended)').filter({ has: page.locator(`[title^="${projectsRoot.replaceAll('\\', '\\\\')}"]`) })).toHaveCount(10, SCAN);
 
   await listEntry(page, big).click();
   await expect(items(page).last()).toContainText('Fine analisi dei log.', PROMPTLY);

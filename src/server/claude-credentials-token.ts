@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
+import type { WslDistributionAccess } from './wsl/wsl-distribution-access.js';
 
 export type KeychainReader = (claudeDir: string, signal: AbortSignal) => Promise<string | undefined>;
 
@@ -9,6 +10,8 @@ export interface AccessTokenOptions {
   platform?: NodeJS.Platform;
   readKeychain?: KeychainReader;
   keychainTimeoutMs?: number;
+  /** Windows only: with no Windows login, the login of a running distribution. */
+  wsl?: Pick<WslDistributionAccess, 'distributions' | 'claudeDir'>;
 }
 
 const SECURITY = '/usr/bin/security';
@@ -70,7 +73,29 @@ export async function readAccessToken(claudeDir: string, options: AccessTokenOpt
     fileText = await readFile(path.join(claudeDir, '.credentials.json'), 'utf8');
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException | null)?.code === 'ENOENT';
-    return missing && platform === 'darwin' ? keychainToken(claudeDir, readKeychain, keychainTimeoutMs) : undefined;
+    if (missing && platform === 'darwin') return keychainToken(claudeDir, readKeychain, keychainTimeoutMs);
+    return platform === 'win32' && options.wsl ? distributionToken(options.wsl) : undefined;
   }
-  return tokenOf(fileText);
+  const token = tokenOf(fileText);
+  return token === undefined && platform === 'win32' && options.wsl ? distributionToken(options.wsl) : token;
+}
+
+async function fileToken(file: string): Promise<string | undefined> {
+  try {
+    return tokenOf(await readFile(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
+// The default distribution first, then the others by name; a stopped distribution is never read, so never started.
+async function distributionToken(wsl: NonNullable<AccessTokenOptions['wsl']>): Promise<string | undefined> {
+  const running = (await wsl.distributions().catch(() => [])).filter((distribution) => distribution.running);
+  running.sort((a, b) => Number(b.default) - Number(a.default) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const { name } of running) {
+    const claudeDir = await wsl.claudeDir(name).catch(() => undefined);
+    const token = claudeDir === undefined ? undefined : await fileToken(path.win32.join(claudeDir, '.credentials.json'));
+    if (token !== undefined) return token;
+  }
+  return undefined;
 }

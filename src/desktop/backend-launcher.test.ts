@@ -12,6 +12,9 @@ import { promisify } from 'node:util';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { backendOrigin, backendPort, isBackendRunning, launchBackend } from './backend-launcher.js';
 
+// Linux and macOS only: /proc, POSIX signals, ss and shell scripts as commands; backend-launcher-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const node = process.execPath;
 let tmp: string;
@@ -234,7 +237,7 @@ describe('launchBackend with fake commands', () => {
   });
 
   // plan-app_processes/REQ-19, plan-macos_support/REQ-11: the started server names the desktop app as its launcher
-  it('starts the command with AI_CLIENT_LAUNCHER=<pid>:<startTicks> of the launching process', async () => {
+  it.skipIf(onWindows)('starts the command with AI_CLIENT_LAUNCHER=<pid>:<startTicks> of the launching process', async () => {
     const port = await freePort();
     const log = logFile();
     const command = [...fakeServer];
@@ -324,7 +327,7 @@ describe('launchBackend with fake commands', () => {
     expect(result.outputLines.slice(0, -1).sort()).toEqual(['err line', 'out line']);
   });
 
-  it('fails with the signal name when the command is killed by a signal', async () => {
+  it.skipIf(onWindows)('fails with the signal name when the command is killed by a signal', async () => {
     const result = await launchBackend({
       rootDir: tmp,
       logFile: logFile(),
@@ -385,7 +388,7 @@ describe('launchBackend with fake commands', () => {
       await chmod(fakeNode, 0o755);
     });
 
-    it('runs <nodePath> --import tsx src/server/main.ts in rootDir', async () => {
+    it.skipIf(onWindows)('runs <nodePath> --import tsx src/server/main.ts in rootDir', async () => {
       const result = await launchBackend({ rootDir: tmp, logFile: logFile(), port: await freePort(), nodePath: fakeNode });
       expect(result).toEqual({
         status: 'failed',
@@ -393,7 +396,7 @@ describe('launchBackend with fake commands', () => {
       });
     });
 
-    it('takes the Node path from AI_CLIENT_NODE when nodePath is missing', async () => {
+    it.skipIf(onWindows)('takes the Node path from AI_CLIENT_NODE when nodePath is missing', async () => {
       const saved = process.env.AI_CLIENT_NODE;
       process.env.AI_CLIENT_NODE = fakeNode;
       try {
@@ -408,7 +411,7 @@ describe('launchBackend with fake commands', () => {
 });
 
 // REQ tests: the launcher starts the real server of the repository on a free port.
-describe('launchBackend with the real server', () => {
+describe.skipIf(onWindows)('launchBackend with the real server', () => {
   let port: number;
   let origin: string;
   let claudeDir: string;

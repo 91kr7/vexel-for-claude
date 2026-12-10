@@ -10,7 +10,7 @@ type: REST endpoint
 
 ## Contract
 
-- `registerResumeEndedSessionRoute(app, { tracker, history, registry, externalCheck, scanner? })` → SessionStateTracker, SessionHistory, SessionRegistry, ExternalSessionCheck, and the ExternalSessionScanner (module external). No scanner → only hosted sessions.
+- `registerResumeEndedSessionRoute(app, { tracker, history, registry, externalCheck, scanner?, wsl? })` → SessionStateTracker, SessionHistory, SessionRegistry, ExternalSessionCheck, and the ExternalSessionScanner (module external). No scanner → only hosted sessions. `wsl` → passed to `resumePastSession`, so a session of a distribution resumes inside it.
 - `POST /api/sessions/:id/resume` → body `{ force? }`. `force: true` skips the running-elsewhere check. Any other value, or no `force`, does not.
   - `201` → a new hosted session resumes the conversation. Body: `{ id }`, the id of the new hosted session.
   - `404` → neither the tracker nor the scanner has a session `:id`, or the tracker knows no Claude Code session id for it. Body: `{ error: "session_not_found" }`.
@@ -57,3 +57,4 @@ otherwise                                   → 201 { id }, external entry dismi
 
 - `plan-session_list_improvements/REQ-8`, `plan-session_list_improvements/REQ-9`, `plan-session_list_improvements/REQ-11`, `plan-session_list_improvements/REQ-12`
 - `plan-wsl_support/REQ-10`, `plan-wsl_support/REQ-12`
+- `plan-windows_native/REQ-69`, `plan-windows_native/REQ-73`

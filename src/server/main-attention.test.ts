@@ -23,6 +23,8 @@ let base: string;
 let projectsRoot: string;
 // Fixture Claude Code folder (CLAUDE_CONFIG_DIR): the tests never touch the real ~/.claude.
 let claudeDir: string;
+// Data folder of the server, never the user's own.
+let dataDir: string;
 const clients: WsClient[] = [];
 const sleepers: ChildProcess[] = [];
 
@@ -58,11 +60,12 @@ function freePort(): Promise<number> {
 beforeAll(async () => {
   projectsRoot = await tempDir('ai-client-attention-projects-');
   claudeDir = await tempDir('ai-client-attention-claude-');
+  dataDir = await tempDir('ai-client-attention-data-');
   port = await freePort();
   base = `http://127.0.0.1:${port}`;
   server = spawn(path.join(repoRoot, 'node_modules/.bin/tsx'), ['src/server/main.ts'], {
     cwd: repoRoot,
-    env: { ...process.env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, CLAUDE_CONFIG_DIR: claudeDir },
+    env: { ...process.env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, CLAUDE_CONFIG_DIR: claudeDir, AI_CLIENT_DATA_DIR: dataDir },
     stdio: 'ignore',
   });
   let healthy = false;
@@ -81,6 +84,7 @@ afterAll(async () => {
   await delay(200);
   await rm(projectsRoot, { recursive: true, force: true });
   await rm(claudeDir, { recursive: true, force: true });
+  await rm(dataDir, { recursive: true, force: true });
 });
 
 /** Connects as the desktop app does: no Origin header. Waits for the list frame sent on connect. */
@@ -540,11 +544,12 @@ describe('plan-session_notifications/REQ-22 a hosted session that the user ends'
 describe('plan-session_notifications/REQ-22 the server shuts down, as when the desktop app quits', { timeout: TEST_TIMEOUT }, () => {
   it('ends its hosted sessions and gives no session_end event before it closes', async () => {
     const ownClaudeDir = await tempDir('ai-client-attention-shutdown-claude-');
+    const ownDataDir = await tempDir('ai-client-attention-shutdown-data-');
     const ownPort = await freePort();
     const ownBase = `http://127.0.0.1:${ownPort}`;
     const ownServer = spawn(path.join(repoRoot, 'node_modules/.bin/tsx'), ['src/server/main.ts'], {
       cwd: repoRoot,
-      env: { ...process.env, PORT: String(ownPort), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, CLAUDE_CONFIG_DIR: ownClaudeDir },
+      env: { ...process.env, PORT: String(ownPort), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, CLAUDE_CONFIG_DIR: ownClaudeDir, AI_CLIENT_DATA_DIR: ownDataDir },
       stdio: 'ignore',
     });
     try {
@@ -574,6 +579,7 @@ describe('plan-session_notifications/REQ-22 the server shuts down, as when the d
     } finally {
       ownServer.kill('SIGKILL');
       await rm(ownClaudeDir, { recursive: true, force: true });
+      await rm(ownDataDir, { recursive: true, force: true });
     }
   });
 });

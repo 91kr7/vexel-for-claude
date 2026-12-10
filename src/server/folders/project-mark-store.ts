@@ -1,9 +1,30 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isDistributionEnvironment, isLinuxAbsolutePath, linuxFolderForm, WINDOWS_ENVIRONMENT } from '../wsl/wsl-path.js';
+import { isAbsoluteFolder, windowsFolderForm } from './windows-folder-form.js';
 
 const MARKS_FILE = 'project-marks.json';
 
 type MarkListener = () => void;
+
+/** Key of a project mark: the folder for the local environment ("Windows" or none), `<distribution>:<folder>` for a distribution. */
+export function projectMarkKey(folder: string, environment?: string): string {
+  return environment === undefined || environment === WINDOWS_ENVIRONMENT ? folder : `${environment}:${folder}`;
+}
+
+/** The mark key of a folder and environment of a request; `undefined` when they are not valid. Distributions only on Windows. */
+export async function requestedMarkKey(
+  folder: unknown,
+  environment: unknown,
+  platform: NodeJS.Platform = process.platform,
+): Promise<string | undefined> {
+  if (typeof folder !== 'string') return undefined;
+  if (platform === 'win32' && environment !== undefined && environment !== WINDOWS_ENVIRONMENT) {
+    if (typeof environment !== 'string' || !isDistributionEnvironment(environment) || !isLinuxAbsolutePath(folder)) return undefined;
+    return projectMarkKey(linuxFolderForm(folder), environment);
+  }
+  return isAbsoluteFolder(folder, platform) ? windowsFolderForm(folder) : undefined;
+}
 
 function savedFavoritesOf(saved: unknown): string[] {
   const favorites = (saved as { favorites?: unknown }).favorites;

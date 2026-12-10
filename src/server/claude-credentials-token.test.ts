@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAccessToken, readClaudeKeychainItem, type KeychainReader } from './claude-credentials-token.js';
 import { exitOf, resetFakeExecFile, snapshotTree, tempDir, waitFor, type FakeExecFile } from './test-support.js';
 
+// Linux and macOS only: a file made unreadable by its mode, and HOME as the home folder.
+const onWindows = process.platform === 'win32';
+
 // The values below are fake: no test holds a real token, and `/usr/bin/security` never runs (fake execFile).
 const security = vi.hoisted((): FakeExecFile => ({ calls: [], children: [], script: 'process.exit(1)' }));
 vi.mock('node:child_process', async (importOriginal) => {
@@ -103,7 +106,7 @@ describe('readAccessToken', () => {
     expect(await readAccessToken(await folderWith(content))).toBeUndefined();
   });
 
-  it('gives undefined when the file is unreadable', async (context) => {
+  it.skipIf(onWindows)('gives undefined when the file is unreadable', async (context) => {
     if (process.getuid?.() === 0) context.skip();
     const dir = await folderWith('{"claudeAiOauth":{"accessToken":"fake-access"}}');
     await chmod(path.join(dir, '.credentials.json'), 0o000);
@@ -163,7 +166,7 @@ describe('readAccessToken with the Keychain', () => {
     expect(keychain.calls).toHaveLength(0);
   });
 
-  it('on macOS an unreadable credentials file gives undefined and does not read the Keychain', async (context) => {
+  it.skipIf(onWindows)('on macOS an unreadable credentials file gives undefined and does not read the Keychain', async (context) => {
     if (process.getuid?.() === 0) context.skip();
     const dir = await folderWith('{"claudeAiOauth":{"accessToken":"fake-file-access"}}');
     await chmod(path.join(dir, '.credentials.json'), 0o000);
@@ -266,21 +269,21 @@ describe('readAccessToken with the Keychain', () => {
   });
 
   // The default Keychain read, end to end with a fake `security` in a temporary home.
-  it('on macOS with the default reader gives the token that security prints for the default folder', async () => {
+  it.skipIf(onWindows)('on macOS with the default reader gives the token that security prints for the default folder', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = printScript(keychainText('fake-keychain-access'));
     expect(await readAccessToken(claudeDir, { platform: 'darwin' })).toBe('fake-keychain-access');
     expect(security.calls).toHaveLength(1);
   });
 
-  it('on macOS with the default reader gives undefined when security fails, e.g. on a refused access', async () => {
+  it.skipIf(onWindows)('on macOS with the default reader gives undefined when security fails, e.g. on a refused access', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = `${printScript('partial')}; process.exit(51)`;
     await expect(readAccessToken(claudeDir, { platform: 'darwin' })).resolves.toBeUndefined();
     expect(security.calls).toHaveLength(1);
   });
 
-  it('on macOS with the default reader stops security and gives undefined at the time limit', async () => {
+  it.skipIf(onWindows)('on macOS with the default reader stops security and gives undefined at the time limit', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = HANGING_SCRIPT;
     expect(await readAccessToken(claudeDir, { platform: 'darwin', keychainTimeoutMs: 300 })).toBeUndefined();
@@ -290,7 +293,7 @@ describe('readAccessToken with the Keychain', () => {
   });
 
   // Linux: no Keychain read, so no command runs even for the default folder
-  it('on linux runs no command for the default folder with no credentials file', async () => {
+  it.skipIf(onWindows)('on linux runs no command for the default folder with no credentials file', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = printScript(keychainText('fake-keychain-access'));
     expect(await readAccessToken(claudeDir, { platform: 'linux' })).toBeUndefined();
@@ -321,7 +324,7 @@ describe('readClaudeKeychainItem', () => {
     expect(security.calls).toHaveLength(0);
   });
 
-  it('for the default folder runs security find-generic-password for the user and the Claude Code item, with no shell, and gives its output', async () => {
+  it.skipIf(onWindows)('for the default folder runs security find-generic-password for the user and the Claude Code item, with no shell, and gives its output', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = printScript(keychainText('fake-keychain-access'));
     expect(await read(claudeDir)).toBe(keychainText('fake-keychain-access'));
@@ -332,7 +335,7 @@ describe('readClaudeKeychainItem', () => {
   });
 
   // spec: non-zero exit, failed start, abort -> rejects; the text never goes into the error
-  it('rejects on a non-zero exit, with no output in the error', async () => {
+  it.skipIf(onWindows)('rejects on a non-zero exit, with no output in the error', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = `${printScript('fake-keychain-output')}; process.stderr.write('fake-keychain-stderr'); process.exit(44)`;
     const error: unknown = await read(claudeDir).then(
@@ -343,13 +346,13 @@ describe('readClaudeKeychainItem', () => {
     expect(inspect(error)).not.toContain('fake-keychain-output');
   });
 
-  it('rejects when the tool cannot start', async () => {
+  it.skipIf(onWindows)('rejects when the tool cannot start', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.program = path.join(claudeDir, 'missing-security');
     await expect(read(claudeDir)).rejects.toBeDefined();
   });
 
-  it('rejects and stops the security process when the signal is aborted', async () => {
+  it.skipIf(onWindows)('rejects and stops the security process when the signal is aborted', async () => {
     const claudeDir = await defaultFolderInTempHome();
     security.script = HANGING_SCRIPT;
     const controller = new AbortController();

@@ -117,6 +117,8 @@ describe('lookupChanges', () => {
 describe('repositoryRootOf', () => {
   it('gives the absolute root of the working tree from a subfolder', async () => {
     const repo = await repoWithCommit(dir, 'root-of');
-    expect(await repositoryRootOf(runner, path.join(repo, 'sub'))).toBe(repo);
+    const root = await repositoryRootOf(runner, path.join(repo, 'sub'));
+    // git gives the root as C:/x on Windows.
+    expect(process.platform === 'win32' ? root.replaceAll('/', '\\') : root).toBe(repo);
   });
 });

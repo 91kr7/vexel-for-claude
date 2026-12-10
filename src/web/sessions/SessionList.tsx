@@ -103,11 +103,16 @@ function StallLine({ lastEventAt, waitingFor }: { lastEventAt: string; waitingFo
   );
 }
 
-function EntryFigures({ usage }: { usage?: SessionUsage }) {
+function EntryFigures({ usage, environment }: { usage?: SessionUsage; environment?: string }) {
   return (
     <span className="session-entry-figures">
       <ContextPercent context={usage?.context} />
       <EntryCost usage={usage} />
+      {environment !== undefined && (
+        <span className="mono-chip session-entry-environment" title={`Environment: ${environment}`}>
+          {environment}
+        </span>
+      )}
     </span>
   );
 }
@@ -166,7 +171,7 @@ function EntryRow({ session, open, onOpen, editor, star }: EntryProps) {
       {activity?.lastEventAt !== undefined && <StallLine lastEventAt={activity.lastEventAt} waitingFor={activity.waitingFor} />}
       {session.state === 'working' && !session.external && <ProgressBar />}
       <span className="session-entry-line session-entry-metrics">
-        <EntryFigures usage={session.usage} />
+        <EntryFigures usage={session.usage} environment={session.environment} />
         <RelativeTime className="session-entry-time" iso={session.lastActivity} />
       </span>
     </>
@@ -203,9 +208,9 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
         )}
         {!editor && <RenameSlot />}
       </span>
-      {(session.usage?.context || session.usage?.cost) && (
+      {(session.usage?.context || session.usage?.cost || session.environment !== undefined) && (
         <span className="session-entry-line session-entry-metrics">
-          <EntryFigures usage={session.usage} />
+          <EntryFigures usage={session.usage} environment={session.environment} />
         </span>
       )}
     </>

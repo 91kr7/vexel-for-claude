@@ -1,6 +1,7 @@
 import { isHanging } from './hanging-rule.js';
 import { classifyProcesses, type ProcessKind } from './process-kind.js';
 import type { ProcessReader } from './process-reader.js';
+import { WINDOWS_ENVIRONMENT } from '../wsl/wsl-path.js';
 
 export interface ProcessRow {
   kind: ProcessKind;
@@ -9,6 +10,8 @@ export interface ProcessRow {
   port?: number;
   folder?: string;
   label?: string;
+  /** Windows only, Claude session rows: "Windows" or the WSL distribution. */
+  environment?: string;
   thisInstance: boolean;
   hosted: boolean;
   hanging: boolean;
@@ -20,6 +23,7 @@ export interface ProcessListDeps {
   tracker: { get(sessionId: string): { label: string } | undefined };
   ownPid: number;
   appName: string;
+  platform?: NodeJS.Platform;
 }
 
 const KIND_ORDER: ProcessKind[] = ['app-server', 'test-server', 'fake-claude', 'claude-session'];
@@ -62,7 +66,7 @@ export class ProcessList {
   }
 
   async #read(): Promise<ProcessRow[]> {
-    const { reader, registry, tracker, ownPid, appName } = this.#deps;
+    const { reader, registry, tracker, ownPid, appName, platform = process.platform } = this.#deps;
     const facts = await reader.readProcesses();
     const kinds = classifyProcesses(facts, { appName, ownPid });
     const serverPids = [...kinds].filter(([, kind]) => kind === 'app-server' || kind === 'test-server').map(([pid]) => pid);
@@ -82,7 +86,9 @@ export class ProcessList {
       };
       const port = ports.get(fact.pid)?.[0];
       if (port !== undefined) row.port = port;
-      if ((kind === 'fake-claude' || kind === 'claude-session') && fact.cwd !== undefined) row.folder = fact.cwd;
+      const isSession = kind === 'fake-claude' || kind === 'claude-session';
+      if (isSession && fact.cwd !== undefined) row.folder = fact.cwd;
+      if (isSession && platform === 'win32') row.environment = fact.environment ?? WINDOWS_ENVIRONMENT;
       const sessionId = fact.markers.sessionId;
       const label = row.hosted && sessionId !== undefined ? tracker.get(sessionId)?.label : undefined;
       if (label !== undefined) row.label = label;

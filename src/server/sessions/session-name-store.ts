@@ -14,8 +14,9 @@ export class NameTooLongError extends Error {
 
 type NameListener = (key: string, name: string | undefined) => void;
 
-export function dataDirOf(env: NodeJS.ProcessEnv = process.env): string {
+export function dataDirOf(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string {
   if (env.AI_CLIENT_DATA_DIR) return env.AI_CLIENT_DATA_DIR;
+  if (platform === 'win32') return path.join(env.LOCALAPPDATA || path.join(homedir(), 'AppData', 'Local'), 'ai-client');
   return path.join(env.XDG_DATA_HOME || path.join(homedir(), '.local/share'), 'ai-client');
 }
 

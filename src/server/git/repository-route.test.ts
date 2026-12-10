@@ -3,10 +3,15 @@ import { statSync } from 'node:fs';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { git, repoWithCommit, tempFolder } from './git-fixtures.js';
 import { GitError, GitRunner } from './git-runner.js';
 import { registerRepositoryRoute } from './repository-route.js';
+
+/** A relative path in the form of the platform: `\` separators on Windows. */
+const native = (relative: string) => relative.split('/').join(path.sep);
+// git starts slowly on Windows: the tests that build several repositories need more than the default 5 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 let dir: string;
 let repo: string;
@@ -134,7 +139,7 @@ describe('GET /api/git/repository with several repositories', () => {
       status: 'repositories',
       repositories: [
         { root: api, name: 'api', path: 'api', branch: main },
-        { root: app, name: 'app', path: 'web/app', branch: main },
+        { root: app, name: 'app', path: native('web/app'), branch: main },
       ],
     });
   });
@@ -175,7 +180,7 @@ describe('GET /api/git/repository with several repositories', () => {
     expect(response.statusCode).toBe(200);
     const body = response.json() as { repositories: Array<Record<string, unknown>> };
     expect(body.repositories[0]).toEqual({ root: api, name: 'api', path: 'api', branch: main });
-    expect(body.repositories[1]).toMatchObject({ name: 'app', path: 'web/app', error: expect.stringMatching(/\S/) });
+    expect(body.repositories[1]).toMatchObject({ name: 'app', path: native('web/app'), error: expect.stringMatching(/\S/) });
     expect(body.repositories[1]).not.toHaveProperty('branch');
   });
 

@@ -80,6 +80,10 @@ test.describe('TopBar in the desktop window', () => {
 
   // REQ-8 — scenario "The controls of the top bar do not move the window": the controls still act
   test('a click on "Plan Usage" opens and closes its popover, a double click toggles it twice', async ({ page }) => {
+    // A Windows backend with no login reads the login of a running distribution and calls the usage endpoint with it.
+    if (process.platform === 'win32') {
+      await page.route('**/api/plan-usage', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"unavailable"}' }));
+    }
     await page.goto('/');
     const planUsage = topBar(page).getByRole('button', { name: 'Plan Usage', exact: true });
     const popover = page.getByRole('dialog', { name: 'Plan Usage', exact: true });

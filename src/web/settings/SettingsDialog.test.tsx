@@ -47,12 +47,12 @@ describe('SettingsDialog', () => {
   });
 
   // plan-settings_dialog/REQ-53, REQ-54, plan-app_processes/REQ-1; plan-remote_notifications/REQ-3: "Updates" is last
-  it('has a vertical menu "Settings sections" with "Appearance", "Shortcuts", "Processes" and "Updates", in this order', () => {
+  it('has a vertical menu "Settings sections" with "Appearance", "Shortcuts", "Processes", "Sessions" and "Updates", in this order', () => {
     const { dialog } = open();
     const menu = dialog.querySelector('[role="tablist"]');
     expect(menu?.getAttribute('aria-label')).toBe('Settings sections');
     expect(menu?.getAttribute('aria-orientation')).toBe('vertical');
-    expect(tabs(dialog).map((element) => element.textContent)).toEqual(['Appearance', 'Shortcuts', 'Processes', 'Updates']);
+    expect(tabs(dialog).map((element) => element.textContent)).toEqual(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Updates']);
   });
 
   // plan-settings_dialog/REQ-4, REQ-53: default menu "Appearance", selected and focused on open, with the theme and look sections
@@ -73,6 +73,7 @@ describe('SettingsDialog', () => {
     ['shortcuts', 'Shortcuts'],
     ['updates', 'Updates'],
     ['processes', 'Processes'],
+    ['sessions', 'Sessions'],
   ] as const)('shows the title of the %s menu in its panel header', (start, title) => {
     const { dialog } = open(start);
     expect(visiblePanels(dialog)[0]?.querySelector('h1, h2, h3, h4')?.textContent).toBe(title);
@@ -114,22 +115,24 @@ describe('SettingsDialog', () => {
   // plan-settings_dialog/REQ-11: the tab list is one Tab stop, the shown tab
   it('gives tabindex 0 to the shown tab only', () => {
     const { dialog } = open();
-    expect(tabs(dialog).map((element) => element.tabIndex)).toEqual([0, -1, -1, -1]);
+    expect(tabs(dialog).map((element) => element.tabIndex)).toEqual([0, -1, -1, -1, -1]);
     run(() => tab(dialog, 'Shortcuts').click());
-    expect(tabs(dialog).map((element) => element.tabIndex)).toEqual([-1, 0, -1, -1]);
+    expect(tabs(dialog).map((element) => element.tabIndex)).toEqual([-1, 0, -1, -1, -1]);
     run(() => tab(dialog, 'Updates').click());
-    expect(tabs(dialog).map((element) => element.tabIndex)).toEqual([-1, -1, -1, 0]);
+    expect(tabs(dialog).map((element) => element.tabIndex)).toEqual([-1, -1, -1, -1, 0]);
   });
 
   // plan-settings_dialog/REQ-11, REQ-54: Down/Up move to the next/previous menu item, wrapping; Home/End to the first/last
   it.each([
     ['ArrowDown', 'appearance', 'Shortcuts'],
     ['ArrowDown', 'shortcuts', 'Processes'],
-    ['ArrowDown', 'processes', 'Updates'],
+    ['ArrowDown', 'processes', 'Sessions'],
+    ['ArrowDown', 'sessions', 'Updates'],
     ['ArrowDown', 'updates', 'Appearance'],
     ['ArrowUp', 'appearance', 'Updates'],
     ['ArrowUp', 'shortcuts', 'Appearance'],
-    ['ArrowUp', 'updates', 'Processes'],
+    ['ArrowUp', 'updates', 'Sessions'],
+    ['ArrowUp', 'sessions', 'Processes'],
     ['Home', 'updates', 'Appearance'],
     ['End', 'appearance', 'Updates'],
   ] as const)('%s from the %s tab shows and focuses "%s"', (key, start, expected) => {
@@ -412,9 +415,9 @@ describe('SettingsDialog, "Notifications" tab', () => {
   };
 
   // plan-remote_notifications/REQ-1, REQ-2, REQ-3
-  it('lists "Notifications" between "Processes" and "Updates" in the desktop window, "Updates" last', () => {
+  it('lists "Notifications" between "Sessions" and "Updates" in the desktop window, "Updates" last', () => {
     const { dialog } = open();
-    expect(tabs(dialog).map((element) => element.textContent)).toEqual(['Appearance', 'Shortcuts', 'Processes', 'Notifications', 'Updates']);
+    expect(tabs(dialog).map((element) => element.textContent)).toEqual(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Notifications', 'Updates']);
   });
 
   // plan-input_sound/REQ-10: the menu belongs to the desktop app; plan-remote_notifications/REQ-3: "Updates" last
@@ -451,11 +454,12 @@ describe('SettingsDialog, "Notifications" tab', () => {
 
   // spec SettingsDialog, Keyboard: the arrows, Home and End follow the desktop order
   it.each([
-    ['ArrowDown', 'processes', 'Notifications'],
+    ['ArrowDown', 'processes', 'Sessions'],
+    ['ArrowDown', 'sessions', 'Notifications'],
     ['ArrowDown', 'sound', 'Updates'],
     ['ArrowDown', 'updates', 'Appearance'],
     ['ArrowUp', 'updates', 'Notifications'],
-    ['ArrowUp', 'sound', 'Processes'],
+    ['ArrowUp', 'sound', 'Sessions'],
     ['ArrowUp', 'appearance', 'Updates'],
     ['End', 'appearance', 'Updates'],
     ['Home', 'sound', 'Appearance'],

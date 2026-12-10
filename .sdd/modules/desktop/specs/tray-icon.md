@@ -13,9 +13,10 @@ type: UI component
 Description:
 - an icon in the system tray, created by DesktopApp at launch. DesktopApp gives it the needs-input list of the AttentionClient.
 - on macOS the icon is in the menu bar at the top of the screen. A click on it opens its menu. The tooltip, the menu and its actions are the same as on Linux.
+- on Windows the icon is in the notification area of the taskbar. A right click opens its menu; a left click reopens the window (DesktopApp). The tooltip, the menu and its actions are the same as on Linux.
 
 Shows:
-- the icon → the AppIcon (PNG) when no session needs input; the AttentionIcon (PNG) while at least one does. On macOS: the normal MenuBarIcon, and its attention look while at least one session needs input.
+- the icon → the AppIcon (PNG) when no session needs input; the AttentionIcon (PNG) while at least one does. On macOS: the normal MenuBarIcon, and its attention look while at least one session needs input. On Windows: the ICO of the AppIcon, and the ICO of the AttentionIcon while at least one session needs input.
 - the tooltip → by the number N of sessions that need input:
   - 0 → `"Vexel for Claude"`.
   - 1 → `"Vexel for Claude · 1 session needs input"`.
@@ -39,6 +40,7 @@ Exports:
 - `TRAY_TOOLTIP` → `"Vexel for Claude"`.
 - `trayTooltip(waitingCount)` → the tooltip above.
 - `trayIconFile(waitingCount)` → `"vexel-for-claude.png"` at 0, else `"vexel-for-claude-attention.png"`. Both files are in the icons folder of the desktop app.
+- `windowsTrayIconFile(waitingCount)` → the file for Windows: `"vexel-for-claude.ico"` at 0, else `"vexel-for-claude-attention.ico"`. Both files are in the icons folder of the desktop app.
 - `menuBarIconFile(waitingCount)` → the file for macOS: `"vexel-for-claude-menu-barTemplate.png"` at 0, else `"vexel-for-claude-menu-bar-attentionTemplate.png"`. Both files, and their `@2x` files, are in the icons folder of the desktop app.
 - `trayMenuTemplate({ openWindow, quit, openSession? }, sessions = [])` → the menu items above, each with its label and its action. `sessions` is a list of AttentionSession (AttentionClient).
 
@@ -57,3 +59,4 @@ Exports:
 - `plan-desktop_app/REQ-12`, `plan-desktop_app/REQ-13`, `plan-desktop_app/REQ-14`
 - `plan-session_notifications/REQ-30`, `plan-session_notifications/REQ-32`, `plan-session_notifications/REQ-33`, `plan-session_notifications/REQ-34`, `plan-session_notifications/REQ-35`, `plan-session_notifications/REQ-37`
 - `plan-macos_support/REQ-33`, `plan-macos_support/REQ-34`, `plan-macos_support/REQ-35`, `plan-macos_support/REQ-36`, `plan-macos_support/REQ-37`, `plan-macos_support/REQ-38`
+- `plan-windows_native/REQ-35`, `plan-windows_native/REQ-36`, `plan-windows_native/REQ-37`, `plan-windows_native/REQ-38`, `plan-windows_native/REQ-39`, `plan-windows_native/REQ-40`

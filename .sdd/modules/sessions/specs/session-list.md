@@ -37,6 +37,7 @@ Entry row (every entry but the hosted needs-input card): a button with the class
 - line 2, 4 px below and 16 px in from the left → the label (11.5/16 px, `--text-muted`, `--text-secondary` when open, tooltip: the full label).
 - a working entry → its tool line and its progress bar between line 2 and line 3. An entry at work → its latest-text line and its stall signal, in this order, between the tool line (or line 2) and the progress bar.
 - line 3, 15 px below line 2 (or the tool line, the latest-text line, the stall signal, or the progress bar), 16 px in, with no top border → on the left the context percentage and the estimated cost, 6 px apart; on the right the RelativeTime of the last activity (`--text-muted`, `--text-secondary` when open). It is there also with no usage: then only the time shows.
+- environment chip, only when the summary has `environment` (a Windows backend: "Windows" or the name of the WSL distribution) → a `.mono-chip` with that text, 6 px after the percentage and the cost (first on the left when they are absent), with the tooltip "Environment: <environment>". It is never cut. Linux and macOS summaries have no `environment`, so they show no chip.
 - percentage and cost → mono 10 px with tabular figures; time → mono 10.5 px with tabular figures. All on a 15 px line.
 - context percentage → only when the summary has `usage.context`: "<percent>%" by `percentOf`. Colour by `usageLevelOf`: `normal` in `--text-secondary` (`--role-accent`, weight 600, when open), `warning` in amber-400, `error` in rose-400. No `usage.context` → nothing, never "0%". Every state shows it, ended included.
 - estimated cost → only when the summary has `usage.cost`: the text of `costText(usage.cost.usd)`, e.g. "$1.27", "<$0.01", or "—" when there is no `usd`. In `--text-secondary`.
@@ -74,7 +75,7 @@ Entry variants:
 
 Hosted needs-input card (look of `#permission-banner`): a block with the class `session-card`.
 - a card as above, with its amber border kept: 1 px amber-500 border at 40 %, amber-400 on hover. No shadow while closed. Items 4 px apart.
-- top → a button with the classes `session-entry needs-input`: the tag "Needs Input" (mono 10 px uppercase, weight 500, amber-300 on amber-500 at 20 %, amber-500 border at 40 %, 4 px radius), the folder name (13 px weight 600, `--text-primary`) and the star place; below, the label as in a row; below, only when the summary has `usage.context` or `usage.cost`, the metrics line with the context percentage and the estimated cost of a row (no top border, no indent, no time).
+- top → a button with the classes `session-entry needs-input`: the tag "Needs Input" (mono 10 px uppercase, weight 500, amber-300 on amber-500 at 20 %, amber-500 border at 40 %, 4 px radius), the folder name (13 px weight 600, `--text-primary`) and the star place; below, the label as in a row; below, only when the summary has `usage.context`, `usage.cost` or `environment`, the metrics line with the context percentage, the estimated cost and the environment chip of a row (no top border, no indent, no time).
 - then the needs-input line → "Permission for **<tool>** · <time>", with the tool in bold. With no `waitingTool`, the label takes the place of "Permission for <tool>". `<time>` is the RelativeTime of the last activity. Look of `#perm-cmd`: mono 12/16 px, amber-300, `--bg-canvas`, `--border-subtle` border, 4 px radius, padding 6 × 10 px, one line cut with an ellipsis.
 - then, 12 px below and on the right, "Reply" → `.button-primary` in mono weight 500, padding 6 × 14 px, scaled to 95 % while pressed.
 - the card button is described by the needs-input line (`aria-describedby`).
@@ -187,3 +188,4 @@ Drag feedback (the mock has no drag state):
 - `plan-ui_transitions/REQ-16`, `plan-ui_transitions/REQ-18`, `plan-ui_transitions/REQ-19`, `plan-ui_transitions/REQ-20`, `plan-ui_transitions/REQ-21`, `plan-ui_transitions/REQ-26`
 - `plan-session_activity/REQ-2`, `plan-session_activity/REQ-4`, `plan-session_activity/REQ-7`, `plan-session_activity/REQ-8`, `plan-session_activity/REQ-9`, `plan-session_activity/REQ-11`, `plan-session_activity/REQ-13`
 - `plan-session_activity/REQ-16`, `plan-session_activity/REQ-21`, `plan-session_activity/REQ-22`, `plan-session_activity/REQ-23`, `plan-session_activity/REQ-24`, `plan-session_activity/REQ-25`
+- `plan-windows_native/REQ-63`

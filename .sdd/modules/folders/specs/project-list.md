@@ -29,6 +29,7 @@ Shows:
   - the Avatar of the folder;
   - line 1: the folder name (`folderNameOf`), weight 600, 13 px, cut with an ellipsis; the ProjectFavoriteButton shows right after the name, on the same line, on every row;
   - the full path, mono 11 px, `--text-muted`, cut with an ellipsis, with no `title`;
+  - a project with `environment` (Windows backend) → under the name line, a mono chip with the environment ("Windows" or the distribution), `title` "Environment: <name>". Two projects with the same path in two environments are two rows.
   - "Last activity" and the RelativeTime of `lastActivity`, 11 px, `--text-secondary`; the time in mono with tabular figures.
   - a right column of 36 px kept free for the ProjectRemoveButton: the text never runs under it.
   - no "New session" label.
@@ -42,7 +43,8 @@ Shows:
 Actions:
 - typing in the search field → the rows update at each change of the text, with no button to press.
 - "Clear Search" → empties the text, shows every row again and puts the focus back in the field.
-- click, Enter or Space on an available row → `onChoose(project)` with that row's project, also in a filtered list.
+- click, Enter or Space on an available row → `onChoose(project)` with that row's project, also in a filtered list. The project carries its environment, so the start runs there.
+- ProjectFavoriteButton and ProjectRemoveButton get the folder and the environment of the row: the marks of that environment only.
 - click, Enter or Space on an unavailable row → nothing.
 - click on the star or on Remove → only that button acts: `onChoose` is not called.
 - Tab → reaches the search field, then "Clear Search" when shown, then every row button, unavailable rows included, and after each row button its favorite button, then its remove button. The focused row button shows the focus ring inside its edge. The search field and "Clear Search" show the focus ring when focused.
@@ -76,3 +78,4 @@ Motion:
 - `plan-ui_restyle/REQ-12`, `plan-ui_restyle/REQ-13`, `plan-ui_restyle/REQ-14`, `plan-ui_restyle/REQ-19`, `plan-ui_restyle/REQ-20`, `plan-ui_restyle/REQ-21`, `plan-ui_restyle/REQ-23`, `plan-ui_restyle/REQ-24`, `plan-ui_restyle/REQ-26`
 - `plan-dark_blue_theme/REQ-3`, `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-48`, `plan-dark_blue_theme/REQ-49`
 - `plan-ui_transitions/REQ-17`, `plan-ui_transitions/REQ-20`, `plan-ui_transitions/REQ-21`
+- `plan-windows_native/REQ-77`, `plan-windows_native/REQ-78`

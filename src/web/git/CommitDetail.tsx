@@ -38,10 +38,10 @@ function FileList({ files, selected, onSelect }: { files: CommitFile[]; selected
   );
 }
 
-export function CommitDetail({ root, commit, onBack }: { root: string; commit: Commit; onBack: () => void }) {
-  const files = useCommitFiles(root, commit.hash);
+export function CommitDetail({ root, commit, environment, onBack }: { root: string; commit: Commit; environment?: string; onBack: () => void }) {
+  const files = useCommitFiles(root, commit.hash, environment);
   const [selected, setSelected] = useState<CommitFile>();
-  const diff = useCommitFileDiff(root, commit.hash, selected);
+  const diff = useCommitFileDiff(root, commit.hash, selected, environment);
 
   return (
     <div className="changes-tab commit-detail">

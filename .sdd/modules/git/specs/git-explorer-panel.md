@@ -17,6 +17,7 @@ Props:
 - `lookup` → the state of useRepositoryLookup.
 - `folder` → optional, the project folder of the session; the repository filter is kept per folder (useRepositoryFilter).
 - `onRefresh()` → optional. Called at each refresh, so the owner reads the repository again.
+- `environment` → optional, the environment of the session: useChanges, useHistory and the tabs send it with each git request.
 - `sessions` → optional, the session list of LiveSessionStore (module sessions), for the turn-end refresh. Without it, no turn-end refresh.
 
 Shows:
@@ -72,3 +73,4 @@ During a refresh:
 - `plan-multi_repo_workspace/REQ-7`, `plan-multi_repo_workspace/REQ-8`, `plan-multi_repo_workspace/REQ-11`, `plan-multi_repo_workspace/REQ-13`, `plan-multi_repo_workspace/REQ-14`, `plan-multi_repo_workspace/REQ-19`, `plan-multi_repo_workspace/REQ-20`, `plan-multi_repo_workspace/REQ-21`, `plan-multi_repo_workspace/REQ-22`, `plan-multi_repo_workspace/REQ-23`, `plan-multi_repo_workspace/REQ-26`, `plan-multi_repo_workspace/REQ-28`, `plan-multi_repo_workspace/REQ-29`, `plan-multi_repo_workspace/REQ-30`, `plan-multi_repo_workspace/REQ-31`
 - `plan-dark_blue_theme/REQ-3`
 - `plan-ui_transitions/REQ-5`, `plan-ui_transitions/REQ-6`, `plan-ui_transitions/REQ-23`, `plan-ui_transitions/REQ-25`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-27`, `plan-ui_transitions/REQ-28`, `plan-ui_transitions/REQ-31`, `plan-ui_transitions/REQ-32`
+- `plan-windows_native/REQ-79`

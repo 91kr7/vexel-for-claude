@@ -29,6 +29,12 @@ type: REST endpoint
     - `file` missing, empty, absolute or out of the repository (`..`), or `oldPath` given and so → `{ error: "invalid_file" }`.
   - `500` → a git error. Body `{ error: "git_error", message }`.
 
+- every request takes an optional `environment` → on a Windows backend, the environment of the folder, by GitEnvironment `gitTargetOf`:
+  - missing or `Windows` → as before: `path` is a folder of the server's machine.
+  - a distribution → `path` is a Linux path of it (normalized), and git runs inside it. A `path` that is not an absolute Linux path → `400` `{ error: "invalid_path" }`.
+  - another value (not a valid distribution name) → `400` `{ error: "invalid_environment" }`.
+  - on Linux and macOS `environment` is ignored.
+
 ## Rules and invariants
 
 - Read only: the routes change nothing in the folder or in the repository.
@@ -37,8 +43,9 @@ type: REST endpoint
 
 ## Dependencies
 
-- lookupHistory, lookupCommitFiles, lookupCommitFileDiff, GitRunner
+- lookupHistory, lookupCommitFiles, lookupCommitFileDiff, GitRunner, GitEnvironment
 
 ## Requirements served
 
 - `plan-git_explorer/REQ-6`, `plan-git_explorer/REQ-16`, `plan-git_explorer/REQ-18`, `plan-git_explorer/REQ-19`
+- `plan-windows_native/REQ-79`

@@ -7,18 +7,20 @@ import type { ThemeStore } from '../theme/theme-store';
 import { LookSection } from './LookSection';
 import { ProcessesSection } from './ProcessesSection';
 import { RemoteNotificationSection } from './RemoteNotificationSection';
+import { SessionRestoreSection } from './SessionRestoreSection';
 import { SettingsPane } from './SettingsPane';
 import { ShortcutsSection } from './ShortcutsSection';
 import { SoundSection } from './SoundSection';
 import { ThemeSection } from './ThemeSection';
 import { UpdatesSection } from './UpdatesSection';
 
-export type SettingsTab = 'appearance' | 'shortcuts' | 'processes' | 'sound' | 'updates';
+export type SettingsTab = 'appearance' | 'shortcuts' | 'processes' | 'sessions' | 'sound' | 'updates';
 
 const TABS: { tab: SettingsTab; title: string }[] = [
   { tab: 'appearance', title: 'Appearance' },
   { tab: 'shortcuts', title: 'Shortcuts' },
   { tab: 'processes', title: 'Processes' },
+  { tab: 'sessions', title: 'Sessions' },
   { tab: 'updates', title: 'Updates' },
 ];
 
@@ -55,6 +57,13 @@ function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
     );
   }
   if (tab === 'processes') return <ProcessesSection />;
+  if (tab === 'sessions') {
+    return (
+      <SettingsPane title="Sessions">
+        <SessionRestoreSection />
+      </SettingsPane>
+    );
+  }
   if (tab === 'sound') {
     return (
       <SettingsPane title="Notifications">

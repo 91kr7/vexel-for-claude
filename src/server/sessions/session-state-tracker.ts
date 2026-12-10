@@ -14,6 +14,7 @@ export interface SessionSummary {
   waitingTool?: string;
   resumable?: true;
   favorite?: true;
+  environment?: string;
 }
 
 export interface TrackedSession {
@@ -21,6 +22,9 @@ export interface TrackedSession {
   readonly cwd: string;
   onExit(listener: () => void): unknown;
   readonly resumedFrom?: { sessionId: string; firstUserMessage?: string | null } | undefined;
+  /** Distribution of a hosted WSL session: it replaces the tracker environment. */
+  readonly environment?: string | undefined;
+  readonly claudeSessionId?: string | undefined;
 }
 
 export interface HookEvent {
@@ -36,6 +40,8 @@ export interface SessionStateTrackerOptions {
   now?: () => Date;
   names?: Pick<SessionNameStore, 'get' | 'move' | 'onChange'>;
   favorites?: Pick<SessionFavoriteStore, 'has' | 'move' | 'onChange'>;
+  /** Environment of every tracked session, e.g. "Windows". Default: none. */
+  environment?: string;
 }
 
 export type ChangeCause =
@@ -98,6 +104,7 @@ export class SessionStateTracker {
   readonly #now: () => Date;
   readonly #names: SessionStateTrackerOptions['names'];
   readonly #favorites: SessionStateTrackerOptions['favorites'];
+  readonly #environment: string | undefined;
   readonly #entries = new Map<string, Entry>();
   readonly #listeners = new Set<ChangeListener>();
   readonly #removeListeners = new Set<RemoveListener>();
@@ -106,6 +113,7 @@ export class SessionStateTracker {
     this.#now = options.now ?? (() => new Date());
     this.#names = options.names;
     this.#favorites = options.favorites;
+    this.#environment = options.environment;
     this.#names?.onChange((key) => {
       for (const entry of this.#entries.values()) {
         if (this.#nameKey(entry) === key && this.#refreshLabel(entry)) this.#notify(entry.summary, { type: 'name' });
@@ -131,11 +139,13 @@ export class SessionStateTracker {
       lastActivity: this.#now().toISOString(),
     };
     if (session.resumedFrom?.sessionId) summary.resumable = true;
+    const environment = session.environment ?? this.#environment;
+    if (environment !== undefined) summary.environment = environment;
     const entry: Entry = {
       summary,
       defaultLabel,
       labelFromPrompt: resumedLabel !== '',
-      claudeSessionId: session.resumedFrom?.sessionId,
+      claudeSessionId: session.claudeSessionId ?? session.resumedFrom?.sessionId,
     };
     this.#refreshLabel(entry);
     this.#refreshFavorite(entry);

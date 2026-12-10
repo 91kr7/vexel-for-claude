@@ -45,7 +45,7 @@ async function newFolder(name: string): Promise<string> {
 
 /** Writes a session as Claude Code leaves it after a session in the terminal. */
 async function pastSession(id: string, folder: string, firstMessage: string, modified: Date): Promise<string> {
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: id, isSidechain: false };
   const lines = [

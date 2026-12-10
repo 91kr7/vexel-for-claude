@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FAKE_CLI, type WsClient, connectWs, delay, snapshotTree, tempDir, userEntry, waitFor, writeHistorySession } from './test-support.js';
 
+// Linux and macOS only: Linux folder paths and project folder names; project-mark-environment.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const children: ChildProcess[] = [];
 const clients: WsClient[] = [];
@@ -89,7 +92,7 @@ async function newDir(): Promise<string> {
 }
 
 describe('plan-project_list_actions/REQ-29 a mark change reaches every open page', () => {
-  it('the marks socket of each page gets the change of another page, with no reload', async () => {
+  it.skipIf(onWindows)('the marks socket of each page gets the change of another page, with no reload', async () => {
     const server = await startServer(await newDir());
     const first = marksSocket(server);
     const second = marksSocket(server);
@@ -107,7 +110,7 @@ describe('plan-project_list_actions/REQ-29 a mark change reaches every open page
 });
 
 describe('plan-project_list_actions/REQ-28 the mark survives a client restart', () => {
-  it('a restarted server sends the saved marks on connect', async () => {
+  it.skipIf(onWindows)('a restarted server sends the saved marks on connect', async () => {
     const dir = await newDir();
     const before = await startServer(dir);
     expect((await putFavorite(before, '/work/a', true)).status).toBe(204);
@@ -122,7 +125,7 @@ describe('plan-project_list_actions/REQ-28 the mark survives a client restart', 
     expect(favoritesOf(client.frames[0])).toEqual(['/work/a', '/work/gone']);
   }, 30_000);
 
-  it('the marks are in the client data folder, and nothing changes under the Claude Code folder', async () => {
+  it.skipIf(onWindows)('the marks are in the client data folder, and nothing changes under the Claude Code folder', async () => {
     const dir = await newDir();
     const server = await startServer(dir);
     const claudeBefore = await snapshotTree(path.join(dir, 'claude'));
@@ -171,7 +174,7 @@ async function stopSession(server: Server, id: string): Promise<void> {
 }
 
 describe('plan-project_list_actions/REQ-13, REQ-20 a remove reaches every open page at once', () => {
-  it('POST /api/projects/remove answers 204 and every marks socket gets the folder with its removal time', async () => {
+  it.skipIf(onWindows)('POST /api/projects/remove answers 204 and every marks socket gets the folder with its removal time', async () => {
     const server = await startServer(await newDir());
     const first = marksSocket(server);
     const second = marksSocket(server);
@@ -190,7 +193,7 @@ describe('plan-project_list_actions/REQ-13, REQ-20 a remove reaches every open p
 });
 
 describe('plan-project_list_actions/REQ-14, REQ-17 a remove deletes nothing and leaves the past sessions as they are', () => {
-  it('the project folder, the Claude Code folder and GET /api/past-sessions do not change', async () => {
+  it.skipIf(onWindows)('the project folder, the Claude Code folder and GET /api/past-sessions do not change', async () => {
     const dir = await newDir();
     const { folder, sessionId } = await projectWithSession(dir, 'shop-api');
     await writeFile(path.join(folder, 'README.md'), 'kept');
@@ -212,7 +215,7 @@ describe('plan-project_list_actions/REQ-14, REQ-17 a remove deletes nothing and 
 });
 
 describe('plan-project_list_actions/REQ-15 a removal survives a client restart', () => {
-  it('a restarted server sends the saved removal on connect', async () => {
+  it.skipIf(onWindows)('a restarted server sends the saved removal on connect', async () => {
     const dir = await newDir();
     const before = await startServer(dir);
     expect((await postRemove(before, '/work/a')).status).toBe(204);
@@ -229,7 +232,7 @@ describe('plan-project_list_actions/REQ-15 a removal survives a client restart',
 });
 
 describe('plan-project_list_actions/REQ-19 removing a favorite project clears its mark', () => {
-  it('the frame after the removal and the frame after a restart have no favorite mark for the folder', async () => {
+  it.skipIf(onWindows)('the frame after the removal and the frame after a restart have no favorite mark for the folder', async () => {
     const dir = await newDir();
     const server = await startServer(dir);
     expect((await putFavorite(server, '/work/a', true)).status).toBe(204);
@@ -269,7 +272,7 @@ describe('plan-project_list_actions/REQ-18 a remove works on a folder missing on
 });
 
 describe('plan-project_list_actions/REQ-16 a hosted session in the folder clears its removal', () => {
-  it('starting a new session in the removed folder clears the removal, and leaves the other removals', async () => {
+  it.skipIf(onWindows)('starting a new session in the removed folder clears the removal, and leaves the other removals', async () => {
     const dir = await newDir();
     const { folder } = await projectWithSession(dir, 'web-dashboard');
     const server = await startServer(dir);
@@ -290,7 +293,7 @@ describe('plan-project_list_actions/REQ-16 a hosted session in the folder clears
     }
   }, 30_000);
 
-  it('resuming a past session of the removed folder clears the removal, also after a restart', async () => {
+  it.skipIf(onWindows)('resuming a past session of the removed folder clears the removal, also after a restart', async () => {
     const dir = await newDir();
     const { folder, sessionId } = await projectWithSession(dir, 'shop-api');
     const server = await startServer(dir);

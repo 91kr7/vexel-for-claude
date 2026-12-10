@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { closeSync, fstatSync, readdirSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
 import * as pty from 'node-pty';
+import { isDistributionEnvironment } from '../wsl/wsl-path.js';
+import { wslHookSettingsPath, wslSessionLaunch, wslSignalCommand } from '../wsl/wsl-session-launch.js';
 import { TerminalMirror } from './terminal-mirror.js';
 
 const DEFAULT_COMMAND = 'claude';
 const INITIAL_COLS = 120;
 const INITIAL_ROWS = 30;
 const DEFAULT_STOP_TIMEOUT_MS = 5000;
+const WINDOWS_COMMAND_EXTENSIONS = ['.exe', '.cmd'];
 export const SESSION_ID_VARIABLE = 'AI_CLIENT_SESSION_ID';
 
 export interface SessionViewer {
@@ -17,6 +22,18 @@ export interface SessionViewer {
 export interface ResumeInfo {
   sessionId: string;
   firstUserMessage?: string | null;
+}
+
+export type WslSignal = 'SIGTERM' | 'SIGKILL';
+
+/** How a session runs inside a WSL distribution. */
+export interface WslSessionTarget {
+  distribution: string;
+  claudeSessionId?: string | undefined;
+  spawnCwd: string;
+  env: Record<string, string>;
+  /** Sends the signal to Claude Code inside the distribution; `false` when it could not. */
+  signal: (signal: WslSignal) => Promise<boolean>;
 }
 
 function openDescriptors(): Set<number> {
@@ -33,8 +50,29 @@ function openDescriptors(): Set<number> {
   return open;
 }
 
+function windowsExecutableOf(command: string): string {
+  if (path.win32.extname(command) !== '' || /[\\/]/.test(command)) return command;
+  for (const folder of (process.env.PATH ?? '').split(';')) {
+    if (folder === '') continue;
+    for (const extension of WINDOWS_COMMAND_EXTENSIONS) {
+      const candidate = path.win32.join(folder, `${command}${extension}`);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return command;
+}
+
+// A .cmd file runs only through cmd.exe; /s keeps the quotes of the inner command line.
+function spawnWindowsPty(command: string, args: string[], options: pty.IPtyForkOptions): pty.IPty {
+  const executable = windowsExecutableOf(command);
+  if (path.win32.extname(executable).toLowerCase() !== '.cmd') return pty.spawn(executable, args, options);
+  const commandLine = [executable, ...args].map((part) => `"${part}"`).join(' ');
+  return pty.spawn(process.env.ComSpec || 'cmd.exe', `/d /s /c "${commandLine}"`, options);
+}
+
 // node-pty 1.1.0 on macOS leaves a spare /dev/ptmx open at each spawn, a whole pty pair: close it.
 function spawnPty(command: string, args: string[], options: pty.IPtyForkOptions): pty.IPty {
+  if (process.platform === 'win32') return spawnWindowsPty(command, args, options);
   if (process.platform !== 'darwin') return pty.spawn(command, args, options);
   const before = openDescriptors();
   const terminal = pty.spawn(command, args, options);
@@ -53,11 +91,23 @@ function spawnPty(command: string, args: string[], options: pty.IPtyForkOptions)
   return terminal;
 }
 
+function killWindowsProcess(pid: number): void {
+  try {
+    process.kill(pid);
+  } catch {
+    return;
+  }
+}
+
 export class Session {
   readonly id: string;
   readonly cwd: string;
   readonly pid: number;
   readonly resumedFrom: ResumeInfo | undefined;
+  /** The distribution of a hosted WSL session; `undefined` otherwise. */
+  readonly environment: string | undefined;
+  readonly claudeSessionId: string | undefined;
+  readonly #wsl: WslSessionTarget | undefined;
   readonly #pty: pty.IPty;
   readonly #mirror: TerminalMirror;
   readonly #viewers = new Set<SessionViewer>();
@@ -76,18 +126,22 @@ export class Session {
     args: string[],
     stopTimeoutMs = DEFAULT_STOP_TIMEOUT_MS,
     resumedFrom?: ResumeInfo,
+    wsl?: WslSessionTarget,
   ) {
     this.id = id;
     this.cwd = cwd;
     this.resumedFrom = resumedFrom;
+    this.environment = wsl?.distribution;
+    this.claudeSessionId = wsl?.claudeSessionId;
+    this.#wsl = wsl;
     this.#stopTimeoutMs = stopTimeoutMs;
     this.#mirror = new TerminalMirror(INITIAL_COLS, INITIAL_ROWS);
     this.#pty = spawnPty(command, args, {
       name: 'xterm-256color',
       cols: INITIAL_COLS,
       rows: INITIAL_ROWS,
-      cwd,
-      env: { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor', [SESSION_ID_VARIABLE]: id },
+      cwd: wsl?.spawnCwd ?? cwd,
+      env: { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor', [SESSION_ID_VARIABLE]: id, ...wsl?.env },
     });
     this.pid = this.#pty.pid;
     this.#pty.onData((data) => {
@@ -134,10 +188,35 @@ export class Session {
   stop(): void {
     if (this.#exited || this.#killTimer) return;
     this.#stopRequested = true;
+    if (this.#wsl !== undefined) {
+      this.#signalWsl('SIGTERM');
+      this.#killTimer = setTimeout(() => {
+        if (!this.#exited) this.#signalWsl('SIGKILL');
+      }, this.#stopTimeoutMs);
+      return;
+    }
+    if (process.platform === 'win32') {
+      // node-pty takes no signal on Windows: kill() ends the process and every process of its console.
+      this.#pty.kill();
+      this.#killTimer = setTimeout(() => {
+        if (!this.#exited) killWindowsProcess(this.pid);
+      }, this.#stopTimeoutMs);
+      return;
+    }
     this.#pty.kill('SIGTERM');
     this.#killTimer = setTimeout(() => {
       if (!this.#exited) this.#pty.kill('SIGKILL');
     }, this.#stopTimeoutMs);
+  }
+
+  // A signal that cannot reach the distribution ends the wsl.exe console instead.
+  #signalWsl(signal: WslSignal): void {
+    const fallback = () => {
+      if (!this.#exited) this.#pty.kill();
+    };
+    this.#wsl?.signal(signal).then((sent) => {
+      if (!sent) fallback();
+    }, fallback);
   }
 
   resize(cols: number, rows: number): void {
@@ -182,16 +261,28 @@ export class Session {
   }
 }
 
+export interface SessionRegistryWslOptions {
+  /** Linux folder of this backend inside each distribution. */
+  relayDir: string;
+  run: (distribution: string, command: string[]) => Promise<{ exitCode: number }>;
+  relay?: { ensure(distribution: string): void };
+  /** Claude Code command inside a distribution. Default: `AI_CLIENT_WSL_CLAUDE_CLI`, else `claude`. */
+  command?: string;
+}
+
 export interface SessionRegistryOptions {
   command?: string;
   settingsPath?: string;
   stopTimeoutMs?: number;
+  /** Set on a Windows backend: sessions can run in WSL distributions. */
+  wsl?: SessionRegistryWslOptions;
 }
 
 export class SessionRegistry {
   readonly #command: string;
   readonly #args: string[];
   readonly #stopTimeoutMs: number | undefined;
+  readonly #wsl: SessionRegistryWslOptions | undefined;
   readonly #sessions = new Map<string, Session>();
   readonly #startListeners = new Set<(session: Session) => void>();
 
@@ -199,13 +290,50 @@ export class SessionRegistry {
     this.#command = options.command ?? (process.env.AI_CLIENT_CLAUDE_CLI || DEFAULT_COMMAND);
     this.#args = options.settingsPath ? ['--settings', options.settingsPath] : [];
     this.#stopTimeoutMs = options.stopTimeoutMs;
+    this.#wsl = options.wsl;
   }
 
-  start(cwd: string, resume?: ResumeInfo): Session {
-    const args = resume ? [...this.#args, '--resume', resume.sessionId] : this.#args;
-    const session = new Session(randomUUID(), cwd, this.#command, args, this.#stopTimeoutMs, resume);
+  /** `environment` → a WSL distribution runs the session there, with `cwd` as its Linux folder. */
+  start(cwd: string, resume?: ResumeInfo, environment?: string): Session {
+    let session: Session;
+    if (this.#wsl !== undefined && isDistributionEnvironment(environment)) {
+      session = this.#startInDistribution(this.#wsl, environment, cwd, resume);
+    } else {
+      const args = resume ? [...this.#args, '--resume', resume.sessionId] : this.#args;
+      session = new Session(randomUUID(), cwd, this.#command, args, this.#stopTimeoutMs, resume);
+    }
     this.#sessions.set(session.id, session);
     for (const listener of this.#startListeners) listener(session);
+    return session;
+  }
+
+  #startInDistribution(wsl: SessionRegistryWslOptions, distribution: string, folder: string, resume?: ResumeInfo): Session {
+    const id = randomUUID();
+    // A known Claude Code session id lets the scanner tell this session apart before its first hook event.
+    const claudeSessionId = resume ? undefined : randomUUID();
+    const claudeArgs = [
+      '--settings',
+      wslHookSettingsPath(wsl.relayDir),
+      ...(resume ? ['--resume', resume.sessionId] : ['--session-id', claudeSessionId ?? '']),
+    ];
+    const launch = wslSessionLaunch({
+      distribution,
+      folder,
+      relayDir: wsl.relayDir,
+      sessionId: id,
+      command: wsl.command ?? (process.env.AI_CLIENT_WSL_CLAUDE_CLI || DEFAULT_COMMAND),
+      claudeArgs,
+      wslenv: process.env.WSLENV,
+    });
+    const session = new Session(id, folder, launch.file, launch.args, this.#stopTimeoutMs, resume, {
+      distribution,
+      claudeSessionId,
+      spawnCwd: homedir(),
+      env: launch.env,
+      signal: (signal) =>
+        wsl.run(distribution, wslSignalCommand(wsl.relayDir, id, signal)).then((result) => result.exitCode === 0),
+    });
+    wsl.relay?.ensure(distribution);
     return session;
   }
 

@@ -29,12 +29,13 @@
   },
   "os": [
     "linux",
-    "darwin"
+    "darwin",
+    "win32"
   ],
   "scripts": {
-    "dev": "concurrently -k -n server,web \"AI_CLIENT_VITE_DEV_PORT=5173 tsx watch src/server/main.ts\" \"vite\"",
+    "dev": "concurrently -k -n server,web \"cross-env AI_CLIENT_VITE_DEV_PORT=5173 tsx watch src/server/main.ts\" \"vite\"",
     "build": "tsc -b && vite build",
-    "start": "NODE_ENV=production PORT=4001 tsx src/server/main.ts",
+    "start": "cross-env NODE_ENV=production PORT=4001 tsx src/server/main.ts",
     "test": "vitest run",
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:e2e:desktop": "E2E_DESKTOP=1 playwright test",
@@ -53,6 +54,7 @@
     "@xterm/headless": "^6.0.0",
     "@xterm/xterm": "^6.0.0",
     "commit-graph": "^2.4.0",
+    "cross-env": "^10.1.0",
     "electron": "^45.2.3",
     "fastify": "^5.12.8",
     "node-pty": "^1.1.0",

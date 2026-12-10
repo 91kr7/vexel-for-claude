@@ -6,6 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Linux and macOS only: POSIX signals and their timing.
+const onWindows = process.platform === 'win32';
+
 type Launcher = typeof import('./backend-launcher.js');
 
 const node = process.execPath;
@@ -91,7 +94,7 @@ describe('stopStartedBackend', () => {
     expect(Date.now() - start).toBeLessThan(200);
   });
 
-  it('sends SIGTERM to the started server and resolves only once it has exited', async () => {
+  it.skipIf(onWindows)('sends SIGTERM to the started server and resolves only once it has exited', async () => {
     const log = logFile();
     const result = await launcher.launchBackend({ rootDir: tmp, logFile: log, port: await freePort(), command: fakeServer('setTimeout(() => process.exit(0), 700);') });
     expect(result).toMatchObject({ status: 'ready', startedByApp: true });
@@ -103,7 +106,7 @@ describe('stopStartedBackend', () => {
     expect(await readFile(log, 'utf8')).toContain('got SIGTERM');
   });
 
-  it('sends SIGKILL when the server still runs after the kill timeout', async () => {
+  it.skipIf(onWindows)('sends SIGKILL when the server still runs after the kill timeout', async () => {
     const log = logFile();
     await launcher.launchBackend({ rootDir: tmp, logFile: log, port: await freePort(), command: fakeServer('') });
     const pid = await pidInLog(log);

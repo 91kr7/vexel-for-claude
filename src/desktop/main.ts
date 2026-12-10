@@ -3,8 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, Notification, shell, systemPreferences, Tray, type WebContents } from 'electron';
 import { type AttentionSession, connectAttention } from './attention-client.js';
 import { type LaunchResult, launchBackend, stopStartedBackend } from './backend-launcher.js';
-import { readLoginShellEnvironment } from './login-shell-environment.js';
+import { readLoginShellEnvironment, readWindowsPathEnvironment } from './login-shell-environment.js';
 import { macAppMenuTemplate } from './mac-app-menu.js';
+import { nodePathSwitchValue, WINDOWS_APP_USER_MODEL_ID } from './menu-entry.js';
 import { createNotificationCenterServer } from './notification-center-server.js';
 import { type NotificationCommand, NotificationRules } from './notification-rules.js';
 import { groupNotificationTexts, notificationTexts } from './notification-texts.js';
@@ -16,12 +17,13 @@ import { parseRemoteSettings, RemoteSettingsStore } from './remote-settings-stor
 import { SoundRule } from './sound-rule.js';
 import { startupPageUrl } from './startup-page.js';
 import { SystemNotifications } from './system-notifications.js';
-import { menuBarIconFile, trayIconFile, trayMenuTemplate, trayTooltip } from './tray-icon.js';
+import { menuBarIconFile, trayIconFile, trayMenuTemplate, trayTooltip, windowsTrayIconFile } from './tray-icon.js';
 import { connectWindowActions } from './window-actions.js';
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url));
 const iconsDir = path.join(rootDir, 'src/desktop/icons');
 const iconPath = path.join(iconsDir, 'vexel-for-claude.png');
+const windowIconPath = process.platform === 'win32' ? path.join(iconsDir, 'vexel-for-claude.ico') : iconPath;
 const preloadPath = fileURLToPath(new URL('desktop-bridge.cjs', import.meta.url));
 const OPEN_SESSION_CHANGED_CHANNEL = 'desktop-bridge:open-session-changed';
 const OPEN_SESSION_CHANNEL = 'desktop-bridge:open-session';
@@ -40,7 +42,9 @@ let quitConfirmed = false;
 const notificationRules = new NotificationRules();
 const soundRule = new SoundRule();
 const notificationCenter =
-  process.platform === 'darwin' ? createNotificationCenterServer((options) => new Notification(options)) : undefined;
+  process.platform === 'darwin' || process.platform === 'win32'
+    ? createNotificationCenterServer((options) => new Notification(options), { windows: process.platform === 'win32' })
+    : undefined;
 const notifications = new SystemNotifications({
   appName: 'Vexel for Claude',
   iconPath,
@@ -85,12 +89,19 @@ function runNotificationCommands(commands: NotificationCommand[]): void {
 function openNotifiedSession(sessionId: string): void {
   if (process.platform === 'darwin') app.focus({ steal: true });
   showWindow();
+  // Windows keeps a focused window behind the foreground app; a short always-on-top lifts it in front.
+  if (process.platform === 'win32' && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setAlwaysOnTop(true);
+    mainWindow.focus();
+    mainWindow.setAlwaysOnTop(false);
+  }
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(OPEN_SESSION_CHANNEL, sessionId);
 }
 
 function updateTray(sessions: readonly AttentionSession[]): void {
   if (!tray || tray.isDestroyed()) return;
-  const iconFile = process.platform === 'darwin' ? menuBarIconFile : trayIconFile;
+  const iconFile =
+    process.platform === 'darwin' ? menuBarIconFile : process.platform === 'win32' ? windowsTrayIconFile : trayIconFile;
   tray.setImage(path.join(iconsDir, iconFile(sessions.length)));
   tray.setToolTip(trayTooltip(sessions.length));
   const actions = { openWindow: showWindow, quit: () => app.quit(), openSession: openNotifiedSession };
@@ -138,11 +149,14 @@ function undoAutoMaximize(window: BrowserWindow): void {
 
 async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<void> {
   const mac = process.platform === 'darwin';
+  const windows = process.platform === 'win32';
   const applicationMenu = Menu.getApplicationMenu();
   if (mac) Menu.setApplicationMenu(Menu.buildFromTemplate(macAppMenuTemplate({ quit: () => app.quit() })));
   else if (applicationMenu) Menu.setApplicationMenu(withoutPageZoom(applicationMenu));
-  tray = new Tray(iconPath);
+  tray = new Tray(windowIconPath);
   updateTray([]);
+  // On Windows the context menu opens on a right click; a left click reopens the window.
+  if (windows) tray.on('click', () => showWindow());
   // App-level value: a double click on a drag area maximizes or restores, whatever the system setting.
   if (mac) systemPreferences.setUserDefault('AppleActionOnDoubleClick', 'string', 'Maximize');
 
@@ -150,15 +164,18 @@ async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<vo
     width: 1280,
     height: 800,
     title: 'Vexel for Claude',
-    icon: iconPath,
+    icon: windowIconPath,
     backgroundColor: '#0b0b0e',
     autoHideMenuBar: true,
     frame: false,
     ...(mac ? { fullscreenable: false } : {}),
+    // The thick frame keeps the Windows frame behaviours: resize from every edge, Snap, shadow.
+    ...(windows ? { thickFrame: true, resizable: true, maximizable: true } : {}),
     webPreferences: { preload: preloadPath },
   });
   mainWindow = current;
-  undoAutoMaximize(current);
+  // Windows does not maximize a new window by itself: a Win+Up right after the launch must stay.
+  if (!windows) undoAutoMaximize(current);
   current.webContents.setWindowOpenHandler(({ url }) => {
     if (isWebAddress(url)) void shell.openExternal(url);
     return { action: 'deny' };
@@ -197,7 +214,14 @@ async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<vo
   });
   await current.loadURL(startupPageUrl({ kind: 'loading' }));
 
-  const result = await launchBackend({ rootDir, logFile: path.join(app.getPath('logs'), 'backend.log'), env: await serverEnvironment });
+  // The Start menu shortcut gives the Node path as a switch: a shortcut cannot set environment variables.
+  const nodePath = process.platform === 'win32' ? nodePathSwitchValue(process.argv) : undefined;
+  const result = await launchBackend({
+    rootDir,
+    logFile: path.join(app.getPath('logs'), 'backend.log'),
+    env: await serverEnvironment,
+    ...(nodePath ? { nodePath } : {}),
+  });
   backend = result;
   if (current.isDestroyed() || quitRunning || quitConfirmed) return;
   if (result.status === 'ready') {
@@ -223,7 +247,11 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   // A Mac app opened from the Dock or Spotlight gets no shell PATH: the backend takes the login shell's environment.
-  const serverEnvironment = process.platform === 'darwin' ? readLoginShellEnvironment() : undefined;
+  // On Windows the app may hold an old PATH: the backend takes the one a new terminal gets.
+  const serverEnvironment =
+    process.platform === 'darwin' ? readLoginShellEnvironment() : process.platform === 'win32' ? readWindowsPathEnvironment() : undefined;
+  // The AppUserModelID of the Start menu shortcut: the taskbar groups the window under it, with its name and icon.
+  if (process.platform === 'win32') app.setAppUserModelId(WINDOWS_APP_USER_MODEL_ID);
   app.on('second-instance', showWindow);
   app.on('activate', showWindow);
   app.on('before-quit', (event) => {

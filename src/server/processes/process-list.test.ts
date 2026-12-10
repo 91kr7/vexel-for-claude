@@ -25,6 +25,8 @@ function listOf(reader: ReturnType<typeof fakeReader>, hosted: number[] = [], la
     tracker: { get: (id: string) => (labels[id] === undefined ? undefined : { label: labels[id] }) },
     ownPid: OWN,
     appName: APP,
+    // Windows adds the environment to the session rows (process-list-environment.test.ts): the Linux rows are checked there too.
+    platform: process.platform === 'win32' ? 'linux' : process.platform,
   });
 }
 

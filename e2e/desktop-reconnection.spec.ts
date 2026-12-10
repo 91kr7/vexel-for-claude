@@ -64,6 +64,8 @@ async function desktopEnv(port: number): Promise<Record<string, string>> {
     XDG_CONFIG_HOME: path.join(home, '.config'),
     XDG_CACHE_HOME: path.join(home, '.cache'),
     XDG_DATA_HOME: path.join(home, '.local/share'),
+    // The server reads no XDG folder on Windows, and an inherited value would win over it.
+    AI_CLIENT_DATA_DIR: path.join(home, '.local/share/ai-client'),
     PORT: String(port),
     AI_CLIENT_NODE: process.execPath,
     CLAUDE_CONFIG_DIR: path.join(home, '.claude'),

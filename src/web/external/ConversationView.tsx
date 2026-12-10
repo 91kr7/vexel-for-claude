@@ -16,7 +16,7 @@ export { formatMessageTime } from './ConversationBody';
 
 interface ConversationViewProps {
   sessionId: string;
-  session?: SessionHeaderSummary;
+  session?: SessionHeaderSummary & Pick<SessionSummary, 'environment'>;
   sessions?: readonly SessionSummary[];
   onResumed: (id: string) => void;
   focusRef?: Ref<{ focus(): void }>;
@@ -25,7 +25,7 @@ interface ConversationViewProps {
 export function ConversationView({ sessionId, session, sessions, onResumed, focusRef }: ConversationViewProps) {
   const apiPath = `/api/external-sessions/${encodeURIComponent(sessionId)}`;
   const [gitRevision, setGitRevision] = useState(0);
-  const repository = useRepositoryLookup(session?.folder, gitRevision);
+  const repository = useRepositoryLookup(session?.folder, gitRevision, session?.environment);
   const [gitOpen, setGitOpen] = useState(false);
   const gitShown = gitOpen && (repository.status === 'repositories' || repository.status === 'error');
   const [turnOpen, setTurnOpen] = useState(false);
@@ -63,7 +63,7 @@ export function ConversationView({ sessionId, session, sessions, onResumed, focu
       <div className="session-workspace">
         <ConversationBody streamPath={`${apiPath}/conversation`} contentPath={`${apiPath}/items`} focusRef={focusRef} />
         <ExitPresence>
-          {gitShown && <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} />}
+          {gitShown && <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} environment={session?.environment} />}
         </ExitPresence>
         <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} />}</ExitPresence>
       </div>

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <title>Vexel for Claude</title>
+    <script vite-ignore src="/api/backend-platform.js"></script>
     <script>
       // Marks the saved theme and look before the first paint; ThemeStore and LookStore own the same keys.
       (function () {
@@ -13,7 +14,7 @@
           var saved = localStorage.getItem('ai-client.theme');
           if (saved === 'light' || saved === 'dark' || saved === 'dark-blue') theme = saved;
         } catch (e) {}
-        var look = 'vexel';
+        var look = document.documentElement.getAttribute('data-backend-platform') === 'windows' ? 'windows11' : 'vexel';
         try {
           var savedLook = localStorage.getItem('ai-client.look');
           if (savedLook === 'vexel' || savedLook === 'windows11') look = savedLook;

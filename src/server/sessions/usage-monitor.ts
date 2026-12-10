@@ -34,6 +34,7 @@ interface WatchedSession {
   id: string;
   hosted: boolean;
   folder: string;
+  environment?: string | undefined;
   transcript?: Transcript;
   usage?: SessionUsage;
 }
@@ -121,10 +122,10 @@ export class UsageMonitor {
     this.#timer.unref();
   }
 
-  #observe({ id, folder }: { id: string; folder: string }, hosted: boolean): void {
+  #observe({ id, folder, environment }: { id: string; folder: string; environment?: string | undefined }, hosted: boolean): void {
     const session = this.#sessions.get(id);
-    if (session) Object.assign(session, { hosted, folder });
-    else this.#sessions.set(id, { id, hosted, folder });
+    if (session) Object.assign(session, { hosted, folder, environment });
+    else this.#sessions.set(id, { id, hosted, folder, environment });
   }
 
   #transcriptOf(session: WatchedSession): Transcript | undefined {
@@ -141,7 +142,7 @@ export class UsageMonitor {
     if (!transcript || transcript.reading) return;
     transcript.reading = true;
     try {
-      transcript.file ??= await this.#reader.locate(session.folder, transcript.claudeSessionId);
+      transcript.file ??= await this.#reader.locate(session.folder, transcript.claudeSessionId, session.environment);
       if (transcript.file === undefined) return;
       if (!(await this.#readFiles(transcript, transcript.file))) return;
     } catch {

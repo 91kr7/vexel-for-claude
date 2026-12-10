@@ -106,7 +106,7 @@ test('with 10 sessions, opening and switching a hosted session shows its header 
   const [first = '', second = ''] = [folders[3], folders[8]];
 
   await page.goto('/');
-  await expect(list(page).getByRole('button').filter({ has: page.locator(`[title^="${projectsRoot}"]`) })).toHaveCount(10);
+  await expect(list(page).getByRole('button').filter({ has: page.locator(`[title^="${projectsRoot.replaceAll('\\', '\\\\')}"]`) })).toHaveCount(10);
 
   await entry(page, first).getByTitle(first, { exact: true }).click();
   await expectHeaderOf(page, first, path.basename(first), 'Idle');

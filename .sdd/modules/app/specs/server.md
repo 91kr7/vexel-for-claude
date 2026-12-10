@@ -18,8 +18,9 @@ type: configuration
 - one shared SessionRegistry that starts the CLI with that settings file.
 - one SessionNameStore, loaded at start from the data folder (`dataDirOf()`: `AI_CLIENT_DATA_DIR`, else `$XDG_DATA_HOME/ai-client`).
 - one SessionFavoriteStore, loaded at start from the same data folder.
+- one SessionRestore, loaded at start from the same data folder, on the tracker. Registers SessionRestoreRoute with it, and whether the backend is Windows. After the listen it runs `restore`, not awaited: a session resumes through `resumePastSession`, and one that ExternalSessionCheck reports as running is left alone. On Windows a distribution starts with WslDistributionAccess `start`, when SessionRestore asks. A session that cannot resume writes a log line and stops nothing.
 - one ProjectMarkStore, loaded at start from the same data folder. Registers ProjectFavoriteRoute, ProjectRemoveRoute and ProjectMarkEventsRoute with it.
-- on each tracker change with cause `track` (a hosted session started or resumed), clears the removal of the session folder in the ProjectMarkStore.
+- on each tracker change with cause `track` (a hosted session started or resumed), clears the removal of the session folder in the ProjectMarkStore, under the key `projectMarkKey(folder, environment)`: the folder for Windows or no environment, `<distribution>:<folder>` for a hosted WSL session.
 - one shared SessionStateTracker with that name store and favorite store. It tracks every session the registry starts.
 - registers StartSessionRoute (with the tracker and the name store), StopSessionRoute, AttachSessionRoute (with the tracker), SessionListRoute, SessionEventsRoute, HookEventRoute, DismissSessionRoute (with the tracker and the scanner), RenameSessionRoute (with the tracker, the scanner and the name store), FavoriteSessionRoute (with the tracker, the scanner and the favorite store) and FolderRoute.
 - one SessionHistory and one ExternalSessionCheck with their default Claude Code folder. Registers PastSessionListRoute (also with the name store and the favorite store), ResumeSessionRoute and ResumeEndedSessionRoute with them, the registry and the tracker. ResumeEndedSessionRoute also gets the scanner. Registers PastSessionFavoriteRoute with the SessionHistory and the favorite store.
@@ -37,12 +38,23 @@ type: configuration
 - release check → at start, one checkLatestRelease with `version` of `package.json` as the installed version. The source address comes from `AI_CLIENT_RELEASE_SOURCE_URL`. Missing or empty → `latestReleaseApiUrl` of `repository.url` of `package.json` (the GitHub API). The listen does not wait for the check. Registers NewerVersionRoute with its result.
 - release changelogs → only when that check gives `newer`, one readReleaseChangelogs with the same installed version and the list address `releaseListUrl(<source address>)`. Its changelogs are added to the `newer` result as `changelogs`. No changelogs (failure, or no list address) → the result stays as the check gave it. NewerVersionRoute gets the result after this step. The listen does not wait for it.
 - registers InstalledVersionRoute with the same installed version passed to checkLatestRelease.
+- registers BackendPlatformRoute with the platform of the server process.
 - registers UpdateCheckRoute with the same source address and installed version as the launch check. Its changelogs use the same list address.
 - one ProcessList on a ProcessReader, the registry, the tracker, the server's own PID and `name` of `package.json`. Registers ProcessesRoute with it.
 - one ProcessTerminator on the same ProcessReader, the registry, the server's own PID and `name` of `package.json`. Registers TerminateProcessRoute with it.
 - launcher marker → at start it removes `AI_CLIENT_LAUNCHER` from its own environment, so the sessions and their processes do not inherit it. ProcessReader still reads it from `/proc`.
+- on Windows only → one WslDistributionAccess, passed as `wsl` to the SessionHistory, the ExternalSessionCheck and the TranscriptReader, and the environment `"Windows"` given to the tracker and the scanner. Linux and macOS pass neither.
+- on Windows only → hosted WSL sessions:
+  - one relay folder per server start, `/tmp/ai-client-hosted-<uuid>`, inside each distribution.
+  - one WslHookRelay on that folder. It delivers each event to the tracker (`applyHookEvent`). Its `keepAlive(d)` is `true` only while a registry session of `d` has not ended and a fresh WslDistributionList gives `d` as running.
+  - the SessionRegistry gets the `wsl` option `{ relayDir, run, relay }`: `run` is WslDistributionAccess `run`, `relay` that WslHookRelay.
+  - StartSessionRoute, ResumeSessionRoute, ResumeEndedSessionRoute and FolderRoute get the WslDistributionAccess as `wsl`. PastSessionListRoute gets the environment `"Windows"` and `wsl` `{ distributions, isFolder }` (a fresh WslDistributionList, WslDistributionAccess `isFolder`).
+  - registers EnvironmentListRoute with a fresh WslDistributionList, and DroppedPathRoute with the distribution of a registry session (`null` for an unknown id, `undefined` for a Windows session).
+  - the stop on `SIGTERM`, `SIGINT` or the shutdown request first stops the WslHookRelay.
+  - Linux and macOS create none of these and pass no `wsl`.
+- on Windows only → before the listen, `recordWindowsProcesses` in `processMarkerDirOf(dataDirOf())` with the registry and the environment it started with (launcher marker included). It registers ServerShutdownRoute, whose request starts the same stop as `SIGTERM`. Linux and macOS do neither.
 - serves the files of `dist/web` when the folder exists.
-- on `SIGTERM` or `SIGINT` → it stops every running session of the SessionRegistry and waits for their exit, then closes the server and exits with code `0`. A second signal during this stop changes nothing.
+- on `SIGTERM` or `SIGINT` (or the shutdown request on Windows) → it runs SessionRestore `stop()`, then stops every running session of the SessionRegistry and waits for their exit, then closes the server and exits with code `0`. A second signal during this stop changes nothing.
 
 ## Rules and invariants
 
@@ -53,7 +65,7 @@ type: configuration
 ## Dependencies
 
 - LocalAccessGuard
-- SessionRegistry, SessionStateTracker, SessionNameStore, SessionFavoriteStore, RenameSessionRoute, FavoriteSessionRoute, HookSettings, StartSessionRoute, StopSessionRoute, AttachSessionRoute, SessionListRoute, SessionEventsRoute, HookEventRoute, DismissSessionRoute, ResumeEndedSessionRoute, AttentionMonitor, AttentionRoute, RunningToolMonitor, UsageMonitor (module sessions)
+- SessionRegistry, SessionStateTracker, SessionNameStore, SessionFavoriteStore, SessionRestore, SessionRestoreRoute, RenameSessionRoute, FavoriteSessionRoute, HookSettings, StartSessionRoute, StopSessionRoute, AttachSessionRoute, SessionListRoute, SessionEventsRoute, HookEventRoute, DismissSessionRoute, ResumeEndedSessionRoute, AttentionMonitor, AttentionRoute, RunningToolMonitor, UsageMonitor (module sessions)
 - ActivityMonitor, TurnRoute, SubagentConversationRoute, SubagentItemContentRoute (module activity)
 - PlanUsageRoute, PlanLimitsReader
 - checkLatestRelease, releaseListUrl, readReleaseChangelogs, NewerVersionRoute, InstalledVersionRoute, UpdateCheckRoute (`checkForUpdate`)
@@ -61,7 +73,9 @@ type: configuration
 - SessionHistory, ExternalSessionCheck, PastSessionListRoute, ResumeSessionRoute, PastSessionFavoriteRoute (module history)
 - ExternalSessionScanner, TranscriptReader, ConversationStreamRoute, ItemContentRoute (module external)
 - GitRunner, RepositoryRoute (module git)
-- ProcessReader, ProcessList, ProcessesRoute, ProcessTerminator, TerminateProcessRoute (module processes)
+- ProcessReader, ProcessList, ProcessesRoute, ProcessTerminator, TerminateProcessRoute, WindowsProcessMarkers (module processes)
+- WslDistributionAccess, WslDistributionList, WslHookRelay, EnvironmentListRoute, DroppedPathRoute (module wsl)
+- ServerShutdownRoute, BackendPlatformRoute
 
 ## Requirements served
 
@@ -82,3 +96,6 @@ type: configuration
 - `plan-settings_dialog/REQ-45`, `plan-settings_dialog/REQ-52`
 - `plan-resume_favorites/REQ-8`
 - `plan-session_activity/REQ-2`, `plan-session_activity/REQ-27`, `plan-session_activity/REQ-49`
+- `plan-windows_native/REQ-14`, `plan-windows_native/REQ-15`, `plan-windows_native/REQ-25`
+- `plan-windows_native/REQ-58`, `plan-windows_native/REQ-59`, `plan-windows_native/REQ-63`
+- `plan-windows_native/REQ-67`, `plan-windows_native/REQ-69`, `plan-windows_native/REQ-76`, `plan-windows_native/REQ-78`, `plan-windows_native/REQ-86`

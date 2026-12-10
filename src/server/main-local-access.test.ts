@@ -47,7 +47,7 @@ async function startServer(env: Record<string, string>): Promise<Server> {
   delete base.NODE_ENV;
   const child = spawn(path.join(repoRoot, 'node_modules/.bin/tsx'), ['src/server/main.ts'], {
     cwd: repoRoot,
-    env: { ...base, ...env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, CLAUDE_CONFIG_DIR: claudeDir },
+    env: { ...base, ...env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, CLAUDE_CONFIG_DIR: claudeDir, AI_CLIENT_DATA_DIR: await tempDir('ai-client-data-') },
     stdio: 'ignore',
   });
   const server = { process: child, port, own: [`http://localhost:${port}`, `http://127.0.0.1:${port}`] };

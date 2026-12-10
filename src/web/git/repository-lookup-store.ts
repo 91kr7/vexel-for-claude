@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { withEnvironment } from './git-query';
 
 export type BranchInfo = { kind: 'branch'; name: string } | { kind: 'detached'; hash: string };
 
@@ -25,9 +26,9 @@ function isCoveredRepository(value: unknown): value is CoveredRepository {
   return typeof root === 'string' && typeof name === 'string' && typeof path === 'string' && (isBranchInfo(branch) || typeof error === 'string');
 }
 
-async function lookup(folder: string, signal: AbortSignal): Promise<RepositoryLookupState> {
+async function lookup(folder: string, environment: string | undefined, signal: AbortSignal): Promise<RepositoryLookupState> {
   try {
-    const response = await fetch(`/api/git/repository?path=${encodeURIComponent(folder)}`, { signal });
+    const response = await fetch(withEnvironment(`/api/git/repository?path=${encodeURIComponent(folder)}`, environment), { signal });
     const body = (await response.json()) as { status?: unknown; repositories?: unknown; message?: unknown };
     if (!response.ok) return { status: 'error', message: typeof body.message === 'string' ? body.message : READ_FAILED };
     if (body.status === 'none') return { status: 'none' };
@@ -40,18 +41,18 @@ async function lookup(folder: string, signal: AbortSignal): Promise<RepositoryLo
   }
 }
 
-/** A new `revision` reads again and keeps the current state until the answer. */
-export function useRepositoryLookup(folder: string | undefined, revision = 0): RepositoryLookupState {
-  const [stored, setStored] = useState<{ folder?: string; state: RepositoryLookupState }>({ state: LOADING });
+/** A new `revision` reads again and keeps the current state until the answer. `environment` → of the session, sent with the request. */
+export function useRepositoryLookup(folder: string | undefined, revision = 0, environment?: string): RepositoryLookupState {
+  const [stored, setStored] = useState<{ folder?: string; environment?: string; state: RepositoryLookupState }>({ state: LOADING });
 
   useEffect(() => {
     if (folder === undefined) return;
     const controller = new AbortController();
-    void lookup(folder, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setStored({ folder, state: result });
+    void lookup(folder, environment, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setStored({ folder, environment, state: result });
     });
     return () => controller.abort();
-  }, [folder, revision]);
+  }, [folder, revision, environment]);
 
-  return folder !== undefined && stored.folder === folder ? stored.state : LOADING;
+  return folder !== undefined && stored.folder === folder && stored.environment === environment ? stored.state : LOADING;
 }

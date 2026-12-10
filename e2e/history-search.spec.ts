@@ -32,7 +32,7 @@ const isResumeRequest = (url: string, method: string) => /\/api\/past-sessions\/
 const isListRequest = (url: string) => new URL(url).pathname.startsWith('/api/past-sessions');
 
 async function pastSession(id: string, folder: string, firstMessage: string, modified: Date, reply = 'Done.'): Promise<void> {
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: id, isSidechain: false };
   const lines = [

@@ -10,7 +10,7 @@ type: backend service
 
 ## Contract
 
-- `new PlanLimitsReader({ claudeDir?, fetch?, timeoutMs? })` → `claudeDir` default `defaultClaudeDir()` of SessionHistory, `fetch` default the global one, `timeoutMs` default 10 000.
+- `new PlanLimitsReader({ claudeDir?, fetch?, timeoutMs?, wsl? })` → `wsl` (Windows backend) goes to readAccessToken, for the login of a distribution; `claudeDir` default `defaultClaudeDir()` of SessionHistory, `fetch` default the global one, `timeoutMs` default 10 000.
 - `read() → Promise<PlanLimitsResult>`, never rejects:
   - no token (readAccessToken) → `{ status: "unavailable" }`, with no request.
   - else one `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer <token>`, `anthropic-beta: oauth-2025-04-20` and `Accept: application/json`, a redirect is an error, limit `timeoutMs`.
@@ -31,3 +31,4 @@ type: backend service
 ## Requirements served
 
 - `plan-usage_limits/REQ-11`, `plan-usage_limits/REQ-13`, `plan-usage_limits/REQ-14`, `plan-usage_limits/REQ-17`, `plan-usage_limits/REQ-18`
+- `plan-windows_native/REQ-83`

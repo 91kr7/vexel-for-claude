@@ -10,7 +10,8 @@ type: frontend service
 
 ## Contract
 
-- `Project` → `{ folder, lastActivity, available, favorite }`.
+- `Project` → `{ folder, lastActivity, available, favorite, environment? }`.
+- `projectKeyOf(project) → string` → the mark key, as ProjectMarkStore `projectMarkKey`: `folder` when `environment` is absent or `"Windows"`, else `<environment>:<folder>`.
 - `ProjectListState` → one of:
   - `{ kind: 'loading' }` → no list loaded yet, a load runs or none started.
   - `{ kind: 'ready', projects }` → the last loaded list.
@@ -23,9 +24,10 @@ type: frontend service
     - `folder` → the group `folder`.
     - `lastActivity` → the `lastActivity` of the first session of the group.
     - `available` → the group `available`; `true` when the group has no boolean `available`.
-    - `favorite` → `true` when the current marks hold `folder`.
+    - `environment` → the group `environment` when it is a string; absent otherwise (Linux, macOS).
+    - `favorite` → `true` when the current marks hold `projectKeyOf(project)`.
     - a group with no session is left out.
-    - a removed project is left out: its folder is in `removed` of the current marks, and its removal time is not earlier than its `lastActivity`. A time that does not parse never hides a project.
+    - a removed project is left out: its key (`projectKeyOf`) is in `removed` of the current marks, and its removal time is not earlier than its `lastActivity`. A time that does not parse never hides a project.
     - order → the favorite projects first, then the others. Each part keeps the order of the groups (most recent first).
   - failure (rejected `fetchGroups`, or a body that is not an array) → `ready` stays as it is; else `error`.
   - several loads at the same time → only the result of the last started load applies.
@@ -51,3 +53,4 @@ type: frontend service
 - `plan-recent_projects/REQ-3`, `plan-recent_projects/REQ-4`, `plan-recent_projects/REQ-5`, `plan-recent_projects/REQ-7`, `plan-recent_projects/REQ-8`, `plan-recent_projects/REQ-12`
 - `plan-project_list_actions/REQ-13`, `plan-project_list_actions/REQ-15`, `plan-project_list_actions/REQ-16`, `plan-project_list_actions/REQ-17`, `plan-project_list_actions/REQ-20`
 - `plan-project_list_actions/REQ-25`, `plan-project_list_actions/REQ-26`, `plan-project_list_actions/REQ-29`
+- `plan-windows_native/REQ-77`, `plan-windows_native/REQ-78`

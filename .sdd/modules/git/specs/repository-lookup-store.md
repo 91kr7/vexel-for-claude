@@ -10,7 +10,8 @@ type: frontend hook
 
 ## Contract
 
-- `useRepositoryLookup(folder | undefined, revision = 0) → state`
+- `useRepositoryLookup(folder | undefined, revision = 0, environment?) → state`
+  - `environment` → optional, the environment of the open session. When set, each request also carries `&environment=<environment>`; else the request is as before. A new `environment` reads again; until the answer the state is `loading`.
   - `{ status: "loading" }` → no answer yet, or `folder` is `undefined`.
   - `{ status: "repositories", repositories }` → the answer of RepositoryRoute, with at least one entry. Each entry has `root`, `name`, `path`, and `branch` (`{ kind: "branch", name }` or `{ kind: "detached", hash }`) or `error`.
   - `{ status: "none" }` → no covered repository (an empty list counts as `none`), or git is not installed.
@@ -29,3 +30,4 @@ type: frontend hook
 
 - `plan-git_explorer/REQ-6`, `plan-git_explorer/REQ-23`, `plan-git_explorer/REQ-24`
 - `plan-multi_repo_workspace/REQ-5`, `plan-multi_repo_workspace/REQ-6`, `plan-multi_repo_workspace/REQ-10`
+- `plan-windows_native/REQ-79`

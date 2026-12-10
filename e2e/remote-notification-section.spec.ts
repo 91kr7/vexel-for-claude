@@ -79,7 +79,7 @@ test('REQ-1..REQ-8, REQ-11, REQ-13: the user sets the topic URL and the token an
   await page.evaluate(() => Object.assign(window, { e2eSamePage: true }));
   await settingsButton(page).click();
   const menu = settingsPopup(page).getByRole('tablist', { name: 'Settings sections' });
-  await expect(menu.getByRole('tab'), 'REQ-1, REQ-2, REQ-3').toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Notifications', 'Updates']);
+  await expect(menu.getByRole('tab'), 'REQ-1, REQ-2, REQ-3').toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Notifications', 'Updates']);
 
   await tab(page, 'Notifications').click();
   await expect(panel(page).getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
@@ -249,6 +249,6 @@ test('in a browser the settings have no "Notifications" menu and "Updates" is la
   await page.goto('/');
   await settingsButton(page).click();
   const menu = settingsPopup(page).getByRole('tablist', { name: 'Settings sections' });
-  await expect(menu.getByRole('tab')).toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Updates']);
+  await expect(menu.getByRole('tab')).toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Updates']);
   await expect(settingsPopup(page).getByRole('switch', { name: REMOTE })).toHaveCount(0);
 });

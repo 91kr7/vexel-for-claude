@@ -5,7 +5,7 @@ import '@xterm/xterm/css/xterm.css';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { desktopFilePathLookup } from '../desktop-bridge';
-import { isMacPage } from '../page-platform';
+import { isMacPage, isWindowsBackend } from '../page-platform';
 import { isMacEditingKey } from '../shortcut-keys';
 import { rowKeysText, shortcutCommandOf, terminalShortcutOf } from '../shortcut-map';
 import { ErrorMessage } from '../feedback/ErrorMessage';
@@ -44,7 +44,7 @@ const GLYPH_MEASURE_REPEAT = 256;
 
 interface SessionViewProps {
   sessionId: string;
-  session?: SessionHeaderSummary;
+  session?: SessionHeaderSummary & Pick<SessionSummary, 'environment'>;
   sessions?: readonly SessionSummary[];
   onLeaveTerminal: () => void;
   focusRef?: Ref<{ focus(): void }>;
@@ -75,6 +75,27 @@ function closeMessage(code: number): string | null {
 
 function openOnModifierClick(event: MouseEvent, address: string): void {
   if (isMacPage() ? event.metaKey : event.ctrlKey) openLink(address);
+}
+
+// Ctrl+Shift+C and Ctrl+Shift+V, as in Windows Terminal.
+function windowsClipboardKeyOf(event: KeyboardEvent): 'copy' | 'paste' | null {
+  if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return null;
+  if (event.code === 'KeyC') return 'copy';
+  return event.code === 'KeyV' ? 'paste' : null;
+}
+
+function copySelection(terminal: Terminal): void {
+  const selection = terminal.getSelection();
+  if (selection) void navigator.clipboard.writeText(selection).catch(() => undefined);
+}
+
+function pasteClipboard(terminal: Terminal): void {
+  void navigator.clipboard
+    .readText()
+    .then((text) => {
+      if (text) terminal.paste(text);
+    })
+    .catch(() => undefined);
 }
 
 function rangeText(terminal: Terminal, { start, end }: IBufferRange): string {
@@ -236,7 +257,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
   const fontSize = useTerminalFontSize(fontSizeStore);
   useUserShortcutKeys();
   const [gitRevision, setGitRevision] = useState(0);
-  const repository = useRepositoryLookup(session?.folder, gitRevision);
+  const repository = useRepositoryLookup(session?.folder, gitRevision, session?.environment);
   const [gitOpen, setGitOpen] = useState(false);
   const gitShown = gitOpen && (repository.status === 'repositories' || repository.status === 'error');
   const [turnOpen, setTurnOpen] = useState(false);
@@ -380,6 +401,19 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
     connect(false);
     terminal.attachCustomKeyEventHandler((event) => {
       if (isMacEditingKey(event)) return true;
+      if (isWindowsBackend()) {
+        // Windows sends AltGr as Ctrl+Alt: the terminal types the character of the layout.
+        if (event.ctrlKey && event.altKey && !event.metaKey) return true;
+        const clipboardKey = windowsClipboardKeyOf(event);
+        if (clipboardKey) {
+          event.preventDefault();
+          if (event.type === 'keydown') {
+            if (clipboardKey === 'copy') copySelection(terminal);
+            else pasteClipboard(terminal);
+          }
+          return false;
+        }
+      }
       if (shortcutCommandOf(event)) return false;
       const terminalShortcut = terminalShortcutOf(event);
       if (!terminalShortcut) return true;
@@ -532,8 +566,30 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
     if (session?.state === 'ended' || !terminal) return;
     const paths = Array.from(event.dataTransfer.files, pathOf).filter((path) => path !== '');
     if (paths.length === 0) return;
+    const environment = session?.environment;
+    if (isWindowsBackend() && environment !== undefined && environment !== 'Windows') {
+      void pasteDistributionPaths(terminal, paths);
+      return;
+    }
     terminal.paste(droppedPathsText(paths));
     terminal.focus();
+  };
+
+  // A hosted WSL session gets the paths that its distribution sees.
+  const pasteDistributionPaths = async (terminal: Terminal, paths: string[]) => {
+    try {
+      const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/dropped-paths`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths }),
+      });
+      if (!response.ok) return;
+      const body = (await response.json()) as { paths: string[] };
+      terminal.paste(droppedPathsText(body.paths, { linux: true }));
+      terminal.focus();
+    } catch {
+      return;
+    }
   };
 
   return (
@@ -595,7 +651,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
           )}
         </div>
         <ExitPresence>
-          {gitShown && <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} />}
+          {gitShown && <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} environment={session?.environment} />}
         </ExitPresence>
         <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} />}</ExitPresence>
       </div>

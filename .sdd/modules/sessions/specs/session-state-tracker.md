@@ -10,8 +10,9 @@ type: backend service
 
 ## Contract
 
-- `new SessionStateTracker(options?)` → `options.now` gives the current time. Default: the system clock. `options.names` → the SessionNameStore. Default: none, so no names. `options.favorites` → the SessionFavoriteStore. Default: none, so no favorites.
-- `track(session)` → `session` is `{ id, cwd, onExit(listener), resumedFrom? }` (a registry Session fits).
+- `new SessionStateTracker(options?)` → `options.now` gives the current time. Default: the system clock. `options.names` → the SessionNameStore. Default: none, so no names. `options.favorites` → the SessionFavoriteStore. Default: none, so no favorites. `options.environment` → the environment of every tracked session, `"Windows"` on a Windows backend. Default: none.
+- `track(session)` → `session` is `{ id, cwd, onExit(listener), resumedFrom?, environment?, claudeSessionId? }` (a registry Session fits).
+  - `claudeSessionId` given → it is the Claude Code session id from the start (it wins over `resumedFrom.sessionId`).
   - adds the session: state `idle`, label = last segment of `cwd`, last activity = now.
   - `resumedFrom` given → Claude Code session id = `resumedFrom.sessionId`. When `resumedFrom.firstUserMessage` gives a non-empty label (label rule below), that is the label and it is final.
   - notifies the new summary.
@@ -39,7 +40,7 @@ type: backend service
 - `{ type: "name" }` → the label changed because of a name (rules below).
 - `{ type: "favorite" }` → the favorite mark changed (rules below).
 
-`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, resumable?, favorite? }`.
+`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, resumable?, favorite?, environment? }`.
 
 - `folder` → the session `cwd`.
 - `state` → `working` | `needs_input` | `idle` | `ended`.
@@ -47,6 +48,7 @@ type: backend service
 - `waitingTool` → the tool that waits for permission. Present only in `needs_input`, and only when known (rule below).
 - `resumable` → `true` when the session has a saved conversation: it was tracked with `resumedFrom.sessionId`, or it got a `UserPromptSubmit` before it ended. Otherwise the field is absent. Once set, it stays.
 - `favorite` → `true` when SessionFavoriteStore has the name key of the session. Otherwise the field is absent.
+- `environment` → `session.environment` when set (the distribution of a hosted WSL session), else `options.environment`. Absent when neither is given.
 
 Hook event → state (`event.hook_event_name`):
 
@@ -115,3 +117,4 @@ any other event or notification_type              → no change at all
 - `plan-favorite_session/REQ-3`, `plan-favorite_session/REQ-7`, `plan-favorite_session/REQ-8`, `plan-favorite_session/REQ-9`
 - `plan-remote_notifications/REQ-31`, `plan-remote_notifications/REQ-32`
 - `plan-session_list_improvements/REQ-26`, `plan-session_list_improvements/REQ-27`, `plan-session_list_improvements/REQ-28`, `plan-session_list_improvements/REQ-36`, `plan-session_list_improvements/REQ-37`
+- `plan-windows_native/REQ-69`

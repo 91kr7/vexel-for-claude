@@ -6,16 +6,17 @@ import { Avatar, folderNameOf } from '../sessions/Avatar';
 import { RelativeTime } from '../sessions/RelativeTime';
 import { ProjectFavoriteButton } from './ProjectFavoriteButton';
 import { ProjectRemoveButton } from './ProjectRemoveButton';
-import { type Project, type ProjectListStore, useProjectList } from './project-list-store';
+import { type Project, type ProjectListStore, projectKeyOf, useProjectList } from './project-list-store';
 
 type ChooseProject = (project: Project) => void;
 
 function nearestShownFolder(previous: Project[], left: string, shown: Project[]): string | undefined {
-  const index = previous.findIndex((project) => project.folder === left);
+  const index = previous.findIndex((project) => projectKeyOf(project) === left);
   if (index < 0) return undefined;
-  const shownFolders = new Set(shown.map((project) => project.folder));
-  const isShown = (project: Project) => shownFolders.has(project.folder);
-  return (previous.slice(index + 1).find(isShown) ?? previous.slice(0, index).reverse().find(isShown))?.folder;
+  const shownFolders = new Set(shown.map(projectKeyOf));
+  const isShown = (project: Project) => shownFolders.has(projectKeyOf(project));
+  const target = previous.slice(index + 1).find(isShown) ?? previous.slice(0, index).reverse().find(isShown);
+  return target && projectKeyOf(target);
 }
 
 function ProjectRow({ project, onChoose }: { project: Project; onChoose?: ChooseProject | undefined }) {
@@ -34,6 +35,11 @@ function ProjectRow({ project, onChoose }: { project: Project; onChoose?: Choose
           <span className="project-row-name">{folderNameOf(project.folder)}</span>
           <span className="project-row-star-slot" aria-hidden="true" />
         </span>
+        {project.environment !== undefined && (
+          <span className="mono-chip project-row-environment" title={`Environment: ${project.environment}`}>
+            {project.environment}
+          </span>
+        )}
         <span className="project-row-path">{project.folder}</span>
         <span className="project-row-meta">
           {!project.available && (
@@ -58,7 +64,7 @@ export function ProjectList({ store, onChoose }: { store?: ProjectListStore; onC
     const text = query.toLowerCase();
     return text === '' ? allProjects : allProjects?.filter((project) => project.folder.toLowerCase().includes(text));
   }, [allProjects, query]);
-  const { cascadeOf, endCascade } = useListCascade(projects?.map((project) => project.folder));
+  const { cascadeOf, endCascade } = useListCascade(projects?.map(projectKeyOf));
   const changeQuery = (text: string) => {
     endCascade();
     setQuery(text);
@@ -72,11 +78,11 @@ export function ProjectList({ store, onChoose }: { store?: ProjectListStore; onC
     shownProjects.current = projects;
     const left = focusedFolder.current;
     if (left === undefined || previous === undefined || projects === undefined) return;
-    if (projects.some((project) => project.folder === left)) return;
+    if (projects.some((project) => projectKeyOf(project) === left)) return;
     focusedFolder.current = undefined;
     if (document.activeElement !== null && document.activeElement !== document.body) return;
     const target = nearestShownFolder(previous, left, projects);
-    const targetIndex = projects.findIndex((project) => project.folder === target);
+    const targetIndex = projects.findIndex((project) => projectKeyOf(project) === target);
     listRef.current?.children[targetIndex]?.querySelector<HTMLElement>('.project-row')?.focus();
   }, [projects]);
 
@@ -130,17 +136,18 @@ export function ProjectList({ store, onChoose }: { store?: ProjectListStore; onC
             }}
           >
             {projects.map((project) => {
-              const cascade = cascadeOf(project.folder);
+              const key = projectKeyOf(project);
+              const cascade = cascadeOf(key);
               return (
                 <li
-                  key={project.folder}
+                  key={key}
                   className={cascade ? `star-host ${cascade.className}` : 'star-host'}
                   style={cascade?.style}
-                  onFocus={() => (focusedFolder.current = project.folder)}
+                  onFocus={() => (focusedFolder.current = key)}
                 >
                   <ProjectRow project={project} onChoose={onChoose} />
-                  <ProjectFavoriteButton folder={project.folder} favorite={project.favorite} />
-                  <ProjectRemoveButton folder={project.folder} />
+                  <ProjectFavoriteButton folder={project.folder} environment={project.environment} favorite={project.favorite} />
+                  <ProjectRemoveButton folder={project.folder} environment={project.environment} />
                 </li>
               );
             })}

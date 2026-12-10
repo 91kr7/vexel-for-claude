@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanLimitsReader } from './plan-limits-reader.js';
 import { resetFakeExecFile, tempDir, type FakeExecFile } from './test-support.js';
 
+// Linux and macOS only: HOME as the home folder (Windows ignores it, so the real login folder would be read).
+const onWindows = process.platform === 'win32';
+
 // Fake token and fake fetch: no test calls the real endpoint. `/usr/bin/security` never runs (fake execFile).
 const security = vi.hoisted((): FakeExecFile => ({ calls: [], children: [], script: 'process.exit(1)' }));
 vi.mock('node:child_process', async (importOriginal) => {
@@ -167,7 +170,7 @@ describe('PlanLimitsReader with the Keychain login', () => {
   }
 
   // plan-macos_support/REQ-13
-  it('on macOS calls the usage endpoint with the token of the Keychain item; on Linux gives unavailable', async () => {
+  it.skipIf(onWindows)('on macOS calls the usage endpoint with the token of the Keychain item; on Linux gives unavailable', async () => {
     await tempHomeWithoutCredentials();
     security.script = `process.stdout.write(${JSON.stringify(JSON.stringify({ claudeAiOauth: { accessToken: KEYCHAIN_TOKEN } }))})`;
     const fetchMock = fetchReturning(jsonResponse(GOOD_BODY));
@@ -185,7 +188,7 @@ describe('PlanLimitsReader with the Keychain login', () => {
   });
 
   // plan-macos_support/REQ-15
-  it('gives unavailable with no request when the Keychain access is refused', async () => {
+  it.skipIf(onWindows)('gives unavailable with no request when the Keychain access is refused', async () => {
     await tempHomeWithoutCredentials();
     security.script = "process.stderr.write('denied'); process.exit(51)";
     const fetchMock = fetchReturning();

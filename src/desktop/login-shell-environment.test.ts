@@ -5,6 +5,9 @@ import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { readLoginShellEnvironment } from './login-shell-environment.js';
 
+// Linux and macOS only: a login shell (sh, bash); login-shell-environment-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 let tmp: string;
 const pidFiles: string[] = [];
 
@@ -58,7 +61,7 @@ const baseEnv = (): NodeJS.ProcessEnv => ({ PATH: '/usr/bin:/bin', HOME: tmp, VE
 
 describe('readLoginShellEnvironment', () => {
   // LoginShellEnvironment spec: the shell runs as a login and interactive shell
-  it('runs the shell with -l -i -c', async () => {
+  it.skipIf(onWindows)('runs the shell with -l -i -c', async () => {
     const args = path.join(tmp, 'args');
     const shell = await fakeShell(`printf '%s\\n' "$@" > '${args}'`);
     await readLoginShellEnvironment({ env: baseEnv(), shell });
@@ -67,7 +70,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // plan-macos_support/REQ-23: the shell's variables win, a name only in env stays
-  it('gives env with the variables of the shell on top', async () => {
+  it.skipIf(onWindows)('gives env with the variables of the shell on top', async () => {
     const shell = await fakeShell(`unset VEXEL_BASE_ONLY\nexport VEXEL_SHARED='from shell'\nexport VEXEL_FROM_SHELL=tools\nexport PATH="/opt/vexel-tools:$PATH"`);
     const result = await readLoginShellEnvironment({ env: baseEnv(), shell });
     expect(result.VEXEL_SHARED).toBe('from shell');
@@ -77,7 +80,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // LoginShellEnvironment spec: values keep any character, newlines included
-  it('keeps values with newlines, equals signs, quotes and tabs', async () => {
+  it.skipIf(onWindows)('keeps values with newlines, equals signs, quotes and tabs', async () => {
     const value = 'line one\nVEXEL_FAKE=line two\t"quoted" \'single\' $x é';
     const shell = await fakeShell(`VEXEL_MULTI='line one\nVEXEL_FAKE=line two\t"quoted" '"'"'single'"'"' $x é'\nexport VEXEL_MULTI`);
     const result = await readLoginShellEnvironment({ env: baseEnv(), shell });
@@ -86,7 +89,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // LoginShellEnvironment spec: output of the start files does not change the result
-  it('ignores what the start files print', async () => {
+  it.skipIf(onWindows)('ignores what the start files print', async () => {
     const shell = await fakeShell(`echo 'Welcome!'\necho 'VEXEL_PRINTED=yes'\nprintf 'VEXEL_NUL=yes\\0' \necho 'warning' >&2\nexport VEXEL_FROM_SHELL=tools`);
     const result = await readLoginShellEnvironment({ env: baseEnv(), shell });
     expect(result.VEXEL_FROM_SHELL).toBe('tools');
@@ -95,7 +98,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // LoginShellEnvironment spec: PWD, OLDPWD, SHLVL and _ of the probe shell are not taken
-  it('keeps PWD, OLDPWD, SHLVL and _ of env', async () => {
+  it.skipIf(onWindows)('keeps PWD, OLDPWD, SHLVL and _ of env', async () => {
     const shell = await fakeShell(`cd /\nexport OLDPWD=/probe-old SHLVL=9 VEXEL_FROM_SHELL=tools`);
     const env = { ...baseEnv(), PWD: '/base-pwd', OLDPWD: '/base-old', SHLVL: '1', _: '/base/underscore' };
     const result = await readLoginShellEnvironment({ env, shell });
@@ -104,7 +107,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // LoginShellEnvironment spec: the probe shell's PWD, OLDPWD, SHLVL and _ do not appear when env has none
-  it('adds no PWD, OLDPWD, SHLVL or _ when env has none', async () => {
+  it.skipIf(onWindows)('adds no PWD, OLDPWD, SHLVL or _ when env has none', async () => {
     const shell = await fakeShell(`cd /\nexport OLDPWD=/probe-old SHLVL=9 VEXEL_FROM_SHELL=tools`);
     const result = await readLoginShellEnvironment({ env: baseEnv(), shell });
     expect(result.VEXEL_FROM_SHELL).toBe('tools');
@@ -112,14 +115,14 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // LoginShellEnvironment spec: the shell defaults to env.SHELL
-  it('runs env.SHELL when no shell is given', async () => {
+  it.skipIf(onWindows)('runs env.SHELL when no shell is given', async () => {
     const shell = await fakeShell('export VEXEL_FROM_SHELL=tools');
     const result = await readLoginShellEnvironment({ env: { ...baseEnv(), SHELL: shell } });
     expect(result.VEXEL_FROM_SHELL).toBe('tools');
   });
 
   // LoginShellEnvironment spec: the shell gets no input
-  it('gives the shell no input', async () => {
+  it.skipIf(onWindows)('gives the shell no input', async () => {
     const shell = await fakeShell('cat > /dev/null\nexport VEXEL_FROM_SHELL=tools');
     const result = await readLoginShellEnvironment({ env: baseEnv(), shell, timeoutMs: 2000 });
     expect(result.VEXEL_FROM_SHELL).toBe('tools');
@@ -141,7 +144,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // plan-macos_support/REQ-24: on timeout env stays and the shell and its process group are killed
-  it('gives env unchanged after timeoutMs and kills the shell and its process group', async () => {
+  it.skipIf(onWindows)('gives env unchanged after timeoutMs and kills the shell and its process group', async () => {
     const pids = path.join(tmp, 'timeout-pids');
     pidFiles.push(pids);
     const shell = await fakeShell(`/bin/sleep 30 &\necho $$ $! > '${pids}'\nwait\nexport VEXEL_FROM_SHELL=tools`);
@@ -155,7 +158,7 @@ describe('readLoginShellEnvironment', () => {
   });
 
   // plan-macos_support/REQ-24: the default limit is 3 seconds
-  it('gives env unchanged after about 3 seconds by default', async () => {
+  it.skipIf(onWindows)('gives env unchanged after about 3 seconds by default', async () => {
     const pids = path.join(tmp, 'default-timeout-pids');
     pidFiles.push(pids);
     const shell = await fakeShell(`/bin/sleep 30 &\necho $$ $! > '${pids}'\nwait`);
@@ -168,7 +171,7 @@ describe('readLoginShellEnvironment', () => {
   }, 15_000);
 
   // plan-macos_support/REQ-23: a real login shell gives the PATH its start files set
-  it('reads the PATH that a bash login profile sets', async () => {
+  it.skipIf(onWindows)('reads the PATH that a bash login profile sets', async () => {
     const home = path.join(tmp, 'bash-home');
     await mkdir(home);
     await writeFile(path.join(home, '.bash_profile'), 'echo "Hello from the profile"\nexport PATH="/opt/vexel-profile-tools:$PATH"\nexport VEXEL_PROFILE=loaded\n');

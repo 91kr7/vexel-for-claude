@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { snapshotTree, tempDir } from '../test-support.js';
 import { ExternalSessionCheck } from './external-session-check.js';
 
+// Linux and macOS only: a process of another user in the real /proc.
+const onWindows = process.platform === 'win32';
+
 let claudeDir: string;
 let procDir: string;
 let check: ExternalSessionCheck;
@@ -160,7 +163,7 @@ describe('ExternalSessionCheck without procDir', () => {
     expect(await systemIds()).toEqual(['running']);
   });
 
-  it('gives a session whose process belongs to another user', async () => {
+  it.skipIf(onWindows)('gives a session whose process belongs to another user', async () => {
     await writeSessionFile('1.json', JSON.stringify({ sessionId: 'other-user' }));
     expect(await systemIds()).toEqual(['other-user']);
   });

@@ -53,6 +53,7 @@ Generated output, not versioned: `dist/web/` (frontend build, with `third-party-
 | @fastify/static | runtime | Serves the built frontend from `dist/web` |
 | node-pty | runtime | Pseudo-terminals for the CLI sessions (native build) |
 | tsx | runtime | Runs the TypeScript server in `dev` and `start` |
+| cross-env | runtime | Sets the environment of `start` and `dev` in the shell of every platform, the Windows shell included (MIT) |
 | electron | runtime | Desktop window; the app runs it from the repository |
 | react, react-dom | runtime | UI |
 | react-diff-view | runtime | Unified diff view of the git explorer (MIT). Takes hunks; the frontend adapts the lines of `parseDiff` |

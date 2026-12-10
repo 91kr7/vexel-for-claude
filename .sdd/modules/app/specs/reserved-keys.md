@@ -6,13 +6,13 @@ type: configuration
 
 # ReservedKeys
 
-**Purpose** → the key combinations that Claude Code, the desktop (macOS on the Mac) and the browser use, each with its owner. A shortcut can never take them.
+**Purpose** → the key combinations that Claude Code, the desktop (macOS on the Mac, Windows on a Windows backend) and the browser use, each with its owner. A shortcut can never take them.
 
 ## Contract
 
-- `reservedKeyOwner(press) → 'Claude Code' | 'the desktop' | 'the browser' | 'macOS' | null` → the owner of a press, or `null` when no one owns it. `press` is a KeyPress of the ShortcutMap.
+- `reservedKeyOwner(press) → 'Claude Code' | 'the desktop' | 'the browser' | 'macOS' | 'Windows' | null` → the owner of a press, or `null` when no one owns it. `press` is a KeyPress of the ShortcutMap.
 - "alone" below → exactly the modifiers named, no other one, Meta included. The owners are checked in the order of the table; the first one that has the combination is returned.
-- Linux (`isMacPage()` false) → this table. Every listed combination is without Meta, so any Meta press belongs to the desktop.
+- Linux (`isMacPage()` and `isWindowsBackend()` false) → this table. Every listed combination is without Meta, so any Meta press belongs to the desktop.
 
   | Owner | Combinations |
   |-------|--------------|
@@ -29,6 +29,16 @@ type: configuration
   | the browser | Cmd+T, N, L, R, D, F, G, P, S, O, Y, alone. Cmd + 1 … 9, alone. Not Cmd+0: it is the app's own text-size key, as Ctrl+0 on Linux. Cmd+Shift+T, N, W. Cmd+[ and Cmd+]. Cmd+Option + Left, Right, I, J, C, U |
   - a Meta press that is not in the table → no owner, e.g. ⌃⌘N.
 
+- Windows backend (`isMacPage()` false, `isWindowsBackend()` true) → this table. Meta is the Windows key.
+
+  | Owner | Combinations |
+  |-------|--------------|
+  | Claude Code | the same as on Linux |
+  | Windows | Any press with Meta. Any press with both Ctrl and Alt, with or without Shift (Windows reads Ctrl+Alt as AltGr). Alt+Tab, Alt+Shift+Tab, Alt+Esc, Alt+F4, Alt+Space. Ctrl+Esc, Ctrl+Shift+Esc |
+  | the browser | the same as on Linux |
+
+  - e.g. Ctrl+Alt+N, Alt+F4, Win+N → Windows. Alt+F2 → no owner.
+
 - the keys are physical keys (`code`): Ctrl+T is `KeyT` on every layout.
 - e.g. Ctrl+T, Ctrl+W, Ctrl+N → Claude Code, not the browser, by the order above.
 
@@ -36,6 +46,7 @@ type: configuration
 
 - `plan-settings_dialog/REQ-29`
 - `plan-macos_support/REQ-52`, `plan-macos_support/REQ-53`, `plan-macos_support/REQ-56`
+- `plan-windows_native/REQ-49`, `plan-windows_native/REQ-51`, `plan-windows_native/REQ-52`, `plan-windows_native/REQ-53`
 
 ## Dependencies
 

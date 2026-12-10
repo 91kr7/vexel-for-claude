@@ -26,7 +26,7 @@ Desktop window (`isDesktopWindow()` is `true`):
 - Windows 11 look → the WindowButtons (Windows-style buttons) at the right end, after the PlanUsageButton, flush with the window edge. Nothing before the logo mark.
   - at every window width the WindowButtons stay whole at the right end. When the bar is too narrow, the controls before them go under them and are hidden; the logo and "Vexel" stay visible.
 - a change of look moves the WindowButtons at once; the rest of the bar keeps its state.
-- the `header` is a drag area (`-webkit-app-region: drag`): dragging it moves the window, and a double click maximizes or restores it, by the desktop's title bar action.
+- the `header` is a drag area (`-webkit-app-region: drag`): dragging it moves the window, and a double click maximizes or restores it once, by the desktop's title bar action. The page adds no double-click action of its own, so the window never toggles twice. On Windows, dragging it to a screen edge snaps the window.
 - its controls (buttons, links, fields) are `no-drag`: a click or a double click acts on the control only.
 - the logo, the brand, the installed version and the space between the two ends stay in the drag area.
 
@@ -59,3 +59,4 @@ Browser (`isDesktopWindow()` is `false`):
 - `plan-settings_dialog/REQ-16`, `plan-settings_dialog/REQ-17`, `plan-settings_dialog/REQ-24`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
 - `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`, `plan-golden_gate_dots/REQ-24`
+- `plan-windows_native/REQ-26`, `plan-windows_native/REQ-31`, `plan-windows_native/REQ-34`

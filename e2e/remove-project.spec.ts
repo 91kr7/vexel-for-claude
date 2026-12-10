@@ -39,7 +39,7 @@ const isPastSessionsRequest = (url: string) => new URL(url).pathname === '/api/p
 
 /** Writes a session as Claude Code leaves it after a session in the terminal, and creates its folder unless told not to. */
 async function session(folder: string, id: string, modified: Date): Promise<string> {
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: id, isSidechain: false };
   const lines = [
@@ -144,7 +144,7 @@ test('Tab then Enter on "Remove from Projects" of B takes B out at once, with no
 
   // Nothing is deleted: the folder and its Claude Code session are still there.
   await access(b);
-  await access(path.join(E2E_CLAUDE_DIR, 'projects', b.replaceAll('/', '-'), 'bravo-session.jsonl'));
+  await access(path.join(E2E_CLAUDE_DIR, 'projects', b.replace(/[:\\/]/g, '-'), 'bravo-session.jsonl'));
   await railButton(page, 'Resume').click();
   const resume = page.getByRole('dialog', { name: 'Resume Session' });
   await expect(resume).toBeVisible();

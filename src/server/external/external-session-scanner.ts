@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { isWindowsDrivePath, windowsFolderForm } from '../folders/windows-folder-form.js';
 import type { ExternalSessionCheck, RunningSessionFile } from '../history/external-session-check.js';
 import type { SessionHistory } from '../history/session-history.js';
 import type { SessionFavoriteStore } from '../sessions/session-favorite-store.js';
@@ -14,6 +15,7 @@ export interface ExternalSessionSummary {
   external: true;
   resumable?: true;
   favorite?: true;
+  environment?: string;
 }
 
 export type ExternalSessionChange =
@@ -28,6 +30,8 @@ export interface ExternalSessionScannerDependencies {
   hostedSessionIds?: () => ReadonlySet<string>;
   names?: Pick<SessionNameStore, 'get' | 'onChange'>;
   favorites?: Pick<SessionFavoriteStore, 'has' | 'onChange'>;
+  /** Environment of the files of the local Claude Code folder, e.g. "Windows". Default: none. */
+  environment?: string;
   intervalMs?: number;
   now?: () => Date;
 }
@@ -48,7 +52,8 @@ function sameSummary(a: ExternalSessionSummary, b: ExternalSessionSummary): bool
     a.state === b.state &&
     a.lastActivity === b.lastActivity &&
     a.resumable === b.resumable &&
-    a.favorite === b.favorite
+    a.favorite === b.favorite &&
+    a.environment === b.environment
   );
 }
 
@@ -119,7 +124,10 @@ export class ExternalSessionScanner {
     } catch {
       return;
     }
+    const hosted = this.#deps.hostedSessionIds?.() ?? new Set<string>();
     const found = interactiveFiles(files);
+    // A distribution session that this client hosts has a file there, but it is not external.
+    for (const [id, file] of found) if (file.distribution !== undefined && hosted.has(id)) found.delete(id);
     const scanTime = this.#now().toISOString();
     for (const [id, file] of found) {
       const known = this.#entries.get(id);
@@ -136,19 +144,20 @@ export class ExternalSessionScanner {
       }
       const summary: ExternalSessionSummary = {
         id,
-        folder: file.cwd,
+        folder: isWindowsDrivePath(file.cwd) ? await windowsFolderForm(file.cwd) : file.cwd,
         label: this.#labelOf(id, defaultLabel),
         state: stateOf(file.status),
         lastActivity: typeof file.updatedAt === 'number' ? new Date(file.updatedAt).toISOString() : firstSeen,
         external: true,
       };
+      const environment = file.distribution ?? this.#deps.environment;
+      if (environment !== undefined) summary.environment = environment;
       if (this.#deps.favorites?.has(id)) summary.favorite = true;
       const current = this.#entries.get(id);
       this.#entries.set(id, { summary, defaultLabel, labelFromMessage, firstSeen });
       if (!current || !sameSummary(current.summary, summary)) this.#notify({ type: 'session', session: { ...summary } });
     }
     // A session whose terminal closed stays as ended until it is dismissed or runs in the client.
-    const hosted = this.#deps.hostedSessionIds?.() ?? new Set<string>();
     for (const [id, entry] of [...this.#entries]) {
       if (found.has(id) || this.#entries.get(id) !== entry) continue;
       if (hosted.has(id)) {

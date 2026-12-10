@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { dissolveColors } from './color-dissolve';
+import { BACKEND_PLATFORM_ATTRIBUTE } from '../page-platform';
 import type { ColorChange } from './theme-store';
 
 export type Look = 'vexel' | 'windows11';
@@ -8,11 +9,18 @@ export const START_LOOK: Look = 'vexel';
 
 export const LOOK_KEY = 'ai-client.look';
 
+export { BACKEND_PLATFORM_ATTRIBUTE };
+
 type LookRoot = Pick<Element, 'setAttribute'>;
 type LookStorage = Pick<Storage, 'setItem'>;
 
 export function isLook(value: unknown): value is Look {
   return value === 'vexel' || value === 'windows11';
+}
+
+// The look of a page with no saved look: Windows 11 only when the backend runs natively on Windows.
+export function startLookOf(backendPlatform: string | null): Look {
+  return backendPlatform === 'windows' ? 'windows11' : START_LOOK;
 }
 
 export class LookStore {
@@ -70,7 +78,8 @@ export function pageLookStore(): LookStore {
   if (pageStore) return pageStore;
   const root = document.documentElement;
   const mark = root.getAttribute('data-look');
-  pageStore = new LookStore(root, isLook(mark) ? mark : START_LOOK, pageStorage(), dissolveColors);
+  const initial = isLook(mark) ? mark : startLookOf(root.getAttribute(BACKEND_PLATFORM_ATTRIBUTE));
+  pageStore = new LookStore(root, initial, pageStorage(), dissolveColors);
   return pageStore;
 }
 

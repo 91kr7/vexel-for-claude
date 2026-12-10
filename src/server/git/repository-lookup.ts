@@ -1,4 +1,6 @@
 import { stat } from 'node:fs/promises';
+import { windowsFolderForm } from '../folders/windows-folder-form.js';
+import { type GitFolders, LOCAL_GIT_FOLDERS } from './git-environment.js';
 import { GitError, type GitRunner } from './git-runner.js';
 
 export type BranchInfo = { kind: 'branch'; name: string } | { kind: 'detached'; hash: string };
@@ -31,11 +33,15 @@ export async function branchOf(runner: Pick<GitRunner, 'run'>, root: string): Pr
   return { kind: 'detached', hash };
 }
 
-export async function lookupRepository(runner: Pick<GitRunner, 'run'>, folder: string): Promise<RepositoryLookup> {
-  if (!(await isFolder(folder))) return NONE;
+export async function lookupRepository(
+  runner: Pick<GitRunner, 'run'>,
+  folder: string,
+  folders: GitFolders = LOCAL_GIT_FOLDERS,
+): Promise<RepositoryLookup> {
+  if (!(await isFolder(folders.readable(folder)))) return NONE;
   let root: string;
   try {
-    root = (await runner.run(folder, ['rev-parse', '--show-toplevel'])).trim();
+    root = await windowsFolderForm((await runner.run(folder, ['rev-parse', '--show-toplevel'])).trim());
   } catch (error) {
     if (isOutsideRepository(error)) return NONE;
     throw error;

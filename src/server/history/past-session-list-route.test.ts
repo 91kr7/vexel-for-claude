@@ -6,6 +6,9 @@ import { afterAll, beforeAll, afterEach, describe, expect, it } from 'vitest';
 import { registerPastSessionListRoute } from './past-session-list-route.js';
 import type { PastSession } from './session-history.js';
 
+// Linux and macOS only: a folder made unreadable by its mode.
+const onWindows = process.platform === 'win32';
+
 interface Fixture {
   past: PastSession[];
   running?: string[];
@@ -175,7 +178,7 @@ describe('GET /api/past-sessions', () => {
       expect(await availabilityOf(file)).toBe(false);
     });
 
-    it.skipIf(process.getuid?.() === 0)('is false when the path cannot be read', async () => {
+    it.skipIf(process.getuid?.() === 0 || onWindows)('is false when the path cannot be read', async () => {
       const locked = path.join(root, 'locked');
       await mkdir(path.join(locked, 'inner'), { recursive: true });
       await chmod(locked, 0o000);

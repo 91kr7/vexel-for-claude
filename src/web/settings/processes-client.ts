@@ -7,6 +7,8 @@ export interface ProcessRow {
   port?: number;
   folder?: string;
   label?: string;
+  /** Windows backend only: "Windows" or the WSL distribution of a Claude session. */
+  environment?: string;
   thisInstance: boolean;
   hosted: boolean;
   hanging: boolean;
@@ -32,7 +34,8 @@ function isProcessRow(value: unknown): value is ProcessRow {
     typeof row.hanging === 'boolean' &&
     optional(row.port, 'number') &&
     optional(row.folder, 'string') &&
-    optional(row.label, 'string')
+    optional(row.label, 'string') &&
+    optional(row.environment, 'string')
   );
 }
 

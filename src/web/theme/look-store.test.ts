@@ -1,6 +1,6 @@
 // Unit tests of LookStore (module app), plan-wsl_support batch windows-look.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LOOK_KEY, LookStore, START_LOOK, isLook } from './look-store';
+import { BACKEND_PLATFORM_ATTRIBUTE, LOOK_KEY, LookStore, START_LOOK, isLook, startLookOf } from './look-store';
 
 function fakeRoot(initialMark?: string) {
   const attributes = new Map<string, string>();
@@ -127,6 +127,57 @@ describe('LookStore', () => {
     expect(root.attributes.get('data-look')).toBe(expected);
     expect(pageLookStore(), 'one store per page').toBe(store);
     expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  // plan-windows_native/REQ-25, REQ-29: the start look follows the backend platform signal
+  it('the start look is windows11 only for a Windows backend, and the current look for any other value', () => {
+    expect(BACKEND_PLATFORM_ATTRIBUTE).toBe('data-backend-platform');
+    expect(startLookOf('windows')).toBe('windows11');
+    for (const other of ['other', '', 'Windows', 'win32', null]) expect(startLookOf(other)).toBe(START_LOOK);
+    expect(START_LOOK).toBe('vexel');
+  });
+
+  // LookStore `pageLookStore()`: with no valid page mark, the start look of the backend platform mark
+  it.each([
+    [undefined, 'windows', 'windows11'],
+    ['aero', 'windows', 'windows11'],
+    [undefined, 'other', 'vexel'],
+    ['aero', 'other', 'vexel'],
+    [undefined, undefined, 'vexel'],
+    // plan-windows_native/REQ-28: a valid page mark (the saved look) wins over the backend platform
+    ['vexel', 'windows', 'vexel'],
+    ['windows11', 'other', 'windows11'],
+  ] as const)('the page store with page mark %s and backend platform %s starts as %s and saves nothing', async (mark, platform, expected) => {
+    const root = fakeRoot(mark);
+    if (platform !== undefined) root.attributes.set('data-backend-platform', platform);
+    const storage = fakeStorage();
+    vi.stubGlobal('document', { documentElement: root });
+    vi.stubGlobal('window', { localStorage: storage });
+    vi.stubGlobal('localStorage', storage);
+    const { pageLookStore } = await import('./look-store');
+    const store = pageLookStore();
+    expect(store.getSnapshot()).toBe(expected);
+    expect(root.attributes.get('data-look')).toBe(expected);
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  // plan-windows_native/REQ-28: from the Windows start look the user switches to the three-dots look and back, and each choice is saved
+  it('the page store of a Windows backend switches to vexel and back, saving each choice', async () => {
+    const root = fakeRoot();
+    root.attributes.set('data-backend-platform', 'windows');
+    const storage = fakeStorage();
+    vi.stubGlobal('document', { documentElement: root });
+    vi.stubGlobal('window', { localStorage: storage });
+    vi.stubGlobal('localStorage', storage);
+    const { pageLookStore } = await import('./look-store');
+    const store = pageLookStore();
+    store.toggle();
+    expect(store.getSnapshot()).toBe('vexel');
+    expect(root.attributes.get('data-look')).toBe('vexel');
+    expect(storage.items.get('ai-client.look')).toBe('vexel');
+    store.toggle();
+    expect(store.getSnapshot()).toBe('windows11');
+    expect(storage.items.get('ai-client.look')).toBe('windows11');
   });
 
   it('the page store saves a toggle in the page localStorage', async () => {

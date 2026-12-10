@@ -6,6 +6,9 @@ import { tempDir } from '../test-support.js';
 import { registerProjectFavoriteRoute } from './project-favorite-route.js';
 import { ProjectMarkStore } from './project-mark-store.js';
 
+// Linux and macOS only: Linux folder paths; folder-routes-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 let app: FastifyInstance;
 let marks: ProjectMarkStore;
 let dir: string;
@@ -29,7 +32,7 @@ afterEach(async () => {
 
 describe('PUT /api/projects/favorite', () => {
   // plan-project_list_actions/REQ-23: put the mark
-  it('204 with no body; the folder is marked and the file is saved', async () => {
+  it.skipIf(onWindows)('204 with no body; the folder is marked and the file is saved', async () => {
     const response = await put({ folder: '/work/web-dashboard', favorite: true });
     expect(response.statusCode).toBe(204);
     expect(response.body).toBe('');
@@ -38,7 +41,7 @@ describe('PUT /api/projects/favorite', () => {
   });
 
   // plan-project_list_actions/REQ-23: remove the mark
-  it('204 with favorite false; the mark is cleared and saved', async () => {
+  it.skipIf(onWindows)('204 with favorite false; the mark is cleared and saved', async () => {
     await put({ folder: '/work/web-dashboard', favorite: true });
     const response = await put({ folder: '/work/web-dashboard', favorite: false });
     expect(response.statusCode).toBe(204);
@@ -46,7 +49,7 @@ describe('PUT /api/projects/favorite', () => {
     expect(await savedFavorites()).toEqual([]);
   });
 
-  it('204 when the mark already has the asked value', async () => {
+  it.skipIf(onWindows)('204 when the mark already has the asked value', async () => {
     const response = await put({ folder: '/work/a', favorite: false });
     expect(response.statusCode).toBe(204);
     expect(marks.isFavorite('/work/a')).toBe(false);
@@ -60,7 +63,7 @@ describe('PUT /api/projects/favorite', () => {
     expect(marks.isFavorite(missing)).toBe(true);
   });
 
-  it('stores the folder as sent', async () => {
+  it.skipIf(onWindows)('stores the folder as sent', async () => {
     await put({ folder: '/work/a/', favorite: true });
     expect(marks.isFavorite('/work/a/')).toBe(true);
     expect(marks.isFavorite('/work/a')).toBe(false);
@@ -79,7 +82,7 @@ describe('PUT /api/projects/favorite', () => {
     expect(marks.favorites()).toEqual([]);
   });
 
-  it.each([
+  it.skipIf(onWindows).each([
     ['a string', 'true'],
     ['a number', 1],
     ['null', null],

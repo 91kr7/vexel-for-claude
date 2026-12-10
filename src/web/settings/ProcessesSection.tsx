@@ -53,6 +53,11 @@ function ProcessItem({ row, now, actions }: { row: ProcessRow; now: number; acti
     <li className="processes-row list-row">
       <span className="processes-row-head">
         <span className="processes-kind">{PROCESS_KIND_TEXTS[row.kind]}</span>
+        {row.environment !== undefined && (
+          <span className="mono-chip process-mark" title={`Environment: ${row.environment}`}>
+            {row.environment}
+          </span>
+        )}
         {row.thisInstance && <span className="mono-chip process-mark process-mark-instance">This instance</span>}
         {row.hosted && <span className="mono-chip process-mark">Hosted here</span>}
         {row.hanging && <span className="mono-chip process-mark process-mark-hanging">Hanging</span>}

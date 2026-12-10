@@ -90,11 +90,22 @@ interface HistoryTabProps {
   loadingMore: boolean;
   moreError?: string;
   onLoadMore: () => void;
+  /** Environment of the session, sent with the commit requests. */
+  environment?: string;
 }
 
 const tipLabelOf = (branch: BranchInfo | undefined) => (branch === undefined ? undefined : branch.kind === 'branch' ? branch.name : 'detached');
 
-export function HistoryTab({ repositories, several = repositories.length > 1, commits, hasMore, loadingMore, moreError, onLoadMore }: HistoryTabProps) {
+export function HistoryTab({
+  repositories,
+  several = repositories.length > 1,
+  commits,
+  hasMore,
+  loadingMore,
+  moreError,
+  onLoadMore,
+  environment,
+}: HistoryTabProps) {
   const [selected, setSelected] = useState<RepositoryCommit>();
   if (selected !== undefined && !commits.some(({ root, commit }) => root === selected.root && commit.hash === selected.commit.hash)) setSelected(undefined);
   const listRef = useRef<HTMLDivElement>(null);
@@ -166,7 +177,13 @@ export function HistoryTab({ repositories, several = repositories.length > 1, co
         )}
       </div>
       {selected !== undefined && (
-        <CommitDetail key={graphId(selected.root, selected.commit.hash)} root={selected.root} commit={selected.commit} onBack={() => setSelected(undefined)} />
+        <CommitDetail
+          key={graphId(selected.root, selected.commit.hash)}
+          root={selected.root}
+          commit={selected.commit}
+          environment={environment}
+          onBack={() => setSelected(undefined)}
+        />
       )}
     </>
   );

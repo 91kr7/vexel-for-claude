@@ -1,7 +1,7 @@
-import { isMacPage } from './page-platform';
+import { isMacPage, isWindowsBackend } from './page-platform';
 import type { KeyPress } from './shortcut-map';
 
-export type ReservedKeyOwner = 'Claude Code' | 'the desktop' | 'the browser' | 'macOS';
+export type ReservedKeyOwner = 'Claude Code' | 'the desktop' | 'the browser' | 'macOS' | 'Windows';
 
 type Modifiers =
   | 'Ctrl'
@@ -38,6 +38,12 @@ const CLAUDE_CODE: Owner = {
     is(press, 'Ctrl+Shift', ['Minus']),
 };
 
+const BROWSER: Owner = {
+  owner: 'the browser',
+  owns: (press) =>
+    is(press, 'Ctrl+Shift', ['KeyT', 'KeyN', 'KeyW', 'Tab']) || is(press, 'Ctrl', ['Tab', 'PageUp', 'PageDown']),
+};
+
 const OWNERS: readonly Owner[] = [
   CLAUDE_CODE,
   {
@@ -50,11 +56,23 @@ const OWNERS: readonly Owner[] = [
       is(press, 'Ctrl+Alt+Shift', ARROWS) ||
       is(press, 'Ctrl+Alt', ['KeyT', 'Delete']),
   },
+  BROWSER,
+];
+
+// Windows reads Ctrl+Alt as AltGr, so it keeps every Ctrl+Alt combination.
+const WINDOWS_OWNERS: readonly Owner[] = [
+  CLAUDE_CODE,
   {
-    owner: 'the browser',
+    owner: 'Windows',
     owns: (press) =>
-      is(press, 'Ctrl+Shift', ['KeyT', 'KeyN', 'KeyW', 'Tab']) || is(press, 'Ctrl', ['Tab', 'PageUp', 'PageDown']),
+      press.metaKey ||
+      (press.ctrlKey && press.altKey) ||
+      is(press, 'Alt', ['Tab', 'Escape', 'F4', 'Space']) ||
+      is(press, 'Alt+Shift', ['Tab']) ||
+      is(press, 'Ctrl', ['Escape']) ||
+      is(press, 'Ctrl+Shift', ['Escape']),
   },
+  BROWSER,
 ];
 
 const MAC_BROWSER_LETTERS = [...'TNLRDFGPSOY'].map((letter) => `Key${letter}`);
@@ -84,5 +102,6 @@ const MAC_OWNERS: readonly Owner[] = [
 ];
 
 export function reservedKeyOwner(press: KeyPress): ReservedKeyOwner | null {
-  return (isMacPage() ? MAC_OWNERS : OWNERS).find(({ owns }) => owns(press))?.owner ?? null;
+  const owners = isMacPage() ? MAC_OWNERS : isWindowsBackend() ? WINDOWS_OWNERS : OWNERS;
+  return owners.find(({ owns }) => owns(press))?.owner ?? null;
 }

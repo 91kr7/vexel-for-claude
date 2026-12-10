@@ -7,6 +7,9 @@ import { tempDir, waitFor } from '../test-support.js';
 import { MacProcessReader, runTool } from './mac-process-reader.js';
 import type { ProcessFacts } from './process-reader.js';
 
+// Linux and macOS only: the fake tools are shell scripts, stopped by a POSIX signal.
+const onWindows = process.platform === 'win32';
+
 // Unit tests of MacProcessReader, plan-macos_support/REQ-10, REQ-11, REQ-12: a fake `ps` and `lsof` for the rules
 // on any platform, the real tools on macOS only.
 const PS = '/bin/ps';
@@ -150,7 +153,7 @@ describe('MacProcessReader.readProcesses with fake tools', () => {
     expect(facts.map((entry) => entry.pid)).toEqual([42]);
   });
 
-  it('lists only the processes of the server user when no uid is given', async () => {
+  it.skipIf(onWindows)('lists only the processes of the server user when no uid is given', async () => {
     const reader = new MacProcessReader({ run: fakeTools([{ pid: 42 }, { pid: 43, uid: OWN_UID + 1 }]) });
     expect((await reader.readProcesses()).map((entry) => entry.pid)).toEqual([42]);
   });
@@ -355,7 +358,7 @@ describe('runTool', () => {
     await expect(runTool('/nonexistent/ai-client-tool', [])).rejects.toThrow();
   });
 
-  it('rejects when the tool is stopped by a signal', async () => {
+  it.skipIf(onWindows)('rejects when the tool is stopped by a signal', async () => {
     await expect(runTool(process.execPath, ['-e', 'process.kill(process.pid, "SIGKILL")'])).rejects.toThrow();
   });
 });

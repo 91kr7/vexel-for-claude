@@ -106,7 +106,7 @@ async function stateOf(request: APIRequestContext, id: string): Promise<string |
 
 /** Writes the transcript Claude Code leaves for a conversation, so the history can resume it. */
 async function transcript(claudeId: string, folder: string, firstMessage: string): Promise<void> {
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: claudeId, isSidechain: false };
   const lines = [

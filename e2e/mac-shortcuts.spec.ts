@@ -76,7 +76,7 @@ async function sessionsInList(page: Page, request: APIRequestContext, names: str
   await page.goto('/');
   for (const name of names) await expect(entry(page, path.join(projectsRoot, name))).toBeVisible();
   const titles = await list(page)
-    .locator(`[title^="${projectsRoot}${path.sep}"]`)
+    .locator(`[title^="${`${projectsRoot}${path.sep}`.replaceAll('\\', '\\\\')}"]`)
     .evaluateAll((elements) => elements.map((el) => el.getAttribute('title') ?? ''));
   return [...new Set(titles)];
 }

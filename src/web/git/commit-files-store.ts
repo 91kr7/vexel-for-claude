@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ChangeKind } from './changes-store';
+import { withEnvironment } from './git-query';
 
 export interface CommitFile {
   kind: Exclude<ChangeKind, 'untracked'>;
@@ -12,10 +13,10 @@ export type CommitFilesState = { status: 'loading' } | { status: 'loaded'; files
 
 const READ_FAILED = 'Could not read the files of the commit.';
 
-async function readFiles(root: string, hash: string, signal: AbortSignal): Promise<CommitFilesState> {
+async function readFiles(root: string, hash: string, environment: string | undefined, signal: AbortSignal): Promise<CommitFilesState> {
   try {
     const query = new URLSearchParams({ path: root, hash });
-    const response = await fetch(`/api/git/commit-files?${query.toString()}`, { signal });
+    const response = await fetch(withEnvironment(`/api/git/commit-files?${query.toString()}`, environment), { signal });
     const body = (await response.json()) as { files?: unknown; message?: unknown };
     if (!response.ok) return { status: 'error', message: typeof body.message === 'string' ? body.message : READ_FAILED };
     if (!Array.isArray(body.files)) return { status: 'error', message: READ_FAILED };
@@ -25,17 +26,17 @@ async function readFiles(root: string, hash: string, signal: AbortSignal): Promi
   }
 }
 
-export function useCommitFiles(root: string, hash: string): CommitFilesState {
+export function useCommitFiles(root: string, hash: string, environment?: string): CommitFilesState {
   const [state, setState] = useState<CommitFilesState>({ status: 'loading' });
 
   useEffect(() => {
     setState({ status: 'loading' });
     const controller = new AbortController();
-    void readFiles(root, hash, controller.signal).then((result) => {
+    void readFiles(root, hash, environment, controller.signal).then((result) => {
       if (!controller.signal.aborted) setState(result);
     });
     return () => controller.abort();
-  }, [root, hash]);
+  }, [root, hash, environment]);
 
   return state;
 }

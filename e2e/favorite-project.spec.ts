@@ -40,7 +40,7 @@ async function project(name: string, modified: Date, options: { onDisk?: boolean
   const folder = path.join(projectsRoot, name);
   if (options.onDisk !== false) await mkdir(folder, { recursive: true });
   const id = `${name}-session`;
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: id, isSidechain: false };
   const lines = [

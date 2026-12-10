@@ -11,6 +11,7 @@ export interface ResumeEndedSessionDependencies {
   registry: Pick<SessionRegistry, 'start' | 'list'>;
   externalCheck: Pick<ExternalSessionCheck, 'runningSessionIds'>;
   scanner?: Pick<ExternalSessionScanner, 'get' | 'dismiss'>;
+  wsl?: ResumeSessionDependencies['wsl'];
 }
 
 async function runningElsewhere(deps: ResumeEndedSessionDependencies, claudeSessionId: string): Promise<boolean> {

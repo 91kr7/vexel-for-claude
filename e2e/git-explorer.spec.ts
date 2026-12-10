@@ -10,6 +10,7 @@ import { type ChildProcess, execFileSync, spawn, spawnSync } from 'node:child_pr
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
 import { toggleThemeInSettings } from './settings';
@@ -1109,7 +1110,7 @@ test.describe('Graph history in the git explorer', () => {
   });
 });
 
-const repoRoot = path.dirname(path.dirname(new URL(import.meta.url).pathname));
+const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PERMISSIVE = /^(MIT|ISC|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|0BSD)$/;
 
 test.describe('Licences of the git explorer components', () => {
@@ -1127,7 +1128,8 @@ test.describe('Licences of the git explorer components', () => {
       expect(licenceFile, 'the path of its licence text').toBeDefined();
       const shipped = await readFile(path.join(repoRoot, licenceFile!), 'utf8');
       const original = await readFile(path.join(repoRoot, 'node_modules', name, 'LICENSE'), 'utf8');
-      expect(shipped.trim(), 'the licence text of the package').toBe(original.trim());
+      // A Windows checkout may turn the shipped text to CRLF line ends.
+      expect(shipped.replaceAll('\r\n', '\n').trim(), 'the licence text of the package').toBe(original.trim());
 
       // The browser page and the desktop window load the same web build.
       const built = await request.get('/third-party-licenses.md');

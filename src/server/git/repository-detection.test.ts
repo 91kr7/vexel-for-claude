@@ -1,7 +1,7 @@
 // Unit tests of detectRepositories (plan-multi_repo_workspace, batch repo-detection), on real git repositories in temp folders.
 import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { git, repoWithCommit, tempFolder } from './git-fixtures.js';
 import { GitError, GitRunner } from './git-runner.js';
 import { detectRepositories } from './repository-detection.js';
@@ -33,6 +33,10 @@ const SKIPPED = [
 let dir: string;
 const runner = new GitRunner();
 const main = { kind: 'branch', name: 'main' } as const;
+/** A relative path of the result: the path separator of the platform (`\` on Windows). */
+const native = (relative: string) => relative.split('/').join(path.sep);
+// git starts slowly on Windows: the tests that build several repositories need more than the default 5 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 beforeAll(async () => {
   dir = await tempFolder('ai-client-detection-');
@@ -68,7 +72,7 @@ describe('detectRepositories: which repositories are covered', () => {
       status: 'repositories',
       repositories: [
         { root: api, name: 'api', path: 'api', branch: main },
-        { root: app, name: 'app', path: 'web/app', branch: main },
+        { root: app, name: 'app', path: native('web/app'), branch: main },
       ],
     });
   });
@@ -78,14 +82,14 @@ describe('detectRepositories: which repositories are covered', () => {
     const ws = await workspace();
     await repoAt(ws, 'a/b/c/d');
     await repoAt(ws, 'x/y/z/w/deep');
-    expect(await detectedPaths(ws)).toEqual(['a/b/c/d']);
+    expect(await detectedPaths(ws)).toEqual([native('a/b/c/d')]);
   });
 
   it('does not look inside a level-4 repository', async () => {
     const ws = await workspace();
     await repoAt(ws, 'a/b/c/d');
     await repoAt(ws, 'a/b/c/d/e');
-    expect(await detectedPaths(ws)).toEqual(['a/b/c/d']);
+    expect(await detectedPaths(ws)).toEqual([native('a/b/c/d')]);
   });
 
   // plan-multi_repo_workspace/REQ-2: also inside another covered repository
@@ -93,7 +97,7 @@ describe('detectRepositories: which repositories are covered', () => {
     const ws = await workspace();
     await repoAt(ws, 'api');
     await repoAt(ws, 'api/plugins/x');
-    expect(await detectedPaths(ws)).toEqual(['api', 'api/plugins/x']);
+    expect(await detectedPaths(ws)).toEqual(['api', native('api/plugins/x')]);
   });
 
   // plan-multi_repo_workspace/REQ-3
@@ -189,7 +193,7 @@ describe('detectRepositories: the repository around the folder', () => {
     expect(await detectRepositories(runner, folder)).toEqual({
       status: 'repositories',
       repositories: [
-        { root: outer, name: 'outer', path: '../..', branch: main },
+        { root: outer, name: 'outer', path: native('../..'), branch: main },
         { root: inner, name: 'lib', path: 'lib', branch: main },
       ],
     });
@@ -219,7 +223,7 @@ describe('detectRepositories: order', () => {
     const ws = await workspace();
     // A parent repository is created first: its first commit would track a nested one as a gitlink.
     for (const relative of ['web/app', 'api', 'api-2', 'tools', 'api/plugins/x']) await repoAt(ws, relative);
-    expect(await detectedPaths(ws)).toEqual(['api', 'api/plugins/x', 'api-2', 'tools', 'web/app']);
+    expect(await detectedPaths(ws)).toEqual(['api', native('api/plugins/x'), 'api-2', 'tools', native('web/app')]);
   });
 });
 
@@ -259,10 +263,10 @@ describe('detectRepositories: git errors', () => {
     const result = await detectRepositories(runner, ws);
     expect(result.status).toBe('repositories');
     if (result.status !== 'repositories') return;
-    expect(result.repositories.map((r) => r.path)).toEqual(['api', 'web/app']);
+    expect(result.repositories.map((r) => r.path)).toEqual(['api', native('web/app')]);
     expect(result.repositories[0]).toEqual({ root: api, name: 'api', path: 'api', branch: main });
     const broken = result.repositories[1]!;
-    expect(broken).toMatchObject({ root: app, name: 'app', path: 'web/app' });
+    expect(broken).toMatchObject({ root: app, name: 'app', path: native('web/app') });
     expect('branch' in broken).toBe(false);
     expect('error' in broken && broken.error.length > 0).toBe(true);
   });
@@ -277,7 +281,7 @@ describe('detectRepositories: git errors', () => {
       status: 'repositories',
       repositories: [
         { root: api, name: 'api', path: 'api', branch: main },
-        { root: fake, name: 'fake', path: 'api/fake', error: 'Not a valid git repository.' },
+        { root: fake, name: 'fake', path: native('api/fake'), error: 'Not a valid git repository.' },
       ],
     });
   });
@@ -358,7 +362,7 @@ describe('detectRepositories: rules', () => {
       ticks += 1;
     }, 5);
     try {
-      expect(await detectedPaths(ws)).toEqual(['a3/b4/c5/repo']);
+      expect(await detectedPaths(ws)).toEqual([native('a3/b4/c5/repo')]);
     } finally {
       clearInterval(timer);
     }

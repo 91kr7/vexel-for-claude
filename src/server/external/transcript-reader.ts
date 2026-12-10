@@ -1,6 +1,8 @@
 import { type FileHandle, open, readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { defaultClaudeDir, userMessageOf } from '../history/session-history.js';
+import type { WslDistributionAccess } from '../wsl/wsl-distribution-access.js';
+import { isDistributionEnvironment } from '../wsl/wsl-path.js';
 
 export interface ItemRef {
   offset: number;
@@ -15,6 +17,8 @@ export type ConversationItem =
 
 export interface TranscriptReaderOptions {
   claudeDir?: string;
+  /** The Claude Code folders of the running WSL distributions, searched by `locate`. Default: none. */
+  wsl?: Pick<WslDistributionAccess, 'runningClaudeFolders'>;
 }
 
 export interface ItemsOptions {
@@ -305,23 +309,42 @@ export async function subagentMetaOf(file: string): Promise<SubagentMeta> {
   };
 }
 
+async function locateIn(projectsDir: string, cwd: string, sessionId: string): Promise<string | undefined> {
+  const fileName = `${sessionId}.jsonl`;
+  const expected = path.join(projectsDir, cwd.replace(/[^A-Za-z0-9]/g, '-'), fileName);
+  if (await isFile(expected)) return expected;
+  const projects = await readdir(projectsDir, { withFileTypes: true }).catch(() => []);
+  for (const project of projects) {
+    if (!project.isDirectory()) continue;
+    const candidate = path.join(projectsDir, project.name, fileName);
+    if (await isFile(candidate)) return candidate;
+  }
+  return undefined;
+}
+
 export class TranscriptReader {
   readonly #projectsDir: string;
+  readonly #wsl: TranscriptReaderOptions['wsl'];
 
   constructor(options: TranscriptReaderOptions = {}) {
     this.#projectsDir = path.join(options.claudeDir ?? defaultClaudeDir(), 'projects');
+    this.#wsl = options.wsl;
   }
 
-  async locate(cwd: string, sessionId: string): Promise<string | undefined> {
+  /** `environment` → a distribution looks only in its own Claude Code folder. */
+  async locate(cwd: string, sessionId: string, environment?: string): Promise<string | undefined> {
     if (!SESSION_ID_PATTERN.test(sessionId)) return undefined;
-    const fileName = `${sessionId}.jsonl`;
-    const expected = path.join(this.#projectsDir, cwd.replace(/[^A-Za-z0-9]/g, '-'), fileName);
-    if (await isFile(expected)) return expected;
-    const projects = await readdir(this.#projectsDir, { withFileTypes: true }).catch(() => []);
-    for (const project of projects) {
-      if (!project.isDirectory()) continue;
-      const candidate = path.join(this.#projectsDir, project.name, fileName);
-      if (await isFile(candidate)) return candidate;
+    if (this.#wsl !== undefined && isDistributionEnvironment(environment)) {
+      const folders = (await this.#wsl.runningClaudeFolders().catch(() => undefined)) ?? [];
+      const own = folders.find((folder) => folder.distribution === environment);
+      return own === undefined ? undefined : locateIn(path.join(own.claudeDir, 'projects'), cwd, sessionId);
+    }
+    const local = await locateIn(this.#projectsDir, cwd, sessionId);
+    if (local !== undefined) return local;
+    const wslFolders = (await this.#wsl?.runningClaudeFolders().catch(() => undefined)) ?? [];
+    for (const { claudeDir } of wslFolders) {
+      const file = await locateIn(path.join(claudeDir, 'projects'), cwd, sessionId);
+      if (file !== undefined) return file;
     }
     return undefined;
   }

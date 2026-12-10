@@ -6,6 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tempDir } from '../test-support.js';
 import { registerFolderRoute } from './folder-route.js';
 
+// Linux and macOS only: the root / and a folder made unreadable by its mode; folder-routes-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 let app: FastifyInstance;
 let root: string;
 const runsAsRoot = process.getuid?.() === 0;
@@ -51,7 +54,7 @@ describe('GET /api/folders', () => {
     expect(response.json()).toMatchObject({ path: path.join(root, 'beta'), parent: root, folders: [] });
   });
 
-  it('parent is null for /', async () => {
+  it.skipIf(onWindows)('parent is null for /', async () => {
     const response = await list('?path=%2F');
     expect(response.statusCode).toBe(200);
     const body = response.json<{ path: string; parent: string | null; folders: string[] }>();
@@ -76,7 +79,7 @@ describe('GET /api/folders', () => {
     expect(response.json()).toEqual({ error: 'folder_not_found' });
   });
 
-  it.skipIf(runsAsRoot)('403 folder_not_readable when the folder cannot be read', async () => {
+  it.skipIf(runsAsRoot || onWindows)('403 folder_not_readable when the folder cannot be read', async () => {
     const response = await list(`?path=${encodeURIComponent(path.join(root, 'locked'))}`);
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({ error: 'folder_not_readable' });

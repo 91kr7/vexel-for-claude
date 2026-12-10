@@ -12,9 +12,13 @@ type: backend service
 
 - `new TranscriptReader(options?)`
   - `options.claudeDir` → the Claude Code folder. Default: `defaultClaudeDir()` of SessionHistory.
-- `locate(cwd, sessionId) → Promise<string | undefined>` → the path of the transcript file.
+  - `options.wsl` → WslDistributionAccess: gives the Claude Code folders of the running distributions. Default: none.
+- `locate(cwd, sessionId, environment?) → Promise<string | undefined>` → the path of the transcript file.
+  - `environment` a distribution, with `options.wsl` → the two choices below only in the Claude Code folder of that distribution, when `runningClaudeFolders()` gives it; else `undefined`. Neither `claudeDir` nor another distribution is read.
+  - any other `environment` (missing, `Windows`) → as follows.
   - first choice: `<claudeDir>/projects/<cwd with each character that is not a letter or a digit replaced by "-">/<sessionId>.jsonl`.
   - when that file does not exist: the first `<claudeDir>/projects/<any folder>/<sessionId>.jsonl` that exists.
+  - no file in `claudeDir`, with `options.wsl` → the same two choices in the Claude Code folder of each distribution of `runningClaudeFolders()`, in their order. The subagent functions below then work on the file of that distribution.
   - no file, or a `sessionId` with characters other than letters, digits, `-` and `_` → `undefined`.
 - `readFrom(file, offset, options?) → Promise<{ items, offset }>` → the items of the complete lines after byte `offset`, by `itemsOf` with the same `options`.
   - the returned `offset` is the byte after the last complete line read (a line ends with `\n`). A partial last line is read by a later call.
@@ -122,8 +126,9 @@ not an object)                                             → moreInput: true
 
 ## Rules and invariants
 
-- It opens files read-only. It never creates, changes or deletes anything under `claudeDir`.
+- It opens files read-only. It never creates, changes or deletes anything under `claudeDir` or the Claude Code folder of a distribution.
 - It reads `projects` only.
+- It reads only the distributions that `runningClaudeFolders()` gives, so it starts no stopped distribution.
 
 ## Assumptions
 
@@ -137,6 +142,7 @@ Metadata file of a subagent, checked on Claude Code 2.1.332, 2026-11-26:
 ## Dependencies
 
 - SessionHistory (module history), for `defaultClaudeDir()` and `userMessageOf`
+- WslDistributionAccess (module wsl)
 
 ## Requirements served
 
@@ -147,3 +153,5 @@ Metadata file of a subagent, checked on Claude Code 2.1.332, 2026-11-26:
 - `plan-session_usage/REQ-3`, `plan-session_usage/REQ-14`, `plan-session_usage/REQ-21`
 - `plan-session_activity/REQ-1`, `plan-session_activity/REQ-3`, `plan-session_activity/REQ-4`, `plan-session_activity/REQ-13`, `plan-session_activity/REQ-49`, `plan-session_activity/REQ-50`
 - `plan-session_activity/REQ-56`, `plan-session_activity/REQ-57`, `plan-session_activity/REQ-58`, `plan-session_activity/REQ-59`
+- `plan-windows_native/REQ-58`, `plan-windows_native/REQ-61`
+- `plan-windows_native/REQ-82`

@@ -10,7 +10,8 @@ type: backend service
 
 ## Contract
 
-- `new GitRunner(gitPath = "git")` → `gitPath` is the git program to run.
+- `new GitRunner(gitPath = "git", options?)` → `gitPath` is the git program to run.
+  - `options.distribution` → a WSL distribution, on a Windows backend: git runs inside it and every `folder` is a Linux path of it. Default: none, git runs on the machine of the server.
 - `run(folder, args, options?) → stdout text`
   - runs `git --no-optional-locks <args>` with `folder` as working folder.
   - `options.successExitCodes` → exit codes that also give the stdout, besides 0 (e.g. `[1]` for `diff --no-index`). Default: none.
@@ -34,7 +35,19 @@ type: backend service
 - Every run passes `--no-optional-locks` and `GIT_OPTIONAL_LOCKS=0`: git does not write the index or take its lock.
 - Git runs with `LC_ALL=C`, so its messages are in English, and with `GIT_TERMINAL_PROMPT=0`. No `GIT_*` variable of the server environment reaches git.
 - Later batches add their read commands to the list; a command that can write is never added.
+- On Windows, no run opens a console window.
+- In a distribution → the same read list, `--no-optional-locks`, time limit and output cap. Git runs as `wsl.exe --distribution <d> --exec env LC_ALL=C GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 <gitPath> -C <folder> --no-optional-locks <args>`, with no shell. It gets the environment of the default user of the distribution plus these three variables; the `GIT_*` variables of the server stay out.
+- In a distribution, the error kinds come from the exit of the command:
+  - `not_installed` → `wsl.exe` cannot be started, or git is not found in the distribution (`env` exits with 127).
+  - `folder_not_found` → git exits with 128 and says "fatal: cannot change to" the folder.
+  - `failed`, `timeout`, `output_too_large` → as above. A failure of `wsl.exe` itself (e.g. an unknown distribution) is `failed` with its message.
+
+## Dependencies
+
+- WslDistributionAccess (module wsl), its `wsl.exe` arguments
 
 ## Requirements served
+
+- `plan-windows_native/REQ-79`
 
 - `plan-git_explorer/REQ-2`, `plan-git_explorer/REQ-6`, `plan-git_explorer/REQ-8`, `plan-git_explorer/REQ-9`, `plan-git_explorer/REQ-12`, `plan-git_explorer/REQ-16`, `plan-git_explorer/REQ-19`

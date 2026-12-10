@@ -18,6 +18,7 @@ Props:
 - `several` → optional, true to show the repository on each row; default: more than one repository. GitExplorerPanel sets it when the folder covers several repositories.
 - `commits`, `hasMore`, `loadingMore`, `moreError` → from the `loaded` state of useHistory, in the order given (newest first). Each commit is `{ root, commit }`.
 - `onLoadMore` → called by "Load more".
+- `environment` → optional, the environment of the session, passed to CommitDetail.
 
 Shows:
 - no commits → "No commits yet", and no error.
@@ -69,3 +70,4 @@ After a refresh (a new `commits` list):
 - `plan-git_graph/REQ-3`, `plan-git_graph/REQ-4`, `plan-git_graph/REQ-8`, `plan-git_graph/REQ-10`, `plan-git_graph/REQ-11`, `plan-git_graph/REQ-12`, `plan-git_graph/REQ-13`, `plan-git_graph/REQ-17`, `plan-git_graph/REQ-18`, `plan-git_graph/REQ-19`
 - `plan-multi_repo_workspace/REQ-22`, `plan-multi_repo_workspace/REQ-23`, `plan-multi_repo_workspace/REQ-24`, `plan-multi_repo_workspace/REQ-25`, `plan-multi_repo_workspace/REQ-27`, `plan-multi_repo_workspace/REQ-29`
 - `plan-dark_blue_theme/REQ-47`, `plan-dark_blue_theme/REQ-48`
+- `plan-windows_native/REQ-79`

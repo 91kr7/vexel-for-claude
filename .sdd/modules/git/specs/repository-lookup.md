@@ -10,9 +10,10 @@ type: backend function
 
 ## Contract
 
-- `lookupRepository(runner, folder) → RepositoryLookup`
+- `lookupRepository(runner, folder, folders = LOCAL_GIT_FOLDERS) → RepositoryLookup`
+  - `folders` → the GitFolders of the environment of `folder` (GitEnvironment). The folder check reads `folders.readable(folder)`.
   - `{ status: "repository", root, branch }` → `folder` is the root of a repository or one of its subfolders.
-    - `root` → the absolute path of the root of the working tree, as git gives it.
+    - `root` → the absolute path of the root of the working tree, as git gives it, through WindowsFolderForm: on Windows `C:/x` becomes `C:\x`.
     - `branch` → `{ kind: "branch", name }` with the short branch name, or `{ kind: "detached", hash }` with the short hash of HEAD when HEAD is detached.
   - `{ status: "none" }` →
     - `folder` does not exist or is not a folder;
@@ -27,8 +28,10 @@ type: backend function
 
 ## Dependencies
 
-- GitRunner
+- GitRunner, GitEnvironment
+- WindowsFolderForm (module folders)
 
 ## Requirements served
 
 - `plan-git_explorer/REQ-1`, `plan-git_explorer/REQ-2`, `plan-git_explorer/REQ-4`
+- `plan-windows_native/REQ-7`, `plan-windows_native/REQ-79`

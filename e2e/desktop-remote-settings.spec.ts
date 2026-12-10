@@ -226,7 +226,7 @@ test.describe('Remote notification settings in the desktop app', () => {
     const first = await readyDesktop();
     const menu = settingsPopup(first.window).getByRole('tablist', { name: 'Settings sections' });
     await settingsButton(first.window).click();
-    await expect(menu.getByRole('tab'), 'REQ-1, REQ-2, REQ-3').toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Notifications', 'Updates']);
+    await expect(menu.getByRole('tab'), 'REQ-1, REQ-2, REQ-3').toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Notifications', 'Updates']);
     await closeSettings(first.window);
 
     await openNotifications(first.window);

@@ -10,14 +10,18 @@ type: Electron main process
 
 ## Contract
 
-- launch → it shows the TrayIcon with no session that needs input, and opens one window "Vexel for Claude", 1280 × 800, on the StartupPage in the loading state. The window opens not maximized, also when the desktop maximizes new frameless windows by itself (GNOME `auto-maximize`): the app undoes a maximize it did not ask for in the first 2 s after it creates the window, then keeps 1280 × 800, centred, against the size the desktop restores in the next second. The window has no native frame, so the desktop draws no title bar. It has the AppIcon and the DesktopBridge preload. It shows no menu bar, also on Alt: the application menu stays and its keys keep working.
+- launch → it shows the TrayIcon with no session that needs input, and opens one window "Vexel for Claude", 1280 × 800, on the StartupPage in the loading state. The window opens not maximized, also when the desktop maximizes new frameless windows by itself (GNOME `auto-maximize`): the app undoes a maximize it did not ask for in the first 2 s after it creates the window, then keeps 1280 × 800, centred, against the size the desktop restores in the next second. Windows never maximizes a new window by itself: there the app undoes nothing, so a Win+Up right after the launch stays. The window has no native frame, so the desktop draws no title bar. It has the AppIcon and the DesktopBridge preload. It shows no menu bar, also on Alt: the application menu stays and its keys keep working.
+- on Windows, from the start of the app → it sets the AppUserModelID `WINDOWS_APP_USER_MODEL_ID` (MenuEntry), the one of the Start menu shortcut. So the taskbar shows the window with the name and icon of the shortcut. The window icon is the AppIcon ICO.
 - the window on macOS → no native title bar and no native window buttons: the top bar of the page draws the window buttons (TopBar, module app). The window cannot go full screen, and it resizes from every edge and corner. Linux keeps its window options.
+- the window on Windows → no native title bar, but the behaviours of a system frame (thick frame): it resizes from every edge and corner, Win+arrow keys snap it, a drag of the top bar to a screen edge snaps it, and a double click on a drag area maximizes or restores it once, by the Windows title bar action. The window buttons of the page (TopBar, module app) close it to the tray, minimize it, and maximize or restore it.
 - a double click on a drag area on macOS → the window maximizes, or restores when it is maximized, as on Linux. The app sets its own `AppleActionOnDoubleClick` to `Maximize` at launch, so the macOS setting for a double click on a title bar (minimize, fill, nothing) does not apply to it. The system-wide setting does not change.
 - the application menu → the Electron default menu without "Actual Size", "Zoom In" and "Zoom Out". So Ctrl+=, Ctrl++, Ctrl+- and Ctrl+0 never zoom the page and reach the page as plain keys. The other menu items and their keys stay as they are.
 - the application menu on macOS → the MacAppMenu, with the app's quit request as its `quit` action. So ⌘Q asks and quits as "Quit" in the TrayIcon does, and ⌘W closes the window to the menu bar.
 - then it runs `launchBackend` with the repository folder and the log file `backend.log` in the Electron logs folder.
   - on macOS the started server gets the environment of `readLoginShellEnvironment` (LoginShellEnvironment), read once from the start of the app, so a session finds the tools of the user's shell also when the app opens from the Dock or Spotlight. The read ends within 3 s; on failure the server gets the app's own environment.
   - on Linux the started server gets the app's own environment; the login shell is not read.
+  - on Windows the started server gets the environment of `readWindowsPathEnvironment` (LoginShellEnvironment), read once from the start of the app: the `PATH` of a new terminal, also when the app opens from the Start menu.
+  - on Windows, a `--ai-client-node=<path>` argument of the launch (the Start menu shortcut, MenuEntry) is the Node that runs the server. Without it the BackendLauncher default applies.
   - ready → it starts the AttentionClient on the backend origin, then the window loads `<origin>/`, the client page of the backend.
   - failed → the window shows the StartupPage in the error state, with the output lines.
 - the page asks to open a new window (`window.open`, a link with a target):
@@ -43,7 +47,7 @@ Window buttons:
 Notifications:
 
 - one NotificationRules and one SystemNotifications (app name "Vexel for Claude", icon the AppIcon PNG).
-- on macOS, SystemNotifications connects to one NotificationCenterServer on Electron notifications, so the notifications show in Notification Center. On Linux it keeps its D-Bus default.
+- on macOS and Windows, SystemNotifications connects to one NotificationCenterServer on Electron notifications, so the notifications show in Notification Center or the Windows notification centre. On Windows the server gets `windows: true`. On Linux it keeps its D-Bus default.
 - to the rules go: the events and the lists of the AttentionClient, each change of the window focus, and each open session that the page reports through the DesktopBridge.
 - the window has the focus → it is focused, visible and not minimized. The focus is read again on `focus`, `blur`, `hide` and `minimize` of the window.
 - the commands of the rules go to SystemNotifications, with their `replaces`:
@@ -51,7 +55,7 @@ Notifications:
   - `show-group` → the session, the kind and the grouped NotificationTexts of the events.
   - `close` → the session.
 - a notification that the desktop closes by itself → the rules get `notificationClosed` with its session.
-- a click on a notification → the same as "Open Window", then it sends the session id to the page on `desktop-bridge:open-session`. On macOS the app first comes in front of the other apps (`app.focus` with `steal`).
+- a click on a notification → the same as "Open Window", then it sends the session id to the page on `desktop-bridge:open-session`. On macOS the app first comes in front of the other apps (`app.focus` with `steal`). On Windows the window comes in front of the other apps, also when another app has the focus.
 - on macOS, with the window hidden, the notifications, the sound request and the remote notification keep the timing of Linux. The app takes no power assertion: it never keeps the Mac awake.
 
 Sound:
@@ -77,7 +81,8 @@ Remote notification:
 Tray:
 
 - each list of the AttentionClient → the TrayIcon gets the icon, the tooltip and the menu of that list. This happens whatever the window focus.
-- the icon file → `menuBarIconFile` on macOS, `trayIconFile` on the other systems (TrayIcon).
+- the icon file → `menuBarIconFile` on macOS, `windowsTrayIconFile` on Windows, `trayIconFile` on Linux (TrayIcon).
+- on Windows, a left click on the tray icon → the same as "Open Window"; a right click opens the tray menu.
 - a session entry of the tray menu → the same as a click on a notification of that session.
 
 ## Rules and invariants
@@ -93,7 +98,7 @@ Tray:
 
 ## Dependencies
 
-- BackendLauncher, LoginShellEnvironment, StartupPage, AppIcon, TrayIcon, MacAppMenu, QuitCheck, NotificationCenterServer
+- BackendLauncher, LoginShellEnvironment, MenuEntry, StartupPage, AppIcon, TrayIcon, MacAppMenu, QuitCheck, NotificationCenterServer
 - DesktopBridge, WindowActions, AttentionClient, NotificationRules, NotificationTexts, SystemNotifications, AttentionIcon, SoundRule, RemoteSettingsStore, NtfyPublisher, RemoteRule, RemoteNotifier
 
 ## Requirements served
@@ -106,5 +111,9 @@ Tray:
 - `plan-app_processes/REQ-26`
 - `plan-input_sound/REQ-1`, `plan-input_sound/REQ-2`, `plan-input_sound/REQ-3`
 - `plan-macos_support/REQ-19`, `plan-macos_support/REQ-20`, `plan-macos_support/REQ-21`, `plan-macos_support/REQ-22`, `plan-macos_support/REQ-23`, `plan-macos_support/REQ-24`, `plan-macos_support/REQ-25`, `plan-macos_support/REQ-26`, `plan-macos_support/REQ-29`, `plan-macos_support/REQ-30`, `plan-macos_support/REQ-31`, `plan-macos_support/REQ-32`, `plan-macos_support/REQ-33`, `plan-macos_support/REQ-34`, `plan-macos_support/REQ-35`, `plan-macos_support/REQ-39`, `plan-macos_support/REQ-40`, `plan-macos_support/REQ-41`, `plan-macos_support/REQ-42`, `plan-macos_support/REQ-44`, `plan-macos_support/REQ-46`, `plan-macos_support/REQ-47`, `plan-macos_support/REQ-48`
+- `plan-windows_native/REQ-19`, `plan-windows_native/REQ-20`, `plan-windows_native/REQ-21`, `plan-windows_native/REQ-22`, `plan-windows_native/REQ-23`, `plan-windows_native/REQ-24`
+- `plan-windows_native/REQ-27`, `plan-windows_native/REQ-30`, `plan-windows_native/REQ-31`, `plan-windows_native/REQ-32`, `plan-windows_native/REQ-33`, `plan-windows_native/REQ-34`
+- `plan-windows_native/REQ-35`, `plan-windows_native/REQ-36`
+- `plan-windows_native/REQ-41`, `plan-windows_native/REQ-42`, `plan-windows_native/REQ-43`, `plan-windows_native/REQ-45`
 - `plan-remote_notifications/REQ-11`, `plan-remote_notifications/REQ-12`, `plan-remote_notifications/REQ-15`, `plan-remote_notifications/REQ-16`, `plan-remote_notifications/REQ-17`
 - `plan-remote_notifications/REQ-19`, `plan-remote_notifications/REQ-20`, `plan-remote_notifications/REQ-26`, `plan-remote_notifications/REQ-28`, `plan-remote_notifications/REQ-29`, `plan-remote_notifications/REQ-37`, `plan-remote_notifications/REQ-38`, `plan-remote_notifications/REQ-39`

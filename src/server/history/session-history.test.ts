@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { snapshotTree, tempDir, userEntry, writeHistorySession } from '../test-support.js';
 import { SessionHistory, defaultClaudeDir } from './session-history.js';
 
+// Linux and macOS only: files made unreadable by their mode, and HOME as the home folder.
+const onWindows = process.platform === 'win32';
+
 let claudeDir: string;
 let history: SessionHistory;
 
@@ -44,7 +47,7 @@ describe('SessionHistory.list', () => {
     expect(await history.list()).toEqual([]);
   });
 
-  it('skips a file that cannot be read', async () => {
+  it.skipIf(onWindows)('skips a file that cannot be read', async () => {
     await writeHistorySession(claudeDir, 'p', 'readable', [userEntry('Ciao', '/work/p')]);
     const locked = await writeHistorySession(claudeDir, 'p', 'locked', [userEntry('Segreto', '/work/p')]);
     await chmod(locked, 0o000);
@@ -55,7 +58,7 @@ describe('SessionHistory.list', () => {
     }
   });
 
-  it('skips a project folder that cannot be read', async () => {
+  it.skipIf(onWindows)('skips a project folder that cannot be read', async () => {
     await writeHistorySession(claudeDir, 'open', 'visible', [userEntry('Ciao', '/work/open')]);
     await writeHistorySession(claudeDir, 'closed', 'hidden', [userEntry('Ciao', '/work/closed')]);
     const closed = path.join(claudeDir, 'projects', 'closed');
@@ -195,7 +198,7 @@ describe('defaultClaudeDir', () => {
     expect(defaultClaudeDir()).toBe('/fixtures/claude');
   });
 
-  it.each([undefined, ''])('is <HOME>/.claude when CLAUDE_CONFIG_DIR is %j', (value) => {
+  it.skipIf(onWindows).each([undefined, ''])('is <HOME>/.claude when CLAUDE_CONFIG_DIR is %j', (value) => {
     if (value === undefined) delete process.env.CLAUDE_CONFIG_DIR;
     else process.env.CLAUDE_CONFIG_DIR = value;
     process.env.HOME = '/fixtures/home';

@@ -36,7 +36,7 @@ async function pastConversation(name: string): Promise<{ folder: string; prompt:
   await mkdir(folder, { recursive: true });
   const id = randomUUID();
   const prompt = `Work in ${name}`;
-  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replaceAll('/', '-'));
+  const dir = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[:\\/]/g, '-'));
   await mkdir(dir, { recursive: true });
   const common = { cwd: folder, sessionId: id, isSidechain: false };
   const lines = [

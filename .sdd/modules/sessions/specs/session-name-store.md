@@ -12,7 +12,9 @@ type: backend service
 
 - `dataDirOf(env?) → string` → the data folder of the client.
   - `AI_CLIENT_DATA_DIR` when set and not empty.
-  - else `<XDG_DATA_HOME>/ai-client`, with `XDG_DATA_HOME` defaulting to `~/.local/share`.
+  - `dataDirOf(env?, platform?)`: `platform` defaults to the server platform.
+  - else, on Windows → `<LOCALAPPDATA>/ai-client`, with `LOCALAPPDATA` defaulting to `<home>/AppData/Local`.
+  - else, on Linux and macOS → `<XDG_DATA_HOME>/ai-client`, with `XDG_DATA_HOME` defaulting to `~/.local/share`.
 - `SessionNameStore.load(dataDir) → Promise<SessionNameStore>` → a store on `<dataDir>/session-names.json`, with the names saved there.
   - missing file, invalid JSON, or a JSON value that is not an object → no names. It never fails.
   - entries whose value is not a non-empty string are ignored.
@@ -42,3 +44,4 @@ type: backend service
 ## Requirements served
 
 - `plan-session_list_improvements/REQ-31`, `plan-session_list_improvements/REQ-32`, `plan-session_list_improvements/REQ-33`, `plan-session_list_improvements/REQ-35`
+- `plan-windows_native/REQ-1`, `plan-windows_native/REQ-9`

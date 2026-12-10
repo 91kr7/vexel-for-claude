@@ -15,8 +15,21 @@ export function hookCommand(serverUrl: string): string {
   return [process.execPath, HOOK_FORWARDER, serverUrl].map(shellQuote).join(' ');
 }
 
-export function buildHookSettings(serverUrl: string): object {
-  const hooks = [{ type: 'command', command: hookCommand(serverUrl), timeout: HOOK_TIMEOUT_SECONDS }];
+// Exec form on Windows: Claude Code runs it with no shell, so with or without Git for Windows.
+function hookHandler(serverUrl: string, platform: NodeJS.Platform): object {
+  if (platform === 'win32') {
+    return { type: 'command', command: process.execPath, args: [HOOK_FORWARDER, serverUrl], timeout: HOOK_TIMEOUT_SECONDS };
+  }
+  return { type: 'command', command: hookCommand(serverUrl), timeout: HOOK_TIMEOUT_SECONDS };
+}
+
+export function buildHookSettings(serverUrl: string, platform: NodeJS.Platform = process.platform): object {
+  return hookSettingsOf(hookHandler(serverUrl, platform));
+}
+
+/** The settings with `handler` on every hook event that the client follows. */
+export function hookSettingsOf(handler: object): object {
+  const hooks = [handler];
   return {
     hooks: {
       UserPromptSubmit: [{ hooks }],

@@ -8,6 +8,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tempDir } from '../test-support.js';
 import { buildHookSettings, hookCommand, writeHookSettings } from './hook-settings.js';
 
+// Linux and macOS only: POSIX file modes.
+const onWindows = process.platform === 'win32';
+
 const SERVER_URL = 'http://127.0.0.1:45678';
 const FORWARDER = fileURLToPath(new URL('./hook-forwarder.mjs', import.meta.url));
 
@@ -40,7 +43,8 @@ function runHookCommand(command: string, stdin: string, env: Record<string, stri
 }
 
 describe('buildHookSettings', () => {
-  const settings = buildHookSettings(SERVER_URL) as { hooks: Record<string, { matcher?: string; hooks: unknown[] }[]> };
+  // Windows has the exec form (hook-settings-windows.test.ts): there the shell form is checked with the Linux platform.
+  const settings = buildHookSettings(SERVER_URL, process.platform === 'win32' ? 'linux' : process.platform) as { hooks: Record<string, { matcher?: string; hooks: unknown[] }[]> };
   const handler = { type: 'command', command: hookCommand(SERVER_URL), timeout: 10 };
 
   // plan-claude_sessions_client/REQ-14: the settings file holds only hooks
@@ -52,7 +56,7 @@ describe('buildHookSettings', () => {
   });
 
   // plan-claude_sessions_client/REQ-14: matchers of HookSettings
-  it('uses the matchers of the contract and one command hook per event', () => {
+  it.skipIf(onWindows)('uses the matchers of the contract and one command hook per event', () => {
     const expectedMatcher: Record<string, string | undefined> = {
       UserPromptSubmit: undefined,
       PreToolUse: '*',
@@ -79,7 +83,7 @@ describe('hookCommand', () => {
 
 describe('writeHookSettings', () => {
   // plan-claude_sessions_client/REQ-14: written in the given folder, mode 0600, with the built content
-  it('writes hook-settings.json in the given folder with mode 0600', async () => {
+  it.skipIf(onWindows)('writes hook-settings.json in the given folder with mode 0600', async () => {
     const dir = await tempDir('ai-client-hooks-test-');
     const file = await writeHookSettings(SERVER_URL, dir);
     expect(file).toBe(path.join(dir, 'hook-settings.json'));
@@ -88,7 +92,7 @@ describe('writeHookSettings', () => {
   });
 
   // plan-claude_sessions_client/REQ-14: default folder is private, under the temp folder, outside ~/.claude
-  it('without a folder, writes in a new ai-client-hooks-* folder under the system temp folder', async () => {
+  it.skipIf(onWindows)('without a folder, writes in a new ai-client-hooks-* folder under the system temp folder', async () => {
     const first = await writeHookSettings(SERVER_URL);
     const second = await writeHookSettings(SERVER_URL);
     for (const file of [first, second]) {

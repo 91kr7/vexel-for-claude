@@ -14,13 +14,16 @@ type: backend function
 - `ProcessKind` → `app-server`, `test-server`, `fake-claude` or `claude-session`.
 
 ```
-fake CLI  = an argument that is or ends with "test-support/fake-claude.mjs"
-test env  = markers.testServer, or markers.claudeCli is or ends with "test-support/fake-claude.mjs"
-server    = argv[0] base name is "node" or "nodejs"
-            and an argument is "src/server/main.ts" or ends with "/src/server/main.ts"
+names P   = the value is P or ends with "/P";
+            on Windows also with "\" in place of "/" and in any letter case
+fake CLI  = an argument names "test-support/fake-claude.mjs"
+test env  = markers.testServer, or markers.claudeCli names "test-support/fake-claude.mjs"
+server    = argv[0] base name is "node" or "nodejs" (Windows: "node.exe" or "node", any case)
+            and an argument names "src/server/main.ts"
             and cwdPackageName = appName
 electron  = (argv[0] base name is "electron"
-             or platform is macOS and argv[0] is or ends with "/Electron.app/Contents/MacOS/Electron")
+             or platform is macOS and argv[0] is or ends with "/Electron.app/Contents/MacOS/Electron"
+             or platform is Windows and argv[0] base name is "electron.exe" or "electron", any case)
             and no argument starts with "--type="
             and cwdPackageName = appName
 
@@ -49,3 +52,4 @@ for each process:
 
 - `plan-app_processes/REQ-2`, `plan-app_processes/REQ-3`, `plan-app_processes/REQ-4`, `plan-app_processes/REQ-5`, `plan-app_processes/REQ-7`
 - `plan-macos_support/REQ-10`
+- `plan-windows_native/REQ-13`

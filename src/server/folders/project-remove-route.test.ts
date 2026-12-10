@@ -6,6 +6,9 @@ import { snapshotTree, tempDir } from '../test-support.js';
 import { ProjectMarkStore } from './project-mark-store.js';
 import { registerProjectRemoveRoute } from './project-remove-route.js';
 
+// Linux and macOS only: Linux folder paths; folder-routes-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 let app: FastifyInstance;
 let marks: ProjectMarkStore;
 let dir: string;
@@ -31,7 +34,7 @@ afterEach(async () => {
 
 describe('POST /api/projects/remove', () => {
   // plan-project_list_actions/REQ-13: the removal is recorded at the current server time and saved
-  it('204 with no body; the folder is removed at the current server time and the file is saved', async () => {
+  it.skipIf(onWindows)('204 with no body; the folder is removed at the current server time and the file is saved', async () => {
     const before = Date.now();
     const response = await post({ folder: '/work/web-dashboard' });
     const after = Date.now();
@@ -44,7 +47,7 @@ describe('POST /api/projects/remove', () => {
   });
 
   // plan-project_list_actions/REQ-19
-  it('clears the favorite mark of the folder', async () => {
+  it.skipIf(onWindows)('clears the favorite mark of the folder', async () => {
     await marks.setFavorite('/work/a', true);
     await marks.setFavorite('/work/b', true);
     expect((await post({ folder: '/work/a' })).statusCode).toBe(204);
@@ -71,7 +74,7 @@ describe('POST /api/projects/remove', () => {
     expect(await readdir(dataDir)).toEqual(['project-marks.json']);
   });
 
-  it('stores the folder as sent', async () => {
+  it.skipIf(onWindows)('stores the folder as sent', async () => {
     await post({ folder: '/work/a/' });
     expect(Object.keys(marks.removals())).toEqual(['/work/a/']);
   });

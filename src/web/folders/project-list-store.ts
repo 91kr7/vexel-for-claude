@@ -6,6 +6,14 @@ export interface Project {
   lastActivity: string;
   available: boolean;
   favorite: boolean;
+  /** "Windows" or a distribution, on a Windows backend. */
+  environment?: string;
+}
+
+/** Key of a project mark, as the server keeps it: the folder, or `<distribution>:<folder>` in a distribution. */
+export function projectKeyOf(project: Pick<Project, 'folder' | 'environment'>): string {
+  const { environment, folder } = project;
+  return environment === undefined || environment === 'Windows' ? folder : `${environment}:${folder}`;
 }
 
 export type ProjectListState = { kind: 'loading' } | { kind: 'ready'; projects: Project[] } | { kind: 'error' };
@@ -14,6 +22,7 @@ interface PastSessionGroupBody {
   folder: string;
   available?: unknown;
   sessions: { lastActivity: string }[];
+  environment?: unknown;
 }
 
 type FetchGroups = () => Promise<unknown>;
@@ -37,19 +46,21 @@ function loadedProjectsOf(groups: PastSessionGroupBody[]): LoadedProject[] {
   return groups.flatMap((group) => {
     const first = group.sessions[0];
     if (first === undefined) return [];
-    return [{ folder: group.folder, lastActivity: first.lastActivity, available: group.available !== false }];
+    const project: LoadedProject = { folder: group.folder, lastActivity: first.lastActivity, available: group.available !== false };
+    if (typeof group.environment === 'string') project.environment = group.environment;
+    return [project];
   });
 }
 
 function isRemoved(project: LoadedProject, marks: MarkSnapshot | undefined): boolean {
-  const removedAt = marks?.removed?.get(project.folder);
+  const removedAt = marks?.removed?.get(projectKeyOf(project));
   return removedAt !== undefined && Date.parse(removedAt) >= Date.parse(project.lastActivity);
 }
 
 function markedProjectsOf(loaded: LoadedProject[], marks: MarkSnapshot | undefined): Project[] {
   const projects = loaded
     .filter((project) => !isRemoved(project, marks))
-    .map((project) => ({ ...project, favorite: marks?.favorites.has(project.folder) === true }));
+    .map((project) => ({ ...project, favorite: marks?.favorites.has(projectKeyOf(project)) === true }));
   return [...projects.filter((project) => project.favorite), ...projects.filter((project) => !project.favorite)];
 }
 

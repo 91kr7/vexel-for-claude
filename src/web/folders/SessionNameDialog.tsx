@@ -34,7 +34,11 @@ export function SessionNameDialog({ project, onStarted, onCancel }: SessionNameD
       const response = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: project.folder, name: sessionNameOf(name) }),
+        body: JSON.stringify({
+          path: project.folder,
+          name: sessionNameOf(name),
+          ...(project.environment !== undefined && { environment: project.environment }),
+        }),
       });
       if (response.ok) {
         const { id } = (await response.json()) as { id: string };
@@ -64,6 +68,7 @@ export function SessionNameDialog({ project, onStarted, onCancel }: SessionNameD
           <span className="project-row-path" title={project.folder}>
             {project.folder}
           </span>
+          {project.environment !== undefined && <span className="mono-chip project-row-environment">{project.environment}</span>}
         </span>
       </div>
       <label className="field">

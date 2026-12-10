@@ -16,6 +16,7 @@ Description:
 
 Props:
 - `folder` → the folder of the project.
+- `environment?` → the environment of the project, on a Windows backend.
 - `favorite` → `true` when the project is marked. The star is filled when marked, an outline when not.
 
 Shows:
@@ -29,7 +30,7 @@ Shows:
 - an ErrorMessage "Could not change the favorite mark." after a failed request. A new press clears it.
 
 Actions:
-- press → `PUT /api/projects/favorite` with `{ folder, favorite: !favorite }`.
+- press → `PUT /api/projects/favorite` with `{ folder, favorite: !favorite }`, plus `environment` when it is set.
   - `204` → nothing more: the change reaches the row through ProjectMarkLiveStore.
   - any other answer, or a network error → the error above.
 - Enter or Space on the focused button presses it.
@@ -49,3 +50,4 @@ Actions:
 
 - `plan-project_list_actions/REQ-23`, `plan-project_list_actions/REQ-31`, `plan-project_list_actions/REQ-32`
 - `plan-ui_restyle/REQ-14`, `plan-ui_restyle/REQ-15`, `plan-ui_restyle/REQ-16`, `plan-ui_restyle/REQ-17`, `plan-ui_restyle/REQ-18`, `plan-ui_restyle/REQ-24`, `plan-ui_restyle/REQ-25`, `plan-ui_restyle/REQ-26`, `plan-ui_restyle/REQ-27`, `plan-ui_restyle/REQ-28`
+- `plan-windows_native/REQ-78`

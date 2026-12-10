@@ -13,6 +13,11 @@ type: REST endpoint
 - `GET /api/git/repository?path=<absolute path>` → the detection of the folder `path`, normalized (no trailing slash, no `.` or `..`).
   - `200` → body `{ status: "repositories", repositories: [{ root, name, path, branch | error }] }` or `{ status: "none" }`, as detectRepositories gives them. `none` also when git is not installed.
   - `400` → `path` is missing or not absolute. Body: `{ error: "invalid_path" }`.
+- every request takes an optional `environment` → on a Windows backend, the environment of the folder, by GitEnvironment `gitTargetOf`:
+  - missing or `Windows` → as before: `path` is a folder of the server's machine.
+  - a distribution → `path` is a Linux path of it (normalized), and git runs inside it. A `path` that is not an absolute Linux path → `400` `{ error: "invalid_path" }`.
+  - another value (not a valid distribution name) → `400` `{ error: "invalid_environment" }`.
+  - on Linux and macOS `environment` is ignored.
 
 ## Rules and invariants
 
@@ -23,9 +28,10 @@ type: REST endpoint
 
 ## Dependencies
 
-- detectRepositories, GitRunner
+- detectRepositories, GitRunner, GitEnvironment
 
 ## Requirements served
 
 - `plan-git_explorer/REQ-4`, `plan-git_explorer/REQ-6`
+- `plan-windows_native/REQ-79`
 - `plan-multi_repo_workspace/REQ-5`, `plan-multi_repo_workspace/REQ-6`, `plan-multi_repo_workspace/REQ-9`, `plan-multi_repo_workspace/REQ-10`

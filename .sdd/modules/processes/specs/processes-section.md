@@ -25,6 +25,7 @@ Shows:
 - no rows → AreaState `empty`, compact, one line: "No app processes are running."
 - else the list "Processes", one row per process in the order of the server:
   - the kind: "App server", "Test server", "Fake Claude" or "Claude session".
+  - the environment of the row, when it has one (only a Windows backend gives it), as a mark: "Windows" or the name of the distribution, with the tooltip "Environment: <name>".
   - the marks, when true: "This instance", "Hosted here", "Hanging".
   - the details: the session label, "PID <pid>", "Port <port>", "Running <runningTimeText>", the folder. A missing value shows nothing.
   - a "Terminate" button (rose, compact) on every row, the current instance included. While its terminate runs it is busy: disabled, with a spinner.
@@ -66,3 +67,4 @@ Keyboard:
 ## Requirements served
 
 - `plan-app_processes/REQ-10`, `plan-app_processes/REQ-11`, `plan-app_processes/REQ-12`, `plan-app_processes/REQ-13`, `plan-app_processes/REQ-14`, `plan-app_processes/REQ-15`, `plan-app_processes/REQ-16`, `plan-app_processes/REQ-17`, `plan-app_processes/REQ-18`, `plan-app_processes/REQ-19`, `plan-app_processes/REQ-21`, `plan-app_processes/REQ-22`, `plan-app_processes/REQ-23`, `plan-app_processes/REQ-26`, `plan-app_processes/REQ-31`, `plan-app_processes/REQ-32`, `plan-app_processes/REQ-33`, `plan-app_processes/REQ-34`
+- `plan-windows_native/REQ-80`

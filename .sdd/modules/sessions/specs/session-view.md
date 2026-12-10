@@ -78,6 +78,12 @@ Actions:
   - ⌘C → copies the terminal selection to the clipboard. Nothing goes to the pty.
   - ⌘V → pastes the clipboard text as a paste (bracketed paste marks when Claude Code turned them on).
   - ⌘C, ⌘V, ⌘X, ⌘Z and ⌘A (useShortcutKeys `isMacEditingKey`) are never taken by a map key, a user key included.
+- typing on a Windows backend (PagePlatform `isWindowsBackend()`), in the desktop app and in the browser client:
+  - Ctrl with a key → goes to the pty as on Linux, e.g. Ctrl+C sends `\x03`, Ctrl+V sends `\x16`.
+  - AltGr with a key (Windows reports it as Ctrl+Alt) → types the character of the keyboard layout, and never runs a map key or a terminal row. e.g. on the Italian layout AltGr+ò → `@`, AltGr+Shift+è → `{`.
+  - Ctrl+Shift+C (no Alt, no Meta) → copies the terminal selection to the clipboard; with no selection nothing is copied. Nothing goes to the pty and the browser default is prevented.
+  - Ctrl+Shift+V (no Alt, no Meta) → pastes the clipboard text as a paste (bracketed paste marks when Claude Code turned them on). An empty clipboard pastes nothing. The browser default is prevented, so the text goes in once.
+  - Ctrl+Shift+C and Ctrl+Shift+V are checked before the terminal rows. Linux and macOS keep their behaviour for these keys.
 - "Smaller text", the default size button and "Larger text" of the TerminalZoomControls → `smaller()`, `reset()` and `larger()` of TerminalFontSizeStore.
 - a change of the TerminalFontSizeStore size → the terminal shows its text at the new size and fits the panel again. A new number of rows or columns goes to the pty as `resize`. This also holds for the terminal of an ended session.
 - "Search" → opens the search box and focuses its field.
@@ -90,6 +96,7 @@ Actions:
 - the search also works on the terminal of an ended session.
 - drop of files on the panel (a drag whose data types include `Files`) → the page default is prevented (the file never opens). Then:
   - desktop app, session not `ended` → the absolute path of each file and folder, in drop order, from the path lookup; files with an empty path are left out. With at least one path → the text of droppedPathsText goes to the terminal as a paste: wrapped in bracketed paste marks when Claude Code turned bracketed paste mode on, plain otherwise, then sent to the pty as `input`. No Enter is added. The terminal gets the focus.
+  - desktop app, hosted WSL session (Windows backend, `environment` set and not `"Windows"`), not `ended` → the paths first go to DroppedPathRoute (module wsl); the paths it gives get the Linux quoting (droppedPathsText `{ linux: true }`) and the same paste. The route fails or answers an error → nothing is inserted. e.g. `C:\Users\me\My Docs\plan.md` → `'/mnt/c/Users/me/My Docs/plan.md' `.
   - desktop app, session `ended` → nothing is inserted and nothing goes to the pty.
   - browser client → nothing is inserted and nothing goes to the pty; the message above shows.
 - a drag that carries no files (e.g. text) → the panel does not change it: no drop state, no message.
@@ -123,6 +130,7 @@ Actions:
 
 - AttachSessionRoute
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText
+- DroppedPathRoute (module wsl)
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
 - SessionHeader, SessionFooter, StopSessionButton, Avatar (`folderNameOf`)
@@ -153,3 +161,5 @@ Actions:
 - `plan-terminal_overflow/REQ-1` to `plan-terminal_overflow/REQ-10`
 - `plan-terminal_clip/REQ-1` to `plan-terminal_clip/REQ-12`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
+- `plan-windows_native/REQ-50`, `plan-windows_native/REQ-54`, `plan-windows_native/REQ-55`
+- `plan-windows_native/REQ-76`

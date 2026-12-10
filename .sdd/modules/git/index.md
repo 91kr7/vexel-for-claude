@@ -2,7 +2,8 @@
 
 | Component | Type | Path | Responsibility | Spec |
 |-----------|------|------|----------------|------|
-| GitRunner | backend service | `src/server/git/git-runner.ts` | Runs read-only git commands of a fixed list (`log` and `diff-tree` included), with `--no-optional-locks`, a 10 s timeout and a 5 MB output cap (error, or truncated output on request); git errors with their message | `specs/git-runner.md` |
+| GitRunner | backend service | `src/server/git/git-runner.ts` | Runs read-only git commands of a fixed list (`log` and `diff-tree` included), with `--no-optional-locks`, a 10 s timeout and a 5 MB output cap (error, or truncated output on request); git errors with their message; on a Windows backend, the git of a WSL distribution through `wsl.exe` | `specs/git-runner.md` |
+| GitEnvironment | backend function | `src/server/git/git-environment.ts` | Target of a git request from its path and environment: the folder, the runner and the folder functions of the server's machine or of a WSL distribution (`\\wsl.localhost` or drive reads, POSIX paths) | `specs/git-environment.md` |
 | lookupRepository | backend function | `src/server/git/repository-lookup.ts` | Repository root and branch (or detached hash) of a folder, or "none" | `specs/repository-lookup.md` |
 | parseStatus | backend function | `src/server/git/status-parser.ts` | Changed files of `git status --porcelain=v2 -z`: path, old path of a rename, group and kind | `specs/status-parser.md` |
 | lookupChanges | backend function | `src/server/git/changes-lookup.ts` | Uncommitted changes of the whole repository of a folder, untracked files included | `specs/changes-lookup.md` |

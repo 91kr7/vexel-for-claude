@@ -12,6 +12,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleStarter, MAC_APP_BUNDLE } from './mac-app-bundle.js';
 import { applicationsDir, installMenuEntry, menuEntryContent } from './menu-entry.js';
 
+// Linux and macOS only: the .desktop entry and its shell command; menu-entry-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 let tmp: string;
 
@@ -116,7 +119,7 @@ describe('menuEntryContent', () => {
     expect(keys.get('StartupWMClass')).toBe('ai-client');
   });
 
-  it('points Icon to the absolute path of the AppIcon SVG in the repository', () => {
+  it.skipIf(onWindows)('points Icon to the absolute path of the AppIcon SVG in the repository', () => {
     const keys = parseEntry(menuEntryContent({ ...options, repoRoot }));
     const icon = unescapeValue(keys.get('Icon') ?? '');
     expect(icon).toBe(path.join(repoRoot, 'src/desktop/icons/vexel-for-claude.svg'));
@@ -129,14 +132,14 @@ describe('menuEntryContent', () => {
     expect(paths.filter((arg) => !path.isAbsolute(arg))).toEqual([]);
   });
 
-  it('Exec runs Electron with --no-sandbox on the repository with AI_CLIENT_NODE', async () => {
+  it.skipIf(onWindows)('Exec runs Electron with --no-sandbox on the repository with AI_CLIENT_NODE', async () => {
     const { electronPath, output } = await fakeElectron(path.join(tmp, 'plain'));
     const exec = parseEntry(menuEntryContent({ ...options, electronPath })).get('Exec') ?? '';
     await runExec(exec);
     expect((await readFile(output, 'utf8')).split('\n').filter(Boolean)).toEqual([options.nodePath, '--no-sandbox', options.repoRoot]);
   });
 
-  it('Exec quotes paths with spaces and shell special characters', async () => {
+  it.skipIf(onWindows)('Exec quotes paths with spaces and shell special characters', async () => {
     const { electronPath, output } = await fakeElectron(path.join(tmp, 'my apps $HOME'));
     const special = { repoRoot: `/home/user/my "repo" $HOME \`x\` \\ (a);b&c`, electronPath, nodePath: '/opt/my node/bin/node' };
     const exec = parseEntry(menuEntryContent(special)).get('Exec') ?? '';
@@ -144,7 +147,7 @@ describe('menuEntryContent', () => {
     expect((await readFile(output, 'utf8')).split('\n').filter(Boolean)).toEqual([special.nodePath, '--no-sandbox', special.repoRoot]);
   });
 
-  it('Exec escapes a literal percent sign', async () => {
+  it.skipIf(onWindows)('Exec escapes a literal percent sign', async () => {
     const { electronPath, output } = await fakeElectron(path.join(tmp, 'percent'));
     const withPercent = { ...options, repoRoot: '/home/user/repo 100%', electronPath };
     await runExec(parseEntry(menuEntryContent(withPercent)).get('Exec') ?? '');
@@ -157,7 +160,7 @@ describe('applicationsDir', () => {
     expect(applicationsDir({ AI_CLIENT_APPLICATIONS_DIR: '/tmp/apps', XDG_DATA_HOME: '/tmp/xdg', HOME: os.homedir() })).toBe('/tmp/apps');
   });
 
-  it('else uses XDG_DATA_HOME/applications', () => {
+  it.skipIf(onWindows)('else uses XDG_DATA_HOME/applications', () => {
     expect(applicationsDir({ XDG_DATA_HOME: '/tmp/xdg', HOME: os.homedir() }, 'linux')).toBe('/tmp/xdg/applications');
   });
 
@@ -202,7 +205,7 @@ describe('installMenuEntry', () => {
 });
 
 describe('install command', () => {
-  it.skipIf(process.platform === 'darwin')('installs the entry in applicationsDir with the running Node and the repository Electron, and prints the path', async () => {
+  it.skipIf(process.platform === 'darwin' || onWindows)('installs the entry in applicationsDir with the running Node and the repository Electron, and prints the path', async () => {
     const home = path.join(tmp, 'home');
     const targetDir = path.join(tmp, 'command-applications');
     await mkdir(home);

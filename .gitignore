@@ -11,3 +11,6 @@ playwright/.cache/
 .vscode/
 .env
 .env.*
+
+# Working area of the agents
+workind_dir/

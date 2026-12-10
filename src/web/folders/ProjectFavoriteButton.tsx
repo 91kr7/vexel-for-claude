@@ -4,7 +4,7 @@ import { StarIcon } from '../icons/Icons';
 
 const FAVORITE_FAILED = 'Could not change the favorite mark.';
 
-export function ProjectFavoriteButton({ folder, favorite }: { folder: string; favorite: boolean }) {
+export function ProjectFavoriteButton({ folder, environment, favorite }: { folder: string; environment?: string | undefined; favorite: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [pop, setPop] = useState(false);
@@ -30,7 +30,7 @@ export function ProjectFavoriteButton({ folder, favorite }: { folder: string; fa
       const response = await fetch('/api/projects/favorite', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder, favorite: !favorite }),
+        body: JSON.stringify({ folder, favorite: !favorite, ...(environment !== undefined && { environment }) }),
       });
       if (response.status !== 204) fail();
     } catch {

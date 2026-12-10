@@ -104,7 +104,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${port}`;
   server = spawn(path.join(repoRoot, 'node_modules/.bin/tsx'), ['src/server/main.ts'], {
     cwd: repoRoot,
-    env: { ...process.env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, FAKE_CLI_MARK: 'server-env', CLAUDE_CONFIG_DIR: claudeDir },
+    env: { ...process.env, PORT: String(port), AI_CLIENT_CLAUDE_CLI: FAKE_CLI, FAKE_CLI_MARK: 'server-env', CLAUDE_CONFIG_DIR: claudeDir, AI_CLIENT_DATA_DIR: await tempDir('ai-client-data-') },
     stdio: 'ignore',
   });
   let healthy = false;

@@ -93,9 +93,11 @@ interface ChangesTabProps {
   colors?: readonly string[];
   /** Groups by repository; default: more than one repository. */
   several?: boolean;
+  /** Environment of the session, sent with the diff request. */
+  environment?: string;
 }
 
-export function ChangesTab({ repositories, changes, colors, several = repositories.length > 1 }: ChangesTabProps) {
+export function ChangesTab({ repositories, changes, colors, several = repositories.length > 1, environment }: ChangesTabProps) {
   const [selectedKey, setSelectedKey] = useState<SelectionKey>();
   // After a refresh the selection follows the same repository, group and path, else it closes.
   const selectedIndex = selectedKey === undefined ? -1 : repositories.findIndex((repository) => repository.root === selectedKey.root);
@@ -105,7 +107,7 @@ export function ChangesTab({ repositories, changes, colors, several = repositori
       ? selectedState.changes.find((entry) => entry.group === selectedKey.group && entry.path === selectedKey.path)
       : undefined;
   if (selectedKey !== undefined && selected === undefined && selectedState?.status !== 'loading') setSelectedKey(undefined);
-  const diff = useFileDiff(selectedKey?.root ?? '', selected);
+  const diff = useFileDiff(selectedKey?.root ?? '', selected, environment);
   const select = (root: string) => (entry: ChangeEntry) => setSelectedKey({ root, group: entry.group, path: entry.path });
   const selectedIn = (root: string) => (selectedKey?.root === root ? selected : undefined);
 

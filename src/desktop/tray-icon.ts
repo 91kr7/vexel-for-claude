@@ -21,6 +21,10 @@ export function trayIconFile(waitingCount: number): string {
   return waitingCount === 0 ? 'vexel-for-claude.png' : 'vexel-for-claude-attention.png';
 }
 
+export function windowsTrayIconFile(waitingCount: number): string {
+  return waitingCount === 0 ? 'vexel-for-claude.ico' : 'vexel-for-claude-attention.ico';
+}
+
 export function menuBarIconFile(waitingCount: number): string {
   return waitingCount === 0 ? 'vexel-for-claude-menu-barTemplate.png' : 'vexel-for-claude-menu-bar-attentionTemplate.png';
 }

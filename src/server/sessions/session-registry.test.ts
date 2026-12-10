@@ -16,6 +16,9 @@ import {
 } from '../test-support.js';
 import { type Session, SessionRegistry } from './session-registry.js';
 
+// Linux and macOS only: shell scripts and the Node fake CLI as commands, and POSIX signals; session-registry-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 const started: Session[] = [];
 let workDir: string;
 
@@ -70,25 +73,25 @@ describe('SessionRegistry command', () => {
     process.env.PATH = savedEnv.path;
   });
 
-  it('uses AI_CLIENT_CLAUDE_CLI when it is set', async () => {
+  it.skipIf(onWindows)('uses AI_CLIENT_CLAUDE_CLI when it is set', async () => {
     process.env.AI_CLIENT_CLAUDE_CLI = customCli;
     const viewer = await attachReady(startFake(new SessionRegistry()));
     expect(viewer.text).toContain('MARK:custom');
   });
 
-  it('uses `claude` when AI_CLIENT_CLAUDE_CLI is not set', async () => {
+  it.skipIf(onWindows)('uses `claude` when AI_CLIENT_CLAUDE_CLI is not set', async () => {
     delete process.env.AI_CLIENT_CLAUDE_CLI;
     const viewer = await attachReady(startFake(new SessionRegistry()));
     expect(viewer.text).toContain('MARK:default-claude');
   });
 
-  it('uses `claude` when AI_CLIENT_CLAUDE_CLI is empty', async () => {
+  it.skipIf(onWindows)('uses `claude` when AI_CLIENT_CLAUDE_CLI is empty', async () => {
     process.env.AI_CLIENT_CLAUDE_CLI = '';
     const viewer = await attachReady(startFake(new SessionRegistry()));
     expect(viewer.text).toContain('MARK:default-claude');
   });
 
-  it('options.command wins over the environment variable', async () => {
+  it.skipIf(onWindows)('options.command wins over the environment variable', async () => {
     delete process.env.AI_CLIENT_CLAUDE_CLI;
     const viewer = await attachReady(startFake(new SessionRegistry({ command: customCli })));
     expect(viewer.text).toContain('MARK:custom');
@@ -96,14 +99,14 @@ describe('SessionRegistry command', () => {
 });
 
 describe('SessionRegistry.start', () => {
-  it('spawns the CLI in the given folder, with no arguments, at 120x30', async () => {
+  it.skipIf(onWindows)('spawns the CLI in the given folder, with no arguments, at 120x30', async () => {
     const viewer = await attachReady(startFake());
     expect(viewer.text).toContain(`CWD:${workDir}`);
     expect(viewer.text).toContain('ARGS:[]');
     expect(viewer.text).toContain('SIZE:120x30');
   });
 
-  it('passes the server environment plus TERM and COLORTERM', async () => {
+  it.skipIf(onWindows)('passes the server environment plus TERM and COLORTERM', async () => {
     const saved = { term: process.env.TERM, color: process.env.COLORTERM, mark: process.env.FAKE_CLI_MARK };
     process.env.TERM = 'dumb';
     process.env.COLORTERM = '';
@@ -121,7 +124,7 @@ describe('SessionRegistry.start', () => {
     }
   });
 
-  it('gives each session a new UUID and keeps it by id', () => {
+  it.skipIf(onWindows)('gives each session a new UUID and keeps it by id', () => {
     const registry = new SessionRegistry({ command: FAKE_CLI });
     const a = startFake(registry);
     const b = startFake(registry);
@@ -139,14 +142,14 @@ describe('SessionRegistry.start', () => {
   });
 
   // plan-claude_sessions_client/REQ-14: the CLI starts with the hook settings file and nothing else
-  it('passes only --settings <settingsPath> when settingsPath is set', async () => {
+  it.skipIf(onWindows)('passes only --settings <settingsPath> when settingsPath is set', async () => {
     const registry = new SessionRegistry({ command: FAKE_CLI, settingsPath: '/tmp/hooks dir/hook-settings.json' });
     const viewer = await attachReady(startFake(registry));
     expect(viewer.text).toContain('ARGS:["--settings","/tmp/hooks dir/hook-settings.json"]');
   });
 
   // plan-claude_sessions_client/REQ-14: each hook names its session through AI_CLIENT_SESSION_ID
-  it('puts the session id in AI_CLIENT_SESSION_ID', async () => {
+  it.skipIf(onWindows)('puts the session id in AI_CLIENT_SESSION_ID', async () => {
     const binDir = await tempDir('ai-client-bin-');
     const cli = path.join(binDir, 'session-id-cli');
     await writeFile(cli, `#!/bin/sh\nFAKE_CLI_MARK="$AI_CLIENT_SESSION_ID" exec node ${FAKE_CLI} "$@"\n`);
@@ -165,26 +168,26 @@ describe('SessionRegistry resume, pid and list', () => {
   };
 
   // plan-claude_sessions_client/REQ-25, REQ-26
-  it('passes --resume <sessionId> after --settings, and nothing else', async () => {
+  it.skipIf(onWindows)('passes --resume <sessionId> after --settings, and nothing else', async () => {
     const registry = new SessionRegistry({ command: FAKE_CLI, settingsPath: '/tmp/hooks/hook-settings.json' });
     const viewer = await attachReady(startResumed(registry, { sessionId: 'past-123', firstUserMessage: 'Ciao' }));
     expect(viewer.text).toContain('ARGS:["--settings","/tmp/hooks/hook-settings.json","--resume","past-123"]');
     expect(viewer.text).toContain(`CWD:${workDir}`);
   });
 
-  it('passes only --resume <sessionId> when settingsPath is not set', async () => {
+  it.skipIf(onWindows)('passes only --resume <sessionId> when settingsPath is not set', async () => {
     const viewer = await attachReady(startResumed(new SessionRegistry({ command: FAKE_CLI }), { sessionId: 'past-456' }));
     expect(viewer.text).toContain('ARGS:["--resume","past-456"]');
   });
 
-  it('keeps the resume data in resumedFrom, undefined for a new session', () => {
+  it.skipIf(onWindows)('keeps the resume data in resumedFrom, undefined for a new session', () => {
     const registry = new SessionRegistry({ command: FAKE_CLI });
     const resume = { sessionId: 'past-789', firstUserMessage: 'Correggi il bug' };
     expect(startResumed(registry, resume).resumedFrom).toEqual(resume);
     expect(startFake(registry).resumedFrom).toBeUndefined();
   });
 
-  it('gives the pid of the CLI process', async () => {
+  it.skipIf(onWindows)('gives the pid of the CLI process', async () => {
     const session = startFake();
     await attachReady(session);
     expect(session.pid).toBeGreaterThan(0);
@@ -201,7 +204,7 @@ describe('SessionRegistry resume, pid and list', () => {
     }, 'process gone');
   });
 
-  it('list gives every session in start order, ended ones included', async () => {
+  it.skipIf(onWindows)('list gives every session in start order, ended ones included', async () => {
     const registry = new SessionRegistry({ command: FAKE_CLI });
     const a = startFake(registry);
     const b = startResumed(registry, { sessionId: 'past-list' });
@@ -213,7 +216,7 @@ describe('SessionRegistry resume, pid and list', () => {
   });
 
   // plan-claude_sessions_client/REQ-29
-  it('hostedPids gives the pid of every session whose process has not ended', async () => {
+  it.skipIf(onWindows)('hostedPids gives the pid of every session whose process has not ended', async () => {
     const registry = new SessionRegistry({ command: FAKE_CLI });
     expect(registry.hostedPids()).toEqual([]);
     const a = startFake(registry);
@@ -227,7 +230,7 @@ describe('SessionRegistry resume, pid and list', () => {
 
 describe('SessionRegistry.onSessionStart', () => {
   // plan-claude_sessions_client/REQ-14: listeners see each started session before start returns
-  it('calls each listener with the session before start returns, until unsubscribed', () => {
+  it.skipIf(onWindows)('calls each listener with the session before start returns, until unsubscribed', () => {
     const registry = new SessionRegistry({ command: FAKE_CLI });
     const seen: Session[] = [];
     const unsubscribe = registry.onSessionStart((session) => {
@@ -244,7 +247,7 @@ describe('SessionRegistry.onSessionStart', () => {
 
 describe('Session.onExit', () => {
   // plan-claude_sessions_client/REQ-14: process exit is reported once
-  it('calls the listener once when the process ends; a listener added after the end is never called', async () => {
+  it.skipIf(onWindows)('calls the listener once when the process ends; a listener added after the end is never called', async () => {
     const session = startFake();
     let calls = 0;
     let removedCalls = 0;
@@ -265,7 +268,7 @@ describe('Session.onExit', () => {
 });
 
 describe('Session input and size', () => {
-  it('the registry writes nothing to the pty on its own', async () => {
+  it.skipIf(onWindows)('the registry writes nothing to the pty on its own', async () => {
     const session = startFake();
     const viewer = await attachReady(session);
     session.resize(100, 40);
@@ -274,7 +277,7 @@ describe('Session input and size', () => {
     expect(receivedInput(viewer.text)).toEqual([]);
   });
 
-  it('write sends the data unchanged, control characters and Esc included', async () => {
+  it.skipIf(onWindows)('write sends the data unchanged, control characters and Esc included', async () => {
     const session = startFake();
     const viewer = await attachReady(session);
     const data = 'héllo\x1b\x03\t/help\r';
@@ -283,14 +286,14 @@ describe('Session input and size', () => {
     expect(receivedInput(viewer.text).join('')).toBe(hex(data));
   });
 
-  it('resize resizes the pty', async () => {
+  it.skipIf(onWindows)('resize resizes the pty', async () => {
     const session = startFake();
     const viewer = await attachReady(session);
     session.resize(90, 20);
     await waitFor(() => viewer.text.includes('WINCH:90x20'), 'pty resize');
   });
 
-  it('resize also resizes the mirror', async () => {
+  it.skipIf(onWindows)('resize also resizes the mirror', async () => {
     const session = startFake();
     const viewer = await attachReady(session);
     session.resize(50, 20);
@@ -303,7 +306,7 @@ describe('Session input and size', () => {
     expect(lines, 'LINE: plus 70 characters wraps at 50 columns').toContain(`LINE:${'y'.repeat(45)}`);
   });
 
-  it('exited becomes true when the process ends; write and resize then have no effect', async () => {
+  it.skipIf(onWindows)('exited becomes true when the process ends; write and resize then have no effect', async () => {
     const registry = new SessionRegistry({ command: FAKE_CLI });
     const session = startFake(registry);
     const viewer = await attachReady(session);
@@ -317,7 +320,7 @@ describe('Session input and size', () => {
   });
 
   // spec Session: resize has no effect, and never throws, when the pty closed before the exit event (TD-2)
-  it('resize does not throw when the pty is already closed before the exit event', async () => {
+  it.skipIf(onWindows)('resize does not throw when the pty is already closed before the exit event', async () => {
     const session = startFake();
     await attachReady(session);
     const probe = nodePty.spawn('true', [], {});
@@ -336,7 +339,7 @@ describe('Session input and size', () => {
 });
 
 describe('Session.attach', () => {
-  it('first send is the snapshot with the output produced before attach', async () => {
+  it.skipIf(onWindows)('first send is the snapshot with the output produced before attach', async () => {
     const session = startFake();
     await attachReady(session);
     const late = new RecordingViewer();
@@ -346,7 +349,7 @@ describe('Session.attach', () => {
     expect(late.frames[0]).toContain('READY');
   });
 
-  it('then forwards live output', async () => {
+  it.skipIf(onWindows)('then forwards live output', async () => {
     const session = startFake();
     const viewer = await attachReady(session);
     const before = viewer.frames.length;
@@ -354,7 +357,7 @@ describe('Session.attach', () => {
     await waitFor(() => viewer.frames.slice(before).join('').includes('LINE:live'), 'live output');
   });
 
-  it('pty output reaches the mirror when no viewer is attached', async () => {
+  it.skipIf(onWindows)('pty output reaches the mirror when no viewer is attached', async () => {
     const session = startFake();
     await delay(800);
     session.write('unseen\r');
@@ -366,7 +369,7 @@ describe('Session.attach', () => {
     expect(viewer.frames[0]).toContain('LINE:unseen');
   });
 
-  it('snapshot plus live output lose and repeat nothing while output flows', async () => {
+  it.skipIf(onWindows)('snapshot plus live output lose and repeat nothing while output flows', async () => {
     const session = startFake();
     await attachReady(session);
     session.write('COUNT\r');
@@ -379,7 +382,7 @@ describe('Session.attach', () => {
     expect(numberedLines).toEqual(expected);
   });
 
-  it('several viewers each get the full sequence', async () => {
+  it.skipIf(onWindows)('several viewers each get the full sequence', async () => {
     const session = startFake();
     const first = await attachReady(session);
     const second = await attachReady(session);
@@ -387,7 +390,7 @@ describe('Session.attach', () => {
     await waitFor(() => first.text.includes('LINE:both') && second.text.includes('LINE:both'), 'both viewers');
   });
 
-  it('detach stops delivery and the process keeps running', async () => {
+  it.skipIf(onWindows)('detach stops delivery and the process keeps running', async () => {
     const session = startFake();
     const leaving = await attachReady(session);
     const staying = await attachReady(session);
@@ -401,7 +404,7 @@ describe('Session.attach', () => {
     expect(session.exited).toBe(false);
   });
 
-  it('detaching every viewer never stops the process', async () => {
+  it.skipIf(onWindows)('detaching every viewer never stops the process', async () => {
     const session = startFake();
     const viewer = new RecordingViewer();
     const detach = session.attach(viewer);
@@ -415,7 +418,7 @@ describe('Session.attach', () => {
     await waitFor(() => again.text.includes('LINE:still-here'), 'process still answers');
   });
 
-  it('calls end() once when the process ends', async () => {
+  it.skipIf(onWindows)('calls end() once when the process ends', async () => {
     const session = startFake();
     const viewer = await attachReady(session);
     session.write('/exit\r');
@@ -424,7 +427,7 @@ describe('Session.attach', () => {
     expect(viewer.ended).toBe(1);
   });
 
-  it('attaching to an ended session sends the snapshot, then end()', async () => {
+  it.skipIf(onWindows)('attaching to an ended session sends the snapshot, then end()', async () => {
     const session = startFake();
     await attachReady(session);
     session.write('/exit\r');
@@ -478,7 +481,7 @@ describe('Session.stop', () => {
   const sigterms = (viewer: RecordingViewer) => viewer.text.split('GOT-SIGTERM').length - 1;
 
   // plan-claude_sessions_client/REQ-23, SessionRegistry: stop() sends SIGTERM and the end follows the normal path
-  it('sends SIGTERM; a process that ends on it exits with onExit and viewer end()', async () => {
+  it.skipIf(onWindows)('sends SIGTERM; a process that ends on it exits with onExit and viewer end()', async () => {
     const { session, viewer, exits } = await startStoppable(exitsOnSigterm, 10_000);
     session.stop();
     await waitFor(() => session.exited, 'exit on SIGTERM', 3000);
@@ -489,7 +492,7 @@ describe('Session.stop', () => {
   });
 
   // plan-claude_sessions_client/REQ-23, SessionRegistry: SIGKILL after stopTimeoutMs when the process is still alive
-  it('sends SIGKILL after stopTimeoutMs to a process that survives SIGTERM', async () => {
+  it.skipIf(onWindows)('sends SIGKILL after stopTimeoutMs to a process that survives SIGTERM', async () => {
     const { session, viewer, exits } = await startStoppable(ignoresSigterm, 1000);
     session.stop();
     await waitFor(() => sigterms(viewer) === 1, 'SIGTERM received');
@@ -502,7 +505,7 @@ describe('Session.stop', () => {
   });
 
   // plan-claude_sessions_client/REQ-23, SessionRegistry: stopTimeoutMs defaults to 5000
-  it('waits 5 seconds by default before SIGKILL', async () => {
+  it.skipIf(onWindows)('waits 5 seconds by default before SIGKILL', async () => {
     const { session, viewer } = await startStoppable(ignoresSigterm);
     const stoppedAt = Date.now();
     session.stop();
@@ -514,7 +517,7 @@ describe('Session.stop', () => {
   }, 15_000);
 
   // plan-claude_sessions_client/REQ-23, SessionRegistry: stop() while a previous stop() waits has no effect
-  it('a second stop() while the first waits sends no signal and does not delay SIGKILL', async () => {
+  it.skipIf(onWindows)('a second stop() while the first waits sends no signal and does not delay SIGKILL', async () => {
     const { session, viewer } = await startStoppable(ignoresSigterm, 1000);
     const stoppedAt = Date.now();
     session.stop();
@@ -527,7 +530,7 @@ describe('Session.stop', () => {
   });
 
   // plan-claude_sessions_client/REQ-23, SessionRegistry: stop() after the process ended has no effect
-  it('stop() after the process ended has no effect', async () => {
+  it.skipIf(onWindows)('stop() after the process ended has no effect', async () => {
     const { session, viewer, exits } = await startStoppable(FAKE_CLI);
     session.write('/exit\r');
     await waitFor(() => session.exited, 'exit');
@@ -540,7 +543,7 @@ describe('Session.stop', () => {
   });
 
   // plan-session_notifications/REQ-22, SessionRegistry: stopRequested is true from the stop() call and never goes back
-  it('stopRequested becomes true at the stop() call and stays true after the end', async () => {
+  it.skipIf(onWindows)('stopRequested becomes true at the stop() call and stays true after the end', async () => {
     const { session } = await startStoppable(exitsOnSigterm, 10_000);
     expect(session.stopRequested).toBe(false);
     session.stop();
@@ -550,7 +553,7 @@ describe('Session.stop', () => {
   });
 
   // plan-session_notifications/REQ-22, SessionRegistry: a stop that ends in SIGKILL is still a stop
-  it('a process ended by the SIGKILL of stop() reports signal 9 and stopRequested', async () => {
+  it.skipIf(onWindows)('a process ended by the SIGKILL of stop() reports signal 9 and stopRequested', async () => {
     const { session } = await startStoppable(ignoresSigterm, 500);
     session.stop();
     await waitFor(() => session.exited, 'exit after SIGKILL', 3000);
@@ -558,7 +561,7 @@ describe('Session.stop', () => {
   });
 
   // plan-session_notifications/REQ-22, SessionRegistry: a process that SIGTERM ends
-  it('a process ended by the SIGTERM of stop() reports signal 15 and stopRequested', async () => {
+  it.skipIf(onWindows)('a process ended by the SIGTERM of stop() reports signal 15 and stopRequested', async () => {
     const { session } = await startStoppable(FAKE_CLI);
     session.stop();
     await waitFor(() => session.exited, 'exit on SIGTERM', 3000);
@@ -566,7 +569,7 @@ describe('Session.stop', () => {
   });
 
   // SessionRegistry: stopRequested is true only for a stop() called while the process runs
-  it('stop() after the process ended leaves stopRequested false', async () => {
+  it.skipIf(onWindows)('stop() after the process ended leaves stopRequested false', async () => {
     const { session } = await startStoppable(FAKE_CLI);
     session.write('/exit\r');
     await waitFor(() => session.exited, 'exit');
@@ -577,14 +580,14 @@ describe('Session.stop', () => {
 
 describe('Session exitCode and signal', () => {
   // SessionRegistry: nothing to report while the process runs
-  it('are undefined, and stopRequested false, while the process runs', async () => {
+  it.skipIf(onWindows)('are undefined, and stopRequested false, while the process runs', async () => {
     const session = startFake();
     await attachReady(session);
     expect(endReport(session)).toEqual({ exitCode: undefined, signal: undefined, stopRequested: false });
   });
 
   // plan-session_notifications/REQ-22: the user's exit command ends with code 0
-  it('give exit code 0 and no signal when the process exits with code 0', async () => {
+  it.skipIf(onWindows)('give exit code 0 and no signal when the process exits with code 0', async () => {
     const session = startFake();
     await attachReady(session);
     session.write('/exit\r');
@@ -593,7 +596,7 @@ describe('Session exitCode and signal', () => {
   });
 
   // plan-session_notifications/REQ-21, REQ-23
-  it('give the exit code and no signal when the process exits by itself with another code', async () => {
+  it.skipIf(onWindows)('give the exit code and no signal when the process exits by itself with another code', async () => {
     const session = startFake();
     await attachReady(session);
     session.write('/crash 3\r');
@@ -602,7 +605,7 @@ describe('Session exitCode and signal', () => {
   });
 
   // plan-session_notifications/REQ-21: kill -9 from another terminal
-  it('give signal 9 and no exit code when a SIGKILL from outside ends the process', async () => {
+  it.skipIf(onWindows)('give signal 9 and no exit code when a SIGKILL from outside ends the process', async () => {
     const session = startFake();
     await attachReady(session);
     process.kill(session.pid, 'SIGKILL');
@@ -611,7 +614,7 @@ describe('Session exitCode and signal', () => {
   });
 
   // plan-session_notifications/REQ-21
-  it('give signal 15 and no exit code when a SIGTERM from outside ends the process', async () => {
+  it.skipIf(onWindows)('give signal 15 and no exit code when a SIGTERM from outside ends the process', async () => {
     const session = startFake();
     await attachReady(session);
     process.kill(session.pid, 'SIGTERM');
@@ -620,7 +623,7 @@ describe('Session exitCode and signal', () => {
   });
 
   // SessionRegistry: exitCode and signal are already set when the onExit listeners run
-  it('are set before the onExit listeners run', async () => {
+  it.skipIf(onWindows)('are set before the onExit listeners run', async () => {
     const crashed = startFake();
     const killed = startFake();
     const seen: Record<string, ReturnType<typeof endReport>> = {};
@@ -653,7 +656,7 @@ function charDeviceDescriptors(): Set<number> {
 
 // SessionRegistry rule, plan-macos_support/REQ-3: a pty while the session runs, none once it ended.
 // The parent may hold both ends of a session's pty, so the count per session is not fixed; a leaked pty outlives the session.
-describe('Session pty', () => {
+describe.skipIf(onWindows)('Session pty', () => {
   let baseline: Set<number>;
   const newDescriptors = () => [...charDeviceDescriptors()].filter((fd) => !baseline.has(fd));
 

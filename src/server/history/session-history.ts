@@ -3,16 +3,22 @@ import { readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { windowsFolderForm } from '../folders/windows-folder-form.js';
+import type { WslDistributionAccess } from '../wsl/wsl-distribution-access.js';
 
 export interface PastSession {
   id: string;
   folder: string | null;
   firstUserMessage: string | null;
   lastModified: Date;
+  /** The WSL distribution of the session; absent for a session of the local Claude Code folder. */
+  environment?: string;
 }
 
 export interface SessionHistoryOptions {
   claudeDir?: string;
+  /** The Claude Code folders of the running WSL distributions, searched by `get`. Default: none. */
+  wsl?: Pick<WslDistributionAccess, 'runningClaudeFolders'> & Partial<Pick<WslDistributionAccess, 'claudeDir'>>;
 }
 
 const SESSION_FILE_SUFFIX = '.jsonl';
@@ -98,16 +104,46 @@ async function mapLimited<T, R>(items: T[], limit: number, map: (item: T) => Pro
   return results;
 }
 
+async function withFolderForms(sessions: PastSession[]): Promise<PastSession[]> {
+  const forms = new Map<string, Promise<string>>();
+  return Promise.all(
+    sessions.map(async (session) => {
+      if (session.folder === null) return session;
+      let form = forms.get(session.folder);
+      if (form === undefined) {
+        form = windowsFolderForm(session.folder);
+        forms.set(session.folder, form);
+      }
+      const folder = await form;
+      return folder === session.folder ? session : { ...session, folder };
+    }),
+  );
+}
+
 export class SessionHistory {
   readonly #projectsDir: string;
+  readonly #wsl: SessionHistoryOptions['wsl'];
 
   constructor(options: SessionHistoryOptions = {}) {
     this.#projectsDir = path.join(options.claudeDir ?? defaultClaudeDir(), 'projects');
+    this.#wsl = options.wsl;
   }
 
   async list(): Promise<PastSession[]> {
+    return this.#listIn(this.#projectsDir);
+  }
+
+  /** The past sessions of one distribution, each with its environment. Starts a stopped distribution. */
+  async listDistribution(distribution: string): Promise<PastSession[]> {
+    const claudeDir = await this.#wsl?.claudeDir?.(distribution);
+    if (claudeDir === undefined) return [];
+    const sessions = await this.#listIn(path.join(claudeDir, 'projects'));
+    return sessions.map((session) => ({ ...session, environment: distribution }));
+  }
+
+  async #listIn(projectsDir: string): Promise<PastSession[]> {
     const files: { file: string; id: string }[] = [];
-    for (const project of await this.#projectFolders()) {
+    for (const project of await this.#projectFolders(projectsDir)) {
       const entries = await readdir(project, { withFileTypes: true }).catch(() => []);
       for (const entry of entries) {
         if (!entry.isFile() || !entry.name.endsWith(SESSION_FILE_SUFFIX)) continue;
@@ -115,22 +151,29 @@ export class SessionHistory {
       }
     }
     const sessions = await mapLimited(files, READ_CONCURRENCY, ({ file, id }) => readSessionFile(file, id));
-    return sessions
-      .filter((session): session is PastSession => session !== undefined)
-      .sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime());
+    return (await withFolderForms(sessions.filter((session): session is PastSession => session !== undefined))).sort(
+      (a, b) => b.lastModified.getTime() - a.lastModified.getTime(),
+    );
   }
 
   async get(sessionId: string): Promise<PastSession | undefined> {
     if (!SESSION_ID_PATTERN.test(sessionId)) return undefined;
     for (const project of await this.#projectFolders()) {
       const session = await readSessionFile(path.join(project, `${sessionId}${SESSION_FILE_SUFFIX}`), sessionId);
-      if (session) return session;
+      if (session) return (await withFolderForms([session]))[0];
+    }
+    const wslFolders = (await this.#wsl?.runningClaudeFolders().catch(() => undefined)) ?? [];
+    for (const { distribution, claudeDir } of wslFolders) {
+      for (const project of await this.#projectFolders(path.join(claudeDir, 'projects'))) {
+        const session = await readSessionFile(path.join(project, `${sessionId}${SESSION_FILE_SUFFIX}`), sessionId);
+        if (session) return { ...session, environment: distribution };
+      }
     }
     return undefined;
   }
 
-  async #projectFolders(): Promise<string[]> {
-    const entries = await readdir(this.#projectsDir, { withFileTypes: true }).catch(() => []);
-    return entries.filter((entry) => entry.isDirectory()).map((entry) => path.join(this.#projectsDir, entry.name));
+  async #projectFolders(projectsDir = this.#projectsDir): Promise<string[]> {
+    const entries = await readdir(projectsDir, { withFileTypes: true }).catch(() => []);
+    return entries.filter((entry) => entry.isDirectory()).map((entry) => path.join(projectsDir, entry.name));
   }
 }

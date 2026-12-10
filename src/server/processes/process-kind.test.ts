@@ -4,7 +4,9 @@ import { APP, APP_DIR, FAKE, claude, fact, fakeClaude, server } from './processe
 
 // Unit tests of classifyProcesses, plan-app_processes/REQ-2, REQ-3, REQ-4, REQ-5, REQ-7.
 const OWN = 999;
-const classify = (...facts: ReturnType<typeof fact>[]) => classifyProcesses(facts, { appName: APP, ownPid: OWN });
+// Windows has its own rules (process-kind-windows.test.ts): there these cases are checked with the Linux rules.
+const platform = process.platform === 'win32' ? 'linux' : process.platform;
+const classify = (...facts: ReturnType<typeof fact>[]) => classifyProcesses(facts, { appName: APP, ownPid: OWN, platform });
 
 describe('classifyProcesses', () => {
   // plan-app_processes/REQ-2

@@ -4,6 +4,9 @@ import { RecordingViewer, tempDir, waitFor, writeSigtermScript } from '../test-s
 import { type Session, SessionRegistry } from './session-registry.js';
 import { registerStopSessionRoute } from './stop-session-route.js';
 
+// Linux and macOS only: a Windows pseudo-terminal cannot start the Node fake CLI directly, and POSIX signals.
+const onWindows = process.platform === 'win32';
+
 let app: FastifyInstance;
 let workDir: string;
 let registry: SessionRegistry;
@@ -37,7 +40,7 @@ const stop = (id: string) => app.inject({ method: 'POST', url: `/api/sessions/${
 
 describe('POST /api/sessions/:id/stop', () => {
   // plan-claude_sessions_client/REQ-23: 202 with an empty body, without waiting for the process to end
-  it('202 with an empty body before the process ends, then the process ends', async () => {
+  it.skipIf(onWindows)('202 with an empty body before the process ends, then the process ends', async () => {
     const { session, viewer } = await startReady();
     const response = await stop(session.id);
     expect(response.statusCode).toBe(202);
@@ -48,7 +51,7 @@ describe('POST /api/sessions/:id/stop', () => {
   });
 
   // plan-claude_sessions_client/REQ-23: a session whose process already ended also gets 202
-  it('202 with an empty body for a session that already ended', async () => {
+  it.skipIf(onWindows)('202 with an empty body for a session that already ended', async () => {
     const { session } = await startReady();
     session.stop();
     await waitFor(() => session.exited, 'exit', 4000);

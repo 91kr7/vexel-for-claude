@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { tempDir } from '../test-support.js';
 import { NAME_MAX_LENGTH, NameTooLongError, SessionNameStore, dataDirOf, nameLength } from './session-name-store.js';
 
+// Linux and macOS only: the XDG data folder; session-name-store-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 const FILE_NAME = 'session-names.json';
 const dirs: string[] = [];
 
@@ -33,12 +36,12 @@ describe('dataDirOf', () => {
     expect(dataDirOf({ AI_CLIENT_DATA_DIR: '/data/names', XDG_DATA_HOME: '/xdg' })).toBe('/data/names');
   });
 
-  it('is <XDG_DATA_HOME>/ai-client when AI_CLIENT_DATA_DIR is empty or missing', () => {
+  it.skipIf(onWindows)('is <XDG_DATA_HOME>/ai-client when AI_CLIENT_DATA_DIR is empty or missing', () => {
     expect(dataDirOf({ AI_CLIENT_DATA_DIR: '', XDG_DATA_HOME: '/xdg' })).toBe('/xdg/ai-client');
     expect(dataDirOf({ XDG_DATA_HOME: '/xdg' })).toBe('/xdg/ai-client');
   });
 
-  it('defaults XDG_DATA_HOME to ~/.local/share', () => {
+  it.skipIf(onWindows)('defaults XDG_DATA_HOME to ~/.local/share', () => {
     expect(dataDirOf({})).toBe(path.join(os.homedir(), '.local', 'share', 'ai-client'));
   });
 });

@@ -67,13 +67,13 @@ const showsFocusRing = (page: Page) =>
   });
 
 // Scenario "The user turns the sound off"; plan-input_sound/REQ-10, REQ-11; plan-remote_notifications/REQ-1, REQ-2, REQ-3, REQ-4
-test('in the desktop page, the "Notifications" menu follows "Processes", "Updates" is last, and its sound switch is on; a click turns it off at once', async ({
+test('in the desktop page, the "Notifications" menu follows "Sessions", "Updates" is last, and its sound switch is on; a click turns it off at once', async ({
   page,
 }) => {
   await openDesktopPage(page);
   await settingsButton(page).click();
   const menu = settingsPopup(page).getByRole('tablist', { name: 'Settings sections' });
-  await expect(menu.getByRole('tab')).toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Notifications', 'Updates']);
+  await expect(menu.getByRole('tab')).toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Notifications', 'Updates']);
 
   await tab(page, 'Notifications').click();
   const panel = settingsPopup(page).getByRole('tabpanel', { name: 'Notifications' });
@@ -110,7 +110,7 @@ test('with the switch off a sound request plays nothing; turning it on plays not
 test('the arrow keys reach "Notifications", Tab reaches the sound switch with a focus ring, and Space toggles it', async ({ page }) => {
   await openDesktopPage(page);
   await settingsButton(page).click();
-  await tab(page, 'Processes').click();
+  await tab(page, 'Sessions').click();
   await page.keyboard.press('ArrowDown');
   await expect(tab(page, 'Notifications')).toBeFocused();
   await expect(tab(page, 'Notifications')).toHaveAttribute('aria-selected', 'true');
@@ -150,6 +150,6 @@ test('in a browser the settings have no "Notifications" menu, and "Updates" is l
   await page.goto('/');
   await settingsButton(page).click();
   const menu = settingsPopup(page).getByRole('tablist', { name: 'Settings sections' });
-  await expect(menu.getByRole('tab')).toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Updates']);
+  await expect(menu.getByRole('tab')).toHaveText(['Appearance', 'Shortcuts', 'Processes', 'Sessions', 'Updates']);
   await expect(settingsPopup(page).getByRole('switch', { name: SWITCH })).toHaveCount(0);
 });

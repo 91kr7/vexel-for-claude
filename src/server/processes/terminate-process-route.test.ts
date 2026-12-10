@@ -6,6 +6,9 @@ import { ProcessReader } from './process-reader.js';
 import { type TerminateResult, ProcessTerminator } from './process-terminator.js';
 import { registerTerminateProcessRoute } from './terminate-process-route.js';
 
+// Linux and macOS only: real processes ended by POSIX signals; process-terminator-windows.test.ts covers Windows.
+const onWindows = process.platform === 'win32';
+
 // REQ tests at the REST API of plan-app_processes, batch terminate-process.
 // The real terminator only ever targets processes this file starts, stopped by their PID.
 const apps: FastifyInstance[] = [];
@@ -125,7 +128,7 @@ const IDLE_ONE_ARG = 'setInterval(()=>{},1000)';
 
 describe('POST /api/processes/terminate on real processes', () => {
   // plan-app_processes/REQ-29, REQ-31: the process ends, its child keeps running
-  it('ends the chosen process and not its child process', async () => {
+  it.skipIf(onWindows)('ends the chosen process and not its child process', async () => {
     const parent = startFakeClaude(
       `const c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); console.log(c.pid); ${IDLE}`,
     );
@@ -169,7 +172,7 @@ describe('POST /api/processes/terminate on real processes', () => {
   });
 
   // plan-app_processes/REQ-32: a process that ignores SIGTERM keeps running and the answer says so
-  it('answers "running" when the process ignores SIGTERM', async () => {
+  it.skipIf(onWindows)('answers "running" when the process ignores SIGTERM', async () => {
     const child = startFakeClaude(`process.on('SIGTERM', () => {}); console.log('ready'); ${IDLE}`);
     // The process is listed as soon as it execs, before Node runs its code: wait until the handler is installed.
     let output = '';
