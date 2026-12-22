@@ -63,7 +63,7 @@ const entry = (page: Page, folder: string) => list(page).locator('.session-entry
 const action = (page: Page, folder: string, name: 'Resume' | 'Dismiss') => item(page, folder).getByRole('button', { name, exact: true });
 const groupItems = (page: Page, title: string) => list(page).getByRole('heading', { level: 2, name: title, exact: true }).locator('xpath=following::ul[1]/li');
 const endedItem = (page: Page, folder: string) => groupItems(page, 'Ended').filter({ has: byFolder(page, folder) });
-const terminal = (page: Page) => page.locator('.xterm-rows');
+const terminal = (page: Page) => page.locator('.main-view:not(.is-leaving) .xterm-rows');
 const messageArea = (page: Page) => page.locator('.conversation-view .conversation-items');
 const warning = (page: Page) => page.getByRole('alertdialog', { name: 'Session Running in a Terminal' });
 const anyDialog = (page: Page) => page.locator('[role="dialog"], [role="alertdialog"]');

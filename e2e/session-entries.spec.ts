@@ -58,7 +58,7 @@ const groupItems = (page: Page, title: string) => heading(page, title).locator('
 const badge = (target: Locator) => target.locator('.state-badge');
 const avatar = (target: Locator) => target.locator('.avatar');
 const counter = (page: Page) => list(page).getByRole('status').filter({ hasText: /needs? input/ });
-const terminal = (page: Page) => page.locator('.xterm-rows');
+const terminal = (page: Page) => page.locator('.main-view:not(.is-leaving) .xterm-rows');
 
 /** Shows in the page only the sessions of this file: other spec files start sessions on the same server at the same time. */
 async function showOnlyOwnSessions(page: Page): Promise<void> {

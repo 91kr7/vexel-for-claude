@@ -66,7 +66,7 @@ const markedStar = removeButton;
 const markedIn = (page: Page, title: string) => group(page, title).getByRole('button', { name: 'Remove Favorite', exact: true });
 const resumeDialog = (page: Page) => page.getByRole('dialog', { name: 'Resume Session' });
 const warning = (page: Page) => page.getByRole('alertdialog', { name: 'Session Running in a Terminal' });
-const terminal = (page: Page) => page.locator('.xterm-rows');
+const terminal = (page: Page) => page.locator('.main-view:not(.is-leaving) .xterm-rows');
 const isFavoriteRequest = (r: { url(): string; method(): string }) => r.method() === 'PUT' && /^\/api\/sessions\/[^/]+\/favorite$/.test(new URL(r.url()).pathname);
 
 /** Shows in the page only the sessions of the current test. */
