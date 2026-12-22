@@ -110,7 +110,7 @@ const response = (parts: Parts) => {
     isSidechain: false,
     message: {
       id: `msg_e2e_header_footer_${Date.now()}_${nextKey}`,
-      model: 'claude-haiku-5-5',
+      model: 'claude-haiku-4-5',
       role: 'assistant',
       content: [{ type: 'text', text: 'Done.' }],
       usage: { input_tokens: parts.input, output_tokens: parts.output, cache_creation_input_tokens: parts.cacheWrite, cache_read_input_tokens: parts.cacheRead },

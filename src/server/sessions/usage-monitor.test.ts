@@ -19,7 +19,7 @@ const response = (input: number, cacheWrite = 0, cacheRead = 0, extra: { model?:
     isSidechain: extra.sidechain ?? false,
     message: {
       id: `msg_${nextKey}`,
-      model: extra.model ?? 'claude-haiku-5-5',
+      model: extra.model ?? 'claude-haiku-4-5',
       usage: { input_tokens: input, output_tokens: 777, cache_creation_input_tokens: cacheWrite, cache_read_input_tokens: cacheRead },
     },
   };
@@ -633,7 +633,7 @@ describe('UsageMonitor, estimated cost', () => {
     await append(file, lines(response(5_000, 0, 0, { model: 'claude-unknown-9' })));
     await monitor!.poll();
     expect(monitor!.get(id)).toEqual({
-      context: context(5_000),
+      context: context(5_000, 1_000_000),
       tokens: tokens(2, 6_000),
       cost: { usd: expect.closeTo((1_000 * 4 + 777 * 20) / 1_000_000, 12), incomplete: true },
     });
@@ -646,7 +646,7 @@ describe('UsageMonitor, estimated cost', () => {
     await append(file, lines(response(5_000, 0, 0, { model: 'claude-unknown-9' })));
     newMonitor();
     await monitor!.poll();
-    expect(monitor!.get(id)).toEqual({ context: context(5_000), tokens: tokens(1, 5_000), cost: { incomplete: true } });
+    expect(monitor!.get(id)).toEqual({ context: context(5_000, 1_000_000), tokens: tokens(1, 5_000), cost: { incomplete: true } });
   });
 
   // plan-session_usage/REQ-34: an ended session keeps its last cost

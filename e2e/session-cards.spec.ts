@@ -142,7 +142,7 @@ async function hostedWithUsage(request: APIRequestContext, folder: string, state
       isSidechain: false,
       message: {
         id: `msg_e2e_session_cards_${claudeSessionId}`,
-        model: 'claude-haiku-5-5',
+        model: 'claude-haiku-4-5',
         role: 'assistant',
         content: [{ type: 'text', text: 'Working.' }],
         usage: { input_tokens: 2_000, output_tokens: 1_000, cache_creation_input_tokens: 3_000, cache_read_input_tokens: 40_200 },

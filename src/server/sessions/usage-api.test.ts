@@ -24,7 +24,7 @@ const response = (input: number, cacheWrite: number, cacheRead: number, sidechai
     isSidechain: sidechain,
     message: {
       id: `msg_${nextKey}`,
-      model: 'claude-haiku-5-5',
+      model: 'claude-haiku-4-5',
       usage: { input_tokens: input, output_tokens: 1_234, cache_creation_input_tokens: cacheWrite, cache_read_input_tokens: cacheRead },
     },
   };
@@ -105,12 +105,12 @@ describe('plan-session_usage context occupancy at the REST API', () => {
     expect(listed['hosted-1']?.usage).toEqual({
       context: { used: 45_200, window: 200_000 },
       tokens: { input: 200, output: 1_234, cacheWrite: 15_000, cacheRead: 30_000 },
-      cost: { usd: expect.closeTo(0.002_812, 9), incomplete: false },
+      cost: { usd: expect.closeTo(0.028_12, 9), incomplete: false },
     });
     expect(listed[external.id]?.usage).toEqual({
       context: { used: 300_000, window: 1_000_000 },
       tokens: { input: 100_000, output: 1_234, cacheWrite: 100_000, cacheRead: 100_000 },
-      cost: { usd: expect.closeTo(0.120_585, 9), incomplete: false },
+      cost: { usd: expect.closeTo(0.241_17, 9), incomplete: false },
     });
   });
 
@@ -129,7 +129,7 @@ describe('plan-session_usage context occupancy at the REST API', () => {
     await waitFor(() => frameWith() !== undefined, 'usage frame', 2_000);
     expect(frameWith()).toEqual({
       type: 'session',
-      session: { ...external, usage: { context: { used: 20_000, window: 200_000 }, tokens: { input: 35_000, output: 3 * 1_234, cacheWrite: 0, cacheRead: 0 }, cost: { usd: expect.closeTo(0.005_351, 9), incomplete: false } } },
+      session: { ...external, usage: { context: { used: 20_000, window: 200_000 }, tokens: { input: 35_000, output: 3 * 1_234, cacheWrite: 0, cacheRead: 0 }, cost: { usd: expect.closeTo(0.053_51, 9), incomplete: false } } },
     });
   });
 
@@ -144,7 +144,7 @@ describe('plan-session_usage context occupancy at the REST API', () => {
 
     await append(transcriptOf(external.folder, external.id), lines(response(80_000, 0, 0), { type: 'system', subtype: 'compact_boundary' }));
     await new Promise((resolve) => setTimeout(resolve, 1_500));
-    expect((await sessions())[external.id]?.usage).toEqual({ tokens: { input: 80_000, output: 1_234, cacheWrite: 0, cacheRead: 0 }, cost: { usd: expect.closeTo(0.008_617, 9), incomplete: false } });
+    expect((await sessions())[external.id]?.usage).toEqual({ tokens: { input: 80_000, output: 1_234, cacheWrite: 0, cacheRead: 0 }, cost: { usd: expect.closeTo(0.086_17, 9), incomplete: false } });
   });
 });
 
@@ -327,5 +327,72 @@ describe('plan-session_usage estimated cost at the REST API', () => {
     exitHosted();
     await new Promise((resolve) => setTimeout(resolve, 1_200));
     expect(await sessions()).toMatchObject({ 'hosted-1': { state: 'ended', usage: { cost: { usd: expect.closeTo(0.044, 12), incomplete: false } } } });
+  });
+});
+
+describe('plan-model_windows_prices context window at the REST API', () => {
+  /** The listed context of one hosted session per model, each with one response of `used` tokens. */
+  async function contextsOf(models: string[], used: number): Promise<Record<string, unknown>> {
+    for (const [n, model] of models.entries()) {
+      tracker.track({ id: `model-${n}`, cwd: `/projects/model-${n}`, onExit: () => {} });
+      tracker.applyHookEvent(`model-${n}`, { hook_event_name: 'UserPromptSubmit', prompt: 'Explain', session_id: `claude-model-${n}` });
+      await append(transcriptOf(`/projects/model-${n}`, `claude-model-${n}`), lines(answer(`msg_model_${n}`, model, { input: used, output: 10 })));
+    }
+    await waitFor(() => models.every((_, n) => monitor.get(`model-${n}`) !== undefined), 'monitor read', 5_000);
+    const listed = await sessions();
+    return Object.fromEntries(models.map((model, n) => [model, (listed[`model-${n}`]?.usage as { context?: unknown } | undefined)?.context]));
+  }
+  const all = (models: string[], context: { used: number; window: number }) => Object.fromEntries(models.map((model) => [model, context]));
+
+  // plan-model_windows_prices/REQ-1, REQ-2, REQ-3: current models, unknown Claude models and the "[1m]" marker
+  it('lists a 1,000,000 window for current models, unknown Claude models and the "[1m]" marker', async () => {
+    const models = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-fable-5-2', 'claude-mythos-5-2', 'claude-opus-4-7', 'claude-unknown-9', 'claude-opus-4-6[1m]', 'claude-sonnet-4-6[1m]'];
+    expect(await contextsOf(models, 150_000)).toEqual(all(models, { used: 150_000, window: 1_000_000 }));
+  });
+
+  // plan-model_windows_prices/REQ-3, REQ-4, REQ-5: older models, an empty id and a non-Claude id
+  it('lists a 200,000 window for older models, an empty id and a non-Claude id', async () => {
+    const models = ['claude-opus-4-6', 'claude-sonnet-4-6', 'claude-opus-4-5@20251101', 'claude-sonnet-4-5-20250929', 'claude-haiku-4-5', 'claude-3-5-haiku-20241022', '', 'gpt-whatever'];
+    expect(await contextsOf(models, 150_000)).toEqual(all(models, { used: 150_000, window: 200_000 }));
+  });
+
+  // plan-model_windows_prices/REQ-6: more than 200,000 used tokens
+  it('lists a 1,000,000 window for every model above 200,000 used tokens', async () => {
+    const models = ['claude-opus-4-5', 'claude-haiku-4-5', 'gpt-whatever', ''];
+    expect(await contextsOf(models, 300_000)).toEqual(all(models, { used: 300_000, window: 1_000_000 }));
+  });
+});
+
+describe('plan-model_windows_prices estimated cost at the REST API', () => {
+  // plan-model_windows_prices/REQ-8, REQ-9: the list prices of the new models, for a short and a long prompt, with no incomplete mark
+  it.each([
+    { model: 'claude-opus-5-6', input: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
+    { model: 'claude-sonnet-5-6', input: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
+    { model: 'claude-fable-5-2', input: 8, write5m: 10, write1h: 16, read: 0.2, output: 40 },
+    { model: 'claude-mythos-5-2', input: 8, write5m: 10, write1h: 16, read: 0.2, output: 40 },
+  ])('prices $model at its list prices, at any prompt length', async ({ model, input, write5m, write1h, read, output }) => {
+    const short = { input: 1_000, output: 2_000, cacheWrite: 7_000, cacheRead: 5_000, creation: { ephemeral_5m_input_tokens: 3_000, ephemeral_1h_input_tokens: 4_000 } };
+    const long = { input: 300_000, output: 1_000, cacheRead: 400_000 };
+    await append(transcriptOf(external.folder, external.id), lines(answer('msg_short', model, short), answer('msg_long', model, long)));
+    await waitFor(() => monitor.get(external.id)?.tokens?.input === 301_000, 'monitor read', 2_500);
+    const usd = (301_000 * input + 3_000 * output + 3_000 * write5m + 4_000 * write1h + 405_000 * read) / MTOK;
+    expect((await usageOf(external.id))?.cost).toEqual({ usd: expect.closeTo(usd, 12), incomplete: false });
+  });
+
+  // plan-model_windows_prices/REQ-10: an unknown Claude model adds no amount and keeps the incomplete mark
+  it('adds nothing for an unknown Claude model and marks the cost incomplete', async () => {
+    await append(
+      transcriptOf(external.folder, external.id),
+      lines(answer('msg_known', 'claude-opus-5-6', { input: 50_000, output: 20_000 }), answer('msg_unknown', 'claude-opus-5-9', { input: 50_000, output: 20_000 })),
+    );
+    await waitFor(() => monitor.get(external.id)?.tokens?.input === 100_000, 'monitor read', 2_500);
+    expect((await usageOf(external.id))?.cost).toEqual({ usd: expect.closeTo(0.6, 12), incomplete: true });
+  });
+
+  // plan-model_windows_prices/REQ-11: a model already known keeps its price
+  it('keeps the price of Opus 5', async () => {
+    await append(transcriptOf(external.folder, external.id), lines(answer('msg_1', 'claude-opus-5', { input: 50_000, output: 20_000 })));
+    await waitFor(() => monitor.get(external.id) !== undefined, 'monitor read', 2_500);
+    expect((await usageOf(external.id))?.cost).toEqual({ usd: expect.closeTo(0.75, 12), incomplete: false });
   });
 });

@@ -12,7 +12,7 @@ const response = (input: number, cacheWrite: number, cacheRead: number, options:
     isSidechain: options.sidechain ?? false,
     message: {
       id: `msg_${nextKey}`,
-      model: options.model ?? 'claude-haiku-5-5',
+      model: options.model ?? 'claude-haiku-4-5',
       usage: { input_tokens: input, output_tokens: options.output ?? 500, cache_creation_input_tokens: cacheWrite, cache_read_input_tokens: cacheRead },
     },
   };
@@ -33,9 +33,9 @@ describe('contextAfter', () => {
     expect(contextAfter(undefined, lines)).toEqual({ used: 45_200, window: 200_000 });
   });
 
-  // plan-session_usage/REQ-4: the window is the one of the model of the last response
+  // plan-model_windows_prices/REQ-1, REQ-3, REQ-4: the window is the one of the model of the last response
   it('takes the window from the model of the last response', () => {
-    const lines = [response(100_000, 0, 0, { model: 'claude-opus-5-5' }), response(150_000, 0, 0, { model: 'claude-haiku-5-5[1m]' })];
+    const lines = [response(100_000, 0, 0, { model: 'claude-opus-5-5' }), response(150_000, 0, 0, { model: 'claude-haiku-4-5[1m]' })];
     expect(contextAfter(undefined, lines)).toEqual({ used: 150_000, window: 1_000_000 });
     expect(contextAfter(undefined, [lines[1]!, response(10_000, 0, 0)])).toEqual({ used: 10_000, window: 200_000 });
   });
