@@ -1,7 +1,7 @@
 // Tests of plan-windows_native, batch desktop-launch: MenuEntry and AppIcon on Windows (REQ-17, REQ-18).
 import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,6 +16,8 @@ import {
   WINDOWS_APP_USER_MODEL_ID,
   WINDOWS_SHORTCUT_FILE,
   windowsCommandLineArgument,
+  WINDOWS_ELECTRON_SHORTCUT_FILE,
+  WINDOWS_TOAST_ACTIVATOR_CLSID,
   windowsShortcut,
 } from './menu-entry.js';
 
@@ -102,6 +104,7 @@ interface ShortcutFields {
   icon: string;
   description: string;
   appUserModelId: string;
+  toastActivatorClsid: string;
 }
 
 /** Reads a .lnk file through the Windows shell, independently from the writer. */
@@ -113,7 +116,7 @@ $file = $env:TEST_LNK
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut($file)
 $folder = (New-Object -ComObject Shell.Application).Namespace((Split-Path $file))
 $item = $folder.ParseName((Split-Path $file -Leaf))
-ConvertTo-Json -Compress @{ target = $s.TargetPath; args = $s.Arguments; workingDirectory = $s.WorkingDirectory; icon = $s.IconLocation; description = $s.Description; appUserModelId = [string]$item.ExtendedProperty('System.AppUserModel.ID') }
+ConvertTo-Json -Compress @{ target = $s.TargetPath; args = $s.Arguments; workingDirectory = $s.WorkingDirectory; icon = $s.IconLocation; description = $s.Description; appUserModelId = [string]$item.ExtendedProperty('System.AppUserModel.ID'); toastActivatorClsid = [string]$item.ExtendedProperty('System.AppUserModel.ToastActivatorCLSID') }
 `;
   const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
     env: { ...process.env, TEST_LNK: file },
@@ -192,10 +195,10 @@ describe('nodePathSwitchValue', () => {
 describe('windowsShortcut', () => {
   const options = { repoRoot: 'C:\\Users\\me\\my repo', electronPath: 'C:\\Users\\me\\my repo\\node_modules\\electron\\dist\\electron.exe', nodePath: 'C:\\Program Files\\nodejs\\node.exe' };
 
-  it('runs Electron on the repository, from the repository folder', () => {
+  it('runs Electron on the repository, from the folder of the executable as Electron requires', () => {
     const shortcut = windowsShortcut(options);
     expect(shortcut.target).toBe(options.electronPath);
-    expect(shortcut.workingDirectory).toBe(options.repoRoot);
+    expect(shortcut.workingDirectory).toBe('C:\\Users\\me\\my repo\\node_modules\\electron\\dist');
     expect(shortcut.description).toBe('Manage Claude Code sessions');
   });
 
@@ -237,6 +240,7 @@ describe.skipIf(!onWindows)('installWindowsShortcut', () => {
     expect(read.icon.replace(/,\d+$/, '')).toBe(expected.icon);
     expect(read.description).toBe(expected.description);
     expect(read.appUserModelId).toBe(WINDOWS_APP_USER_MODEL_ID);
+    expect(read.toastActivatorClsid.toUpperCase()).toBe(WINDOWS_TOAST_ACTIVATOR_CLSID);
   }, 60_000);
 
   it('replaces an older shortcut', async () => {
@@ -247,6 +251,28 @@ describe.skipIf(!onWindows)('installWindowsShortcut', () => {
     expect((await stat(file)).size).toBeGreaterThan(3);
     expect((await readShortcut(file)).appUserModelId).toBe(WINDOWS_APP_USER_MODEL_ID);
   }, 60_000);
+
+  it('removes the Electron shortcut that has the AppUserModelID of the app', async () => {
+    const targetDir = path.join(tmp, 'old electron');
+    const old = path.join(targetDir, WINDOWS_ELECTRON_SHORTCUT_FILE);
+    await rename(await installWindowsShortcut({ targetDir, ...options() }), old);
+    const file = await installWindowsShortcut({ targetDir, ...options() });
+    expect(existsSync(old)).toBe(false);
+    expect(existsSync(file)).toBe(true);
+  }, 60_000);
+
+  it('keeps an Electron shortcut of another app, or one it cannot read', async () => {
+    const targetDir = path.join(tmp, 'other electron');
+    await mkdir(targetDir);
+    const old = path.join(targetDir, WINDOWS_ELECTRON_SHORTCUT_FILE);
+    const script = '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_LNK); $s.TargetPath = $env:ComSpec; $s.Save()';
+    await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { env: { ...process.env, TEST_LNK: old }, windowsHide: true });
+    await installWindowsShortcut({ targetDir, ...options() });
+    expect(existsSync(old)).toBe(true);
+    await writeFile(old, 'not a shortcut');
+    await installWindowsShortcut({ targetDir, ...options() });
+    expect(await readFile(old, 'utf8')).toBe('not a shortcut');
+  }, 90_000);
 
   it('keeps values with quotes and $ as data, never as script', async () => {
     const targetDir = path.join(tmp, "quoted ' $(dir)");

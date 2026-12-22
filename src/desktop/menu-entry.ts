@@ -59,6 +59,10 @@ export async function installMenuEntry(options: MenuEntryOptions & { targetDir: 
 
 export const WINDOWS_SHORTCUT_FILE = 'Vexel for Claude.lnk';
 export const WINDOWS_APP_USER_MODEL_ID = 'io.github.91kr7.vexel-for-claude';
+// Electron takes the notification activator from the shortcut: with none it writes the shortcut again, without arguments.
+export const WINDOWS_TOAST_ACTIVATOR_CLSID = '{7C0B6A52-3E0D-4C1B-9F64-5D2A8E91B7F3}';
+// The shortcut Electron creates when its executable still has the original product name.
+export const WINDOWS_ELECTRON_SHORTCUT_FILE = 'Electron.lnk';
 // A shortcut cannot set environment variables: the Node path reaches the app as a command line switch.
 export const NODE_PATH_SWITCH = '--ai-client-node';
 
@@ -69,6 +73,7 @@ export interface WindowsShortcut {
   icon: string;
   description: string;
   appUserModelId: string;
+  toastActivatorClsid: string;
 }
 
 /** Quotes one argument so that CommandLineToArgvW gives it back unchanged. */
@@ -82,10 +87,12 @@ export function windowsShortcut({ repoRoot, electronPath, nodePath }: MenuEntryO
   return {
     target: electronPath,
     args: [repoRoot, `${NODE_PATH_SWITCH}=${nodePath}`].map(windowsCommandLineArgument).join(' '),
-    workingDirectory: repoRoot,
+    // Electron accepts the shortcut only with the folder of its executable here.
+    workingDirectory: path.win32.dirname(electronPath),
     icon: path.win32.join(repoRoot, 'src', 'desktop', 'icons', 'vexel-for-claude.ico'),
     description: 'Manage Claude Code sessions',
     appUserModelId: WINDOWS_APP_USER_MODEL_ID,
+    toastActivatorClsid: WINDOWS_TOAST_ACTIVATOR_CLSID,
   };
 }
 
@@ -138,46 +145,84 @@ interface IPropertyStore {
 }
 public static class AiClientShortcut {
   [DllImport("ole32.dll")] static extern int PropVariantClear(IntPtr value);
-  public static void Write(string file, string target, string args, string dir, string icon, string description, string appId) {
+  public static void Write(string file, string target, string args, string dir, string icon, string description, string appId, string activator) {
     var link = (IShellLinkW)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
     link.SetPath(target);
     link.SetArguments(args);
     link.SetWorkingDirectory(dir);
     link.SetIconLocation(icon, 0);
     link.SetDescription(description);
-    var key = new PropertyKey { FormatId = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), PropertyId = 5 };
-    IntPtr value = Marshal.AllocCoTaskMem(24);
+    var store = (IPropertyStore)link;
+    SetProperty(store, 5, 31, Marshal.StringToCoTaskMemUni(appId));
+    IntPtr clsid = Marshal.AllocCoTaskMem(16);
+    Marshal.Copy(new Guid(activator).ToByteArray(), 0, clsid, 16);
+    SetProperty(store, 26, 72, clsid);
+    store.Commit();
+    ((IPersistFile)link).Save(file, true);
+  }
+  // True when the shortcut has the given AppUserModelID.
+  public static bool HasAppId(string file, string appId) {
+    var link = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
+    ((IPersistFile)link).Load(file, 0);
+    var key = AppUserModelKey(5);
+    IntPtr value = EmptyVariant();
     try {
-      for (int i = 0; i < 24; i++) Marshal.WriteByte(value, i, 0);
-      Marshal.WriteInt16(value, 0, 31);
-      Marshal.WriteIntPtr(value, 8, Marshal.StringToCoTaskMemUni(appId));
-      var store = (IPropertyStore)link;
-      store.SetValue(ref key, value);
-      store.Commit();
+      ((IPropertyStore)link).GetValue(ref key, value);
+      return Marshal.ReadInt16(value, 0) == 31 && Marshal.PtrToStringUni(Marshal.ReadIntPtr(value, 8)) == appId;
     } finally {
       PropVariantClear(value);
       Marshal.FreeCoTaskMem(value);
     }
-    ((IPersistFile)link).Save(file, true);
+  }
+  static PropertyKey AppUserModelKey(uint id) {
+    return new PropertyKey { FormatId = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), PropertyId = id };
+  }
+  static IntPtr EmptyVariant() {
+    IntPtr value = Marshal.AllocCoTaskMem(24);
+    for (int i = 0; i < 24; i++) Marshal.WriteByte(value, i, 0);
+    return value;
+  }
+  // The variant owns the pointer: PropVariantClear frees it.
+  static void SetProperty(IPropertyStore store, uint id, short type, IntPtr pointer) {
+    var key = AppUserModelKey(id);
+    IntPtr value = EmptyVariant();
+    try {
+      Marshal.WriteInt16(value, 0, type);
+      Marshal.WriteIntPtr(value, 8, pointer);
+      store.SetValue(ref key, value);
+    } finally {
+      PropVariantClear(value);
+      Marshal.FreeCoTaskMem(value);
+    }
   }
 }
 '@
-[AiClientShortcut]::Write($env:AI_CLIENT_SHORTCUT_FILE, $env:AI_CLIENT_SHORTCUT_TARGET, $env:AI_CLIENT_SHORTCUT_ARGS, $env:AI_CLIENT_SHORTCUT_DIR, $env:AI_CLIENT_SHORTCUT_ICON, $env:AI_CLIENT_SHORTCUT_DESCRIPTION, $env:AI_CLIENT_SHORTCUT_APP_ID)
+[AiClientShortcut]::Write($env:AI_CLIENT_SHORTCUT_FILE, $env:AI_CLIENT_SHORTCUT_TARGET, $env:AI_CLIENT_SHORTCUT_ARGS, $env:AI_CLIENT_SHORTCUT_DIR, $env:AI_CLIENT_SHORTCUT_ICON, $env:AI_CLIENT_SHORTCUT_DESCRIPTION, $env:AI_CLIENT_SHORTCUT_APP_ID, $env:AI_CLIENT_SHORTCUT_ACTIVATOR)
+$old = $env:AI_CLIENT_SHORTCUT_OLD_FILE
+if (Test-Path -LiteralPath $old -PathType Leaf) {
+  $ours = $false
+  try { $ours = [AiClientShortcut]::HasAppId($old, $env:AI_CLIENT_SHORTCUT_APP_ID) } catch { }
+  if ($ours) { Remove-Item -LiteralPath $old -Force }
+}
+# A caught error above must not become the exit code.
+exit 0
 `;
 
-function writeWindowsShortcut(file: string, shortcut: WindowsShortcut): Promise<void> {
+function writeWindowsShortcut(file: string, oldFile: string, shortcut: WindowsShortcut): Promise<void> {
   const systemRoot = process.env.SystemRoot || 'C:\\Windows';
   const powershell = path.win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const script = Buffer.from(SHORTCUT_SCRIPT, 'utf16le').toString('base64');
   const env = {
     ...process.env,
     AI_CLIENT_SHORTCUT_FILE: file,
+    AI_CLIENT_SHORTCUT_OLD_FILE: oldFile,
     AI_CLIENT_SHORTCUT_TARGET: shortcut.target,
     AI_CLIENT_SHORTCUT_ARGS: shortcut.args,
     AI_CLIENT_SHORTCUT_DIR: shortcut.workingDirectory,
     AI_CLIENT_SHORTCUT_ICON: shortcut.icon,
     AI_CLIENT_SHORTCUT_DESCRIPTION: shortcut.description,
     AI_CLIENT_SHORTCUT_APP_ID: shortcut.appUserModelId,
+    AI_CLIENT_SHORTCUT_ACTIVATOR: shortcut.toastActivatorClsid,
   };
   return new Promise((resolve, reject) => {
     execFile(powershell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', script], { env, windowsHide: true }, (error, _stdout, stderr) => {
@@ -190,6 +235,7 @@ function writeWindowsShortcut(file: string, shortcut: WindowsShortcut): Promise<
 export async function installWindowsShortcut(options: MenuEntryOptions & { targetDir: string }): Promise<string> {
   await mkdir(options.targetDir, { recursive: true });
   const file = path.win32.join(options.targetDir, WINDOWS_SHORTCUT_FILE);
-  await writeWindowsShortcut(file, windowsShortcut(options));
+  const oldFile = path.win32.join(options.targetDir, WINDOWS_ELECTRON_SHORTCUT_FILE);
+  await writeWindowsShortcut(file, oldFile, windowsShortcut(options));
   return file;
 }
