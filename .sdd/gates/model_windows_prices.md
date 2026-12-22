@@ -10,3 +10,5 @@
 | 2026-12-22 | plan | G3 coverage | sent back | `batches.md` assumption "Ids of cloud providers": `claude-opus-4-5@20251101` goes from a right 200,000 to a wrong 1,000,000, against REQ-4 |
 | 2026-12-22 | plan | G3 coverage | pass | Date suffix `-` or `@` for the window; 2 independent batches, REQ-1..11 covered, all paths exist |
 | 2026-12-22 | dev | G4 context-window | pass | Build re-run green; diff is `context-window.ts`, its spec and index row; aliases `claude-opus-4-0` and `claude-sonnet-4-0` accepted under REQ-4 |
+| 2026-12-22 | test | G5 context-window | pass | Tester: 105 unit/REST, 49 e2e green; only test files changed, no disabled test, REQ-1..7 covered; result taken from the tester (knowledge base `tests-run-by-tester`) |
+| 2026-12-22 | dev | finding tester: `@YYYYMMDD` ids have no price | decided | Kept as today: the plan leaves the price list id matching unchanged; the cost shows "incomplete", no wrong figure |
