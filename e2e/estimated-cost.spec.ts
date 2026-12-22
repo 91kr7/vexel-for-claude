@@ -1,4 +1,4 @@
-// e2e of plan-session_usage, batch estimated-cost. The tests write the transcripts and subagent files that Claude Code would write.
+// e2e of plan-session_usage and plan-model_windows_prices, batches estimated-cost. The tests write the transcripts and subagent files that Claude Code would write.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -269,5 +269,48 @@ test.describe('Estimated cost', () => {
     await page.waitForTimeout(1_500);
     await expect(amount(endedRow)).toHaveText('$0.85');
     await expect(costChip(page)).toHaveText(/^\s*\$0\.85\s*$/);
+  });
+});
+
+test.describe('Prices of the current models', () => {
+  // plan-model_windows_prices/REQ-8, REQ-9 — scenario "A session on Opus 5.6 shows its estimated cost"
+  test('a session on Opus 5.6 shows its cost with no incomplete mark', async ({ page, request }) => {
+    const { folder } = await hostedWith(request, 'opus-5-6', response('claude-opus-5-6', { input: 50_000, output: 20_000 }));
+    await page.goto('/');
+    const row = entry(page, folder);
+    await expect(amount(row)).toHaveText('$0.60');
+    await expect(mark(row)).toHaveCount(0);
+    await row.getByTitle(folder, { exact: true }).click();
+    await expect(costChip(page)).toHaveText(/^\s*\$0\.60\s*$/);
+    await expect(mark(costChip(page))).toHaveCount(0);
+  });
+
+  // plan-model_windows_prices/REQ-10 — scenario "A model with no known price keeps the "incomplete" mark"
+  test('an unknown Claude model adds nothing to the cost and keeps the incomplete mark', async ({ page, request }) => {
+    const { folder } = await hostedWith(
+      request,
+      'opus-5-6-unknown',
+      response('claude-opus-5-6', { input: 50_000, output: 20_000 }),
+      response('claude-unknown-9', { input: 50_000, output: 20_000 }),
+    );
+    await page.goto('/');
+    const row = entry(page, folder);
+    await expect(amount(row)).toHaveText('$0.60');
+    await expect(mark(row)).toBeVisible();
+    await row.getByTitle(folder, { exact: true }).click();
+    await expect(costChip(page)).toHaveText(/^\s*\$0\.60\s*incomplete\s*$/);
+    await expect(mark(costChip(page))).toBeVisible();
+  });
+
+  // plan-model_windows_prices/REQ-11 — scenario "The cost of a model already known does not change"
+  test('a session on Opus 5 keeps its cost with no incomplete mark', async ({ page, request }) => {
+    const { folder } = await hostedWith(request, 'opus-5', response('claude-opus-5', { input: 50_000, output: 20_000 }));
+    await page.goto('/');
+    const row = entry(page, folder);
+    await expect(amount(row)).toHaveText('$0.75');
+    await expect(mark(row)).toHaveCount(0);
+    await row.getByTitle(folder, { exact: true }).click();
+    await expect(costChip(page)).toHaveText(/^\s*\$0\.75\s*$/);
+    await expect(mark(costChip(page))).toHaveCount(0);
   });
 });

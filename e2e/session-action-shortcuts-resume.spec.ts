@@ -63,7 +63,7 @@ const byFolder = (page: Page, folder: string) => page.getByTitle(folder, { exact
 const item = (page: Page, folder: string) => list(page).getByRole('listitem').filter({ has: byFolder(page, folder) });
 const entry = (page: Page, folder: string) => list(page).getByRole('button').filter({ has: byFolder(page, folder) });
 const groupItems = (page: Page, title: string) => list(page).getByRole('heading', { level: 2, name: title, exact: true }).locator('xpath=following::ul[1]/li');
-const terminal = (page: Page) => page.locator('.xterm-rows');
+const terminal = (page: Page) => page.locator('.main-view:not(.is-leaving) .xterm-rows');
 const messageArea = (page: Page) => page.locator('.conversation-view .conversation-items');
 const warning = (page: Page) => page.getByRole('alertdialog', { name: 'Session Running in a Terminal' });
 const anyDialog = (page: Page) => page.locator('[role="dialog"], [role="alertdialog"]');

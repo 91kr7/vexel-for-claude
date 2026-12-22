@@ -38,7 +38,7 @@ const counter = (page: Page) => page.getByRole('region', { name: 'Session List' 
 const conversationView = (page: Page) => page.locator('.conversation-view');
 const items = (page: Page) => conversationView(page).getByRole('article');
 const warning = (page: Page) => page.getByRole('alertdialog', { name: 'Session Running in a Terminal' });
-const terminal = (page: Page) => page.locator('.xterm-rows');
+const terminal = (page: Page) => page.locator('.main-view:not(.is-leaving) .xterm-rows');
 const isResumeRequest = (url: string, method: string) => /\/api\/past-sessions\/[^/]+\/resume$/.test(new URL(url).pathname) && method === 'POST';
 
 interface ExternalTerminal {

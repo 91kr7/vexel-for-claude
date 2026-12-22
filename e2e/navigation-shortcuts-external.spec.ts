@@ -64,7 +64,7 @@ test.beforeEach(async ({ page }) => {
 const list = (page: Page) => page.getByRole('region', { name: 'Session List' });
 const entry = (page: Page, folder: string) => list(page).getByRole('button').filter({ has: page.getByTitle(folder, { exact: true }) });
 const messageArea = (page: Page) => page.locator('.conversation-view .conversation-items');
-const terminal = (page: Page) => page.locator('.xterm-rows');
+const terminal = (page: Page) => page.locator('.main-view:not(.is-leaving) .xterm-rows');
 const terminalInput = (page: Page) => page.locator('.xterm-helper-textarea');
 
 async function newFolder(name: string): Promise<string> {
