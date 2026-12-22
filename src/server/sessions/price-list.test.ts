@@ -12,12 +12,15 @@ const tier = (fromPromptTokens: number, input: number, cacheWrite5m: number, cac
 });
 
 describe('pricingOf', () => {
-  // plan-session_usage/REQ-25, REQ-26: each known model has its five list prices
+  // plan-session_usage/REQ-25, REQ-26, plan-model_windows_prices/REQ-8, REQ-11: each known model has its five list prices
   it.each([
+    ['claude-fable-5-2', tier(0, 8, 10, 16, 0.2, 40)],
+    ['claude-mythos-5-2', tier(0, 8, 10, 16, 0.2, 40)],
     ['claude-fable-5-1', tier(0, 10, 12.5, 20, 0.25, 50)],
     ['claude-mythos-5-1', tier(0, 10, 12.5, 20, 0.25, 50)],
     ['claude-fable-5', tier(0, 10, 12.5, 20, 1, 50)],
     ['claude-mythos-5', tier(0, 10, 12.5, 20, 1, 50)],
+    ['claude-opus-5-6', tier(0, 4, 5, 8, 0.2, 20)],
     ['claude-opus-5-5', tier(0, 4, 5, 8, 0.2, 20)],
     ['claude-opus-5', tier(0, 5, 6.25, 10, 0.5, 25)],
     ['claude-opus-4-8', tier(0, 5, 6.25, 10, 0.5, 25)],
@@ -26,6 +29,7 @@ describe('pricingOf', () => {
     ['claude-opus-4-5', tier(0, 5, 6.25, 10, 0.5, 25)],
     ['claude-opus-4-1', tier(0, 15, 18.75, 30, 1.5, 75)],
     ['claude-opus-4', tier(0, 15, 18.75, 30, 1.5, 75)],
+    ['claude-sonnet-5-6', tier(0, 2, 2.5, 4, 0.1, 10)],
     ['claude-sonnet-5-5', tier(0, 2, 2.5, 4, 0.1, 10)],
     ['claude-sonnet-5', tier(0, 2, 2.5, 4, 0.2, 10)],
     ['claude-sonnet-4-6', tier(0, 3, 3.75, 6, 0.3, 15)],
@@ -47,6 +51,7 @@ describe('pricingOf', () => {
     ['claude-haiku-5-5-20261001', 'claude-haiku-5-5'],
     ['claude-sonnet-5-5[1m]', 'claude-sonnet-5-5'],
     ['claude-opus-4-6-20260201[1m]', 'claude-opus-4-6'],
+    ['claude-opus-5-6[1m]', 'claude-opus-5-6'],
     ['Claude-Opus-5-5', 'claude-opus-5-5'],
   ])('prices %s as %s', (model, entry) => {
     expect(pricingOf(model)).toBeDefined();
@@ -72,6 +77,6 @@ describe('pricingOf', () => {
 
   // price-list spec: the date the prices were read
   it('records the date the prices were read', () => {
-    expect(PRICES_READ_ON).toBe('2026-11-06');
+    expect(PRICES_READ_ON).toBe('2026-12-22');
   });
 });

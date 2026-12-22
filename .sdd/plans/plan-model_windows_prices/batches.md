@@ -7,7 +7,7 @@ status: validated
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
 | [context-window](batches/batch-context-window.md) | Context window | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7 | — | certified | A session on Opus 5.6 shows its real context percentage |
-| [estimated-cost](batches/batch-estimated-cost.md) | Estimated cost | REQ-8, REQ-9, REQ-10, REQ-11 | — | implemented | A session on Opus 5.6 shows its estimated cost |
+| [estimated-cost](batches/batch-estimated-cost.md) | Estimated cost | REQ-8, REQ-9, REQ-10, REQ-11 | — | certified | A session on Opus 5.6 shows its estimated cost |
 
 Execution order: `context-window`, `estimated-cost`. The two batches do not depend on each other.
 

@@ -362,3 +362,37 @@ describe('plan-model_windows_prices context window at the REST API', () => {
     expect(await contextsOf(models, 300_000)).toEqual(all(models, { used: 300_000, window: 1_000_000 }));
   });
 });
+
+describe('plan-model_windows_prices estimated cost at the REST API', () => {
+  // plan-model_windows_prices/REQ-8, REQ-9: the list prices of the new models, for a short and a long prompt, with no incomplete mark
+  it.each([
+    { model: 'claude-opus-5-6', input: 4, write5m: 5, write1h: 8, read: 0.2, output: 20 },
+    { model: 'claude-sonnet-5-6', input: 2, write5m: 2.5, write1h: 4, read: 0.1, output: 10 },
+    { model: 'claude-fable-5-2', input: 8, write5m: 10, write1h: 16, read: 0.2, output: 40 },
+    { model: 'claude-mythos-5-2', input: 8, write5m: 10, write1h: 16, read: 0.2, output: 40 },
+  ])('prices $model at its list prices, at any prompt length', async ({ model, input, write5m, write1h, read, output }) => {
+    const short = { input: 1_000, output: 2_000, cacheWrite: 7_000, cacheRead: 5_000, creation: { ephemeral_5m_input_tokens: 3_000, ephemeral_1h_input_tokens: 4_000 } };
+    const long = { input: 300_000, output: 1_000, cacheRead: 400_000 };
+    await append(transcriptOf(external.folder, external.id), lines(answer('msg_short', model, short), answer('msg_long', model, long)));
+    await waitFor(() => monitor.get(external.id)?.tokens?.input === 301_000, 'monitor read', 2_500);
+    const usd = (301_000 * input + 3_000 * output + 3_000 * write5m + 4_000 * write1h + 405_000 * read) / MTOK;
+    expect((await usageOf(external.id))?.cost).toEqual({ usd: expect.closeTo(usd, 12), incomplete: false });
+  });
+
+  // plan-model_windows_prices/REQ-10: an unknown Claude model adds no amount and keeps the incomplete mark
+  it('adds nothing for an unknown Claude model and marks the cost incomplete', async () => {
+    await append(
+      transcriptOf(external.folder, external.id),
+      lines(answer('msg_known', 'claude-opus-5-6', { input: 50_000, output: 20_000 }), answer('msg_unknown', 'claude-opus-5-9', { input: 50_000, output: 20_000 })),
+    );
+    await waitFor(() => monitor.get(external.id)?.tokens?.input === 100_000, 'monitor read', 2_500);
+    expect((await usageOf(external.id))?.cost).toEqual({ usd: expect.closeTo(0.6, 12), incomplete: true });
+  });
+
+  // plan-model_windows_prices/REQ-11: a model already known keeps its price
+  it('keeps the price of Opus 5', async () => {
+    await append(transcriptOf(external.folder, external.id), lines(answer('msg_1', 'claude-opus-5', { input: 50_000, output: 20_000 })));
+    await waitFor(() => monitor.get(external.id) !== undefined, 'monitor read', 2_500);
+    expect((await usageOf(external.id))?.cost).toEqual({ usd: expect.closeTo(0.75, 12), incomplete: false });
+  });
+});

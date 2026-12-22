@@ -13,3 +13,6 @@
 | 2026-12-22 | test | G5 context-window | pass | Tester: 105 unit/REST, 49 e2e green; only test files changed, no disabled test, REQ-1..7 covered; result taken from the tester (knowledge base `tests-run-by-tester`) |
 | 2026-12-22 | dev | finding tester: `@YYYYMMDD` ids have no price | decided | Kept as today: the plan leaves the price list id matching unchanged; the cost shows "incomplete", no wrong figure |
 | 2026-12-22 | dev | G4 estimated-cost | pass | Build re-run green; four entries match the pricing page, existing entries unchanged and compared with it, Haiku 5.5 tiers included |
+| 2026-12-22 | test | question tester: full Chromium 1248 missing | decided | Install it with the command of `.archi`; rerun only `e2e/terminal-width.spec.ts` |
+| 2026-12-22 | test | G5 estimated-cost | pass | Tester: closing pass unit 5802 green (19 platform skips), e2e 1142 green plus the 20 of `terminal-width.spec.ts` after the browser install; only test files changed, REQ-8..11 covered |
+| 2026-12-22 | closing | reintegration | decided | Pull request instead of a local merge (knowledge base `pr-to-main-then-release`) |
