@@ -3,7 +3,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 import { settled } from './motion';
 import { cardOf, settingsButton, settingsPopup } from './settings';
 
-const MENUS = ['Appearance', 'Shortcuts', 'Processes', 'Updates'] as const;
+const MENUS = ['Appearance', 'Shortcuts', 'Processes', 'Remote access', 'Updates'] as const;
 
 const menu = (page: Page) => settingsPopup(page).getByRole('tablist', { name: 'Settings sections' });
 const menuItem = (page: Page, name: string) => menu(page).getByRole('tab', { name, exact: true });
@@ -31,7 +31,7 @@ test.describe('at 1440 × 900', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   // plan-settings_dialog/REQ-53, REQ-54, REQ-55, plan-app_processes/REQ-1 — scenario "The settings popup shows three menus at a steady size"
-  test('REQ-53, REQ-54, REQ-55: four menus in a vertical list on the left, the chosen one on the right, at the same popup size', async ({ page }) => {
+  test('REQ-53, REQ-54, REQ-55: five menus in a vertical list on the left, the chosen one on the right, at the same popup size', async ({ page }) => {
     await openSettings(page);
     await expect(menu(page).getByRole('tab')).toHaveText([...MENUS]);
     await expect(menuItem(page, 'Appearance')).toHaveAttribute('aria-selected', 'true');
@@ -77,7 +77,7 @@ test.describe('at 1440 × 900', () => {
     expect(windows.border).toBe(light.border);
 
     await cardOf(settingsPopup(page).getByRole('radio', { name: 'Light', exact: true })).click();
-    await expect.poll(async () => (await markOf(card(page, 'Light'))).weight).toBeGreaterThan((await markOf(card(page, 'Dark'))).weight);
+    await expect.poll(async () => (await markOf(card(page, 'Light'))).weight - (await markOf(card(page, 'Dark'))).weight).toBeGreaterThan(0);
     const cards = await Promise.all(['Light', 'Dark'].map((name) => box(card(page, name))));
     expect(Math.abs(cards[0]!.y - cards[1]!.y), 'the cards sit side by side').toBeLessThanOrEqual(1);
     expect(cards[1]!.x).toBeGreaterThan(cards[0]!.x + cards[0]!.width - 1);

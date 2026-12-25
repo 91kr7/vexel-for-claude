@@ -1,0 +1,260 @@
+// @vitest-environment jsdom
+// Tests of plan-remote_access, batch remote-access-settings: RemoteAccessSection spec. A fake backend answers the calls.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RemoteAccessSection } from './RemoteAccessSection';
+import { mount, run, unmountAll } from './settings-test-support';
+
+const EMPTY = {
+  enabled: false,
+  port: null,
+  username: '',
+  passwordSet: false,
+  publicAddress: '',
+  missing: ['port', 'username', 'password', 'publicAddress'],
+  status: 'off',
+};
+const SAVED = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', missing: [], status: 'off' };
+const ACTIVE = { ...SAVED, enabled: true, status: 'active', address: 'https://a.example:8443' };
+const PORT_IN_USE = { ...SAVED, enabled: true, status: 'not_active', reason: 'Port 8443 is already in use.' };
+const EDITED = 'Save your changes before you turn on remote access.';
+
+interface Call {
+  method: string;
+  body: unknown;
+  answer: (status: number, body: unknown) => Promise<void>;
+}
+
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+});
+
+const flush = async () => {
+  for (let index = 0; index < 5; index += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+/** Mounts the section with the load still open; every call waits for its `answer`. */
+function start() {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: RequestInit) => {
+      return new Promise<Response>((resolve) => {
+        calls.push({
+          method: init?.method ?? 'GET',
+          body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
+          answer: async (status, body) => {
+            resolve(new Response(JSON.stringify(body), { status }));
+            await flush();
+          },
+        });
+      });
+    }),
+  );
+  const host = mount(<RemoteAccessSection />);
+  const field = (name: string) =>
+    [...host.querySelectorAll('label')].find((label) => label.textContent?.trim().startsWith(name))?.control as HTMLInputElement;
+  return {
+    host,
+    calls,
+    puts: () => calls.filter((call) => call.method === 'PUT'),
+    toggle: () => host.querySelector<HTMLButtonElement>('[role="switch"]')!,
+    save: () => [...host.querySelectorAll('button')].find((button) => button.textContent?.trim().startsWith('Save') || button.getAttribute('aria-label') === 'Save')!,
+    status: () => host.querySelector('[role="status"]')?.textContent?.trim(),
+    port: () => field('Port'),
+    username: () => field('Username'),
+    password: () => field('Password'),
+    publicAddress: () => field('Public address'),
+    fields: () => ['Port', 'Username', 'Password', 'Public address'].map(field),
+  };
+}
+
+async function show(settings: object = EMPTY) {
+  const section = start();
+  await section.calls[0]!.answer(200, settings);
+  return section;
+}
+
+function type(input: HTMLInputElement, value: string): void {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  run(() => {
+    setValue.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+const descriptionOf = (element: HTMLElement) =>
+  (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+    .join(' ')
+    .trim();
+
+describe('RemoteAccessSection', () => {
+  it('keeps every control disabled until the settings load', async () => {
+    const section = start();
+    const disabled = () => [section.toggle(), section.save(), ...section.fields()].map((control) => control.disabled);
+    expect(disabled()).toEqual(Array(6).fill(true));
+    await section.calls[0]!.answer(200, SAVED);
+    expect(disabled()).toEqual(Array(6).fill(false));
+  });
+
+  it('says that the load failed, and keeps the controls disabled', async () => {
+    const section = start();
+    await section.calls[0]!.answer(500, {});
+    expect(section.host.textContent).toContain('Could not load the remote access settings.');
+    expect([section.toggle(), section.save(), ...section.fields()].every((control) => control.disabled)).toBe(true);
+  });
+
+  // plan-remote_access/REQ-2, REQ-3, REQ-4, REQ-6, REQ-7
+  it('shows the switch off and locked, the four empty fields and "No password set" at first', async () => {
+    const section = await show();
+    expect(section.toggle().textContent?.trim()).toBe('Allow remote access');
+    expect(section.toggle().getAttribute('aria-checked')).toBe('false');
+    expect(section.toggle().disabled).toBe(true);
+    expect(descriptionOf(section.toggle())).toBe(
+      'Before you turn on remote access, save the missing values: port, username, password, public address.',
+    );
+    expect(section.fields().map((input) => input.value)).toEqual(['', '', '', '']);
+    expect(section.password().type).toBe('password');
+    expect(section.password().getAttribute('autocomplete')).toBe('new-password');
+    expect(section.host.textContent).toContain('No password set');
+    expect(section.status()).toBe('Off');
+  });
+
+  // plan-remote_access/REQ-4
+  it('names only the values still missing', async () => {
+    const section = await show({ ...SAVED, passwordSet: false, missing: ['password'] });
+    expect(descriptionOf(section.toggle())).toBe('Before you turn on remote access, save the missing values: password.');
+  });
+
+  // plan-remote_access/REQ-6
+  it('shows the saved values, with "Password set" and an empty "Password" field', async () => {
+    const section = await show(SAVED);
+    expect(section.fields().map((input) => input.value)).toEqual(['8443', 'anna', '', 'a.example']);
+    expect(section.host.textContent).toContain('Password set');
+    expect(section.host.textContent).not.toContain('No password set');
+    expect(section.toggle().disabled).toBe(false);
+  });
+
+  // plan-remote_access/REQ-7, REQ-8, REQ-9
+  it.each([
+    [ACTIVE, 'Active: https://a.example:8443'],
+    [PORT_IN_USE, 'Not active: Port 8443 is already in use.'],
+  ])('shows the status', async (settings, text) => {
+    const section = await show(settings);
+    expect(section.status()).toBe(text);
+    expect(section.toggle().getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('saves the four values together, with a spinner and read-only fields until the answer', async () => {
+    const section = await show();
+    type(section.port(), '8443');
+    type(section.username(), 'anna');
+    type(section.password(), 'correct horse battery');
+    type(section.publicAddress(), 'A.example');
+    expect(section.puts()).toHaveLength(0);
+    const idle = section.save().innerHTML;
+    run(() => section.save().click());
+    expect(section.puts().map((call) => call.body)).toEqual([
+      { port: '8443', username: 'anna', password: 'correct horse battery', publicAddress: 'A.example' },
+    ]);
+    expect(section.fields().every((input) => input.readOnly)).toBe(true);
+    expect(section.save().innerHTML, 'the spinner shows').not.toBe(idle);
+    run(() => section.save().click());
+    run(() => section.toggle().click());
+    expect(section.puts(), 'a press during the request does nothing').toHaveLength(1);
+
+    await section.puts()[0]!.answer(200, SAVED);
+    expect(section.fields().map((input) => input.value)).toEqual(['8443', 'anna', '', 'a.example']);
+    expect(section.fields().some((input) => input.readOnly)).toBe(false);
+    expect(section.host.textContent).not.toContain('No password set');
+    expect(section.toggle().disabled).toBe(false);
+  });
+
+  // plan-remote_access/REQ-4, REQ-5
+  it('shows each reason at its field, keeps the typed values, and drops a reason when the user types there', async () => {
+    const section = await show();
+    type(section.port(), '8443');
+    type(section.password(), 'eight888');
+    run(() => section.save().click());
+    const short = 'The password must have at least 12 characters.';
+    await section.puts()[0]!.answer(422, { error: 'invalid_values', reasons: { password: short, publicAddress: 'Enter the public address.' } });
+    expect(section.fields().map((input) => input.getAttribute('aria-invalid') === 'true')).toEqual([false, false, true, true]);
+    expect(descriptionOf(section.password())).toContain(short);
+    expect(descriptionOf(section.publicAddress())).toContain('Enter the public address.');
+    expect(section.fields().map((input) => input.value)).toEqual(['8443', '', 'eight888', '']);
+    expect(section.toggle().disabled).toBe(true);
+
+    type(section.password(), 'eight8888');
+    expect(section.password().getAttribute('aria-invalid')).not.toBe('true');
+    expect(section.host.textContent).not.toContain(short);
+    expect(section.host.textContent).toContain('Enter the public address.');
+
+    run(() => section.save().click());
+    await section.puts()[1]!.answer(200, SAVED);
+    expect(section.host.textContent).not.toContain('Enter the public address.');
+  });
+
+  it('says that a save failed and keeps the typed values', async () => {
+    const section = await show(SAVED);
+    type(section.username(), 'bruno');
+    run(() => section.save().click());
+    await section.puts()[0]!.answer(500, { error: 'save_failed' });
+    expect(section.host.textContent).toContain('Could not save the settings. Try again.');
+    expect(section.username().value).toBe('bruno');
+  });
+
+  // plan-remote_access/REQ-7, REQ-8
+  it('the switch applies at once, and follows the answer', async () => {
+    const section = await show(SAVED);
+    run(() => section.toggle().click());
+    expect(section.puts().map((call) => call.body)).toEqual([{ enabled: true }]);
+    run(() => section.toggle().click());
+    run(() => section.save().click());
+    expect(section.puts(), 'a press during the request does nothing').toHaveLength(1);
+    await section.puts()[0]!.answer(200, ACTIVE);
+    expect(section.toggle().getAttribute('aria-checked')).toBe('true');
+    expect(section.status()).toBe('Active: https://a.example:8443');
+  });
+
+  it('says that the switch failed, and leaves it as it was', async () => {
+    const section = await show(SAVED);
+    run(() => section.toggle().click());
+    await section.puts()[0]!.answer(500, { error: 'save_failed' });
+    expect(section.host.textContent).toContain('Could not change remote access. Try again.');
+    expect(section.toggle().getAttribute('aria-checked')).toBe('false');
+  });
+
+  // decision "Section": an edit that is not saved locks the switch while it is off
+  it.each(['port', 'username', 'password', 'publicAddress'] as const)('locks the switch while an edit of %s is not saved', async (name) => {
+    const section = await show(SAVED);
+    const saved = section[name]().value;
+    type(section[name](), 'edited');
+    expect(section.toggle().disabled).toBe(true);
+    expect(descriptionOf(section.toggle())).toBe(EDITED);
+    type(section[name](), saved);
+    expect(section.toggle().disabled).toBe(false);
+  });
+
+  // decision "Section": the switch can always be turned off
+  it('never locks the switch while it is on, and keeps the typed text when it goes off', async () => {
+    const section = await show(PORT_IN_USE);
+    type(section.port(), '9443');
+    expect(section.toggle().disabled).toBe(false);
+    run(() => section.toggle().click());
+    expect(section.puts().map((call) => call.body)).toEqual([{ enabled: false }]);
+    await section.puts()[0]!.answer(200, SAVED);
+    expect(section.port().value).toBe('9443');
+    expect(section.toggle().disabled).toBe(true);
+    expect(descriptionOf(section.toggle())).toBe(EDITED);
+  });
+
+  it('"Save" works with no edit, to try a failed start again', async () => {
+    const section = await show(PORT_IN_USE);
+    run(() => section.save().click());
+    expect(section.puts().map((call) => call.body)).toEqual([{ port: '8443', username: 'anna', password: '', publicAddress: 'a.example' }]);
+    await section.puts()[0]!.answer(200, ACTIVE);
+    expect(section.status()).toBe('Active: https://a.example:8443');
+  });
+});
