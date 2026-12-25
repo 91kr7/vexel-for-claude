@@ -21,3 +21,4 @@
 | 2026-12-25 | dev | `engines` stays `>=22` | decided | Only the creation of a certificate needs 22.12; noted in `.archi` |
 | 2026-12-25 | dev | `.archi` | decided | Corrected by the gatekeeper: listener line and dependency table |
 | 2026-12-25 | dev | G4 remote-access-settings | pass | Build re-run green; diff explained by INT-1..10; no test or plan file touched by the developer |
+| 2026-12-25 | test | G5 remote-access-settings | pass | Tester: 252 unit (macOS and Linux container), 242 related server tests, 61 e2e green after two test fixes; only test files and test configuration changed, no disabled test; every REQ covered; result taken from the tester (`tests-run-by-tester`) |
