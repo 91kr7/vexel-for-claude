@@ -88,9 +88,24 @@ status: validated
 | REQ-44 | The screens outside the main flow stay reachable on the phone. |
 | REQ-45 | The layout on the PC does not change. |
 
+## Feature: Public port
+
+"The public port" is the port that the user opens on the router. "The port" is the one of REQ-3, which Vexel opens on the PC.
+
+| ID | Requirement |
+|----|-------------|
+| REQ-46 | The section has an optional field for the public port, next to the public address. |
+| REQ-47 | With no public port, the public port is the same number as the port. This also holds for settings saved before the field existed. |
+| REQ-48 | The section rejects a public port that is not a whole number from 1 to 65535, and says why. It accepts the port that Vexel uses for the local client. |
+| REQ-49 | The full address of REQ-8 uses the public port. |
+| REQ-50 | A remote client that opens the full address through a router that forwards the public port to the port can log in and use Vexel. |
+| REQ-51 | With the access switch on, a change of the public port alone applies at once. |
+| REQ-52 | The section says which port Vexel opens on the PC and which port the user opens on the router. |
+| REQ-53 | The public port survives a restart of Vexel. |
+
 ## Assumptions
 
-The spec gives no value for these points. "Login block", "Login duration", "Restart" and "Same port on the router" are gatekeeper decisions of 2026-12-25. The others are planner defaults. None is a human decision.
+The spec gives no value for these points. "Login block", "Login duration" and "Restart" are gatekeeper decisions of 2026-12-25. In "Public port", the need is a human decision of 2026-12-25 and the details are gatekeeper decisions. The others are planner defaults.
 
 - **Login block (REQ-29).** The block counts for each network address. For IPv6 it counts for each /64 network. Reason: a block for everybody would let any attacker keep the user out. The blocked client is told to try again later.
 - **Login duration (REQ-31).** The 24 hours count from the login, and use does not extend them. Reason: a lost iPhone loses access within one day.
@@ -98,7 +113,7 @@ The spec gives no value for these points. "Login block", "Login duration", "Rest
 - **"At once" (REQ-38, REQ-39).** The spec says "at once". The limit of 2 seconds makes it verifiable.
 - **Invalid change with the switch on.** The section refuses an invalid value and says why. The last valid value stays in use and remote access stays active.
 - **Change of port or public address with the switch on.** The change applies at once. The remote clients can lose the connection and must open the new address.
-- **Same port on the router.** The router forwards the port of the section with the same number. The address of REQ-8 uses that number.
+- **Public port (REQ-46 to REQ-53).** The port on the router can differ from the port on the PC. This replaces the earlier assumption that the two numbers are the same.
 - **Public address opened on the PC.** A browser on the PC that opens the public address is a remote client and needs the login. Reason: REQ-14.
 - **Username.** Any text that is not empty is valid. The comparison is case-sensitive.
 

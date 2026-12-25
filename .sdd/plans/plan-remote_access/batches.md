@@ -6,18 +6,23 @@ status: validated
 
 # Batches — Remote access to Vexel from the iPhone
 
-Requirements → `requirements.md`. Execution order: remote-access-settings → certificate → login → disconnection → remote-use → phone-screen.
+Requirements → `requirements.md`. Execution order: remote-access-settings → certificate → login → public-port → disconnection → remote-use → phone-screen.
 
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
 | [remote-access-settings](batches/batch-remote-access-settings.md) | Remote access settings | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-15, REQ-16, REQ-17, REQ-18, REQ-19 | — | certified | The user turns on remote access on the PC |
 | [certificate](batches/batch-certificate.md) | Certificate | REQ-20, REQ-21, REQ-22, REQ-24, REQ-25 | remote-access-settings | certified | The user saves the certificate and trusts it on the iPhone |
 | [login](batches/batch-login.md) | Login | REQ-12, REQ-13, REQ-14, REQ-26, REQ-27, REQ-28, REQ-29, REQ-30, REQ-31, REQ-32, REQ-33, REQ-37 | certificate | implemented | The user logs in from the iPhone |
-| [disconnection](batches/batch-disconnection.md) | Disconnection of the remote clients | REQ-38, REQ-39, REQ-40 | login | todo | A new password disconnects the iPhone |
+| [public-port](batches/batch-public-port.md) | Public port | REQ-46, REQ-47, REQ-48, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53 | login | todo | The user opens a different port on the router |
+| [disconnection](batches/batch-disconnection.md) | Disconnection of the remote clients | REQ-38, REQ-39, REQ-40 | public-port | todo | A new password disconnects the iPhone |
 | [remote-use](batches/batch-remote-use.md) | Remote use of the sessions | REQ-23, REQ-34, REQ-35, REQ-36 | disconnection | todo | The user drives a session from the iPhone |
 | [phone-screen](batches/batch-phone-screen.md) | Phone screen | REQ-41, REQ-42, REQ-43, REQ-44, REQ-45 | remote-use | todo | The user answers a permission from the iPhone in portrait |
 
 ## Assumptions and decisions
+
+Human decision of 2026-12-25:
+
+- **Public port.** The port on the internet can differ from the port that Vexel opens on the PC. The details are gatekeeper decisions. For the full address and the accepted Origin, this replaces the port named in batches remote-access-settings and login. Details → batch public-port.
 
 Gatekeeper decisions of 2026-12-25. They are not human decisions.
 
@@ -29,7 +34,7 @@ Gatekeeper decisions of 2026-12-25. They are not human decisions.
 - **Certificate.** A local authority trusted once, and a server certificate for the current public address. Details → batch remote-access-settings, decision "Certificates".
 - **Tests.** The remote listener can run on 127.0.0.1 with test folders. Details → batch remote-access-settings, decision "Tests".
 - **npm package for the certificates.** `@peculiar/x509` (MIT). It creates X.509 certificates on the Web Crypto of Node, with IP names and elliptic keys. Rejected: `node-forge`, which is offered under BSD-3-Clause or GPL-2.0 and has its own cryptography code; the `openssl` command, which differs between Linux and macOS. The gatekeeper checked the registry on 2026-12-25: version 3.1.0, MIT, updated on 2026-10-27. The developer checks the licences of its transitive packages before the install, and reports a problem instead of choosing another package.
-- **A "Save" button in the section.** The rest of the popup saves at each change. Here each save can restart the listener or disconnect the iPhone, so the four fields are saved together. The access switch applies at once.
+- **A "Save" button in the section.** The rest of the popup saves at each change. Here each save can restart the listener or disconnect the iPhone, so all the fields are saved together. The access switch applies at once.
 - **Shared terminal size.** One session has one terminal size for all its viewers. The size follows the last device used. Details → batch remote-use, decision "Terminal size".
 - **Phone layout condition.** A window of at most 600 px with touch as its main pointer. Details → batch phone-screen, decision "When the phone layout is active".
 
@@ -59,6 +64,7 @@ None.
   - remote-access-settings → REQ-1 (INT-10), REQ-2 (INT-1, INT-9), REQ-3 (INT-3, INT-9), REQ-4 (INT-3, INT-7, INT-9), REQ-5 (INT-3, INT-9), REQ-6 (INT-7, INT-9), REQ-7, REQ-8 (INT-6, INT-9), REQ-9, REQ-10 (INT-6, INT-8, INT-9), REQ-11 (INT-1, INT-8), REQ-15 (INT-5, INT-6), REQ-16 (INT-1, INT-2), REQ-17 (INT-2, INT-7), REQ-18 (INT-4), REQ-19 (INT-5).
   - certificate → REQ-20 (INT-1, INT-2), REQ-21 (INT-1), REQ-22 (INT-2), REQ-24 (INT-3), REQ-25 (INT-3, INT-4, INT-5).
   - login → REQ-12 (INT-4, INT-6), REQ-13 (INT-7, INT-8), REQ-14 (INT-4, INT-7), REQ-26 (INT-3, INT-5, INT-6), REQ-27 (INT-4, INT-5), REQ-28 (INT-3, INT-5), REQ-29 (INT-1, INT-5), REQ-30 (INT-1, INT-3), REQ-31 (INT-2, INT-4, INT-10), REQ-32 (INT-2, INT-5, INT-9), REQ-33 (INT-6, INT-11), REQ-37 (INT-6).
+  - public-port → REQ-46 (INT-4, INT-5, INT-6), REQ-47 (INT-1, INT-2, INT-3), REQ-48 (INT-2, INT-4, INT-6), REQ-49, REQ-50, REQ-51 (INT-3), REQ-52 (INT-6), REQ-53 (INT-1).
   - disconnection → REQ-38 (INT-1, INT-2), REQ-39 (INT-1, INT-3), REQ-40 (INT-1).
   - remote-use → REQ-23 (INT-2, INT-3, INT-4), REQ-34 (INT-7), REQ-35, REQ-36 (INT-1 to INT-6).
   - phone-screen → REQ-41 (INT-1 to INT-4, INT-6, INT-8, INT-9), REQ-42 (INT-5, INT-6, INT-8), REQ-43 (INT-7, INT-8), REQ-44 (INT-2, INT-3, INT-4, INT-10 to INT-13), REQ-45 (INT-1).

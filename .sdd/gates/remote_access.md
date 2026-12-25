@@ -28,3 +28,5 @@
 | 2026-12-25 | dev | limits and headers beyond the batch (30 s request limit, `nosniff`, content policy) | decided | Accepted: they only refuse more |
 | 2026-12-25 | dev | G4 login | sent back | The cookie has no `Max-Age`: Safari can drop it before the 24 hours of REQ-31, against REQ-36. Expected `Max-Age=86400`; the backend keeps deciding the expiry |
 | 2026-12-25 | dev | G4 login | pass | Cookie fixed, one shared constant; build green; gate, block, register, page and wiring reviewed; no test or plan file touched by the developer |
+| 2026-12-25 | dev | port exposed on the internet | human decision | The public port can differ from the port of the PC. Replaces the gatekeeper decision "same number outside and inside"; analysis and plan corrected, new batch after login |
+| 2026-12-25 | plan | G2 and G3, public port | pass | REQ-46..53 cover the human decision; batch `public-port`, 6 INTs on existing paths, after login; certified batches unchanged |

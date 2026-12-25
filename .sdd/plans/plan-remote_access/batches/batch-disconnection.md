@@ -2,7 +2,7 @@
 batch: disconnection
 feature: Disconnection of the remote clients
 closed_req: REQ-38, REQ-39, REQ-40
-depends: login
+depends: public-port
 ---
 
 # Batch — Disconnection of the remote clients
@@ -16,7 +16,7 @@ A new username or password on the PC, or the access switch turned off, ends ever
 - **Login in progress.** A login whose password check started before the change is refused when the check ends after it.
 - **How a client is disconnected.** The register ends the logins and closes their connections, live streams included. It does not wait for the client.
 - **Switch off.** Every login ends, every connection closes, then the port is free. The status then reads "Off".
-- **Change of port or address.** It restarts the listener and does not end the logins. The cookie of the old address is not valid at a new address, so the user logs in again there.
+- **Change of port, public port or public address.** It restarts the listener and does not end the logins. A browser sends the same cookie to every port of an address, so the login stays valid after a change of port. The cookie is not sent to a new address, so the user logs in again there.
 - **What the phone shows.** After a new password, the login page. After the switch goes off, the backend-disconnected error that exists today.
 - **Sessions.** The disconnection only closes connections. SessionRegistry already keeps a session running when its viewers leave.
 - **Tests.** Two remote clients with open live streams are both closed within 2 seconds. A session that is working continues, and the local client still sees it. `AI_CLIENT_DATA_DIR`, free ports and `AI_CLIENT_REMOTE_HOST=127.0.0.1`, with an own server that the test stops by its PID.

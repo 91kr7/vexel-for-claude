@@ -12,6 +12,10 @@ reference: .sdd/analysis/claude_sessions_client.md
 
 > Voglio poter usare Vexel da remoto. Io dispongo di un IP pubblico, quindi posso esporre verso internet le porte che mi servono per poter appunto fare questo collegamento da remoto. Per il collegamento da remoto intendo che io posso aprire sostanzialmente il front-end del mio iPhone e vedere le sessioni attive sul mio PC. E voglio che ci sia una sezione impostazioni per questo, perché di default deve essere disattivata questa funzionalità, e voglio poter inserire username e password per potermi loggare praticamente da remoto, in modo tale che se qualcuno riesce a fregarmi IP e porta non si può connettere al mio PC perché non ha le credenziali. E le credenziali deve essere possibile settare soltanto dal mio PC, perché ovviamente il cliente è lo stesso, però da una parte risponde sull'host sulla quale gira anche il backend, dall'altra parte invece risponde su un front-end esterno. Pensaci tu a coordinare il flusso e rispondere a eventuali domande.
 
+Added by the human on 2026-12-25:
+
+> Attenzione che forse la porta del backend devi parametrizzarla, perché potenzialmente io su internet espongo una porta diversa da quella effettivamente disponibile.
+
 ## Reference
 
 [claude_sessions_client.md](claude_sessions_client.md) → the client that lists and drives the Claude Code sessions. It limits access to the local machine (line 100). It leaves remote access and authentication out of scope (lines 181-182).
@@ -40,10 +44,12 @@ Settings section
 - The section must have an on/off switch, off by default.
 - The section must have fields for the port, the username, the password and the public address.
 - The public address is the IP or the domain name that the user opens from outside.
+- The section must have an optional field for the public port, the one opened from outside. When it is empty, the public port is the same number as the port of the PC.
+- Remote access must work when the router forwards the public port to a different port of the PC.
 - The switch must not turn on while the port, the username, the password or the public address is missing or invalid, and the section must say why.
 - The section must reject a password shorter than 12 characters.
 - The section must show whether a password is set, and never show the password itself.
-- The section must show whether remote access is active, and the full address to open on the iPhone.
+- The section must show whether remote access is active, and the full address to open on the iPhone, with the public port.
 - When remote access cannot start, the section must say so and give the reason, for example a port already in use.
 - When remote access cannot start, local use must keep working.
 - The settings must survive a restart of Vexel, the switch included.
@@ -101,7 +107,11 @@ Phone screen
 
 ## Assumptions
 
+Human decision of 2026-12-25:
+- The port exposed on the internet can differ from the port that Vexel opens on the PC.
+
 Gatekeeper decisions:
+- The public port is optional, and empty means the same port as on the PC.
 - This is an evolution, because the reference excluded remote access.
 - The remote user has full use of the sessions after login. The request says "usare Vexel da remoto".
 - Vexel's own certificate, trusted once on the iPhone, is the only option. It needs no domain name and no other open port.
@@ -136,7 +146,7 @@ Defaults:
 ## Scope
 
 In scope:
-- The "Remote access" section: switch, port, username, password, public address, status, certificate and trust steps.
+- The "Remote access" section: switch, port, username, password, public address, optional public port, status, certificate and trust steps.
 - Encrypted access from outside, with login, expiry, logout and protection against repeated attempts.
 - Full use of the sessions from a remote client.
 - The main flow on an iPhone screen.
