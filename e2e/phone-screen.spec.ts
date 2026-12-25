@@ -401,6 +401,83 @@ test('REQ-42: a long composition with the keyboard open scrolls nothing, and rea
   await still('sent');
 });
 
+/** The rows of the terminal as drawn, top to bottom, the column of the cursor, and the text of a composition that is still open. */
+const drawnRows = (page: Page, columns: number) =>
+  page.evaluate((count) => {
+    const place = (el: Element) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return { top, bottom, text: el.textContent!.replaceAll('\u00a0', ' ').trimEnd() };
+    };
+    const composition = document.querySelector('.composition-view.active');
+    const screen = document.querySelector('.xterm-screen')!.getBoundingClientRect();
+    const cursor = document.querySelector('.xterm-cursor')?.getBoundingClientRect();
+    return {
+      rows: [...document.querySelectorAll('.xterm-rows > div')].map(place),
+      cursorColumn: cursor && Math.round(((cursor.left - screen.left) / screen.width) * count),
+      composition: composition && place(composition),
+    };
+  }, columns);
+
+// plan-remote_access/REQ-42: a message of several rows, in a CLI that draws its whole input box again at each key
+test('REQ-42: a message of many rows typed with the keyboard open shows each row whole, none over another', async ({ page }) => {
+  const session = await openSession(page);
+  await typeLine(page, 'COUNT');
+  await expect(terminal(page)).toContainText('COUNT-DONE');
+  await typeLine(page, 'PROMPT');
+  await expect(terminal(page)).toContainText('? for shortcuts');
+  await setKeyboard(page, KEYBOARD_OPEN);
+  await expect.poll(() => session.sizes().length).toBeGreaterThan(1);
+  const { columns, rows: rowCount } = session.sizes().at(-1)!;
+  const border = '─'.repeat(columns);
+
+  const expectBox = async (typed: string) => {
+    const texts = typed.match(new RegExp(`.{1,${columns - 3}}`, 'g'))!.map((row, index) => `${index === 0 ? '> ' : '  '}${row}`.trimEnd());
+    const inputBox = [border, ...texts, border, '  ? for shortcuts'].slice(-rowCount);
+    const cursorColumn = typed.length % (columns - 3) === 0 ? columns - 1 : (typed.length % (columns - 3)) + 2;
+    await expect
+      .poll(async () => {
+        const drawn = await drawnRows(page, columns);
+        return { box: drawn.rows.map(({ text }) => text).slice(-inputBox.length), cursorColumn: drawn.cursorColumn };
+      }, { message: typed })
+      .toEqual({ box: inputBox, cursorColumn });
+    const { rows } = await drawnRows(page, columns);
+    expect(rows, 'the CLI has the rows of the screen').toHaveLength(rowCount);
+    for (const [index, row] of rows.entries()) {
+      expect(row.bottom, `row ${index} has a height`).toBeGreaterThan(row.top);
+      if (index > 0) expect(row.top, `row ${index} starts under the one before`).toBeGreaterThanOrEqual(rows[index - 1]!.bottom - 0.1);
+    }
+    expect(rows.at(-1)!.bottom, 'the last row is above the key bar').toBeLessThanOrEqual((await box(keyBar(page))).y + TOLERANCE);
+    return texts.length;
+  };
+
+  const cdp = await page.context().newCDPSession(page);
+  const words = Array.from({ length: 12 }, (_, index) => ['scrivo', 'un', 'messaggio', 'lungo', `numero${index}`]).flat();
+  let typed = '';
+  let rows = 0;
+  for (const [index, word] of words.entries()) {
+    if (index % 5 === 4) {
+      await cdp.send('Input.insertText', { text: word });
+    } else {
+      for (let length = 1; length <= word.length; length++) {
+        await cdp.send('Input.imeSetComposition', { text: word.slice(0, length), selectionStart: length, selectionEnd: length });
+      }
+      const { rows: drawn, composition } = await drawnRows(page, columns);
+      expect(composition?.text, 'the open composition shows').toBe(word);
+      const covered = drawn.filter(({ top, bottom }) => top < composition!.bottom - TOLERANCE && bottom > composition!.top + TOLERANCE);
+      expect(covered, 'the composition covers one row').toHaveLength(1);
+      await cdp.send('Input.insertText', { text: word });
+    }
+    await expectBox(typed + word);
+    await cdp.send('Input.insertText', { text: ' ' });
+    typed += `${word} `;
+    rows = await expectBox(typed);
+  }
+  expect(rows, 'the message has many rows').toBeGreaterThanOrEqual(5);
+  expect(session.sizes().at(-1)).toEqual({ columns, rows: rowCount });
+  await page.keyboard.press('Enter');
+  await expect.poll(session.text).toContain(`LINE:${typed}\r`);
+});
+
 // SessionView: after a change of size the hidden field is at the cursor, or at the top with the cursor out of view
 test('REQ-42: the hidden field of the terminal follows the cursor when the keyboard opens', async ({ page }) => {
   const session = await openSession(page);

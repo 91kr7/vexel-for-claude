@@ -8,6 +8,9 @@ import { type AccessKind, logOut, useAccessKind } from './access-kind';
 
 const answer = (body: unknown, status = 200) => () => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
 const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
+/** A PC that lost its power: the request ends only when the page stops it. */
+const silent = (_url: string, init?: RequestInit) =>
+  new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
 
 let root: Root;
 let shown: AccessKind | null;
@@ -111,17 +114,29 @@ describe('useAccessKind', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  // spec useAccessKind: requests never overlap, and an unmount stops them
-  it('waits for the answer before the next request, and stops at the unmount', async () => {
-    fetchMock.mockImplementation(() => new Promise(() => undefined));
+  // spec useAccessKind: requests never overlap, and an unmount stops them; plan-android_install/REQ-16: a request ends after 5 seconds
+  it('ends a request with no answer after 5 seconds, asks again 2 seconds later, and stops at the unmount', async () => {
+    fetchMock.mockImplementation(silent);
     render('ready');
-    await pass(20_000);
+    await pass(6_900);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    await pass(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     flushSync(() => root.render(null));
+    expect(fetchMock.mock.calls[1]![1]?.signal?.aborted).toBe(true);
     fetchMock.mockImplementation(answer({}, 401));
     await pass(20_000);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  // plan-android_install/REQ-16
+  it('gives the kind of a PC that answers again after a request with no answer', async () => {
+    fetchMock.mockImplementationOnce(silent).mockImplementation(answer({ kind: 'remote' }));
+    render('ready');
+    await pass(7_100);
+    await pass(0);
+    expect(shown).toBe('remote');
   });
 });
 

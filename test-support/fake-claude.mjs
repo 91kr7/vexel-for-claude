@@ -8,6 +8,7 @@
 // PASTE (turns bracketed paste mode on, then prints PASTE-ON), COLOURS (coloured rows, see printColours),
 // MODE <n> (turns the terminal mode <n> on, then prints MODE-ON <n>), MENU (PermissionRequest with 3 options: the arrows move, Enter
 // prints CHOICE:<n> and fires Stop),
+// PROMPT (an input box that is drawn again at each key, see drawPrompt; Enter prints LINE:<text> and ends it),
 // RULER <tag> (rows as wide as the pty, see printRuler), /exit (exits with code 0), /crash <code> (exits with that code), /pid (prints PID:<pid>).
 // With `--settings <file>` it runs the file's hooks like Claude Code: UserPromptSubmit for every line
 // not starting with `/` or `HOOK `, plus TURN (Stop after 1.5 s), WORK (tool use, TICK<n> every 250 ms
@@ -31,7 +32,13 @@ out(`MARK:${process.env.FAKE_CLI_MARK ?? ''}`);
 out(`SIZE:${process.stdout.columns}x${process.stdout.rows}`);
 out('READY');
 
-process.on('SIGWINCH', () => out(`WINCH:${process.stdout.columns}x${process.stdout.rows}`));
+process.on('SIGWINCH', () => {
+  const reportSize = () => out(`WINCH:${process.stdout.columns}x${process.stdout.rows}`);
+  if (prompt === undefined) return reportSize();
+  erasePrompt();
+  reportSize();
+  drawPrompt();
+});
 
 const settingsIndex = process.argv.indexOf('--settings');
 const resumeIndex = process.argv.indexOf('--resume');
@@ -87,6 +94,42 @@ function printRuler(tag) {
   out(`RULER-DONE ${tag} ${columns}x${rows}`);
 }
 
+let prompt;
+let promptRows = 0;
+let promptCursorRow = 0;
+
+// Claude Code redraws its whole input box at each key: it erases the old rows from the last one up, then writes all the
+// rows and puts the cursor after the text. `>` and two spaces start the rows of the text, `───` closes the box.
+function drawPrompt() {
+  const width = process.stdout.columns - 3;
+  const texts = prompt.match(new RegExp(`.{1,${width}}`, 'gu')) ?? [''];
+  const border = '─'.repeat(process.stdout.columns);
+  const rows = [border, ...texts.map((text, index) => `${index === 0 ? '> ' : '  '}${text}`), border, '  ? for shortcuts'];
+  promptRows = rows.length;
+  promptCursorRow = texts.length;
+  process.stdout.write(`${rows.join('\r\n')}\x1b[${promptRows - 1 - promptCursorRow}A\x1b[${texts.at(-1).length + 3}G`);
+}
+
+function erasePrompt() {
+  const down = promptRows - 1 - promptCursorRow;
+  process.stdout.write(`\x1b[${down}B\x1b[2K${'\x1b[1A\x1b[2K'.repeat(promptRows - 1)}\x1b[G`);
+}
+
+function editPrompt(chunk) {
+  erasePrompt();
+  for (const ch of chunk) {
+    if (ch === '\r') {
+      const text = prompt;
+      prompt = undefined;
+      out(`LINE:${text}`);
+      return;
+    }
+    if (ch === '\x7f') prompt = prompt.slice(0, -1);
+    else if (ch >= ' ') prompt += ch;
+  }
+  drawPrompt();
+}
+
 let line = '';
 let onAnswer;
 let menuChoice;
@@ -120,6 +163,9 @@ function runLine(text) {
     printLinks();
   } else if (text === 'COLOURS') {
     printColours();
+  } else if (text === 'PROMPT') {
+    prompt = '';
+    drawPrompt();
   } else if (text.startsWith('RULER ')) {
     printRuler(text.slice('RULER '.length));
   } else if (text === 'PASTE') {
@@ -167,6 +213,7 @@ function runLine(text) {
 
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (chunk) => {
+  if (prompt !== undefined) return editPrompt(chunk);
   out(`IN:${Buffer.from(chunk, 'utf8').toString('hex')}`);
   if (onAnswer) {
     const answered = onAnswer;

@@ -62,3 +62,4 @@
 | 2026-12-25 | test | phone-screen status | decided | Stays `implemented`: open points are `list-width.spec.ts:424`, a long composition test and the whole Linux suite |
 | 2026-12-25 | test | real device, phone-screen | sent back | REQ-42: where the user types, only two rows show and the third is drawn over the second (human report, Android) |
 | 2026-12-25 | test | overlapping rows while typing | human decision | The human no longer sees it and asks to go on; the search stopped with no cause proved. The closing tests cover a message of several rows with the keyboard open |
+| 2026-12-25 | test | G5 phone-screen | pass | `list-width.spec.ts:424` closed (early read in the test, 15/15 and green in the full run), long composition and multi-row message covered, whole Linux suite green. Open: `clickable-links.spec.ts:175`, see `.sdd/gates/android_install.md`; the cause of the overlapping rows is not proved |
