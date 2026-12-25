@@ -14,11 +14,11 @@ type: backend service
 - `apply()` → follows the settings of RemoteAccessStore. It never rejects.
   - switch off → closes the listener.
   - switch on, no listener open → opens it with the server certificate of the public address.
-  - switch on, port or public address changed → closes the listener and opens it again.
+  - switch on, port, public address or full address changed → closes the listener and opens it again.
   - switch on, nothing changed → the listener and its connections stay.
 - `status()` → the status after the operations already asked for:
   - `{ status: "off" }`
-  - `{ status: "active", address }` → `https://<public address>:<port>`. An IPv6 address is in brackets. Port 443 is left out.
+  - `{ status: "active", address }` → the full address, `https://<public address>:<public port>`. Without a saved public port, it is the port. An IPv6 address is in brackets. The public port 443 is left out.
   - `{ status: "not_active", reason }`
 - `certificateNotice()` and `certificateFile()` → those of CertificateAuthority.
 - `replaceCertificate()` → `replace()` of CertificateAuthority, then:
@@ -40,6 +40,7 @@ Reasons:
 
 ## Rules and invariants
 
+- the listener opens the port, never the public port. The reasons about a port name the port.
 - the operations run one at a time, in the order of the calls.
 - while the listener is open, the server certificate is checked every 24 hours. A renewed one is loaded with no restart.
 - when that check fails, the listener stays open with its certificate, and the next check tries again.
@@ -51,4 +52,4 @@ Reasons:
 
 ## Requirements served
 
-- `plan-remote_access/REQ-24`, `plan-remote_access/REQ-25`, `plan-remote_access/REQ-7`, `plan-remote_access/REQ-8`, `plan-remote_access/REQ-9`, `plan-remote_access/REQ-10`, `plan-remote_access/REQ-15`
+- `plan-remote_access/REQ-24`, `plan-remote_access/REQ-25`, `plan-remote_access/REQ-7`, `plan-remote_access/REQ-8`, `plan-remote_access/REQ-9`, `plan-remote_access/REQ-10`, `plan-remote_access/REQ-15`, `plan-remote_access/REQ-47`, `plan-remote_access/REQ-49`, `plan-remote_access/REQ-50`, `plan-remote_access/REQ-51`

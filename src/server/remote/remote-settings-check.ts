@@ -1,7 +1,7 @@
 import { isIPv4, isIPv6 } from 'node:net';
 import { normalizePassword } from './password-hash.js';
 
-export type RemoteField = 'port' | 'username' | 'password' | 'publicAddress';
+export type RemoteField = 'port' | 'username' | 'password' | 'publicAddress' | 'publicPort';
 export type RemoteReasons = Partial<Record<RemoteField, string>>;
 
 export interface RemoteSettingsInput {
@@ -9,6 +9,7 @@ export interface RemoteSettingsInput {
   username: string;
   password: string;
   publicAddress: string;
+  publicPort?: string;
 }
 
 export interface RemoteSettingsValues {
@@ -17,6 +18,8 @@ export interface RemoteSettingsValues {
   /** Absent when the saved password stays. */
   password?: string;
   publicAddress: string;
+  /** Absent when the input has none, `undefined` when its text is empty. */
+  publicPort?: number;
 }
 
 export interface RemoteSettingsContext {
@@ -56,9 +59,11 @@ function canonicalAddress(text: string): string | undefined {
   return canonicalHost(domain) === domain && !/^\d+$/.test(domain.split('.').at(-1) ?? '') ? domain : undefined;
 }
 
+const isPort = (text: string) => /^\d{1,5}$/.test(text) && Number(text) >= 1 && Number(text) <= 65535;
+
 function portReason(text: string, port: number, localPort: number): string | undefined {
   if (text === '') return 'Enter a port.';
-  if (!/^\d{1,5}$/.test(text) || port < 1 || port > 65535) return 'The port must be a whole number from 1 to 65535.';
+  if (!isPort(text)) return 'The port must be a whole number from 1 to 65535.';
   if (port === localPort) return `Vexel already uses port ${port} on this PC. Choose another port.`;
   return undefined;
 }
@@ -82,21 +87,33 @@ function addressReason(text: string, address: string | undefined): string | unde
     : undefined;
 }
 
+function publicPortReason(text: string): string | undefined {
+  return text === '' || isPort(text) ? undefined : 'The public port must be a whole number from 1 to 65535.';
+}
+
 export function checkRemoteSettings(input: RemoteSettingsInput, context: RemoteSettingsContext): RemoteSettingsResult {
   const portText = input.port.trim();
   const port = Number(portText);
   const addressText = input.publicAddress.trim();
   const publicAddress = canonicalAddress(addressText);
+  const publicPortText = input.publicPort?.trim();
   const found: [RemoteField, string | undefined][] = [
     ['port', portReason(portText, port, context.localPort)],
     ['username', usernameReason(input.username)],
     ['password', passwordReason(input.password, context.passwordSaved)],
     ['publicAddress', addressReason(addressText, publicAddress)],
+    ['publicPort', publicPortReason(publicPortText ?? '')],
   ];
   const reasons = Object.fromEntries(found.filter(([, reason]) => reason !== undefined)) as RemoteReasons;
   if (Object.keys(reasons).length > 0 || publicAddress === undefined) return { ok: false, reasons };
   return {
     ok: true,
-    values: { port, username: input.username, ...(input.password !== '' && { password: input.password }), publicAddress },
+    values: {
+      port,
+      username: input.username,
+      ...(input.password !== '' && { password: input.password }),
+      publicAddress,
+      ...(publicPortText !== undefined && { publicPort: publicPortText === '' ? undefined : Number(publicPortText) }),
+    },
   };
 }

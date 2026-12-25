@@ -17,6 +17,7 @@ export interface RemoteAccessControlOptions {
 }
 
 interface OpenListener extends RemoteListener {
+  port: number;
   address: string;
   publicAddress: string;
   certificateCheck: NodeJS.Timeout;
@@ -94,14 +95,14 @@ export class RemoteAccessControl {
   async #follow(): Promise<void> {
     if (this.#stopped) return;
     const { store, authority, localPort, serve } = this.#options;
-    const { enabled, port, username, password, publicAddress } = store.get();
+    const { enabled, port, username, password, publicAddress, publicPort } = store.get();
     if (!enabled) {
       await this.#close();
       this.#status = { status: 'off' };
       return;
     }
     const checked = checkRemoteSettings(
-      { port: String(port ?? ''), username, password: '', publicAddress },
+      { port: String(port ?? ''), username, password: '', publicAddress, publicPort: String(publicPort ?? '') },
       { localPort, passwordSaved: password !== undefined },
     );
     if (!checked.ok) {
@@ -110,8 +111,8 @@ export class RemoteAccessControl {
       return;
     }
     const target = checked.values;
-    const address = addressOf(target.publicAddress, target.port);
-    if (this.#listener?.address === address) return;
+    const address = addressOf(target.publicAddress, target.publicPort ?? target.port);
+    if (this.#listener?.port === target.port && this.#listener.address === address) return;
     await this.#close();
 
     let credentials: ServerCredentials;
@@ -125,7 +126,7 @@ export class RemoteAccessControl {
       const listener = await openRemoteListener({ port: target.port, credentials, serve: serve && ((app) => serve(app, address)) });
       const certificateCheck = setInterval(() => void this.#enqueue(() => this.#renewCertificate()), CERTIFICATE_CHECK_MS);
       certificateCheck.unref();
-      this.#listener = { ...listener, address, publicAddress: target.publicAddress, certificateCheck };
+      this.#listener = { ...listener, port: target.port, address, publicAddress: target.publicAddress, certificateCheck };
       this.#status = { status: 'active', address };
     } catch (error) {
       this.#fail(listenReason(error, target.port), error);

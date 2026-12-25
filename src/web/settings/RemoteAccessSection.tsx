@@ -10,16 +10,18 @@ import {
   type RemoteAccessReasons,
   type RemoteAccessSaveResult,
   type RemoteAccessSettings,
-  type RemoteAccessValues,
   saveRemoteAccess,
   switchRemoteAccess,
 } from './remote-access-client';
+
+type FieldValues = Record<RemoteAccessField, string>;
 
 const FIELD_NAMES: Record<RemoteAccessField, string> = {
   port: 'port',
   username: 'username',
   password: 'password',
   publicAddress: 'public address',
+  publicPort: 'public port',
 };
 const CERTIFICATE_NOTICES: Record<CertificateNotice, string> = {
   ending: 'The certificate ends in less than 30 days.',
@@ -32,18 +34,19 @@ const TRUST_STEPS = [
   'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
   'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
 ];
-const EMPTY: RemoteAccessValues = { port: '', username: '', password: '', publicAddress: '' };
+const EMPTY: FieldValues = { port: '', username: '', password: '', publicAddress: '', publicPort: '' };
 
-function savedValues(settings: RemoteAccessSettings): RemoteAccessValues {
+function savedValues(settings: RemoteAccessSettings): FieldValues {
   return {
     port: settings.port === null ? '' : String(settings.port),
     username: settings.username,
     password: '',
     publicAddress: settings.publicAddress,
+    publicPort: settings.publicPort === null ? '' : String(settings.publicPort),
   };
 }
 
-function isEdited(values: RemoteAccessValues, saved: RemoteAccessValues): boolean {
+function isEdited(values: FieldValues, saved: FieldValues): boolean {
   return (Object.keys(saved) as RemoteAccessField[]).some((field) => values[field] !== saved[field]);
 }
 
@@ -75,11 +78,14 @@ interface FieldProps {
   autoComplete?: string;
   inputMode?: 'numeric';
   state?: ReactNode;
+  help?: string;
 }
 
-function Field({ label, value, reason, disabled, readOnly, onChange, type = 'text', autoComplete = 'off', inputMode, state }: FieldProps) {
+function Field({ label, value, reason, disabled, readOnly, onChange, type = 'text', autoComplete = 'off', inputMode, state, help }: FieldProps) {
   const id = useId();
-  const describedBy = [state !== undefined && `${id}-state`, reason !== undefined && `${id}-reason`].filter(Boolean).join(' ');
+  const describedBy = [state !== undefined && `${id}-state`, help !== undefined && `${id}-help`, reason !== undefined && `${id}-reason`]
+    .filter(Boolean)
+    .join(' ');
   return (
     <>
       <div className="field">
@@ -107,6 +113,11 @@ function Field({ label, value, reason, disabled, readOnly, onChange, type = 'tex
           aria-describedby={describedBy || undefined}
           onChange={(event) => onChange(event.target.value)}
         />
+        {help !== undefined && (
+          <p className="remote-access-hint" id={`${id}-help`}>
+            {help}
+          </p>
+        )}
       </div>
       {reason !== undefined && (
         <div id={`${id}-reason`}>
@@ -157,7 +168,7 @@ function CertificatePart({ settings, creating, onCreate }: CertificatePartProps)
 
 export function RemoteAccessSection() {
   const [settings, setSettings] = useState<RemoteAccessSettings | null>(null);
-  const [values, setValues] = useState<RemoteAccessValues>(EMPTY);
+  const [values, setValues] = useState<FieldValues>(EMPTY);
   const [reasons, setReasons] = useState<RemoteAccessReasons>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'switch' | 'certificate' | null>(null);
@@ -249,7 +260,7 @@ export function RemoteAccessSection() {
           </p>
         )}
         {settings && <StatusLine settings={settings} />}
-        <Field label="Port" inputMode="numeric" {...fieldProps('port')} />
+        <Field label="Port" inputMode="numeric" help="Vexel opens this port on this PC." {...fieldProps('port')} />
         <Field label="Username" {...fieldProps('username')} />
         <Field
           label="Password"
@@ -259,6 +270,17 @@ export function RemoteAccessSection() {
           {...fieldProps('password')}
         />
         <Field label="Public address" {...fieldProps('publicAddress')} />
+        <Field
+          label="Public port"
+          inputMode="numeric"
+          help="The port you open on the router. Leave it empty if it is the same as Port."
+          {...fieldProps('publicPort')}
+        />
+        {settings !== null && settings.port !== null && (
+          <p className="remote-access-hint">
+            {`On the router, forward port ${settings.publicPort ?? settings.port} to port ${settings.port} of this PC.`}
+          </p>
+        )}
         <button
           type="button"
           className="button-neutral remote-test-button"

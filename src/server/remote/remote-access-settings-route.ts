@@ -18,11 +18,12 @@ const BODY_LIMIT = 16 * 1024;
 
 function parseBody(body: unknown): { enabled: boolean } | RemoteSettingsInput | undefined {
   if (typeof body !== 'object' || body === null) return undefined;
-  const { enabled, port, username, password, publicAddress } = body as Record<string, unknown>;
+  const { enabled, port, username, password, publicAddress, publicPort } = body as Record<string, unknown>;
   if (enabled !== undefined) return typeof enabled === 'boolean' && Object.keys(body).length === 1 ? { enabled } : undefined;
   if (typeof port !== 'string' || typeof username !== 'string') return undefined;
   if (typeof password !== 'string' || typeof publicAddress !== 'string') return undefined;
-  return { port, username, password, publicAddress };
+  if (publicPort !== undefined && typeof publicPort !== 'string') return undefined;
+  return { port, username, password, publicAddress, publicPort };
 }
 
 // Replaces the default handler, so no part of the body can reach the log or the answer.
@@ -48,8 +49,8 @@ export function registerRemoteAccessSettingsRoutes(app: FastifyInstance, options
   const { store, control, localPort } = options;
 
   const savedInput = (): RemoteSettingsInput => {
-    const { port, username, publicAddress } = store.get();
-    return { port: String(port ?? ''), username, password: '', publicAddress };
+    const { port, username, publicAddress, publicPort } = store.get();
+    return { port: String(port ?? ''), username, password: '', publicAddress, publicPort: String(publicPort ?? '') };
   };
   const check = (input: RemoteSettingsInput) =>
     checkRemoteSettings(input, { localPort, passwordSaved: store.get().password !== undefined });
@@ -57,13 +58,23 @@ export function registerRemoteAccessSettingsRoutes(app: FastifyInstance, options
   const view = async () => {
     const status = await control.status();
     const certificateNotice = await control.certificateNotice();
-    const { enabled, port, username, password, publicAddress } = store.get();
+    const { enabled, port, username, password, publicAddress, publicPort } = store.get();
     const missing: RemoteField[] = [];
     if (port === undefined) missing.push('port');
     if (username === '') missing.push('username');
     if (password === undefined) missing.push('password');
     if (publicAddress === '') missing.push('publicAddress');
-    return { enabled, port: port ?? null, username, passwordSet: password !== undefined, publicAddress, missing, ...status, certificateNotice };
+    return {
+      enabled,
+      port: port ?? null,
+      username,
+      passwordSet: password !== undefined,
+      publicAddress,
+      publicPort: publicPort ?? null,
+      missing,
+      ...status,
+      certificateNotice,
+    };
   };
 
   app.get(ROUTE, async () => view());

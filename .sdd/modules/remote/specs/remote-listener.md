@@ -13,7 +13,11 @@ type: backend service
 - `openRemoteListener({ port, credentials, serve? }) → { useCredentials(credentials), close() }` → opens the port. Rejects with the system error code when it cannot, e.g. `EADDRINUSE`, `EACCES`.
 - `serve(app)` → registers what the listener answers, before the port opens. When it fails, the port does not open.
 - no `serve` → every request gets `403`, body `{ error: "forbidden" }`.
-- a malformed address, or one with a part over the length limit → `403` with the same body, also with a login. It has the headers of RemoteGate.
+- a malformed address → `403` with the same body, also with a login. It has the headers of RemoteGate.
+- an address with a part over the length limit:
+  - `GET` with no valid login → refused by RemoteGate: `401`, or `302` to `/login` when it accepts `text/html`.
+  - `GET` with a valid login → `404`, or `403` with the body of the static files when it is very long.
+  - `POST`, with or without a login → `403`, body `{ error: "forbidden" }`.
 - bind address → all interfaces, IPv6 and IPv4 together. IPv4 only when the PC has no IPv6.
 - `AI_CLIENT_REMOTE_HOST=127.0.0.1` → binds to `127.0.0.1` only. Any other value of the variable is ignored.
 - a port that another program uses on all interfaces, on `127.0.0.1` or on `::1` gives `EADDRINUSE`, on macOS too. With `AI_CLIENT_REMOTE_HOST=127.0.0.1` only that address counts.
