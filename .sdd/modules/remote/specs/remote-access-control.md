@@ -10,7 +10,7 @@ type: backend service
 
 ## Contract
 
-- `new RemoteAccessControl({ store, authority, localPort, onFailure? })`
+- `new RemoteAccessControl({ store, authority, localPort, onFailure?, serve? })`
 - `apply()` → follows the settings of RemoteAccessStore. It never rejects.
   - switch off → closes the listener.
   - switch on, no listener open → opens it with the server certificate of the public address.
@@ -26,6 +26,7 @@ type: backend service
   - switch on, no listener open → tries to start it again.
   - rejects when the new authority cannot be created. The status then stays.
 - `stop()` → closes the listener for good: a later `apply()` opens nothing.
+- `serve(app, origin)` → called for each new listener, to register what it answers. `origin` is the full address. Without it the listener refuses every request.
 - `onFailure(reason, error?)` → called at each failed start and at each failed check of the certificate.
 
 Reasons:

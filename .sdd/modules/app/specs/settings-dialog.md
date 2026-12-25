@@ -6,12 +6,13 @@ type: UI component
 
 # SettingsDialog
 
-**Purpose** → the modal "Settings" popup. A vertical menu on the left chooses one of the menus, "Appearance", "Shortcuts", "Processes", "Remote access", "Notifications" (in the desktop window only) and "Updates"; the chosen menu shows on the right.
+**Purpose** → the modal "Settings" popup. A vertical menu on the left chooses one of the menus, "Appearance", "Shortcuts", "Processes", "Remote access" (in the local client only), "Notifications" (in the desktop window only) and "Updates"; the chosen menu shows on the right.
 
 ## Contract
 
 Props:
 - `initialTab` → `appearance` (default), `shortcuts`, `processes`, `remote-access`, `updates` or, in the desktop window, `sound` (the "Notifications" menu): the menu shown on open.
+- `accessKind` → optional, `local`, `remote` or `null` (useAccessKind). "Remote access" shows only when it is `local`.
 - `onClose()` → called by "Close", "[Esc]" and the Esc key.
 - `themeStore`, `lookStore` → optional stores passed to the sections. Default: the page stores.
 - `onNewerVersion(version)` → optional, passed to UpdatesSection: called when the user's check finds a newer version.
@@ -24,6 +25,7 @@ Shows:
 - on the left, a vertical tab list named "Settings sections" (`aria-orientation="vertical"`) with the items, in this order:
   - in the desktop window (`isDesktopWindow()` of useDesktopBridge is `true`) → "Appearance", "Shortcuts", "Processes", "Remote access", "Notifications", "Updates".
   - in a browser → "Appearance", "Shortcuts", "Processes", "Remote access", "Updates". There is no "Notifications" item.
+  - "Remote access" is absent in both lists unless `accessKind` is `local`.
   - "Updates" is always the last item. Each item is a dense row of ListStyles (`.list-row`) with its hover. The chosen item has `aria-selected="true"`, the active look of ListStyles (`.list-active`) and bold text. The menu column has no fill of its own: the frame glass of Dialog shows through it, as through the panel header.
 - on the right, one tab panel, labelled by its item. It has a header with the menu title and an optional action, and a body that scrolls on its own when the content does not fit. A control that Tab scrolls to the edge of the body shows its whole focus ring; the focused body shows its ring inside its own edge. The popup itself never scrolls.
   - "Appearance" → title "Appearance"; the body holds ThemeSection, then LookSection.
@@ -73,4 +75,4 @@ Motion (MotionTokens):
 - `plan-app_processes/REQ-1`, `plan-app_processes/REQ-10`, `plan-app_processes/REQ-21`
 - `plan-ui_transitions/REQ-24`, `plan-ui_transitions/REQ-25`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-28`, `plan-ui_transitions/REQ-31`, `plan-ui_transitions/REQ-32`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-5`, `plan-popup_glass/REQ-9`
-- `plan-remote_access/REQ-1`
+- `plan-remote_access/REQ-1`, `plan-remote_access/REQ-13`

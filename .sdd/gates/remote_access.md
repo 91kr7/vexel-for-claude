@@ -24,3 +24,7 @@
 | 2026-12-25 | test | G5 remote-access-settings | pass | Tester: 252 unit (macOS and Linux container), 242 related server tests, 61 e2e green after two test fixes; only test files and test configuration changed, no disabled test; every REQ covered; result taken from the tester (`tests-run-by-tester`) |
 | 2026-12-25 | dev | G4 certificate | pass | Build re-run green; diff explained by INT-1..5; one-at-a-time authority; the failed daily check keeps the listener open, with the notice in the section |
 | 2026-12-25 | test | G5 certificate | pass | Tester: 298 unit, 14 e2e green; only test files changed, no disabled test; renewal and 24-hour check proved with a strict client; result taken from the tester |
+| 2026-12-25 | dev | INT-6 in `src/server/application-routes.ts`, INT-7 and INT-10 as one hook | decided | Accepted: same behaviour, easier to test |
+| 2026-12-25 | dev | limits and headers beyond the batch (30 s request limit, `nosniff`, content policy) | decided | Accepted: they only refuse more |
+| 2026-12-25 | dev | G4 login | sent back | The cookie has no `Max-Age`: Safari can drop it before the 24 hours of REQ-31, against REQ-36. Expected `Max-Age=86400`; the backend keeps deciding the expiry |
+| 2026-12-25 | dev | G4 login | pass | Cookie fixed, one shared constant; build green; gate, block, register, page and wiring reviewed; no test or plan file touched by the developer |

@@ -1,4 +1,5 @@
 import { isIPv6 } from 'node:net';
+import type { FastifyInstance } from 'fastify';
 import { type CertificateAuthority, type CertificateNotice, type ServerCredentials, UnusableAuthorityError } from './certificate-authority.js';
 import type { RemoteAccessStore } from './remote-access-store.js';
 import { openRemoteListener, type RemoteListener } from './remote-listener.js';
@@ -11,6 +12,8 @@ export interface RemoteAccessControlOptions {
   authority: Pick<CertificateAuthority, 'serverCredentials' | 'certificateFile' | 'notice' | 'replace'>;
   localPort: number;
   onFailure?: (reason: string, error?: unknown) => void;
+  /** Registers the remote application on a new listener. `origin` is its full address. */
+  serve?: (app: FastifyInstance, origin: string) => Promise<void>;
 }
 
 interface OpenListener extends RemoteListener {
@@ -90,7 +93,7 @@ export class RemoteAccessControl {
 
   async #follow(): Promise<void> {
     if (this.#stopped) return;
-    const { store, authority, localPort } = this.#options;
+    const { store, authority, localPort, serve } = this.#options;
     const { enabled, port, username, password, publicAddress } = store.get();
     if (!enabled) {
       await this.#close();
@@ -119,7 +122,7 @@ export class RemoteAccessControl {
       return;
     }
     try {
-      const listener = await openRemoteListener({ port: target.port, credentials });
+      const listener = await openRemoteListener({ port: target.port, credentials, serve: serve && ((app) => serve(app, address)) });
       const certificateCheck = setInterval(() => void this.#enqueue(() => this.#renewCertificate()), CERTIFICATE_CHECK_MS);
       certificateCheck.unref();
       this.#listener = { ...listener, address, publicAddress: target.publicAddress, certificateCheck };

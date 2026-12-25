@@ -1,10 +1,13 @@
 import net from 'node:net';
-import Fastify, { type FastifyReply } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import type { ServerCredentials } from './certificate-authority.js';
+import { refuse, setProtectionHeaders } from './remote-gate.js';
 
 export interface RemoteListenerOptions {
   port: number;
   credentials: ServerCredentials;
+  /** Registers what the listener answers. Without it, every request is refused. */
+  serve?: (app: FastifyInstance) => Promise<void>;
 }
 
 export interface RemoteListener {
@@ -15,6 +18,7 @@ export interface RemoteListener {
 
 const MAX_CONNECTIONS = 200;
 const TIME_LIMIT_MS = 10_000;
+const REQUEST_TIME_LIMIT_MS = 30_000;
 const MIN_TLS_VERSION = 'TLSv1.2';
 const LOOPBACK = '127.0.0.1';
 const ALL_INTERFACES = '::';
@@ -22,10 +26,6 @@ const ALL_IPV4_INTERFACES = '0.0.0.0';
 const NO_IPV6 = ['EAFNOSUPPORT', 'EADDRNOTAVAIL'];
 
 const codeOf = (error: unknown) => (error as NodeJS.ErrnoException).code ?? '';
-
-function refuse(reply: Pick<FastifyReply, 'code'>): FastifyReply {
-  return reply.code(403).send({ error: 'forbidden' });
-}
 
 function assertFree(host: string, port: number): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -35,7 +35,7 @@ function assertFree(host: string, port: number): Promise<void> {
   });
 }
 
-async function listen(host: string, { port, credentials }: RemoteListenerOptions): Promise<RemoteListener> {
+async function listen(host: string, { port, credentials, serve }: RemoteListenerOptions): Promise<RemoteListener> {
   const app = Fastify({
     logger: false,
     https: {
@@ -46,10 +46,15 @@ async function listen(host: string, { port, credentials }: RemoteListenerOptions
       headersTimeout: TIME_LIMIT_MS,
       connectionsCheckingInterval: 1000,
     },
+    requestTimeout: REQUEST_TIME_LIMIT_MS,
     // A malformed address never reaches the hooks.
-    frameworkErrors: (_error, _request, reply) => refuse(reply as unknown as FastifyReply),
+    frameworkErrors: (_error, request, reply) => {
+      const answer = reply as unknown as FastifyReply;
+      setProtectionHeaders(request, answer.code(403));
+      refuse(request, answer, 403);
+    },
+    clientErrorHandler: (_error, socket) => socket.destroy(),
   });
-  app.addHook('onRequest', async (_request, reply) => refuse(reply));
 
   const sockets = new Set<net.Socket>();
   let closing = false;
@@ -64,6 +69,8 @@ async function listen(host: string, { port, credentials }: RemoteListenerOptions
   });
 
   try {
+    if (serve) await serve(app);
+    else app.addHook('onRequest', async (request, reply) => refuse(request, reply, 403));
     await app.listen({ host, port });
   } catch (error) {
     await app.close();

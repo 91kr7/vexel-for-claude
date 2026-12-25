@@ -797,6 +797,9 @@ input {
 
 .nav-rail-bottom {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .nav-rail-divider {

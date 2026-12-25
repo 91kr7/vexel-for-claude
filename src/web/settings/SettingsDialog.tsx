@@ -2,6 +2,7 @@ import { type KeyboardEvent, useId, useRef, useState } from 'react';
 import { isDesktopWindow } from '../desktop-bridge';
 import { Dialog } from '../dialogs/Dialog';
 import type { NewerVersion } from '../newer-version/newer-version-loader';
+import type { AccessKind } from '../remote/access-kind';
 import type { LookStore } from '../theme/look-store';
 import type { ThemeStore } from '../theme/theme-store';
 import { LookSection } from './LookSection';
@@ -32,6 +33,7 @@ const DESKTOP_TABS: { tab: SettingsTab; title: string }[] = [
 
 interface SettingsDialogProps {
   initialTab?: SettingsTab;
+  accessKind?: AccessKind | null;
   onClose: () => void;
   themeStore?: ThemeStore;
   lookStore?: LookStore;
@@ -75,10 +77,10 @@ function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
   return <ShortcutsSection />;
 }
 
-export function SettingsDialog({ initialTab = 'appearance', onClose, themeStore, lookStore, onNewerVersion }: SettingsDialogProps) {
+export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose, themeStore, lookStore, onNewerVersion }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [tabSwitched, setTabSwitched] = useState(false);
-  const tabs = isDesktopWindow() ? DESKTOP_TABS : TABS;
+  const tabs = (isDesktopWindow() ? DESKTOP_TABS : TABS).filter(({ tab: id }) => id !== 'remote-access' || accessKind === 'local');
   const baseId = useId();
   const tabRefs = useRef(new Map<SettingsTab, HTMLButtonElement>());
   const tabId = (id: SettingsTab) => `${baseId}-tab-${id}`;

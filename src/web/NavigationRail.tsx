@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { FolderIcon, HistoryIcon, PlusIcon, TerminalIcon } from './icons/Icons';
+import { FolderIcon, HistoryIcon, LogOutIcon, PlusIcon, TerminalIcon } from './icons/Icons';
 import { SettingsButton } from './SettingsButton';
 
 export type SideView = 'sessions' | 'projects';
@@ -11,6 +11,7 @@ interface NavigationRailProps {
   onShowProjects?: () => void;
   onResume: () => void;
   onOpenSettings?: () => void;
+  onLogOut?: () => void;
   newSessionRef?: Ref<HTMLButtonElement>;
   shownView?: SideView;
 }
@@ -34,6 +35,7 @@ export function NavigationRail({
   onShowProjects,
   onResume,
   onOpenSettings,
+  onLogOut,
   newSessionRef,
   shownView = 'sessions',
 }: NavigationRailProps) {
@@ -62,6 +64,12 @@ export function NavigationRail({
         <Tooltip text="Resume" />
       </button>
       <div className="nav-rail-bottom">
+        {onLogOut && (
+          <button type="button" className="vx-rail-btn" aria-label="Log Out" onClick={onLogOut}>
+            <LogOutIcon />
+            <Tooltip text="Log Out" />
+          </button>
+        )}
         <SettingsButton onOpen={() => onOpenSettings?.()} />
       </div>
     </nav>

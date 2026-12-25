@@ -16,6 +16,7 @@ import { NewerVersionNotice } from './newer-version/NewerVersionNotice';
 import { type NewerVersion, useNewerVersion } from './newer-version/newer-version-loader';
 import { PlanUsagePopover } from './plan-usage/PlanUsagePopover';
 import { usePlanUsage } from './plan-usage/plan-usage-store';
+import { logOut, useAccessKind } from './remote/access-kind';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
 import { ShortMessageToast, useShortMessage } from './ShortMessageToast';
 import { countNeedsInput, NeedsInputCounter } from './sessions/NeedsInputCounter';
@@ -119,6 +120,7 @@ export function AppLayout() {
   const focusMainViewAfterOpen = useRef(false);
   const shortMessage = useShortMessage();
   const { sessions, status } = useLiveSessions();
+  const accessKind = useAccessKind(status);
   const { order: sessionOrder, move: moveSession } = useSessionOrder(sessions, status);
   const snackbarSession = useNeedsInputSnackbar(sessions, status, openSessionId);
   const lastOpenSummary = useRef<SessionSummary | undefined>(undefined);
@@ -159,6 +161,10 @@ export function AppLayout() {
     const target =
       list?.querySelector<HTMLElement>('[aria-current="true"]') ?? list?.querySelector<HTMLElement>('button:not(:disabled)') ?? newSessionRef.current;
     target?.focus({ focusVisible: true });
+  };
+
+  const endLogin = async () => {
+    if (!(await logOut())) shortMessage.show('Could not log out. Try again.');
   };
 
   const showSessions = () => {
@@ -230,6 +236,7 @@ export function AppLayout() {
           onShowProjects={showProjects}
           onResume={() => setResuming(true)}
           onOpenSettings={() => setSettingsTab('appearance')}
+          onLogOut={accessKind === 'remote' ? () => void endLogin() : undefined}
           newSessionRef={newSessionRef}
           shownView={sideView}
         />
@@ -308,6 +315,7 @@ export function AppLayout() {
         {settingsTab !== null && (
           <SettingsDialog
             initialTab={settingsTab}
+            accessKind={accessKind}
             onClose={() => setSettingsTab(null)}
             onNewerVersion={(version) => {
               setCheckedNewerVersion(version);

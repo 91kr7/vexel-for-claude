@@ -19,7 +19,7 @@ type: REST endpoint
 
 ## Rules and invariants
 
-- LocalAccessGuard applies: only local callers reach it.
+- registered on the local listener only, where LocalAccessGuard applies: only local callers reach it. On the remote listener it does not exist.
 
 ## Dependencies
 
@@ -27,4 +27,4 @@ type: REST endpoint
 
 ## Requirements served
 
-- `plan-claude_sessions_client/REQ-14`
+- `plan-claude_sessions_client/REQ-14`, `plan-remote_access/REQ-12`
