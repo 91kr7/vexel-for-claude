@@ -9,6 +9,7 @@
 // MODE <n> (turns the terminal mode <n> on, then prints MODE-ON <n>), MENU (PermissionRequest with 3 options: the arrows move, Enter
 // prints CHOICE:<n> and fires Stop),
 // PROMPT (an input box that is drawn again at each key, see drawPrompt; Enter prints LINE:<text> and ends it),
+// ROW (an empty row that the keys 1, 2 and 3 write over in place, see writeRow; Enter ends it),
 // RULER <tag> (rows as wide as the pty, see printRuler), /exit (exits with code 0), /crash <code> (exits with that code), /pid (prints PID:<pid>).
 // With `--settings <file>` it runs the file's hooks like Claude Code: UserPromptSubmit for every line
 // not starting with `/` or `HOOK `, plus TURN (Stop after 1.5 s), WORK (tool use, TICK<n> every 250 ms
@@ -33,6 +34,7 @@ out(`SIZE:${process.stdout.columns}x${process.stdout.rows}`);
 out('READY');
 
 process.on('SIGWINCH', () => {
+  if (rowOpen) return;
   const reportSize = () => out(`WINCH:${process.stdout.columns}x${process.stdout.rows}`);
   if (prompt === undefined) return reportSize();
   erasePrompt();
@@ -130,6 +132,25 @@ function editPrompt(chunk) {
   drawPrompt();
 }
 
+let rowOpen = false;
+
+const ROW_TEXTS = {
+  1: 'ROW:see https://example.test/first/page now',
+  2: 'ROW:see https://example.test/second/longer/page now',
+  3: 'ROW:see a text that has no address in it any more',
+};
+
+// Between ROW-READY and ROW-END. No other row is written, so the row keeps its place.
+function writeRow(chunk) {
+  for (const key of chunk) {
+    if (key === '\r') {
+      rowOpen = false;
+      return;
+    }
+    if (ROW_TEXTS[key]) process.stdout.write(`\x1b[2A\x1b[G\x1b[2K${ROW_TEXTS[key]}\x1b[2B\x1b[G`);
+  }
+}
+
 let line = '';
 let onAnswer;
 let menuChoice;
@@ -166,6 +187,11 @@ function runLine(text) {
   } else if (text === 'PROMPT') {
     prompt = '';
     drawPrompt();
+  } else if (text === 'ROW') {
+    rowOpen = true;
+    out('ROW-READY');
+    out('');
+    out('ROW-END');
   } else if (text.startsWith('RULER ')) {
     printRuler(text.slice('RULER '.length));
   } else if (text === 'PASTE') {
@@ -214,6 +240,7 @@ function runLine(text) {
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (chunk) => {
   if (prompt !== undefined) return editPrompt(chunk);
+  if (rowOpen) return writeRow(chunk);
   out(`IN:${Buffer.from(chunk, 'utf8').toString('hex')}`);
   if (onAnswer) {
     const answered = onAnswer;
