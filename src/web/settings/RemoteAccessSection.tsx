@@ -10,18 +10,16 @@ import {
   type RemoteAccessReasons,
   type RemoteAccessSaveResult,
   type RemoteAccessSettings,
+  type RemoteAccessValues,
   saveRemoteAccess,
   switchRemoteAccess,
 } from './remote-access-client';
-
-type FieldValues = Record<RemoteAccessField, string>;
 
 const FIELD_NAMES: Record<RemoteAccessField, string> = {
   port: 'port',
   username: 'username',
   password: 'password',
   publicAddress: 'public address',
-  publicPort: 'public port',
 };
 const CERTIFICATE_NOTICES: Record<CertificateNotice, string> = {
   ending: 'The certificate ends in less than 30 days.',
@@ -34,19 +32,18 @@ const TRUST_STEPS = [
   'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
   'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
 ];
-const EMPTY: FieldValues = { port: '', username: '', password: '', publicAddress: '', publicPort: '' };
+const EMPTY: RemoteAccessValues = { port: '', username: '', password: '', publicAddress: '' };
 
-function savedValues(settings: RemoteAccessSettings): FieldValues {
+function savedValues(settings: RemoteAccessSettings): RemoteAccessValues {
   return {
     port: settings.port === null ? '' : String(settings.port),
     username: settings.username,
     password: '',
     publicAddress: settings.publicAddress,
-    publicPort: settings.publicPort === null ? '' : String(settings.publicPort),
   };
 }
 
-function isEdited(values: FieldValues, saved: FieldValues): boolean {
+function isEdited(values: RemoteAccessValues, saved: RemoteAccessValues): boolean {
   return (Object.keys(saved) as RemoteAccessField[]).some((field) => values[field] !== saved[field]);
 }
 
@@ -168,7 +165,7 @@ function CertificatePart({ settings, creating, onCreate }: CertificatePartProps)
 
 export function RemoteAccessSection() {
   const [settings, setSettings] = useState<RemoteAccessSettings | null>(null);
-  const [values, setValues] = useState<FieldValues>(EMPTY);
+  const [values, setValues] = useState<RemoteAccessValues>(EMPTY);
   const [reasons, setReasons] = useState<RemoteAccessReasons>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'switch' | 'certificate' | null>(null);
@@ -278,15 +275,9 @@ export function RemoteAccessSection() {
           {...fieldProps('password')}
         />
         <Field label="Public address" {...fieldProps('publicAddress')} />
-        <Field
-          label="Public port"
-          inputMode="numeric"
-          help="The port you open on the router. Leave it empty if it is the same as Port."
-          {...fieldProps('publicPort')}
-        />
         {settings !== null && settings.port !== null && (
           <p className="remote-access-hint">
-            {`On the router, forward port ${settings.publicPort ?? settings.port} to port ${settings.port} of this PC.`}
+            {`Forward a port of the router to port ${settings.port} of this PC. If the router uses another port, open the address with that port.`}
           </p>
         )}
         <button

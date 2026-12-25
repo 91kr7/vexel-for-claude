@@ -7,7 +7,7 @@ import type { CredentialCheck } from './password-hash.js';
 import { registerRemoteGate } from './remote-gate.js';
 
 export interface RemoteApplicationOptions {
-  origin: string;
+  publicAddress: string;
   logins: LoginRegister;
   block: LoginBlock;
   credentials: CredentialCheck;
@@ -15,9 +15,9 @@ export interface RemoteApplicationOptions {
 }
 
 export async function registerRemoteApplication(app: FastifyInstance, options: RemoteApplicationOptions): Promise<void> {
-  const { origin, logins, block, credentials, registerRoutes } = options;
+  const { publicAddress, logins, block, credentials, registerRoutes } = options;
   // First, so it covers every route and runs before every other hook.
-  registerRemoteGate(app, { origin, logins, openRoutes: LOGIN_OPEN_ROUTES });
+  registerRemoteGate(app, { publicAddress, logins, openRoutes: LOGIN_OPEN_ROUTES });
   await registerRoutes(app);
   registerLoginRoutes(app, { logins, block, credentials });
   registerAccessKindRoute(app, 'remote');

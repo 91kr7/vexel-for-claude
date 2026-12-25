@@ -7,8 +7,6 @@ export interface RemoteAccessSettings {
   username: string;
   password?: PasswordHash;
   publicAddress: string;
-  /** Absent when it is the same as `port`. */
-  publicPort?: number;
 }
 
 const SETTINGS_FILE = 'settings.json';
@@ -17,12 +15,11 @@ const EMPTY: RemoteAccessSettings = { enabled: false, username: '', publicAddres
 function parseSettings(text: string): RemoteAccessSettings {
   const saved = JSON.parse(text) as Partial<Record<keyof RemoteAccessSettings, unknown>> | null;
   if (typeof saved !== 'object' || saved === null) throw new Error('not a settings object');
-  const { enabled, port, username, password, publicAddress, publicPort } = saved;
+  const { enabled, port, username, password, publicAddress } = saved;
   if (typeof enabled !== 'boolean' || typeof username !== 'string' || typeof publicAddress !== 'string') throw new Error('wrong value');
   if (port !== undefined && typeof port !== 'number') throw new Error('wrong port');
-  if (publicPort !== undefined && typeof publicPort !== 'number') throw new Error('wrong public port');
   if (password !== undefined && !isPasswordHash(password)) throw new Error('wrong password hash');
-  return { enabled, port, username, password, publicAddress, publicPort };
+  return { enabled, port, username, password, publicAddress };
 }
 
 export class RemoteAccessStore {

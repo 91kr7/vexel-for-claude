@@ -1,7 +1,6 @@
-export type RemoteAccessField = 'port' | 'username' | 'password' | 'publicAddress' | 'publicPort';
+export type RemoteAccessField = 'port' | 'username' | 'password' | 'publicAddress';
 export type RemoteAccessReasons = Partial<Record<RemoteAccessField, string>>;
-/** Without `publicPort` the backend keeps the saved one. */
-export type RemoteAccessValues = Record<Exclude<RemoteAccessField, 'publicPort'>, string> & { publicPort?: string };
+export type RemoteAccessValues = Record<RemoteAccessField, string>;
 
 export type CertificateNotice = 'ending' | 'expired' | 'unreadable';
 
@@ -11,7 +10,6 @@ interface SavedRemoteAccess {
   username: string;
   passwordSet: boolean;
   publicAddress: string;
-  publicPort: number | null;
   missing: RemoteAccessField[];
   certificateNotice?: CertificateNotice;
 }
@@ -28,7 +26,7 @@ export type RemoteAccessSaveResult =
 const ROUTE = '/api/remote-access/settings';
 export const CERTIFICATE_URL = '/api/remote-access/certificate';
 const NOTICES: readonly unknown[] = ['ending', 'expired', 'unreadable'];
-const FIELDS: readonly string[] = ['port', 'username', 'password', 'publicAddress', 'publicPort'];
+const FIELDS: readonly string[] = ['port', 'username', 'password', 'publicAddress'];
 
 function isSettings(value: unknown): value is RemoteAccessSettings {
   if (typeof value !== 'object' || value === null) return false;
@@ -39,7 +37,6 @@ function isSettings(value: unknown): value is RemoteAccessSettings {
     typeof body.username === 'string' &&
     typeof body.passwordSet === 'boolean' &&
     typeof body.publicAddress === 'string' &&
-    (body.publicPort === null || typeof body.publicPort === 'number') &&
     Array.isArray(body.missing) &&
     body.missing.every((field) => FIELDS.includes(field as string)) &&
     (body.certificateNotice === undefined || NOTICES.includes(body.certificateNotice)) &&

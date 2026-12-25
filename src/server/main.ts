@@ -79,10 +79,10 @@ const remoteAccess = new RemoteAccessControl({
   localPort: port,
   logins: remoteLogin.logins,
   onFailure: (reason, error) => app.log.warn({ err: error }, `Remote access is not active: ${reason}`),
-  serve: (remoteApp, origin) =>
+  serve: (remoteApp, publicAddress) =>
     registerRemoteApplication(remoteApp, {
       ...remoteLogin,
-      origin,
+      publicAddress,
       registerRoutes: (target) => registerApplicationRoutes(target, applicationServices),
     }),
 });

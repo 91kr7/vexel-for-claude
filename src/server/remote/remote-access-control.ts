@@ -1,8 +1,8 @@
-import { isIPv6 } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { type CertificateAuthority, type CertificateNotice, type ServerCredentials, UnusableAuthorityError } from './certificate-authority.js';
 import type { LoginRegister } from './login-register.js';
 import type { RemoteAccessStore } from './remote-access-store.js';
+import { hostNameOf } from './remote-gate.js';
 import { openRemoteListener, type RemoteListener } from './remote-listener.js';
 import { checkRemoteSettings } from './remote-settings-check.js';
 
@@ -13,14 +13,13 @@ export interface RemoteAccessControlOptions {
   authority: Pick<CertificateAuthority, 'serverCredentials' | 'certificateFile' | 'notice' | 'replace'>;
   localPort: number;
   onFailure?: (reason: string, error?: unknown) => void;
-  /** Registers the remote application on a new listener. `origin` is its full address. */
-  serve?: (app: FastifyInstance, origin: string) => Promise<void>;
+  /** Registers the remote application on a new listener. */
+  serve?: (app: FastifyInstance, publicAddress: string) => Promise<void>;
   logins?: Pick<LoginRegister, 'endAll'>;
 }
 
 interface OpenListener extends RemoteListener {
   port: number;
-  address: string;
   publicAddress: string;
   certificateCheck: NodeJS.Timeout;
 }
@@ -30,7 +29,7 @@ const OFF_NOT_SAVED = 'The switch could not be saved as off, so remote access st
 const CERTIFICATE_CHECK_MS = 24 * 60 * 60 * 1000;
 
 function addressOf(publicAddress: string, port: number): string {
-  const host = isIPv6(publicAddress) ? `[${publicAddress}]` : publicAddress;
+  const host = hostNameOf(publicAddress);
   return port === DEFAULT_HTTPS_PORT ? `https://${host}` : `https://${host}:${port}`;
 }
 
@@ -119,14 +118,14 @@ export class RemoteAccessControl {
   async #follow(): Promise<void> {
     if (this.#stopped) return;
     const { store, authority, localPort, serve } = this.#options;
-    const { enabled, port, username, password, publicAddress, publicPort } = store.get();
+    const { enabled, port, username, password, publicAddress } = store.get();
     if (!enabled || this.#turnedOff) {
       await this.#switchOff();
       if (enabled) this.#status = { status: 'not_active', reason: OFF_NOT_SAVED };
       return;
     }
     const checked = checkRemoteSettings(
-      { port: String(port ?? ''), username, password: '', publicAddress, publicPort: String(publicPort ?? '') },
+      { port: String(port ?? ''), username, password: '', publicAddress },
       { localPort, passwordSaved: password !== undefined },
     );
     if (!checked.ok) {
@@ -135,8 +134,7 @@ export class RemoteAccessControl {
       return;
     }
     const target = checked.values;
-    const address = addressOf(target.publicAddress, target.publicPort ?? target.port);
-    if (this.#listener?.port === target.port && this.#listener.address === address) return;
+    if (this.#listener?.port === target.port && this.#listener.publicAddress === target.publicAddress) return;
     await this.#close();
 
     let credentials: ServerCredentials;
@@ -147,11 +145,11 @@ export class RemoteAccessControl {
       return;
     }
     try {
-      const listener = await openRemoteListener({ port: target.port, credentials, serve: serve && ((app) => serve(app, address)) });
+      const listener = await openRemoteListener({ port: target.port, credentials, serve: serve && ((app) => serve(app, target.publicAddress)) });
       const certificateCheck = setInterval(() => void this.#enqueue(() => this.#renewCertificate()), CERTIFICATE_CHECK_MS);
       certificateCheck.unref();
-      this.#listener = { ...listener, port: target.port, address, publicAddress: target.publicAddress, certificateCheck };
-      this.#status = { status: 'active', address };
+      this.#listener = { ...listener, port: target.port, publicAddress: target.publicAddress, certificateCheck };
+      this.#status = { status: 'active', address: addressOf(target.publicAddress, target.port) };
     } catch (error) {
       this.#fail(listenReason(error, target.port), error);
     }

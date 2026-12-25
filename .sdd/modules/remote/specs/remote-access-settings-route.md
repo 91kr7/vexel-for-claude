@@ -11,12 +11,12 @@ type: REST endpoint
 ## Contract
 
 - `GET /api/remote-access/settings` → `200`, the view:
-  - `enabled`, `port` (number or `null`), `username`, `passwordSet`, `publicAddress`, `publicPort` (number, or `null` when empty).
-  - `missing` → the names of the values not saved yet: `port`, `username`, `password`, `publicAddress`. Never `publicPort`.
+  - `enabled`, `port` (number or `null`), `username`, `passwordSet`, `publicAddress`.
+  - `missing` → the names of the values not saved yet: `port`, `username`, `password`, `publicAddress`.
   - the fields of the RemoteAccessControl status: `status`, with `address` or `reason`.
   - `certificateNotice` → `"ending"`, `"expired"` or `"unreadable"`, as in CertificateAuthority. Absent when there is nothing to say.
 - `PUT /api/remote-access/settings` → one of two bodies:
-  - `{ port, username, password, publicAddress, publicPort? }`, all texts → saves the values. An empty password keeps the saved one. An empty `publicPort` clears the saved one, and a body without it keeps the saved one.
+  - `{ port, username, password, publicAddress }`, all texts → saves the values. An empty password keeps the saved one.
     - a new username or any typed password → once the values are saved, every remote login ends.
     - the same username with an empty password → ends no login.
   - `{ enabled }` → sets the access switch, on the saved values.
@@ -46,4 +46,4 @@ type: REST endpoint
 
 ## Requirements served
 
-- `plan-remote_access/REQ-4`, `plan-remote_access/REQ-6`, `plan-remote_access/REQ-17`, `plan-remote_access/REQ-20`, `plan-remote_access/REQ-21`, `plan-remote_access/REQ-25`, `plan-remote_access/REQ-38`, `plan-remote_access/REQ-39`, `plan-remote_access/REQ-46`, `plan-remote_access/REQ-48`
+- `plan-remote_access/REQ-4`, `plan-remote_access/REQ-6`, `plan-remote_access/REQ-17`, `plan-remote_access/REQ-20`, `plan-remote_access/REQ-21`, `plan-remote_access/REQ-25`, `plan-remote_access/REQ-38`, `plan-remote_access/REQ-39`, `plan-remote_access/REQ-54`

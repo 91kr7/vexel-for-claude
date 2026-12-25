@@ -1,8 +1,11 @@
+import type { IncomingMessage } from 'node:http';
+import { isIPv6 } from 'node:net';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { LoginRegister } from './login-register.js';
 
 export interface RemoteGateOptions {
-  origin: string;
+  /** In the form that `checkRemoteSettings` gives. */
+  publicAddress: string;
   logins: LoginRegister;
   /** Requests that need no login, as `<method> <path>`. */
   openRoutes: ReadonlySet<string>;
@@ -21,6 +24,27 @@ export function loginTokenOf(request: FastifyRequest): string | undefined {
     .map((pair) => pair.slice(LOGIN_COOKIE.length + 1));
   const [token] = values;
   return values.length === 1 && token !== undefined && TOKEN.test(token) ? token : undefined;
+}
+
+/** The public address as a browser writes it in `Host` and `Origin`. */
+export const hostNameOf = (publicAddress: string): string => (isIPv6(publicAddress) ? `[${publicAddress}]` : publicAddress);
+
+function isPortSuffix(text: string): boolean {
+  if (text === '') return true;
+  // A browser leaves out 443.
+  return /^:[1-9]\d{0,4}$/.test(text) && Number(text.slice(1)) <= 65535 && text !== ':443';
+}
+
+/** The only value of a header. The parsed headers hide a repeated `Host`. */
+function singleHeader({ rawHeaders }: IncomingMessage, name: string): string | undefined {
+  const values = rawHeaders.filter((_, index) => index % 2 === 1 && rawHeaders[index - 1]?.toLowerCase() === name);
+  return values.length === 1 ? values[0] : undefined;
+}
+
+function comesFromOwnPage(request: IncomingMessage, hostName: string): boolean {
+  const host = singleHeader(request, 'host');
+  if (host === undefined || !host.startsWith(hostName) || !isPortSuffix(host.slice(hostName.length))) return false;
+  return singleHeader(request, 'origin') === `https://${host}`;
 }
 
 function isUpgrade(request: FastifyRequest): boolean {
@@ -44,12 +68,13 @@ export function refuse(request: FastifyRequest, reply: FastifyReply, status: 401
   return reply.code(status).send({ error: status === 403 ? 'forbidden' : 'login_required' });
 }
 
-export function registerRemoteGate(app: FastifyInstance, { origin, logins, openRoutes }: RemoteGateOptions): void {
+export function registerRemoteGate(app: FastifyInstance, { publicAddress, logins, openRoutes }: RemoteGateOptions): void {
+  const hostName = hostNameOf(publicAddress);
   app.addHook('onRequest', async (request, reply) => {
     const { method, url, socket } = request.raw;
     const upgrade = isUpgrade(request);
     const readOnly = !upgrade && (method === 'GET' || method === 'HEAD');
-    if (!readOnly && request.headers.origin !== origin) return refuse(request, reply, 403);
+    if (!readOnly && !comesFromOwnPage(request.raw, hostName)) return refuse(request, reply, 403);
     if (!upgrade && openRoutes.has(`${method} ${url}`)) return;
 
     const login = logins.find(loginTokenOf(request));

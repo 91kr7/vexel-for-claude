@@ -10,8 +10,8 @@ type: backend service
 
 ## Contract
 
-- `registerRemoteApplication(app, { origin, logins, block, credentials, registerRoutes })` → registers on the app, in this order:
-  1. RemoteGate, with `LOGIN_OPEN_ROUTES` as the only open requests.
+- `registerRemoteApplication(app, { publicAddress, logins, block, credentials, registerRoutes })` → registers on the app, in this order:
+  1. RemoteGate, with `publicAddress` and with `LOGIN_OPEN_ROUTES` as the only open requests.
   2. `registerRoutes(app)`, the routes of the application.
   3. LoginRoute, and AccessKindRoute with `remote`.
 - `logins`, `block` and `credentials` are shared by the caller. A new listener keeps the counts and the logins.
@@ -27,4 +27,4 @@ type: backend service
 
 ## Requirements served
 
-- `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`
+- `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`, `plan-remote_access/REQ-54`, `plan-remote_access/REQ-56`
