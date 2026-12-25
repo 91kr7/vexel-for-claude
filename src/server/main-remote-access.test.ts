@@ -83,7 +83,7 @@ const values = () => ({ ...VALID, port: String(port), publicAddress: '127.0.0.1'
 
 describe('remote access of the server', { timeout: 60_000 }, () => {
   // plan-remote_access/REQ-2, REQ-15, REQ-18, REQ-19
-  it('is off at first, then opens an encrypted port that refuses everything, and closes it with the switch', async () => {
+  it('is off at first, then opens an encrypted port that gives nothing without a login, and closes it with the switch', async () => {
     const server = await start();
     expect(await settings(server)).toMatchObject({ enabled: false, status: 'off' });
     await settings(server, values());
@@ -92,7 +92,7 @@ describe('remote access of the server', { timeout: 60_000 }, () => {
     expect(await settings(server, { enabled: true })).toMatchObject({ status: 'active', address: `https://127.0.0.1:${port}` });
     const ca = new X509Certificate(await readFile(path.join(dataDir, 'remote-access', 'authority.pem'))).toString();
     for (const url of ['/', '/api/health', '/api/remote-access/settings', '/unknown'])
-      expect(await httpsRequest(port, { path: url, ca, rejectUnauthorized: true })).toEqual({ status: 403, body: '{"error":"forbidden"}' });
+      expect(await httpsRequest(port, { path: url, ca, rejectUnauthorized: true })).toEqual({ status: 401, body: '{"error":"login_required"}' });
     await expect(fetch(`http://127.0.0.1:${port}/`)).rejects.toThrow();
 
     expect(await settings(server, { enabled: false })).toMatchObject({ status: 'off' });
@@ -111,7 +111,7 @@ describe('remote access of the server', { timeout: 60_000 }, () => {
     const second = await start();
     const deadline = Date.now() + 15_000;
     while ((await connectState(port)) !== 'open' && Date.now() < deadline) await delay(50);
-    expect((await httpsRequest(port)).status).toBe(403);
+    expect((await httpsRequest(port)).status).toBe(401);
     expect(await settings(second)).toEqual(before);
     expect(await readFile(path.join(dataDir, 'remote-access', 'authority.pem'), 'utf8')).toBe(authority);
   });

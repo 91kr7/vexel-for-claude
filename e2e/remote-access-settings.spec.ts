@@ -148,7 +148,7 @@ test('REQ-1, REQ-2, REQ-3, REQ-6, REQ-7, REQ-8, REQ-11, REQ-15: the user saves t
   const active = `Active: https://vexel.example.com:${port}`;
   await expect(status(page)).toHaveText(active);
   await expect(accessSwitch(page)).toHaveAttribute('aria-checked', 'true');
-  expect(await remoteAnswer()).toBe(403);
+  expect(await remoteAnswer()).toBe(401);
   await expect(page.locator('body')).not.toContainText(PASSWORD);
 
   await stopServer();
@@ -251,11 +251,11 @@ test('REQ-20, REQ-21, REQ-22, REQ-24: the user saves the certificate once, and a
   await saveValues(page);
   await accessSwitch(page).click();
   await expect(status(page)).toHaveText(`Active: https://vexel.example.com:${port}`);
-  expect(await strictAnswer(file, 'vexel.example.com')).toBe(403);
+  expect(await strictAnswer(file, 'vexel.example.com')).toBe(401);
   await field(page, 'Public address').fill('203.0.113.7');
   await saveButton(page).click();
   await expect(status(page)).toHaveText(`Active: https://203.0.113.7:${port}`);
-  expect(await strictAnswer(file, '203.0.113.7')).toBe(403);
+  expect(await strictAnswer(file, '203.0.113.7')).toBe(401);
 });
 
 // Decision "Expired or unreadable authority"
@@ -275,5 +275,5 @@ test('REQ-25: an unreadable certificate shows its notice, and "Create New Certif
   await create.click();
   await expect(create).toHaveCount(0);
   await expect(status(page)).toHaveText(`Active: https://vexel.example.com:${port}`);
-  expect(await strictAnswer(await saveCertificate(page), 'vexel.example.com')).toBe(403);
+  expect(await strictAnswer(await saveCertificate(page), 'vexel.example.com')).toBe(401);
 });

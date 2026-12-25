@@ -2,16 +2,17 @@
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NewerVersion } from '../newer-version/newer-version-loader';
+import type { AccessKind } from '../remote/access-kind';
 import { SettingsDialog, type SettingsTab } from './SettingsDialog';
 import { keydown, labelOf, lookStore, mount, radios, rerenderLast, run, themeStore, unmountAll } from './settings-test-support';
 
 afterEach(unmountAll);
 
-function open(initialTab?: SettingsTab, onClose = vi.fn(), onNewerVersion?: (version: NewerVersion) => void) {
+function open(initialTab?: SettingsTab, onClose = vi.fn(), onNewerVersion?: (version: NewerVersion) => void, accessKind: AccessKind | null = 'local') {
   const theme = themeStore('dark');
   const look = lookStore('vexel');
   mount(
-    <SettingsDialog initialTab={initialTab} onClose={onClose} themeStore={theme.store} lookStore={look.store} onNewerVersion={onNewerVersion} />,
+    <SettingsDialog initialTab={initialTab} accessKind={accessKind} onClose={onClose} themeStore={theme.store} lookStore={look.store} onNewerVersion={onNewerVersion} />,
   );
   const dialog = document.querySelector<HTMLElement>('[role="dialog"]') as HTMLElement;
   return { dialog, onClose, theme, look };
@@ -407,6 +408,21 @@ describe('SettingsDialog, "Remote access" tab', () => {
     run(() => tab(dialog, 'Appearance').click());
     run(() => tab(dialog, 'Remote access').click());
     await vi.waitFor(() => expect(loads).toBe(2));
+  });
+
+  // plan-remote_access/REQ-13: absent for a remote client, and while the access kind is not known
+  it.each(['remote', null] as const)('has no "Remote access" item and loads no settings when the access kind is %s', (accessKind) => {
+    const { dialog } = open(undefined, undefined, undefined, accessKind);
+    expect(tabs(dialog).map((element) => element.textContent)).toEqual(['Appearance', 'Shortcuts', 'Processes', 'Updates']);
+    for (const element of tabs(dialog)) run(() => element.click());
+    expect(dialog.textContent).not.toContain('remote access');
+    expect(loads).toBe(0);
+  });
+
+  // plan-remote_access/REQ-13: the prop is optional
+  it('has no "Remote access" item without an access kind', () => {
+    mount(<SettingsDialog onClose={vi.fn()} themeStore={themeStore('dark').store} lookStore={lookStore('vexel').store} />);
+    expect(tabs(document.body).map((element) => element.textContent)).not.toContain('Remote access');
   });
 });
 
