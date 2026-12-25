@@ -1,5 +1,5 @@
 import type { Terminal } from '@xterm/xterm';
-import { isPhoneLayout } from '../phone-layout';
+import { isTouchTerminal } from './touch-terminal';
 
 const SWIPE_START_PX = 8;
 
@@ -18,7 +18,7 @@ function scrollRows(terminal: Terminal, rows: number, touch: Touch): void {
   }
 }
 
-/** xterm.js has no touch scroll: a vertical swipe of one finger scrolls the terminal text in the phone layout. */
+/** xterm.js has no touch scroll: a vertical swipe of one finger scrolls the terminal text. */
 export function scrollOnSwipe(terminal: Terminal, container: HTMLElement, signal: AbortSignal): void {
   let endSwipe: (() => void) | undefined;
   signal.addEventListener('abort', () => endSwipe?.());
@@ -28,7 +28,7 @@ export function scrollOnSwipe(terminal: Terminal, container: HTMLElement, signal
       endSwipe?.();
       const first = start.touches[0];
       const { target } = start;
-      if (!first || !target || start.touches.length > 1 || !isPhoneLayout()) return;
+      if (!first || !target || start.touches.length > 1 || !isTouchTerminal()) return;
       let lastY = first.clientY;
       let swiping = false;
       const move = (event: Event) => {

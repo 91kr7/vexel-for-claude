@@ -4,6 +4,7 @@ import type { LoadStatus } from '../sessions/live-session-store';
 export type AccessKind = 'local' | 'remote';
 
 const RETRY_DELAY_MS = 2000;
+const REQUEST_LIMIT_MS = 5000;
 
 function openLoginPage(): void {
   window.location.replace('/login');
@@ -27,11 +28,17 @@ export function useAccessKind(listStatus: LoadStatus): AccessKind | null {
 
   useEffect(() => {
     if (!asking) return;
-    const controller = new AbortController();
+    let over = false;
+    let request: AbortController | undefined;
+    let limit: ReturnType<typeof setTimeout> | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const ask = async () => {
-      const answer = await readAccessKind(controller.signal);
-      if (controller.signal.aborted) return;
+      const current = new AbortController();
+      request = current;
+      limit = setTimeout(() => current.abort(), REQUEST_LIMIT_MS);
+      const answer = await readAccessKind(current.signal);
+      clearTimeout(limit);
+      if (over) return;
       if (answer === 'logged-out') {
         openLoginPage();
         return;
@@ -41,7 +48,9 @@ export function useAccessKind(listStatus: LoadStatus): AccessKind | null {
     };
     void ask();
     return () => {
-      controller.abort();
+      over = true;
+      request?.abort();
+      clearTimeout(limit);
       clearTimeout(retry);
     };
   }, [asking]);

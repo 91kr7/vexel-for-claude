@@ -14,7 +14,6 @@ import { GitExplorerButton } from '../git/GitExplorerButton';
 import { GitExplorerPanel } from '../git/GitExplorerPanel';
 import { ExitPresence } from '../motion/ExitPresence';
 import { useRepositoryLookup } from '../git/repository-lookup-store';
-import { isPhoneLayout } from '../phone-layout';
 import { onWake } from '../remote/wake-signal';
 import { CirclePauseIcon, SearchIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
@@ -30,7 +29,9 @@ import { TerminalKeyBar } from './TerminalKeyBar';
 import { scrollOnSwipe } from './terminal-swipe';
 import { TerminalSearchBox, type TerminalSearchResults } from './TerminalSearchBox';
 import { TerminalZoomControls } from './TerminalZoomControls';
+import { isTouchTerminal } from './touch-terminal';
 import { loadWebAddressLinks } from './web-address-links';
+import { unfinishedLayout } from '../unfinished-layout';
 import { useUserShortcutKeys } from '../user-shortcut-keys';
 
 const ESCAPE = '\x1b';
@@ -293,7 +294,9 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     const fontFamily = cssVar(container, '--font-mono');
     let cancelled = false;
     let closeTerminal: (() => void) | undefined;
-    void loadTerminalFont(fontFamily, fontSizeStore.getSnapshot()).then(() => {
+    void loadTerminalFont(fontFamily, fontSizeStore.getSnapshot()).then(async () => {
+      const layout = unfinishedLayout();
+      if (layout) await layout;
       if (!cancelled) closeTerminal = openTerminal(container, fontFamily);
     });
     return () => {
@@ -324,7 +327,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     const fit = () => {
       const size = fittedSize(terminal, panel);
       if (size) terminal.resize(size.cols, size.rows);
-      if (isPhoneLayout()) moveFieldToCursor(terminal);
+      if (isTouchTerminal()) moveFieldToCursor(terminal);
     };
     const webAddressLinks = loadWebAddressLinks(terminal, openOnModifierClick);
     const searchAddon = new SearchAddon();
@@ -334,7 +337,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     );
     terminal.open(container);
     // xterm.js turns the autocorrection and the automatic capitals off by itself.
-    if (isPhoneLayout()) terminal.textarea?.setAttribute('autocomplete', 'off');
+    if (isTouchTerminal()) terminal.textarea?.setAttribute('autocomplete', 'off');
     measureGlyphsExactly(terminal);
     fit();
     terminalRef.current = terminal;
@@ -449,6 +452,15 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     let fitWaits = false;
     const fitAfterEffects = () => {
       if (signal.aborted || fitWaits) return;
+      const wait = unfinishedLayout();
+      if (wait) {
+        fitWaits = true;
+        void wait.then(() => {
+          fitWaits = false;
+          fitAfterEffects();
+        });
+        return;
+      }
       const effects = runningEffects();
       if (effects.length === 0) return fit();
       fitWaits = true;
@@ -484,8 +496,8 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
       terminal.options.minimumContrastRatio = minimumContrastRatio();
       if (searchRef.current) searchRef.current.options = searchOptions(container);
     });
-    // On a phone the focus belongs to a tap: it opens the on-screen keyboard.
-    if (!isPhoneLayout()) terminal.focus();
+    // By touch the focus belongs to a tap: it opens the on-screen keyboard.
+    if (!isTouchTerminal()) terminal.focus();
 
     return () => {
       listeners.abort();

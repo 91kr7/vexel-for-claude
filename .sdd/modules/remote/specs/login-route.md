@@ -27,6 +27,12 @@ Login page:
 - `429` → "Too many attempts. Try again later."
 - another answer or no answer → "Could not log in. Try again."
 - during a request a second press does nothing.
+- in the installed app, by INSTALLED_APP_QUERY alone (the page is always remote):
+  - the button "Reload", 44 × 44 px, beside the title. The pull gesture does not load the page again.
+  - the page checks the PC with the rules and times of ReachCheck. When the PC cannot be reached, the message "Cannot reach the PC." with "Try Again" covers the page, with the rules of UnreachableMessage.
+  - "Reload" and "Try Again" follow useSafeReload. While busy they have `aria-busy` and `aria-disabled`.
+  - "Log In" with no answer within 5 seconds, or with a network error → the message, in place of "Could not log in. Try again." The typed text stays.
+- elsewhere → no "Reload", no check, no message and no time limit for "Log In".
 - with no script, the form never puts the values in the address.
 - it declares the manifest of InstallInformation, so Chrome on Android can install Vexel before the login.
 - it shows no version, folder or session name. It loads nothing from another site: its policy allows only its own script, style, manifest, images and requests.
@@ -40,9 +46,10 @@ Login page:
 
 ## Dependencies
 
+- AccessKindRoute (the check of the page), InstalledApp, ReachCheck, useSafeReload and UnreachableMessage (same behaviour, no shared code)
 - RemoteGate (`loginTokenOf`), InstallInformation, LoginBlock, LoginRegister, PasswordHash (`CredentialCheck`)
 
 ## Requirements served
 
 - `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`, `plan-remote_access/REQ-28`, `plan-remote_access/REQ-29`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-38`, `plan-remote_access/REQ-39`
-- `plan-android_install/REQ-1`, `plan-android_install/REQ-18`, `plan-android_install/REQ-19`
+- `plan-android_install/REQ-1`, `plan-android_install/REQ-12` to `plan-android_install/REQ-16`, `plan-android_install/REQ-18`, `plan-android_install/REQ-19`

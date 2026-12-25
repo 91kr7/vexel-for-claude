@@ -615,8 +615,19 @@ input {
   transition: color 150ms, background-color 150ms, border-color 150ms;
 }
 
+/* The installed app only: a touch area of 44 px. */
+.theme-switch.reload-button {
+  width: 44px;
+}
+
+.session-header-info .reload-button {
+  flex: none;
+  margin-left: auto;
+}
+
 /* Inside the edge: the 38 px top bar would cut a ring outside the 32 px button. */
-.plan-usage-button:focus-visible {
+.plan-usage-button:focus-visible,
+.theme-switch.reload-button:focus-visible {
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
@@ -3499,6 +3510,37 @@ input {
   height: 14px;
 }
 
+.unreachable-message {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.unreachable-message .button-primary {
+  min-width: 120px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.unreachable-message .button-primary[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -4859,5 +4901,92 @@ button.dialog-row {
     --motion-duration-fade: 0ms;
     --motion-duration-pop: 0ms;
     --motion-stagger: 0ms;
+  }
+}
+
+/* The installed app at the other widths, e.g. a phone in landscape. `phone-layout.css` has the phone layout. */
+@media (width > 600px) {
+  :root[data-installed-app] {
+    --page-height: var(--visible-height, 100dvh);
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --safe-area-right: env(safe-area-inset-right, 0px);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-left: env(safe-area-inset-left, 0px);
+    overscroll-behavior: none;
+  }
+
+  /* The keyboard covers the Android bar. */
+  :root[data-installed-app][data-keyboard] {
+    --safe-area-bottom: 0px;
+  }
+
+  :root[data-installed-app],
+  :root[data-installed-app] :is(body, #root) {
+    height: var(--page-height);
+  }
+
+  :root[data-installed-app] .app {
+    padding: var(--safe-area-top) var(--safe-area-right) var(--safe-area-bottom) var(--safe-area-left);
+  }
+
+  /* As in the phone layout: nothing around the terminal can scroll. */
+  :root[data-installed-app]
+    :is(.app, .app-body, .session-area, .session-view > .session-workspace, .session-terminal-panel, .session-terminal .xterm-scrollable-element) {
+    overflow: clip !important;
+  }
+
+  :root[data-installed-app] :is(.session-terminal, .session-terminal *) {
+    touch-action: pinch-zoom;
+  }
+
+  /* The few rows above the keyboard belong to the terminal. */
+  :root[data-installed-app][data-keyboard] :is(.session-header, .session-footer, .snackbar) {
+    display: none;
+  }
+
+  :root[data-installed-app][data-keyboard] .session-terminal-panel {
+    margin: 4px;
+    padding: 4px;
+  }
+
+  :root[data-installed-app] .snackbar {
+    right: calc(20px + var(--safe-area-right));
+    bottom: calc(20px + var(--safe-area-bottom));
+  }
+
+  :root[data-installed-app] .short-message {
+    top: calc(46px + var(--safe-area-top));
+    right: calc(20px + var(--safe-area-right));
+    bottom: auto;
+  }
+
+  :root[data-installed-app] .update-notice {
+    top: calc(50px + var(--safe-area-top));
+    right: calc(20px + var(--safe-area-right));
+    max-height: calc(var(--page-height) - 62px - var(--safe-area-top) - var(--safe-area-bottom));
+  }
+
+  :root[data-installed-app] .plan-usage-popover {
+    top: calc(46px + var(--safe-area-top));
+    right: calc(14px + var(--safe-area-right));
+    max-height: calc(var(--page-height) - 58px - var(--safe-area-top) - var(--safe-area-bottom));
+  }
+
+  :root[data-installed-app] .modal-backdrop {
+    bottom: auto;
+    height: var(--page-height);
+    padding: calc(4px + var(--safe-area-top)) calc(16px + var(--safe-area-right)) calc(4px + var(--safe-area-bottom)) calc(16px + var(--safe-area-left));
+  }
+
+  :root[data-installed-app][data-keyboard] :is(.dialog-header, .modal-actions) {
+    padding-block: 4px;
+  }
+
+  :root[data-installed-app] .dialog-body {
+    overflow-y: auto;
+  }
+
+  :root[data-installed-app] .settings-dialog .dialog-body {
+    overflow: hidden;
   }
 }

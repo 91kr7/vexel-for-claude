@@ -19,7 +19,7 @@ Shows:
   - the logo mark → a decorative 20 px square, 6 px radius, a 135° gradient from `--accent-primary` to `--accent-deep`, "VX" in mono 10 px weight 500 and `--on-accent`.
   - "Vexel" (13/20 px, weight 600, letter spacing −0.025em) and "for Claude" (mono 10 px, `--text-muted`), 8 px apart on the same baseline.
   - the installed version → `v` followed by the version of useInstalledVersion, e.g. `v0.2.2`, right after "for Claude", 8 px apart, on the same baseline, same style as "for Claude". Plain text, not a control. While the version is `null` (loading or failure) → no version text, and the rest of the bar keeps its layout.
-- on the right: the PlanUsageButton.
+- on the right: the ReloadButton, only in the installed app, then the PlanUsageButton.
 
 Desktop window (`isDesktopWindow()` is `true`):
 - current look → the WindowButtons (macOS buttons) at the left end, before the logo mark. The red dot starts 20 px from the window edge, as the native Golden Gate dots of `.sdd/mockups/golden_gate_dots/alignment.png`; the logo mark starts 14 px after the green dot (the 6 px after the dots and the 8 px brand gap), as before the shift. The rest of the left end moves right with them; the right end does not move. A pressed dot grows in place (WindowButtons): the logo and the brand do not move.
@@ -35,7 +35,7 @@ Browser (`isDesktopWindow()` is `false`):
 
 ## Rules and invariants
 
-- The bar holds no control other than the PlanUsageButton and, in the desktop window, the WindowButtons: no shortcuts button, "New Session", search, settings, theme switch, look switch, session pill or sidebar switch. The theme and the look are chosen in the SettingsDialog.
+- The bar holds no control other than the PlanUsageButton, the WindowButtons in the desktop window, and the ReloadButton in the installed app: no shortcuts button, "New Session", search, settings, theme switch, look switch, session pill or sidebar switch. The theme and the look are chosen in the SettingsDialog.
 - The logo mark adds nothing to the accessible names of the page.
 - The bar keeps the theme tokens in both cases: dark in the dark theme, light in the light theme, and it changes with the rest of the page.
 - In the desktop window there is a drag area at every window width, in both looks: the logo and the brand are never controls.
@@ -45,6 +45,7 @@ Browser (`isDesktopWindow()` is `false`):
 - LookStore (`useLook`), PlanUsageButton, ThemeTokens, WebEntry
 - useDesktopBridge (`isDesktopWindow`), WindowButtons
 - useInstalledVersion
+- ReloadButton (module remote)
 
 ## Requirements served
 
@@ -58,4 +59,5 @@ Browser (`isDesktopWindow()` is `false`):
 - `plan-ui_restyle/REQ-1`, `plan-ui_restyle/REQ-2`
 - `plan-settings_dialog/REQ-16`, `plan-settings_dialog/REQ-17`, `plan-settings_dialog/REQ-24`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
+- `plan-android_install/REQ-12`
 - `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`, `plan-golden_gate_dots/REQ-24`

@@ -120,6 +120,10 @@ Phone layout (PhoneLayout):
 - a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
 - the GitExplorerPanel and the TurnPanel cover the terminal and the key bar, each with its close button. The terminal keeps its size.
 
+Installed app (InstalledApp, module remote) outside the phone layout, e.g. in landscape:
+- the page gets lower when the keyboard opens → the terminal fits the new box, and the cursor row stays on screen. The SessionHeader and the footer hide until the keyboard closes, and the gap and the padding of the terminal panel are 4 px.
+- the swipe, the focus only with a tap, the aids of the field that are off, the place of the hidden field and the containers that never scroll → as in the phone layout (TouchTerminal).
+
 ## Rules and invariants
 
 - Human decision (`plan-claude_sessions_client-ui_redesign/REQ-4`): one key combination moves the focus from the terminal to the sidebar. Its on-screen hint was removed by human decision (2026-11-07). Claude Code needs Tab, Shift+Tab and Esc, so the terminal keeps them.
@@ -128,6 +132,7 @@ Phone layout (PhoneLayout):
 - Fit → the terminal takes the most columns whose drawn width fits the box inside the panel padding, less the width of its vertical scrollbar as drawn (14 px), and the most rows whose drawn height fits the box. At least 2 columns and 1 row. So every column, the last one included, shows whole inside the panel and beside the scrollbar.
 - Each drawn column is exactly one cell wide, to the fraction of a pixel. So a row of N columns is never wider than the width the fit computed, and no edge cuts its last character, not even in part.
 - The scrollbar width is subtracted whether the scrollbar shows or not: the columns do not change while the scrollbar shows and hides, as long as the panel and the cells keep their size.
+- Only a finished layout is measured (UnfinishedLayout). While the page is between two window sizes, e.g. when a phone rotates, the terminal waits one frame. So no size of a half-changed page goes to the terminal or to the session. The same holds when the terminal opens.
 - A fit that gives the current rows and columns changes nothing and sends no `resize`.
 - The footer has a fixed height of 32 px (SessionFooter), so its content never changes the number of terminal rows. The snackbar is fixed to the window (AppLayout), so it never changes the panel size and never resizes the terminal.
 - The view does not read the system theme.
@@ -137,11 +142,12 @@ Phone layout (PhoneLayout):
 
 ## Dependencies
 
-- AttachSessionRoute, WakeSignal (module remote)
+- AttachSessionRoute, WakeSignal, InstalledApp (module remote)
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
-- TerminalKeyBar
+- TerminalKeyBar, TouchTerminal
+- UnfinishedLayout (module app)
 - PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, Avatar (`folderNameOf`)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
@@ -172,3 +178,4 @@ Phone layout (PhoneLayout):
 - `plan-terminal_clip/REQ-1` to `plan-terminal_clip/REQ-12`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
 - `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-43`, `plan-remote_access/REQ-44`
+- `plan-android_install/REQ-5`

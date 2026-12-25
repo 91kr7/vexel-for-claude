@@ -94,6 +94,10 @@ Phone layout (PhoneLayout), in place of the frame above:
 - the toast → under the top bar. It takes no tap.
 - the page height follows VisibleHeight.
 
+Installed app (InstalledApp, module remote):
+- ReachCheck runs. While the PC cannot be reached, the UnreachableMessage covers every view and every dialog. The page stays mounted under it.
+- the page height follows VisibleHeight at every width.
+
 ## Rules and invariants
 
 - the top bar, the rail and the head of the list panel stay in place. Only the SessionList, or the rows of the ProjectList, scroll when they do not fit.
@@ -115,7 +119,7 @@ Phone layout (PhoneLayout), in place of the frame above:
 - ResumeDialog (module history)
 - SessionView, SessionList, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
 - ConversationView (module external)
-- useAccessKind, WakeSignal, InstallInformation (module remote)
+- useAccessKind, WakeSignal, InstallInformation, InstalledApp, ReachCheck, UnreachableMessage (module remote)
 
 ## Requirements served
 
@@ -140,4 +144,4 @@ Phone layout (PhoneLayout), in place of the frame above:
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-16`
 - `plan-input_sound/REQ-1`
 - `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
-- `plan-android_install/REQ-1`
+- `plan-android_install/REQ-1`, `plan-android_install/REQ-5`, `plan-android_install/REQ-14`

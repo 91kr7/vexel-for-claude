@@ -33,7 +33,7 @@ Shows:
 - no path, no "/", no usage figures (they are in SessionFooter), no project avatar.
 
 Phone layout (PhoneLayout):
-- two rows. First row: the icon button "Back to the List" (`onBackToList()`), 44 px wide, then the folder name and the state pill. "Back to the List" shows also without `session`.
+- two rows. First row: the icon button "Back to the List" (`onBackToList()`), 44 px wide, then the folder name and the state pill. "Back to the List" shows also without `session`. In the installed app, the ReloadButton is at the right end of this row, also without `session`.
 - second row: `leadingActions`, `notice` and `actions`, 40 px high. When the row is 350 px wide or less, "Interrupt" and "Terminate" show only their icon and keep their accessible name.
 - the line pill does not show. An error message of an action takes a row of its own.
 
@@ -50,6 +50,7 @@ Phone layout (PhoneLayout):
 
 - StateBadge, Avatar (`folderNameOf`)
 - ThemeTokens, WebEntry, PhoneLayout (module app)
+- ReloadButton (module remote)
 
 ## Requirements served
 
@@ -59,3 +60,4 @@ Phone layout (PhoneLayout):
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-25`, `plan-dark_blue_theme/REQ-52`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`
 - `plan-remote_access/REQ-41`, `plan-remote_access/REQ-44`
+- `plan-android_install/REQ-11`, `plan-android_install/REQ-12`

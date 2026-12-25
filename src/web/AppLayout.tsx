@@ -18,6 +18,9 @@ import { PlanUsagePopover } from './plan-usage/PlanUsagePopover';
 import { usePlanUsage } from './plan-usage/plan-usage-store';
 import { usePhoneLayout } from './phone-layout';
 import { type AccessKind, logOut, useAccessKind } from './remote/access-kind';
+import { useInstalledAppRule } from './remote/installed-app';
+import { useReachCheck } from './remote/reach-check';
+import { UnreachableMessage } from './remote/UnreachableMessage';
 import { useWakeSignal } from './remote/wake-signal';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
 import { ShortMessageToast, useShortMessage } from './ShortMessageToast';
@@ -117,7 +120,6 @@ export function AppLayout() {
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
   const [openIsExternal, setOpenIsExternal] = useState(false);
   const phone = usePhoneLayout();
-  useVisibleHeight(phone);
   // Phone layout only: the list covers the open session, which stays open.
   const [listOverSession, setListOverSession] = useState(false);
   const phoneView = openSessionId === null || listOverSession ? 'list' : 'session';
@@ -144,6 +146,9 @@ export function AppLayout() {
   const accessKind = useAccessKind(status);
   useWakeSignal(accessKind);
   useManifestLink(accessKind);
+  const installedApp = useInstalledAppRule(accessKind);
+  const unreachable = useReachCheck(installedApp);
+  useVisibleHeight(phone || installedApp);
   const { order: sessionOrder, move: moveSession } = useSessionOrder(sessions, status);
   const snackbarSession = useNeedsInputSnackbar(sessions, status, openSessionId);
   const lastOpenSummary = useRef<SessionSummary | undefined>(undefined);
@@ -367,6 +372,7 @@ export function AppLayout() {
           />
         )}
       </ExitPresence>
+      {unreachable && <UnreachableMessage />}
     </div>
   );
 }

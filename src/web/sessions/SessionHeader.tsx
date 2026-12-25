@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { ArrowLeftIcon } from '../icons/Icons';
+import { ReloadButton } from '../remote/ReloadButton';
 import { folderNameOf } from './Avatar';
 import type { SessionSummary } from './live-session-store';
 import { StateBadge } from './StateBadge';
@@ -61,6 +62,7 @@ export function SessionHeader({ session, actions, leadingActions, notice, line, 
             {subtitle && <LineChip text={subtitle} />}
           </>
         )}
+        {onBackToList && <ReloadButton className="session-search-button" />}
       </div>
       <div className="session-header-actions">
         {leadingActions}

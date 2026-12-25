@@ -1,6 +1,7 @@
 import { isDesktopWindow } from './desktop-bridge';
 import { useInstalledVersion } from './installed-version-loader';
 import { PlanUsageButton } from './PlanUsageButton';
+import { ReloadButton } from './remote/ReloadButton';
 import { useLook } from './theme/look-store';
 import { WindowButtons } from './WindowButtons';
 
@@ -28,6 +29,7 @@ export function TopBar({ planUsageOpen, onTogglePlanUsage }: TopBarProps) {
         </span>
       </div>
       <div className="top-bar-actions">
+        <ReloadButton className="vx-surface-1 theme-switch" />
         <PlanUsageButton open={planUsageOpen} onToggle={onTogglePlanUsage} />
         {desktop && windows11 && <WindowButtons look={look} />}
       </div>

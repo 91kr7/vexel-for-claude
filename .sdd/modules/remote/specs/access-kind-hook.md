@@ -20,6 +20,7 @@ type: frontend hook
 ## Rules and invariants
 
 - kind `local` → no further request.
+- a request with no answer within 5 seconds ends as "no answer".
 - requests never overlap. An unmount stops them.
 
 ## Dependencies
@@ -29,3 +30,4 @@ type: frontend hook
 ## Requirements served
 
 - `plan-remote_access/REQ-13`, `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`
+- `plan-android_install/REQ-16`

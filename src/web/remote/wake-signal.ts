@@ -11,7 +11,8 @@ export function onWake(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function wake(): void {
+/** Says that the live connections of the page may be dead. */
+export function wake(): void {
   for (const listener of [...listeners]) listener();
 }
 

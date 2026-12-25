@@ -60,3 +60,5 @@
 | 2026-12-25 | test | closing run, round 2 | human decision | The human stopped the tester during the Linux run, then asked to start it again. Before the stop: phone 38/38, unit 6330 green, e2e 1208 passed and 1 failed (`list-width.spec.ts:424`, early read of the columns, test changed) |
 | 2026-12-25 | test | closing run | human decision | No merge now: the installable app comes first, on top of this branch. The full suites run once, at the end of `android_install`, for both plans |
 | 2026-12-25 | test | phone-screen status | decided | Stays `implemented`: open points are `list-width.spec.ts:424`, a long composition test and the whole Linux suite |
+| 2026-12-25 | test | real device, phone-screen | sent back | REQ-42: where the user types, only two rows show and the third is drawn over the second (human report, Android) |
+| 2026-12-25 | test | overlapping rows while typing | human decision | The human no longer sees it and asks to go on; the search stopped with no cause proved. The closing tests cover a message of several rows with the keyboard open |

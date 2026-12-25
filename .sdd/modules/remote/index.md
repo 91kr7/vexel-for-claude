@@ -22,3 +22,8 @@
 | AccessKindRoute | REST endpoint | `src/server/remote/access-kind-route.ts` | `GET /api/access-kind`: `local` or `remote`, the fixed value of the listener | `specs/access-kind-route.md` |
 | WakeSignal | frontend service | `src/web/remote/wake-signal.ts` | Tells the live connections of a remote page to open again after the page was hidden or the network returned | `specs/wake-signal.md` |
 | useAccessKind | frontend hook | `src/web/remote/access-kind.ts` | Access kind of the page; opens the login page when the login is over; `logOut` | `specs/access-kind-hook.md` |
+| InstalledApp | frontend service | `src/web/remote/installed-app.ts`, `src/web/styles.css` | Says when the page runs in the app installed on the phone, for components and styles; its styles outside the phone layout | `specs/installed-app.md` |
+| ReachCheck | frontend service | `src/web/remote/reach-check.ts` | Checks in the installed app whether the PC answers | `specs/reach-check.md` |
+| useSafeReload | frontend hook | `src/web/remote/safe-reload.ts` | Loads the page again only when the PC answers | `specs/safe-reload.md` |
+| ReloadButton | UI component | `src/web/remote/ReloadButton.tsx` | "Reload" button, shown only in the installed app | `specs/reload-button.md` |
+| UnreachableMessage | UI component | `src/web/remote/UnreachableMessage.tsx` | Full-page message "Cannot reach the PC." with "Try Again" | `specs/unreachable-message.md` |
