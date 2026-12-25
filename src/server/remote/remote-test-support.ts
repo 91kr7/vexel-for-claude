@@ -1,6 +1,8 @@
 // Shared helpers for the tests of the remote module. Not imported by application code.
+import { X509Certificate } from 'node:crypto';
 import https from 'node:https';
 import net from 'node:net';
+import tls from 'node:tls';
 import type { RemoteSettingsInput } from './remote-settings-check.js';
 
 export const PASSWORD = 'correct horse battery';
@@ -42,6 +44,24 @@ export function httpsRequest(port: number, options: https.RequestOptions = {}, b
     });
     request.on('error', reject);
     request.end(body);
+  });
+}
+
+/** Options of a strict client that trusts only the saved certificate file and opens `address`. */
+export const trusting = (file: Buffer, address: string): https.RequestOptions => ({
+  ca: new X509Certificate(file).toString(),
+  rejectUnauthorized: true,
+  checkServerIdentity: (_host, certificate) => tls.checkServerIdentity(address, certificate),
+});
+
+/** Serial number of the certificate that the listener gives to a new connection. */
+export function servedSerial(port: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const socket = tls.connect({ host: '127.0.0.1', port, rejectUnauthorized: false }, () => {
+      resolve(socket.getPeerCertificate().serialNumber);
+      socket.destroy();
+    });
+    socket.once('error', reject);
   });
 }
 

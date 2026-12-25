@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batch remote-access-settings: RemoteListener spec, from the outside on 127.0.0.1 only.
+// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteListener spec, from the outside on 127.0.0.1 only.
 import { rm } from 'node:fs/promises';
 import net from 'node:net';
 import tls from 'node:tls';
@@ -8,7 +8,7 @@ import { delay, tempDir } from '../test-support.js';
 import { CertificateAuthority, type ServerCredentials } from './certificate-authority.js';
 import { PrivateFiles } from './private-files.js';
 import { type RemoteListener, openRemoteListener } from './remote-listener.js';
-import { closeServer, connectState, freePort, httpsRequest, occupy } from './remote-test-support.js';
+import { closeServer, connectState, freePort, httpsRequest, occupy, servedSerial } from './remote-test-support.js';
 
 const FORBIDDEN = { error: 'forbidden' };
 
@@ -73,6 +73,8 @@ describe('RemoteListener', () => {
     ['GET', '/api/sessions'],
     ['GET', '/api/remote-access/settings'],
     ['PUT', '/api/remote-access/settings'],
+    ['GET', '/api/remote-access/certificate'],
+    ['POST', '/api/remote-access/certificate'],
     ['POST', '/api/sessions'],
     ['DELETE', '/api/sessions/1'],
     ['OPTIONS', '/api/health'],
@@ -174,6 +176,20 @@ describe('RemoteListener', () => {
       (await connectTls()).write('not http at all\r\n\r\n');
     }
     expect((await httpsRequest(port)).status).toBe(403);
+  });
+
+  // plan-remote_access/REQ-25
+  it('useCredentials() gives the new certificate to the next connections and keeps the open ones', async () => {
+    const listener = await open();
+    const held = await connectTls();
+    const before = await servedSerial(port);
+    listener.useCredentials(await new CertificateAuthority({ files: new PrivateFiles(dataDir) }).serverCredentials('203.0.113.7'));
+    expect(await servedSerial(port)).not.toBe(before);
+    expect((await connectTls()).getPeerCertificate().subjectaltname).toBe('IP Address:203.0.113.7');
+    let answer = '';
+    held.on('data', (chunk) => (answer += chunk));
+    held.write('GET / HTTP/1.1\r\nHost: a\r\n\r\n');
+    await vi.waitFor(() => expect(answer).toContain('403'), { timeout: 5000 });
   });
 
   // plan-remote_access/REQ-15

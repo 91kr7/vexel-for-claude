@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batch remote-access-settings: CertificateAuthority spec (REQ-18).
+// Tests of plan-remote_access, batches remote-access-settings and certificate: CertificateAuthority spec.
 import { X509Certificate as NodeCertificate, createPrivateKey } from 'node:crypto';
 import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import type net from 'node:net';
@@ -16,7 +16,7 @@ import {
 } from '@peculiar/x509';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../test-support.js';
-import { CertificateAuthority, type ServerCredentials } from './certificate-authority.js';
+import { CertificateAuthority, type ServerCredentials, UnusableAuthorityError } from './certificate-authority.js';
 import { PrivateFiles } from './private-files.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -170,5 +170,127 @@ describe('CertificateAuthority', () => {
   it('rejects when a file cannot be written', async () => {
     vi.spyOn(files, 'write').mockRejectedValue(new Error('disk full'));
     await expect(authorityAt().serverCredentials(ADDRESS)).rejects.toThrow();
+  });
+});
+
+describe('CertificateAuthority: the file, the notice and the replacement', () => {
+  const endOfAuthority = async () => new NodeCertificate(await authorityPem()).validToDate.getTime();
+  const keyIn = (pem: string) => pem.match(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/)?.[0] ?? '';
+
+  // plan-remote_access/REQ-20, REQ-21
+  it('gives one DER certificate, the one of the authority, with no key', async () => {
+    const file = await authorityAt().certificateFile();
+    const certificate = new NodeCertificate(file);
+    expect(certificate.raw.equals(file), 'nothing follows the certificate').toBe(true);
+    const pem = await authorityPem();
+    expect(certificate.fingerprint256).toBe(new NodeCertificate(pem).fingerprint256);
+    const secret = Buffer.from(createPrivateKey(pem).export({ format: 'jwk' }).d ?? '', 'base64url');
+    expect(secret).toHaveLength(32);
+    expect(file.includes(secret)).toBe(false);
+    expect(file.toString('latin1')).not.toContain('PRIVATE');
+  });
+
+  // plan-remote_access/REQ-24, REQ-25
+  it('gives the same file after an address change and a renewal', async () => {
+    const file = await authorityAt().certificateFile();
+    await authorityAt().serverCredentials(ADDRESS);
+    await authorityAt().serverCredentials('203.0.113.7');
+    await authorityAt(NOW + 390 * DAY).serverCredentials('203.0.113.7');
+    expect((await authorityAt(NOW + 390 * DAY).certificateFile()).equals(file)).toBe(true);
+  });
+
+  it('creates one authority for calls at the same moment', async () => {
+    const authority = authorityAt();
+    const [first, credentials, second] = await Promise.all([authority.certificateFile(), authority.serverCredentials(ADDRESS), authority.certificateFile()]);
+    expect(second.equals(first)).toBe(true);
+    expect(new NodeCertificate(credentials.cert).verify(new NodeCertificate(first).publicKey)).toBe(true);
+  });
+
+  // plan-remote_access/REQ-25: decision "End of the authority"
+  it('tells the end of the authority only with fewer than 30 days left', async () => {
+    expect(await authorityAt().notice(), 'no authority yet').toBeUndefined();
+    await authorityAt().certificateFile();
+    const end = await endOfAuthority();
+    expect(await authorityAt().notice()).toBeUndefined();
+    expect(await authorityAt(end - 30 * DAY).notice()).toBeUndefined();
+    expect(await authorityAt(end - 30 * DAY + 1000).notice()).toBe('ending');
+    expect(await authorityAt(end - 1000).notice()).toBe('ending');
+    expect(await authorityAt(end + 1000).notice()).toBe('expired');
+  });
+
+  it('tells an unreadable authority: broken, not complete, with the key of another one, or a read error', async () => {
+    await authorityAt().certificateFile();
+    const pem = await authorityPem();
+    await rm(fileOf('authority.pem'));
+    await authorityAt().certificateFile();
+    const other = await authorityPem();
+    for (const content of ['broken', '', certificateIn(pem), keyIn(pem), `${certificateIn(pem)}\n${keyIn(other)}\n`]) {
+      await writeFile(fileOf('authority.pem'), content);
+      expect(await authorityAt().notice(), content.slice(0, 40)).toBe('unreadable');
+    }
+    await writeFile(fileOf('authority.pem'), pem);
+    expect(await authorityAt().notice()).toBeUndefined();
+    vi.spyOn(files, 'read').mockRejectedValue(Object.assign(new Error('denied'), { code: 'EACCES' }));
+    expect(await authorityAt().notice()).toBe('unreadable');
+  });
+
+  it('rejects with the state of an authority that cannot be used', async () => {
+    await authorityAt().certificateFile();
+    const late = authorityAt((await endOfAuthority()) + DAY);
+    for (const call of [late.certificateFile(), late.serverCredentials(ADDRESS)]) {
+      const error = await call.catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(UnusableAuthorityError);
+      expect(error).toMatchObject({ state: 'expired' });
+    }
+    await writeFile(fileOf('authority.pem'), 'broken');
+    for (const call of [authorityAt().certificateFile(), authorityAt().serverCredentials(ADDRESS)]) {
+      const error = await call.catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(UnusableAuthorityError);
+      expect(error).toMatchObject({ state: 'unreadable' });
+    }
+  });
+
+  it('uses again a server certificate that ends with the authority', async () => {
+    await authorityAt().certificateFile();
+    const near = (await endOfAuthority()) - 20 * DAY;
+    const first = await authorityAt(near).serverCredentials(ADDRESS);
+    expect(await authorityAt(near + DAY).serverCredentials(ADDRESS)).toEqual(first);
+  });
+
+  it('replace() changes nothing while there is no notice', async () => {
+    await authorityAt().replace();
+    expect(await readdir(dataDir, { recursive: true })).not.toContain(path.join('remote-access', 'authority.pem'));
+    await authorityAt().certificateFile();
+    const pem = await authorityPem();
+    await authorityAt().replace();
+    expect(await authorityPem()).toBe(pem);
+  });
+
+  // plan-remote_access/REQ-25
+  it.each(['ending', 'expired', 'unreadable'] as const)('replace() creates a new authority for 10 years when the old one is %s', async (state) => {
+    const old = await authorityAt().serverCredentials(ADDRESS);
+    const pem = await authorityPem();
+    const time = { ending: (await endOfAuthority()) - 10 * DAY, expired: (await endOfAuthority()) + DAY, unreadable: NOW }[state];
+    if (state === 'unreadable') await writeFile(fileOf('authority.pem'), 'broken');
+    const authority = authorityAt(time);
+    expect(await authority.notice()).toBe(state);
+    await authority.replace();
+    expect(await authorityPem()).not.toBe(pem);
+    expect(await authority.notice()).toBeUndefined();
+    const created = new NodeCertificate(await authority.certificateFile());
+    expect((created.validToDate.getTime() - time) / DAY).toBeGreaterThan(3640);
+    const issued = await authority.serverCredentials(ADDRESS);
+    expect(issued.cert).not.toBe(old.cert);
+    expect(new NodeCertificate(issued.cert).verify(created.publicKey)).toBe(true);
+    expect((await stat(fileOf('authority.pem'))).mode & 0o777).toBe(0o600);
+  });
+
+  it('two replace() calls at the same moment create one authority', async () => {
+    await authorityAt().certificateFile();
+    await writeFile(fileOf('authority.pem'), 'broken');
+    const write = vi.spyOn(files, 'write');
+    const authority = authorityAt();
+    await Promise.all([authority.replace(), authority.replace()]);
+    expect(write.mock.calls.filter(([name]) => name === 'authority.pem')).toHaveLength(1);
   });
 });

@@ -1,11 +1,13 @@
-// e2e of plan-remote_access, batch remote-access-settings: the "Remote access" menu of the settings popup.
+// e2e of plan-remote_access, batches remote-access-settings and certificate: the "Remote access" menu of the settings popup.
 // Each test starts its own server, with its own data folder and its remote port on 127.0.0.1 only.
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { X509Certificate } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 import { type Page, expect, test } from '@playwright/test';
 import { settingsButton, settingsPopup } from './settings';
@@ -23,6 +25,7 @@ const panel = (page: Page) => settingsPopup(page).getByRole('tabpanel', { name: 
 const accessSwitch = (page: Page) => panel(page).getByRole('switch', { name: 'Allow remote access' });
 const status = (page: Page) => panel(page).getByRole('status');
 const field = (page: Page, name: 'Port' | 'Username' | 'Password' | 'Public address') => panel(page).getByLabel(new RegExp(`^${name}`));
+const certificateLink = (page: Page) => panel(page).getByRole('link', { name: 'Save Certificate' });
 const saveButton = (page: Page) => panel(page).getByRole('button', { name: 'Save' });
 
 async function freePort(): Promise<number> {
@@ -64,15 +67,31 @@ async function stopServer(): Promise<void> {
 }
 
 /** Status of an HTTPS request to the remote port, or the error code. */
-const remoteAnswer = () =>
+const remoteAnswer = (options: https.RequestOptions = {}) =>
   new Promise<number | string>((resolve) => {
     https
-      .get({ host: '127.0.0.1', port, path: '/', agent: false, rejectUnauthorized: false }, (response) => {
+      .get({ host: '127.0.0.1', port, path: '/', agent: false, rejectUnauthorized: false, ...options }, (response) => {
         response.resume();
         resolve(response.statusCode ?? 0);
       })
       .on('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? 'error'));
   });
+
+/** The answer to a strict client that trusts only the saved file and opens `address`. */
+const strictAnswer = (file: Buffer, address: string) =>
+  remoteAnswer({
+    ca: new X509Certificate(file).toString(),
+    rejectUnauthorized: true,
+    checkServerIdentity: (_host, certificate) => tls.checkServerIdentity(address, certificate),
+  });
+
+async function saveCertificate(page: Page): Promise<Buffer> {
+  const downloading = page.waitForEvent('download');
+  await certificateLink(page).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('vexel-for-claude.cer');
+  return readFile(await download.path());
+}
 
 async function openRemoteAccess(page: Page): Promise<void> {
   await page.goto(base);
@@ -192,7 +211,7 @@ test('REQ-9, REQ-10: a port in use shows its reason, the page keeps working, and
 });
 
 // Decision "Section": the order of the keyboard and the lock for an edit that is not saved
-test('Tab reaches the switch, the four fields, "Save" and "Close" in order, and an unsaved edit locks the switch', async ({ page }) => {
+test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and "Close" in order, and an unsaved edit locks the switch', async ({ page }) => {
   await openRemoteAccess(page);
   await saveValues(page);
   await expect(accessSwitch(page)).toBeEnabled();
@@ -204,6 +223,7 @@ test('Tab reaches the switch, the four fields, "Save" and "Close" in order, and 
     field(page, 'Password'),
     field(page, 'Public address'),
     saveButton(page),
+    certificateLink(page),
     settingsPopup(page).getByRole('button', { name: 'Close', exact: true }),
   ];
   for (const stop of stops) {
@@ -213,4 +233,47 @@ test('Tab reaches the switch, the four fields, "Save" and "Close" in order, and 
   await field(page, 'Username').fill('bruno');
   await expect(accessSwitch(page)).toBeDisabled();
   await expect(panel(page).getByText('Save your changes before you turn on remote access.')).toBeVisible();
+});
+
+// Scenarios "The user saves the certificate and trusts it on the iPhone", "A new public address needs no new trust step"
+test('REQ-20, REQ-21, REQ-22, REQ-24: the user saves the certificate once, and a client that trusts only it opens each address', async ({ page }) => {
+  await openRemoteAccess(page);
+  await expect(panel(page).getByRole('listitem')).toHaveText([
+    'Send the file to the iPhone, for example with AirDrop or by email.',
+    'Open the file on the iPhone and allow the profile download.',
+    'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
+    'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
+  ]);
+  const file = await saveCertificate(page);
+  expect(new X509Certificate(file).subject).toContain('CN=Vexel for Claude');
+  expect(new X509Certificate(file).raw.equals(file), 'the file holds only the certificate').toBe(true);
+
+  await saveValues(page);
+  await accessSwitch(page).click();
+  await expect(status(page)).toHaveText(`Active: https://vexel.example.com:${port}`);
+  expect(await strictAnswer(file, 'vexel.example.com')).toBe(403);
+  await field(page, 'Public address').fill('203.0.113.7');
+  await saveButton(page).click();
+  await expect(status(page)).toHaveText(`Active: https://203.0.113.7:${port}`);
+  expect(await strictAnswer(file, '203.0.113.7')).toBe(403);
+});
+
+// Decision "Expired or unreadable authority"
+test('REQ-25: an unreadable certificate shows its notice, and "Create New Certificate" makes remote access active again', async ({ page }) => {
+  await openRemoteAccess(page);
+  await saveValues(page);
+  await accessSwitch(page).click();
+  await expect(status(page)).toHaveText(`Active: https://vexel.example.com:${port}`);
+  await stopServer();
+  await writeFile(path.join(home, 'data', 'remote-access', 'authority.pem'), 'broken');
+  await startServer();
+
+  await openRemoteAccess(page);
+  await expect(status(page)).toHaveText('Not active: The saved certificate cannot be read. Create a new one.');
+  await expect(certificateLink(page)).toHaveCount(0);
+  const create = panel(page).getByRole('button', { name: 'Create New Certificate' });
+  await create.click();
+  await expect(create).toHaveCount(0);
+  await expect(status(page)).toHaveText(`Active: https://vexel.example.com:${port}`);
+  expect(await strictAnswer(await saveCertificate(page), 'vexel.example.com')).toBe(403);
 });

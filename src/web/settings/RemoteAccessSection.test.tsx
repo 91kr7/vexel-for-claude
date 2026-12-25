@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Tests of plan-remote_access, batch remote-access-settings: RemoteAccessSection spec. A fake backend answers the calls.
+// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteAccessSection spec. A fake backend answers the calls.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RemoteAccessSection } from './RemoteAccessSection';
 import { mount, run, unmountAll } from './settings-test-support';
@@ -19,6 +19,7 @@ const PORT_IN_USE = { ...SAVED, enabled: true, status: 'not_active', reason: 'Po
 const EDITED = 'Save your changes before you turn on remote access.';
 
 interface Call {
+  url: string;
   method: string;
   body: unknown;
   answer: (status: number, body: unknown) => Promise<void>;
@@ -38,9 +39,10 @@ function start() {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((_url: string, init?: RequestInit) => {
+    vi.fn((url: string, init?: RequestInit) => {
       return new Promise<Response>((resolve) => {
         calls.push({
+          url,
           method: init?.method ?? 'GET',
           body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
           answer: async (status, body) => {
@@ -58,6 +60,9 @@ function start() {
     host,
     calls,
     puts: () => calls.filter((call) => call.method === 'PUT'),
+    posts: () => calls.filter((call) => call.method === 'POST'),
+    link: () => host.querySelector<HTMLAnchorElement>('a[download]'),
+    create: () => [...host.querySelectorAll('button')].find((button) => /^Create New Certificate/.test(button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '')),
     toggle: () => host.querySelector<HTMLButtonElement>('[role="switch"]')!,
     save: () => [...host.querySelectorAll('button')].find((button) => button.textContent?.trim().startsWith('Save') || button.getAttribute('aria-label') === 'Save')!,
     status: () => host.querySelector('[role="status"]')?.textContent?.trim(),
@@ -256,5 +261,89 @@ describe('RemoteAccessSection', () => {
     expect(section.puts().map((call) => call.body)).toEqual([{ port: '8443', username: 'anna', password: '', publicAddress: 'a.example' }]);
     await section.puts()[0]!.answer(200, ACTIVE);
     expect(section.status()).toBe('Active: https://a.example:8443');
+  });
+});
+
+describe('RemoteAccessSection: the certificate', () => {
+  const REPEAT = 'Create a new one, save it and repeat the steps below. The iPhone can connect again only after these steps.';
+  const NOTICES = [
+    ['ending', 'The certificate ends in less than 30 days.', true],
+    ['expired', 'The certificate has expired.', false],
+    ['unreadable', 'The saved certificate cannot be read.', false],
+  ] as const;
+
+  // plan-remote_access/REQ-20
+  it('offers "Save Certificate" as a download once the settings load, also with the switch off', async () => {
+    const section = start();
+    expect(section.link()).toBeNull();
+    await section.calls[0]!.answer(200, EMPTY);
+    expect(section.link()?.textContent?.trim()).toBe('Save Certificate');
+    expect(section.link()?.getAttribute('href')).toBe('/api/remote-access/certificate');
+    expect(section.link()?.getAttribute('download')).toBe('vexel-for-claude.cer');
+    expect(section.create()).toBeUndefined();
+  });
+
+  it('offers no certificate after a failed load', async () => {
+    const section = start();
+    await section.calls[0]!.answer(500, {});
+    expect(section.link()).toBeNull();
+    expect(section.create()).toBeUndefined();
+  });
+
+  // plan-remote_access/REQ-22
+  it('always shows the four trust steps as a numbered list', async () => {
+    const section = start();
+    const steps = () => [...section.host.querySelectorAll('ol > li')].map((step) => step.textContent?.trim());
+    const expected = [
+      'Send the file to the iPhone, for example with AirDrop or by email.',
+      'Open the file on the iPhone and allow the profile download.',
+      'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
+      'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
+    ];
+    expect(steps()).toEqual(expected);
+    await section.calls[0]!.answer(200, SAVED);
+    expect(steps()).toEqual(expected);
+    expect([...section.host.querySelectorAll('h3, h4, h5')].map((heading) => heading.textContent?.trim())).toContain('Certificate for the iPhone');
+  });
+
+  // plan-remote_access/REQ-25
+  it.each(NOTICES)('tells that the certificate is %s and offers a new one', async (certificateNotice, text, usable) => {
+    const section = await show({ ...SAVED, certificateNotice });
+    expect(section.host.textContent).toContain(text);
+    expect(section.host.textContent).toContain(REPEAT);
+    expect(section.create()?.disabled).toBe(false);
+    expect(section.link() !== null).toBe(usable);
+  });
+
+  // plan-remote_access/REQ-25
+  it('creates a new certificate with a spinner, then the notice goes, the status follows and the typed text stays', async () => {
+    const reason = 'The certificate has expired. Create a new one.';
+    const section = await show({ ...SAVED, enabled: true, status: 'not_active', reason, certificateNotice: 'expired' });
+    type(section.username(), 'bruno');
+    const idle = section.create()!.innerHTML;
+    run(() => section.create()!.click());
+    expect(section.posts().map((call) => [call.url, call.body])).toEqual([['/api/remote-access/certificate', undefined]]);
+    expect(section.create()!.innerHTML, 'the spinner shows').not.toBe(idle);
+    run(() => section.create()!.click());
+    run(() => section.save().click());
+    run(() => section.toggle().click());
+    expect([section.posts().length, section.puts().length], 'a press during the request does nothing').toEqual([1, 0]);
+
+    await section.posts()[0]!.answer(200, ACTIVE);
+    expect(section.create()).toBeUndefined();
+    expect(section.host.textContent).not.toContain(REPEAT);
+    expect(section.link()).not.toBeNull();
+    expect(section.status()).toBe('Active: https://a.example:8443');
+    expect(section.username().value).toBe('bruno');
+  });
+
+  it('says that the new certificate failed, and keeps the notice', async () => {
+    const section = await show({ ...SAVED, certificateNotice: 'unreadable' });
+    run(() => section.create()!.click());
+    await section.posts()[0]!.answer(500, { error: 'certificate_failed' });
+    expect(section.host.textContent).toContain('Could not create the certificate. Try again.');
+    expect(section.host.textContent).toContain('The saved certificate cannot be read.');
+    run(() => section.create()!.click());
+    expect(section.posts()).toHaveLength(2);
   });
 });

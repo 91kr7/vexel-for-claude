@@ -1,6 +1,7 @@
-// Tests of plan-remote_access, batch remote-access-settings: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
-import { rm } from 'node:fs/promises';
+// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
+import path from 'node:path';
 import tls from 'node:tls';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../test-support.js';
@@ -9,9 +10,13 @@ import { hashPassword, type PasswordHash } from './password-hash.js';
 import { PrivateFiles } from './private-files.js';
 import { RemoteAccessControl } from './remote-access-control.js';
 import { type RemoteAccessSettings, RemoteAccessStore } from './remote-access-store.js';
-import { PASSWORD, closeServer, connectState, freePort, httpsRequest, occupy } from './remote-test-support.js';
+import { PASSWORD, closeServer, connectState, freePort, httpsRequest, occupy, servedSerial, trusting } from './remote-test-support.js';
 
 let password: PasswordHash;
+const DAY = 24 * 60 * 60 * 1000;
+
+let time: number;
+let files: PrivateFiles;
 let dataDir: string;
 let store: RemoteAccessStore;
 let authority: CertificateAuthority;
@@ -31,9 +36,10 @@ afterAll(() => {
 
 beforeEach(async () => {
   dataDir = await tempDir('ai-client-remote-control-');
-  const files = new PrivateFiles(dataDir);
+  time = Date.now();
+  files = new PrivateFiles(dataDir);
   store = await RemoteAccessStore.load(files);
-  authority = new CertificateAuthority({ files });
+  authority = new CertificateAuthority({ files, now: () => time });
   port = await freePort();
   localPort = await freePort();
   onFailure = vi.fn();
@@ -42,6 +48,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
   await control.stop();
   await rm(dataDir, { recursive: true, force: true });
 });
@@ -197,6 +204,151 @@ describe('RemoteAccessControl', () => {
     await control.stop();
     expect(await connectState(port)).toBe('ECONNREFUSED');
     await control.apply();
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+  });
+});
+
+describe('RemoteAccessControl: the certificate', () => {
+  const authorityFile = () => path.join(files.folder, 'authority.pem');
+  const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  const yearsAgo = (years: number, days: number) => new Date().setUTCFullYear(new Date().getUTCFullYear() - years) + days * DAY;
+
+  /** Remote access active since 380 days: its server certificate is still valid now, with fewer than 30 days left. */
+  async function activeSince380Days(): Promise<Buffer> {
+    fakeTimers();
+    time -= 380 * DAY;
+    const file = await control.certificateFile();
+    await saveOn();
+    await control.apply();
+    return file;
+  }
+
+  // plan-remote_access/REQ-24
+  it('a client that trusts only the saved file opens each new address', async () => {
+    const file = await control.certificateFile();
+    for (const publicAddress of ['203.0.113.7', 'vexel.example.com', '2001:db8::1']) {
+      await saveOn({ publicAddress });
+      await control.apply();
+      expect((await httpsRequest(port, trusting(file, publicAddress))).status).toBe(403);
+    }
+    await expect(httpsRequest(port, trusting(file, 'vexel.example.com'))).rejects.toThrow();
+  });
+
+  // plan-remote_access/REQ-25: decision "Renewal"
+  it('renews the certificate at the 24-hour check with no restart, and a client that trusts only the saved file still connects', async () => {
+    const file = await activeSince380Days();
+    const first = await servedSerial(port);
+    expect((await httpsRequest(port, trusting(file, 'vexel.example.com'))).status).toBe(403);
+    const held = await hold(port);
+    time = Date.now();
+
+    await vi.advanceTimersByTimeAsync(DAY - 60_000);
+    await control.status();
+    expect(await servedSerial(port), 'no check before 24 hours').toBe(first);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await control.status();
+    const second = await servedSerial(port);
+    expect(second).not.toBe(first);
+    expect((await httpsRequest(port, trusting(file, 'vexel.example.com'))).status).toBe(403);
+    expect(held.isClosed()).toBe(false);
+    held.destroy();
+
+    await vi.advanceTimersByTimeAsync(DAY);
+    await control.status();
+    expect(await servedSerial(port), 'a certificate with 30 days or more stays').toBe(second);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  // plan-remote_access/REQ-25
+  it('keeps the listener open when the check fails, and tries again at the next one', async () => {
+    await activeSince380Days();
+    const first = await servedSerial(port);
+    const pem = await readFile(authorityFile(), 'utf8');
+    time = Date.now();
+    await writeFile(authorityFile(), 'broken');
+    await vi.advanceTimersByTimeAsync(DAY);
+    expect(await control.status()).toEqual({ status: 'active', address: `https://vexel.example.com:${port}` });
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(await servedSerial(port)).toBe(first);
+
+    await writeFile(authorityFile(), pem);
+    await vi.advanceTimersByTimeAsync(DAY);
+    await control.status();
+    expect(await servedSerial(port)).not.toBe(first);
+    expect(onFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks nothing after the switch goes off', async () => {
+    await activeSince380Days();
+    await store.save({ enabled: false });
+    await control.apply();
+    const issue = vi.spyOn(authority, 'serverCredentials');
+    await vi.advanceTimersByTimeAsync(3 * DAY);
+    await control.status();
+    expect(issue).not.toHaveBeenCalled();
+  });
+
+  // plan-remote_access/REQ-25: decision "Expired or unreadable authority"
+  it.each([
+    ['expired', 'The certificate has expired. Create a new one.'],
+    ['unreadable', 'The saved certificate cannot be read. Create a new one.'],
+  ])('does not start with an authority that is %s, and starts once a new one is created', async (state, reason) => {
+    time = yearsAgo(10, -3);
+    const old = await control.certificateFile();
+    time = Date.now();
+    if (state === 'unreadable') await writeFile(authorityFile(), 'broken');
+    await saveOn();
+    await control.apply();
+    expect(await control.status()).toEqual({ status: 'not_active', reason });
+    expect(await control.certificateNotice()).toBe(state);
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+    expect(store.get().enabled).toBe(true);
+
+    await control.replaceCertificate();
+    expect(await control.status()).toMatchObject({ status: 'active' });
+    expect(await control.certificateNotice()).toBeUndefined();
+    const file = await control.certificateFile();
+    expect(file.equals(old)).toBe(false);
+    expect((await httpsRequest(port, trusting(file, 'vexel.example.com'))).status).toBe(403);
+  });
+
+  // plan-remote_access/REQ-25: decision "End of the authority"
+  it('stays active while the authority ends, and uses the new one with no restart', async () => {
+    time = yearsAgo(10, 20);
+    const old = await control.certificateFile();
+    time = Date.now();
+    await saveOn();
+    await control.apply();
+    expect(await control.certificateNotice()).toBe('ending');
+    expect((await httpsRequest(port, trusting(old, 'vexel.example.com'))).status).toBe(403);
+    const held = await hold(port);
+
+    await control.replaceCertificate();
+    const file = await control.certificateFile();
+    expect((await httpsRequest(port, trusting(file, 'vexel.example.com'))).status).toBe(403);
+    await expect(httpsRequest(port, trusting(old, 'vexel.example.com'))).rejects.toThrow();
+    expect(held.isClosed()).toBe(false);
+    held.destroy();
+  });
+
+  it('rejects and keeps the status when the new authority cannot be created', async () => {
+    await control.certificateFile();
+    await writeFile(authorityFile(), 'broken');
+    await saveOn();
+    await control.apply();
+    const before = await control.status();
+    vi.spyOn(files, 'write').mockRejectedValue(new Error('disk full'));
+    await expect(control.replaceCertificate()).rejects.toThrow();
+    expect(await control.status()).toEqual(before);
+  });
+
+  it('opens no port for a new certificate while the switch is off', async () => {
+    await control.certificateFile();
+    await writeFile(authorityFile(), 'broken');
+    await saveOn({ enabled: false });
+    await control.apply();
+    await control.replaceCertificate();
+    expect(await control.status()).toEqual({ status: 'off' });
     expect(await connectState(port)).toBe('ECONNREFUSED');
   });
 });
