@@ -114,6 +114,8 @@ Phone layout (PhoneLayout):
 - the gap and the padding of the terminal panel are 4 px.
 - the terminal does not take the focus when it opens: a tap on it gives the focus and opens the on-screen keyboard.
 - the page gets lower when the keyboard opens (VisibleHeight) → the terminal fits the new box, and the cursor row stays on screen.
+- after a change of size the hidden field of the terminal is at the cursor, also during a composition (IME). With the cursor scrolled out of view it is at the top of the terminal.
+- no text the user types, a composition included, scrolls the terminal out of its panel: no container of the terminal can scroll.
 - the field of the terminal has autocorrection, automatic capitals, spelling check and suggestions off. Each typed text reaches the session once.
 - a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
 - the GitExplorerPanel and the TurnPanel cover the terminal and the key bar, each with its close button. The terminal keeps its size.

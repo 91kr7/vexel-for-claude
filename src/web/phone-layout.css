@@ -233,6 +233,16 @@
     padding: 4px;
   }
 
+  /* Nothing around the terminal can scroll: the browser scrolls a hidden overflow to the field where the user types. */
+  .app,
+  .app-body,
+  .session-area,
+  .session-view > .session-workspace,
+  .session-terminal-panel,
+  .session-terminal .xterm-scrollable-element {
+    overflow: clip !important;
+  }
+
   .session-terminal,
   .session-terminal * {
     touch-action: pinch-zoom;
@@ -332,6 +342,7 @@
   }
 
   :is(.git-explorer-header, .turn-panel-header) .session-search-button {
+    flex: none;
     width: var(--touch-size);
     height: var(--touch-size);
   }

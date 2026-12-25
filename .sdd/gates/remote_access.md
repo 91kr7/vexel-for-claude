@@ -50,3 +50,10 @@
 | 2026-12-25 | test | G5 any-router-port | pass | Tester: 498 unit, 28 e2e green, typecheck green again; two unknown router ports at once, a page on another port refused; only test files changed, no disabled test |
 | 2026-12-25 | dev | phone styles in their own file, viewport meta set at runtime | decided | Accepted: departs from the path of INT-6 only; it keeps landscape and the PC untouched |
 | 2026-12-25 | dev | G4 phone-screen | pass | Typecheck re-run green, diff and styles reviewed; INT-1..13 done, one phone condition; page build green by the developer |
+| 2026-12-25 | test | real device | human decision | The human connected from a real Android phone, through the router; remote access is active on port 4002 of the PC |
+| 2026-12-25 | test | closing run interrupted | decided | The restart of the user's Vexel stopped the tester; the same tester was resumed with the same brief |
+| 2026-12-25 | test | G5 phone-screen, round 1 | sent back | REQ-42: the terminal text leaves its panel on a space or inserted text with the keyboard open; REQ-44: "Close Git Explorer" 37.5 px wide. Unit suite green on macOS; e2e 1204 passed, 3 failed |
+| 2026-12-25 | test | `session-registry.test.ts` | decided | Race in the fake CLI, present on `main` too; fixed in `test-support/fake-claude.mjs` |
+| 2026-12-25 | test | `clickable-links.spec.ts:143` | decided | One failure in the full suite, 30 of 30 alone; outside the perimeter, watched in the next full run |
+| 2026-12-25 | dev | private methods of xterm.js in SessionView | decided | Accepted: no public call moves the hidden field; optional calls, phone layout only, same idiom as `renderServiceOf` |
+| 2026-12-25 | dev | G4 phone-screen, round 2 | pass | Diff explained by the two defects, no test or plan file touched, typecheck and page build re-run green |

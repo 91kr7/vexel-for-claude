@@ -13,7 +13,7 @@ type: frontend service
 - `PHONE_LAYOUT_QUERY` → `(max-width: 600px) and (pointer: coarse)`.
 - `isPhoneLayout() → boolean` → whether the window matches the query now. No window or no `matchMedia` → `false`.
 - `usePhoneLayout() → boolean` → React hook: the same value. The component renders again after each change. A server render gives `false`.
-- the phone style sheet → every rule sits in one media block with the same query. It loads after WebEntry's styles, so it wins over them.
+- the phone style sheet → every rule sits in one media block with the same query. Only the `vx-phone-*` keyframes sit outside it: only its rules use them, so they have no effect on the PC. It loads after WebEntry's styles, so it wins over them.
 
 Styles common to every screen in the phone layout:
 - the page has the visible height (VisibleHeight) and no sideways scroll. From 320 px of width, no element of the main flow goes past the right edge.

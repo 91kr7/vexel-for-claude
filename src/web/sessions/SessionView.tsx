@@ -174,6 +174,20 @@ function renderServiceOf(terminal: Terminal): TerminalRenderService | undefined 
   return (terminal as unknown as { _core?: { _renderService?: TerminalRenderService } })._core?._renderService;
 }
 
+interface TerminalFieldSync {
+  _syncTextArea?(): void;
+  _compositionHelper?: { updateCompositionElements(dontRecurse?: boolean): void };
+}
+
+// xterm.js moves its hidden field only when the cursor moves. Left outside a smaller terminal, it makes the browser
+// scroll the page to it at the next typed text.
+function moveFieldToCursor(terminal: Terminal): void {
+  if (terminal.textarea) terminal.textarea.style.top = '0px';
+  const core = (terminal as unknown as { _core?: TerminalFieldSync })._core;
+  core?._syncTextArea?.();
+  core?._compositionHelper?.updateCompositionElements(true);
+}
+
 // xterm.js measures glyphs with a whole-pixel `offsetWidth`, so its letter spacing draws a row wider than its cells and
 // the row edge cuts the last glyph. The used width keeps the fraction and ignores transforms.
 function measureGlyphsExactly(terminal: Terminal): void {
@@ -310,6 +324,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     const fit = () => {
       const size = fittedSize(terminal, panel);
       if (size) terminal.resize(size.cols, size.rows);
+      if (isPhoneLayout()) moveFieldToCursor(terminal);
     };
     const webAddressLinks = loadWebAddressLinks(terminal, openOnModifierClick);
     const searchAddon = new SearchAddon();
