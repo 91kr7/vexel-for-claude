@@ -265,3 +265,102 @@ for (const theme of ['dark', 'light'] as const) {
     expect(contrast(shown.colour, shown.background)).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+test.describe('a row that changes under a pointer at rest', () => {
+  // The rows that the command ROW writes in place (test-support/fake-claude.mjs).
+  const FIRST = `${SITE}/first/page`;
+  const SECOND = `${SITE}/second/longer/page`;
+  const PLAIN_TEXT = 'ROW:see a text that has no address in it any more';
+  const IN_ADDRESS = 14;
+
+  /** Starts a session with an empty row, and returns a point at the start of that row. */
+  async function openRow(page: Page): Promise<{ x: number; y: number }> {
+    await page.context().route(`${SITE}/**`, (route) => route.fulfill({ contentType: 'text/plain', body: 'opened' }));
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('button', { name: 'New Claude Code Session' }).click();
+    const pathField = page.getByRole('textbox', { name: 'Working Directory Path', exact: true });
+    await expect(pathField).toHaveValue(os.homedir());
+    await pathField.fill(project);
+    await page.getByRole('button', { name: 'Start Session' }).click();
+    await expect(terminal(page)).toContainText('READY');
+    await page.locator('.xterm-screen').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.type('ROW');
+    await page.keyboard.press('Enter');
+    await expect(terminal(page)).toContainText('ROW-END');
+    const above = await cell(page, 'ROW-READY', 0, 1);
+    const below = await cell(page, 'ROW-END', 0, 1);
+    return { x: above.x, y: (above.y + below.y) / 2 };
+  }
+
+  /** The pointer does not move: the CLI writes over the row. */
+  async function writeRow(page: Page, key: string, text: string): Promise<void> {
+    await page.keyboard.press(key);
+    await expect.poll(() => terminal(page).evaluate((rows) => [...rows.children].filter((row) => row.textContent?.startsWith('ROW:')).map((row) => row.textContent!.replaceAll('\u00a0', ' ').trimEnd()))).toEqual([text]);
+  }
+
+  const moveTo = (page: Page, { x, y }: { x: number; y: number }) => page.mouse.move(x, y);
+
+  // plan-terminal_addons/REQ-1, REQ-3, REQ-5
+  test('REQ-1, REQ-3, REQ-5: an address written on the row of the pointer is a link as soon as the pointer moves to it', async ({ page }) => {
+    await moveTo(page, await openRow(page));
+    await writeRow(page, '1', `ROW:see ${FIRST} now`);
+    const point = await cell(page, 'ROW:', 0, IN_ADDRESS);
+    await moveTo(page, point);
+    await expect.poll(() => underlined(page)).toBe(FIRST);
+    expect(await cursorAt(page, point)).toBe('pointer');
+    expect(await openedBy(page, point)).toBe(FIRST);
+  });
+
+  // plan-terminal_addons/REQ-1, REQ-3, REQ-5
+  test('REQ-1, REQ-3, REQ-5: after a new address replaces the one on the row of the pointer, only the new one is underlined and opens', async ({ page }) => {
+    const rest = await openRow(page);
+    await writeRow(page, '1', `ROW:see ${FIRST} now`);
+    const point = await cell(page, 'ROW:', 0, IN_ADDRESS);
+    await moveTo(page, point);
+    await expect.poll(() => underlined(page)).toBe(FIRST);
+    await moveTo(page, rest);
+    await expect.poll(() => underlined(page)).toBe('');
+    await writeRow(page, '2', `ROW:see ${SECOND} now`);
+    await moveTo(page, point);
+    await expect.poll(() => underlined(page)).toBe(SECOND);
+    expect(await openedBy(page, point)).toBe(SECOND);
+  });
+
+  // plan-terminal_addons/REQ-1, REQ-3, REQ-5
+  test('REQ-1, REQ-3, REQ-5: after plain text replaces the address on the row of the pointer, nothing is underlined and nothing opens', async ({ page }) => {
+    const rest = await openRow(page);
+    await writeRow(page, '1', `ROW:see ${FIRST} now`);
+    const point = await cell(page, 'ROW:', 0, IN_ADDRESS);
+    await moveTo(page, point);
+    await expect.poll(() => underlined(page)).toBe(FIRST);
+    await moveTo(page, rest);
+    await expect.poll(() => underlined(page)).toBe('');
+    await writeRow(page, '3', PLAIN_TEXT);
+    const tabs = countTabs(page);
+    await moveTo(page, point);
+    await page.waitForTimeout(1000);
+    expect.soft(await underlined(page)).toBe('');
+    expect.soft(await cursorAt(page, point)).not.toBe('pointer');
+    await ctrlClick(page, point);
+    await page.waitForTimeout(1000);
+    expect(tabs()).toBe(0);
+  });
+
+  // plan-terminal_addons/REQ-1, REQ-3, REQ-5
+  test('REQ-1, REQ-3, REQ-5: a pointer at rest on the address itself follows the text on screen', async ({ page }) => {
+    await openRow(page);
+    await writeRow(page, '1', `ROW:see ${FIRST} now`);
+    const point = await cell(page, 'ROW:', 0, IN_ADDRESS);
+    await moveTo(page, point);
+    await expect.poll(() => underlined(page)).toBe(FIRST);
+    await writeRow(page, '2', `ROW:see ${SECOND} now`);
+    await expect.poll(() => underlined(page)).toBe(SECOND);
+    expect(await openedBy(page, point)).toBe(SECOND);
+    await writeRow(page, '3', PLAIN_TEXT);
+    const tabs = countTabs(page);
+    await expect.poll(() => underlined(page)).toBe('');
+    await ctrlClick(page, point);
+    await page.waitForTimeout(1000);
+    expect(tabs()).toBe(0);
+  });
+});

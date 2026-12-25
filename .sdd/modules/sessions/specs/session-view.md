@@ -39,6 +39,7 @@ Shows:
 - `[Session disconnected]` in the terminal when the connection closes.
 - links in the terminal → the web addresses of WebAddressLinks and the terminal hyperlinks (OSC 8) with an `http` or `https` address. An OSC 8 hyperlink with another scheme is not a link.
   - pointer over a link → the link is underlined in its own text colour and the pointer is a hand.
+  - the text under a resting pointer changes → the next move or click of the pointer uses the links now on screen, also on the same row. A link that is no longer on screen is not underlined and does not open.
   - pointer over a hyperlink whose visible text on that row differs from its address → a tooltip (`role="tooltip"`) 12 px right of and below the pointer shows the full address, kept 12 px inside the window's left and right edges. Mono 11 px, `--text-primary` on the popup glass (`.vx-popup-glass` of WebEntry, module app) with a `--border-strong` border, at most 480 px wide, long addresses break. It does not take the pointer. It hides when the pointer leaves the link and when the session changes.
 - the connection closes, between the header and the panel → an ErrorMessage on surface 1:
   - code `1000` (the session process ended) → no message. The header shows "Ended".
@@ -136,6 +137,7 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - A fit that gives the current rows and columns changes nothing and sends no `resize`.
 - The footer has a fixed height of 32 px (SessionFooter), so its content never changes the number of terminal rows. The snackbar is fixed to the window (AppLayout), so it never changes the panel size and never resizes the terminal.
 - The view does not read the system theme.
+- Reading the links again sends nothing to the pty, and does not change the text selection. Output alone does not start it: it runs once, at the first pointer event after a redraw.
 - One size for all terminals: the terminal opens at the current size of TerminalFontSizeStore. The zoom changes only the terminal text: the subbar, the footer and the rest of the page keep their size.
 - Removing the view closes its connection. The session keeps running.
 - A browser never gives a page the absolute path of a dropped file, and Electron 45 gives it only through the preload (DesktopBridge `getPathForFile`). So the drop inserts paths only in the desktop app.
