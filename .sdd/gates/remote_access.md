@@ -9,3 +9,11 @@
 | 2026-12-25 | analysis | question analyst phone screen | decided | Main flow usable on an iPhone; the other screens reachable, not redesigned |
 | 2026-12-25 | analysis | question analyst availability | decided | Only while Vexel runs and the PC is awake; the switch survives a restart |
 | 2026-12-25 | analysis | G1 analysis | pass | ordinary, 153/200 lines; the extra keys of the phone and the 12 characters trace back to use from the iPhone and to the login exposed to the internet |
+| 2026-12-25 | plan | questions planner login duration, block, restart | decided | Planner defaults kept: 24 h, 5 failures in 15 min block one address for 15 min, a restart ends the logins (nothing stored on disk) |
+| 2026-12-25 | plan | question planner router port | decided | Same number outside and inside; an extra field is not in the request |
+| 2026-12-25 | plan | G2 requirements | pass | REQ-1..45 in 6 features cover the spec; none goes beyond it |
+| 2026-12-25 | plan | security constraints of the design | decided | Added for the planner: separate encrypted listener, protected cookie, origin check on live streams, private files, IPv6 counted by /64 |
+| 2026-12-25 | plan | npm package | decided | `@peculiar/x509` 3.1.0, MIT, updated 2026-10-27 (npm registry); transitive licences checked by the developer |
+| 2026-12-25 | plan | shared terminal size | decided | Accepted: needed by REQ-34 and REQ-41; the PC shows a session narrow while the phone uses it. To list in the final report |
+| 2026-12-25 | plan | G3 coverage | sent back | remote-use INT-8 and INT-9 are tests, which the developer cannot write; REQ-23 and REQ-37 need an INT that builds the behaviour |
+| 2026-12-25 | plan | G3 coverage | pass | Finding fixed: REQ-37 closes in login (INT-6), REQ-23 in remote-use (INT-2 to INT-4); 6 batches, REQ-1..45 covered |
