@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { onWake } from '../remote/wake-signal';
 import type { RunningTool } from '../sessions/live-session-store';
 
 export type SubagentState = 'running' | 'finished' | 'stopped';
@@ -84,13 +85,15 @@ export function useTurn(sessionId: string): TurnState {
   const [state, setState] = useState<TurnState>({ status: 'loading' });
 
   useEffect(() => {
-    const listeners = new AbortController();
-    const { signal } = listeners;
+    let listeners: AbortController;
     let socket: WebSocket;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let loaded = false;
+    let over = false;
     setState({ status: 'loading' });
     const connect = () => {
+      listeners = new AbortController();
+      const { signal } = listeners;
       socket = new WebSocket(turnUrl(sessionId));
       let firstFrame = true;
       socket.addEventListener(
@@ -111,17 +114,27 @@ export function useTurn(sessionId: string): TurnState {
       socket.addEventListener(
         'close',
         (event: CloseEvent) => {
+          over = !loaded || event.code === STREAM_NOT_FOUND;
           if (!loaded) setState({ status: 'unavailable' });
-          else if (event.code !== STREAM_NOT_FOUND) retry = setTimeout(connect, RETRY_DELAY_MS);
+          if (!over) retry = setTimeout(connect, RETRY_DELAY_MS);
         },
         { signal },
       );
     };
     connect();
-    return () => {
+    const disconnect = () => {
       listeners.abort();
       clearTimeout(retry);
       socket.close();
+    };
+    const stopWake = onWake(() => {
+      if (over) return;
+      disconnect();
+      connect();
+    });
+    return () => {
+      stopWake();
+      disconnect();
     };
   }, [sessionId]);
 

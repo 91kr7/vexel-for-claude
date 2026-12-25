@@ -27,6 +27,7 @@ type: frontend service
   - a new connection loads `GET /api/sessions` again and replaces the whole list with it. The events received while loading apply after it. Then the status is `ready`.
   - a later failure gives `error` and new attempts again, at every disconnection.
   - `stop()` ends the attempts: no new socket after it.
+- WakeSignal while the store runs → the store replaces its connection at once, also during the 2 s wait, and loads the list again. The list and the status stay as they are until the new connection loads or fails.
 - `useLiveSessions()` → React hook: one store on `window.location.origin`, started on mount, stopped on unmount. Returns `{ sessions, status }`: the current list and the load status.
 
 ## Rules and invariants
@@ -38,10 +39,11 @@ type: frontend service
 
 ## Dependencies
 
-- SessionListRoute, SessionEventsRoute
+- SessionListRoute, SessionEventsRoute, WakeSignal (module remote)
 
 ## Requirements served
 
 - `plan-claude_sessions_client/REQ-11`, `plan-claude_sessions_client/REQ-15`, `plan-claude_sessions_client/REQ-20`, `plan-claude_sessions_client/REQ-29`, `plan-claude_sessions_client/REQ-32`
 - `plan-claude_sessions_client-ui_redesign/REQ-29`, `plan-claude_sessions_client-ui_redesign/REQ-30`
 - `plan-claude_sessions_client/REQ-46`, `plan-claude_sessions_client/REQ-47`, `plan-claude_sessions_client/REQ-48`, `plan-claude_sessions_client/REQ-52`, `plan-claude_sessions_client/REQ-53`
+- `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`

@@ -17,6 +17,7 @@ import { type NewerVersion, useNewerVersion } from './newer-version/newer-versio
 import { PlanUsagePopover } from './plan-usage/PlanUsagePopover';
 import { usePlanUsage } from './plan-usage/plan-usage-store';
 import { logOut, useAccessKind } from './remote/access-kind';
+import { useWakeSignal } from './remote/wake-signal';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
 import { ShortMessageToast, useShortMessage } from './ShortMessageToast';
 import { countNeedsInput, NeedsInputCounter } from './sessions/NeedsInputCounter';
@@ -121,6 +122,7 @@ export function AppLayout() {
   const shortMessage = useShortMessage();
   const { sessions, status } = useLiveSessions();
   const accessKind = useAccessKind(status);
+  useWakeSignal(accessKind);
   const { order: sessionOrder, move: moveSession } = useSessionOrder(sessions, status);
   const snackbarSession = useNeedsInputSnackbar(sessions, status, openSessionId);
   const lastOpenSummary = useRef<SessionSummary | undefined>(undefined);

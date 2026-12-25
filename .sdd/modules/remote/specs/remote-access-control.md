@@ -24,6 +24,7 @@ type: backend service
   - `{ status: "off" }`
   - `{ status: "active", address }` → the full address, `https://<public address>:<public port>`. Without a saved public port, it is the port. An IPv6 address is in brackets. The public port 443 is left out.
   - `{ status: "not_active", reason }`
+  - between `turnOff()` and the next `apply()` it gives `{ status: "off" }`, also while the saved switch is still on.
 - `certificateNotice()` and `certificateFile()` → those of CertificateAuthority.
 - `replaceCertificate()` → `replace()` of CertificateAuthority, then:
   - listener open → it takes a server certificate of the current authority, with no restart.

@@ -47,6 +47,9 @@ Actions:
 - "Save Certificate" → the normal download of the page. The switch can be off.
 - "Create New Certificate" → creates it, with a spinner until the answer. Then the notice goes and the status follows. Text typed in the fields stays.
   - failed → "Could not create the certificate. Try again."
+- a failed "Save" or a failed switch change → the message shows, and the section loads the settings again. The switch, the status and the other saved values then follow the backend. The message and the text typed in the fields stay.
+  - this load fails → nothing changes.
+  - a new action started before its answer → the answer is ignored.
 - typing in a field → its reason goes.
 
 Switch lock, only while the switch is off:

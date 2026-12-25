@@ -173,6 +173,7 @@ export function RemoteAccessSection() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'switch' | 'certificate' | null>(null);
   const mounted = useRef(true);
+  const requests = useRef(0);
   const hintId = useId();
 
   useEffect(() => {
@@ -204,11 +205,18 @@ export function RemoteAccessSection() {
     if (busy !== null) return;
     setBusy(action);
     setError(null);
+    const requestNumber = ++requests.current;
+    // What the backend did before the failure is not known. A newer request gives newer settings.
+    const reload = async () => {
+      const result = await loadRemoteAccess();
+      if (mounted.current && requests.current === requestNumber && result.status === 'loaded') setSettings(result.settings);
+    };
     void request().then((result) => {
       if (!mounted.current) return;
       setBusy(null);
       if (result.status === 'failed') {
         setError(failure);
+        if (action !== 'certificate') void reload();
       } else if (result.status === 'refused') {
         setReasons(result.reasons);
       } else {

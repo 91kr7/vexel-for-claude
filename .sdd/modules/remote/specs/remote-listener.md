@@ -31,6 +31,7 @@ type: backend service
 - a connection that does not end the TLS handshake in 10 seconds, or then the request headers in 10 seconds, is closed. So is a request that is not complete after 30 seconds. The check runs each second.
 - a request that is not valid HTTP gets no answer: the connection is closed.
 - a connection error never stops the server process.
+- every 30 seconds the listener sends a ping to each open WebSocket. It closes a WebSocket that did not answer the previous ping, so a dead one closes after 30 to 60 seconds.
 - the requests are not logged.
 
 ## Dependencies
@@ -39,4 +40,4 @@ type: backend service
 
 ## Requirements served
 
-- `plan-remote_access/REQ-15`, `plan-remote_access/REQ-19`, `plan-remote_access/REQ-25`
+- `plan-remote_access/REQ-15`, `plan-remote_access/REQ-19`, `plan-remote_access/REQ-23`, `plan-remote_access/REQ-25`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`

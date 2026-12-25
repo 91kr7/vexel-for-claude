@@ -38,3 +38,6 @@
 | 2026-12-25 | dev | stale "Active" in the section after a failed switch off | decided | Fixed with batch remote-use: the section loads the settings again after a failed change |
 | 2026-12-25 | dev | G4 disconnection | pass | Typecheck re-run green, diff reviewed; LoginRoute and RemoteAccessStore touched too, explained by REQ-38 |
 | 2026-12-25 | test | G5 disconnection | pass | Tester: 219 unit, 21 e2e green; the server tests fail when the wiring is removed; only test files changed, no disabled test |
+| 2026-12-25 | dev | wake signal in `useTurn` (Subagents panel), outside the INTs | decided | Accepted: the batch decision says each live connection opens again |
+| 2026-12-25 | dev | automatic terminal answers do not take the size | decided | Accepted: it avoids a loop between two open pages |
+| 2026-12-25 | dev | G4 remote-use | pass | Typecheck re-run green, diff reviewed; local client never fires the wake signal |

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { onWake } from '../remote/wake-signal';
 
 export type SessionState = 'working' | 'needs_input' | 'idle' | 'ended';
 
@@ -86,6 +87,7 @@ export class LiveSessionStore {
   #sessions: readonly SessionSummary[] = [];
   #status: LoadStatus = 'loading';
   #stopCurrent: (() => void) | undefined;
+  #stopWake: (() => void) | undefined;
 
   constructor(origin: string) {
     this.#origin = origin;
@@ -95,6 +97,10 @@ export class LiveSessionStore {
     this.stop();
     this.#setStatus('loading');
     this.#connect();
+    this.#stopWake = onWake(() => {
+      this.#stopCurrent?.();
+      this.#connect();
+    });
   }
 
   #connect(): void {
@@ -152,6 +158,8 @@ export class LiveSessionStore {
   }
 
   stop(): void {
+    this.#stopWake?.();
+    this.#stopWake = undefined;
     this.#stopCurrent?.();
     this.#stopCurrent = undefined;
   }

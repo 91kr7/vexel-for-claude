@@ -14,6 +14,7 @@ import { GitExplorerButton } from '../git/GitExplorerButton';
 import { GitExplorerPanel } from '../git/GitExplorerPanel';
 import { ExitPresence } from '../motion/ExitPresence';
 import { useRepositoryLookup } from '../git/repository-lookup-store';
+import { onWake } from '../remote/wake-signal';
 import { CirclePauseIcon, SearchIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
 import { droppedPathsText } from './dropped-paths-text';
@@ -319,7 +320,10 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
     const listeners = new AbortController();
     const { signal } = listeners;
     let socket: WebSocket;
+    let connection: AbortController;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let lossShown = false;
+    let over = false;
     const send = (message: object) => {
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
     };
@@ -336,6 +340,8 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
     };
 
     const connect = (reconnecting: boolean) => {
+      connection = new AbortController();
+      const { signal } = connection;
       socket = new WebSocket(attachUrl(sessionId));
       socketRef.current = socket;
       socket.addEventListener(
@@ -357,6 +363,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
           terminal.write(event.data);
           if (snapshotShown) return;
           snapshotShown = true;
+          lossShown = false;
           setLoading(false);
         },
         { signal },
@@ -365,7 +372,9 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
         'close',
         (event: CloseEvent) => {
           const lost = event.code !== SESSION_ENDED && event.code !== SESSION_NOT_FOUND;
-          if (!reconnecting || snapshotShown) {
+          over = !lost;
+          if (!lossShown) {
+            lossShown = true;
             terminal.write('\r\n\x1b[2m[Session disconnected]\x1b[0m\r\n');
             setLoading(false);
             setConnectionError(closeMessage(event.code));
@@ -378,6 +387,16 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
       );
     };
     connect(false);
+    const disconnect = () => {
+      connection.abort();
+      clearTimeout(retry);
+      socket.close();
+    };
+    const stopWake = onWake(() => {
+      if (over) return;
+      disconnect();
+      connect(true);
+    });
     terminal.attachCustomKeyEventHandler((event) => {
       if (isMacEditingKey(event)) return true;
       if (shortcutCommandOf(event)) return false;
@@ -445,7 +464,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
 
     return () => {
       listeners.abort();
-      clearTimeout(retry);
+      stopWake();
       resizeObserver.disconnect();
       unsubscribeFontSize();
       unsubscribeTheme();
@@ -453,7 +472,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
       resizeSubscription.dispose();
       webAddressLinks.dispose();
       searchResultsSubscription.dispose();
-      socket.close();
+      disconnect();
       terminal.dispose();
       setLinkTooltip(null);
       terminalRef.current = null;

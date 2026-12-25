@@ -1,4 +1,5 @@
 import net from 'node:net';
+import type {} from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import type { ServerCredentials } from './certificate-authority.js';
 import { refuse, setProtectionHeaders } from './remote-gate.js';
@@ -19,6 +20,7 @@ export interface RemoteListener {
 const MAX_CONNECTIONS = 200;
 const TIME_LIMIT_MS = 10_000;
 const REQUEST_TIME_LIMIT_MS = 30_000;
+const PING_INTERVAL_MS = 30_000;
 const MIN_TLS_VERSION = 'TLSv1.2';
 const LOOPBACK = '127.0.0.1';
 const ALL_INTERFACES = '::';
@@ -33,6 +35,25 @@ function assertFree(host: string, port: number): Promise<void> {
     probe.once('error', (error) => (codeOf(error) === 'EADDRINUSE' ? reject(error) : resolve()));
     probe.listen({ host, port }, () => probe.close(() => resolve()));
   });
+}
+
+/** Closes the WebSockets that did not answer the previous ping; the result ends the pings. */
+function pingWebSockets(app: FastifyInstance): () => void {
+  // Absent when `serve` registers no WebSocket route.
+  const server = app.websocketServer as FastifyInstance['websocketServer'] | undefined;
+  const unanswered = new WeakSet<object>();
+  server?.on('connection', (socket) => socket.on('pong', () => unanswered.delete(socket)));
+  const timer = setInterval(() => {
+    for (const socket of server?.clients ?? []) {
+      if (unanswered.has(socket)) {
+        socket.terminate();
+        continue;
+      }
+      unanswered.add(socket);
+      socket.ping();
+    }
+  }, PING_INTERVAL_MS);
+  return () => clearInterval(timer);
 }
 
 async function listen(host: string, { port, credentials, serve }: RemoteListenerOptions): Promise<RemoteListener> {
@@ -78,6 +99,7 @@ async function listen(host: string, { port, credentials, serve }: RemoteListener
   }
   // An accept error must not stop the process that hosts the sessions.
   app.server.on('error', () => undefined);
+  const stopPings = pingWebSockets(app);
 
   return {
     useCredentials({ key, cert }) {
@@ -85,6 +107,7 @@ async function listen(host: string, { port, credentials, serve }: RemoteListener
     },
     async close() {
       closing = true;
+      stopPings();
       for (const socket of sockets) socket.destroy();
       await app.close();
     },

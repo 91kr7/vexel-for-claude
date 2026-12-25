@@ -59,6 +59,10 @@ Reconnection:
 - an attempt closed with `1000` → no more attempts and no error message.
 - a connection that got its snapshot and then closes behaves like the first connection: the line, the message by code, and the attempts again.
 - a new `sessionId` or the removal of the view ends the attempts.
+- WakeSignal → the view closes its connection and attaches again at once, also during the 2 s wait. The new snapshot replaces the terminal content.
+  - no `[Session disconnected]` line and no message, unless the new connection fails. If it fails, the normal rules apply.
+  - input typed while the connection opens is kept and sent.
+  - after a close with `1000` or `4404` the signal does nothing.
 
 Actions:
 - every key typed in the terminal → sent to the pty as `input`, Esc included. The keys of the ShortcutMap, terminal rows included, are the only exceptions.
@@ -121,7 +125,7 @@ Actions:
 
 ## Dependencies
 
-- AttachSessionRoute
+- AttachSessionRoute, WakeSignal (module remote)
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
@@ -153,3 +157,4 @@ Actions:
 - `plan-terminal_overflow/REQ-1` to `plan-terminal_overflow/REQ-10`
 - `plan-terminal_clip/REQ-1` to `plan-terminal_clip/REQ-12`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
+- `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`
