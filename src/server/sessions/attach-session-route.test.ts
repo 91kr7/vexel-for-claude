@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import xtermHeadless from '@xterm/headless';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FAKE_CLI, type WsClient, connectWs, delay, hex, tempDir, waitFor } from '../test-support.js';
 import { registerAttachSessionRoute } from './attach-session-route.js';
 import { type Session, SessionRegistry } from './session-registry.js';
@@ -185,5 +186,157 @@ describe('GET /api/sessions/:id/attach with a state tracker', () => {
     await waitFor(() => receivedInput(client) === hex('\x1b[A'), 'input echo');
     expect(tracker.get(session.id)?.state).toBe('needs_input');
     expect(Date.parse(tracker.get(session.id)?.lastActivity ?? '')).toBeGreaterThan(Date.parse(before));
+  });
+});
+
+/** What the pty of the session gets, in order: `<cols>x<rows>` for a size, the hex of the text for an input. */
+function recordPty(session: Session): string[] {
+  const events: string[] = [];
+  const resize = session.resize.bind(session);
+  const write = session.write.bind(session);
+  vi.spyOn(session, 'resize').mockImplementation((cols, rows) => {
+    events.push(`${cols}x${rows}`);
+    resize(cols, rows);
+  });
+  vi.spyOn(session, 'write').mockImplementation((data) => {
+    events.push(hex(data));
+    write(data);
+  });
+  return events;
+}
+
+/** The answers of a real terminal to the queries of a CLI. */
+async function terminalAnswers(queries: string): Promise<string[]> {
+  const terminal = new xtermHeadless.Terminal({ allowProposedApi: true });
+  const answers: string[] = [];
+  terminal.onData((data) => answers.push(data));
+  await new Promise<void>((resolve) => terminal.write(queries, resolve));
+  terminal.dispose();
+  return answers;
+}
+
+const PC = { cols: 200, rows: 50 };
+const PHONE = { cols: 45, rows: 40 };
+const TABLET = { cols: 100, rows: 60 };
+
+// plan-remote_access/REQ-34: decision "Terminal size"
+describe('terminal size with several viewers', () => {
+  async function viewer(session: Session, pty: string[], size?: { cols: number; rows: number }): Promise<WsClient> {
+    const client = await attach(session);
+    if (size) await act(client, pty, { type: 'resize', ...size }, [`${size.cols}x${size.rows}`]);
+    return client;
+  }
+
+  /** Sends a message and expects exactly these events of the pty. */
+  async function act(client: WsClient, pty: string[], message: object, events: string[]): Promise<void> {
+    const before = pty.length;
+    client.send(message);
+    await waitFor(() => pty.length >= before + events.length, `the pty gets ${events.join(', ')}`);
+    await delay(50);
+    expect(pty.slice(before)).toEqual(events);
+  }
+
+  async function leave(client: WsClient, pty: string[], events: string[]): Promise<void> {
+    const before = pty.length;
+    client.socket.close();
+    await client.closed;
+    await delay(200);
+    expect(pty.slice(before)).toEqual(events);
+  }
+
+  const input = (data: string) => ({ type: 'input', data });
+
+  it('follows the viewer used last, and applies its size before its input', async () => {
+    const session = startSession();
+    const pty = recordPty(session);
+    const pc = await viewer(session, pty, PC);
+    const phone = await viewer(session, pty, PHONE);
+    await act(phone, pty, input('a'), [hex('a')]);
+    await act(pc, pty, input('b'), ['200x50', hex('b')]);
+    await act(pc, pty, input('c'), [hex('c')]);
+    await act(phone, pty, input('\x1b[A'), ['45x40', hex('\x1b[A')]);
+    await waitFor(() => pc.text().includes('WINCH:45x40'), 'the CLI at the size of the phone');
+  });
+
+  it('goes back to the size of the viewer used before, each time the last one leaves', async () => {
+    const session = startSession();
+    const pty = recordPty(session);
+    const pc = await viewer(session, pty, PC);
+    const tablet = await viewer(session, pty, TABLET);
+    const phone = await viewer(session, pty, PHONE);
+    await act(pc, pty, input('x'), ['200x50', hex('x')]);
+    await act(phone, pty, input('y'), ['45x40', hex('y')]);
+    await leave(phone, pty, ['200x50']);
+    await leave(pc, pty, ['100x60']);
+    await leave(tablet, pty, []);
+  });
+
+  it('does not change when a viewer that is not the last one used leaves', async () => {
+    const session = startSession();
+    const pty = recordPty(session);
+    const pc = await viewer(session, pty, PC);
+    const phone = await viewer(session, pty, PHONE);
+    await leave(pc, pty, []);
+    await leave(phone, pty, []);
+  });
+
+  it('ignores the use and the leaving of a viewer that sent no size', async () => {
+    const session = startSession();
+    const pty = recordPty(session);
+    const pc = await viewer(session, pty, PC);
+    const silent = await viewer(session, pty);
+    await act(silent, pty, input('q'), [hex('q')]);
+    await act(pc, pty, input('r'), [hex('r')]);
+    await leave(silent, pty, []);
+    await leave(pc, pty, []);
+  });
+
+  it('does not count the automatic answers of a terminal as use, and still gives them to the CLI', async () => {
+    const answers = await terminalAnswers('\x1b[c\x1b[>c\x1b[5n\x1b[6n\x1b[?6n\x1b[?2026$p\x1b[4$p\x1bP$qm\x1b\\');
+    expect(answers.length).toBeGreaterThanOrEqual(7);
+    const reports = [...answers, answers.slice(0, 3).join(''), '\x1b[I', '\x1b[O', '\x1b]11;rgb:1c1c/1c1c/1c1c\x1b\\', '\x1b]10;rgb:ffff/ffff/ffff\x07'];
+    const session = startSession();
+    const pty = recordPty(session);
+    const pc = await viewer(session, pty, PC);
+    await viewer(session, pty, PHONE);
+    for (const report of reports) await act(pc, pty, input(report), [hex(report)]);
+    await act(pc, pty, input(`${reports[0]}k`), ['200x50', hex(`${reports[0]}k`)]);
+  });
+
+  it.each([
+    ['Esc', '\x1b'],
+    ['Ctrl+C', '\x03'],
+    ['Enter', '\r'],
+    ['Page Up', '\x1b[5~'],
+    ['F5', '\x1b[15~'],
+    ['Shift+Tab', '\x1b[Z'],
+    ['a paste', '\x1b[200~text\x1b[201~'],
+  ])('counts %s as use', async (_name, data) => {
+    const session = startSession();
+    const pty = recordPty(session);
+    const pc = await viewer(session, pty, PC);
+    await viewer(session, pty, PHONE);
+    await act(pc, pty, input(data), ['200x50', hex(data)]);
+  });
+
+  it('is one for the viewers of the local and of the remote listener', async () => {
+    const remoteApp = Fastify();
+    await remoteApp.register(fastifyWebsocket);
+    registerAttachSessionRoute(remoteApp, registry);
+    await remoteApp.listen({ host: '127.0.0.1', port: 0 });
+    try {
+      const session = startSession();
+      const pty = recordPty(session);
+      const pc = await viewer(session, pty, PC);
+      const phone = connectWs(`ws://127.0.0.1:${(remoteApp.server.address() as { port: number }).port}/api/sessions/${session.id}/attach`);
+      clients.push(phone);
+      await waitFor(() => phone.text().includes('READY'), 'fake CLI banner');
+      await act(phone, pty, { type: 'resize', ...PHONE }, ['45x40']);
+      await act(pc, pty, input('a'), ['200x50', hex('a')]);
+      await act(phone, pty, input('b'), ['45x40', hex('b')]);
+      await leave(phone, pty, ['200x50']);
+    } finally {
+      await remoteApp.close();
+    }
   });
 });

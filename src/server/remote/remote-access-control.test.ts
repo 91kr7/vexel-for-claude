@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches remote-access-settings, certificate, public-port and disconnection: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
+// Tests of plan-remote_access, batches remote-access-settings, certificate, public-port, disconnection and remote-use: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
@@ -361,6 +361,7 @@ describe('RemoteAccessControl: the disconnection', () => {
     const held = await hold(port);
     await control.turnOff();
     await held.closed;
+    expect(await control.status(), 'before apply(), with the saved switch still on').toEqual({ status: 'off' });
     expect(logins.find(token)).toBeUndefined();
     expect(await connectState(port)).toBe('ECONNREFUSED');
 

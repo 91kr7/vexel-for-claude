@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Tests of plan-remote_access, batches remote-access-settings, certificate and public-port: RemoteAccessSection spec. A fake backend answers the calls.
+// Tests of plan-remote_access, batches remote-access-settings, certificate, public-port and remote-use: RemoteAccessSection spec. A fake backend answers the calls.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RemoteAccessSection } from './RemoteAccessSection';
 import { mount, run, unmountAll } from './settings-test-support';
@@ -231,6 +231,52 @@ describe('RemoteAccessSection', () => {
     await section.puts()[0]!.answer(500, { error: 'save_failed' });
     expect(section.host.textContent).toContain('Could not change remote access. Try again.');
     expect(section.toggle().getAttribute('aria-checked')).toBe('false');
+  });
+
+  // spec RemoteAccessSection: a failed change loads the settings again; the message and the typed text stay
+  it.each([
+    ['switch', 'Could not change remote access. Try again.'],
+    ['save', 'Could not save the settings. Try again.'],
+  ] as const)('follows the backend after a failed %s, and keeps the message and the typed text', async (action, message) => {
+    const section = await show(ACTIVE);
+    type(section.username(), 'bruno');
+    type(section.password(), 'typed password');
+    run(() => section[action === 'switch' ? 'toggle' : 'save']().click());
+    await section.puts()[0]!.answer(500, { error: 'save_failed' });
+    expect(section.calls.map((call) => call.method)).toEqual(['GET', 'PUT', 'GET']);
+    await section.calls[2]!.answer(200, { ...SAVED, passwordSet: false });
+    expect(section.toggle().getAttribute('aria-checked')).toBe('false');
+    expect(section.status()).toBe('Off');
+    expect(section.host.textContent).toContain('No password set');
+    expect(section.username().value).toBe('bruno');
+    expect(section.password().value).toBe('typed password');
+    expect(section.host.textContent).toContain(message);
+  });
+
+  // spec RemoteAccessSection: a failed load after a failed change changes nothing
+  it('keeps everything when the settings do not load after a failed switch', async () => {
+    const section = await show(ACTIVE);
+    run(() => section.toggle().click());
+    await section.puts()[0]!.answer(500, { error: 'save_failed' });
+    await section.calls[2]!.answer(500, {});
+    expect(section.toggle().getAttribute('aria-checked')).toBe('true');
+    expect(section.status()).toBe('Active: https://a.example:8443');
+    expect(section.host.textContent).toContain('Could not change remote access. Try again.');
+    expect(section.host.textContent).not.toContain('Could not load the remote access settings.');
+    expect(section.fields().every((field) => !field.disabled)).toBe(true);
+  });
+
+  // spec RemoteAccessSection: a new action ignores the answer of the load that still runs
+  it('ignores the settings of the load when a new action started before', async () => {
+    const section = await show(ACTIVE);
+    run(() => section.toggle().click());
+    await section.puts()[0]!.answer(500, { error: 'save_failed' });
+    run(() => section.toggle().click());
+    expect(section.puts()).toHaveLength(2);
+    await section.puts()[1]!.answer(200, SAVED);
+    await section.calls[2]!.answer(200, ACTIVE);
+    expect(section.toggle().getAttribute('aria-checked')).toBe('false');
+    expect(section.status()).toBe('Off');
   });
 
   // decision "Section": an edit that is not saved locks the switch while it is off

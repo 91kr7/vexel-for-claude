@@ -1,8 +1,9 @@
-// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteListener spec, from the outside on 127.0.0.1 only.
+// Tests of plan-remote_access, batches remote-access-settings, certificate and remote-use: RemoteListener spec, from the outside on 127.0.0.1 only.
 import { rm } from 'node:fs/promises';
 import net from 'node:net';
 import tls from 'node:tls';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import fastifyWebsocket from '@fastify/websocket';
 import WebSocket from 'ws';
 import { delay, tempDir } from '../test-support.js';
 import { CertificateAuthority, type ServerCredentials } from './certificate-authority.js';
@@ -227,6 +228,55 @@ describe('RemoteListener', () => {
       expect(JSON.stringify(writes.flatMap((write) => write.mock.calls.map((call) => String(call[0]))))).not.toContain('secret-path');
     } finally {
       for (const write of writes) write.mockRestore();
+    }
+  });
+});
+
+describe('RemoteListener pings', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // plan-remote_access/REQ-36: decision "Dead connections", backend side
+  it('pings each WebSocket every 30 seconds, and closes only the one that did not answer the previous ping', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    port = await freePort();
+    let answers = 0;
+    listeners.push(
+      await openRemoteListener({
+        port,
+        credentials,
+        serve: async (app) => {
+          await app.register(fastifyWebsocket);
+          app.get('/live', { websocket: true }, (socket) => {
+            socket.on('pong', () => (answers += 1));
+          });
+        },
+      }),
+    );
+    const connect = async (autoPong: boolean) => {
+      const socket = new WebSocket(`wss://127.0.0.1:${port}/live`, { rejectUnauthorized: false, autoPong });
+      const client = { socket, pings: 0, closed: false };
+      socket.on('ping', () => (client.pings += 1));
+      socket.on('close', () => (client.closed = true));
+      await new Promise((resolve, reject) => socket.once('open', resolve).once('error', reject));
+      return client;
+    };
+    const live = await connect(true);
+    const dead = await connect(false);
+    try {
+      vi.advanceTimersByTime(29_999);
+      await delay(100);
+      expect([live.pings, dead.pings]).toEqual([0, 0]);
+      for (let round = 1; round <= 3; round += 1) {
+        vi.advanceTimersByTime(round === 1 ? 1 : 30_000);
+        await vi.waitFor(() => expect([live.pings, answers]).toEqual([round, round]), { timeout: 8000 });
+        await vi.waitFor(() => expect([dead.pings, dead.closed]).toEqual([1, round > 1]), { timeout: 8000 });
+        expect(live.closed).toBe(false);
+      }
+    } finally {
+      live.socket.terminate();
+      dead.socket.terminate();
     }
   });
 });
