@@ -11,7 +11,7 @@ Requirements → `requirements.md`. Execution order: installation → use-withou
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
 | [installation](batches/batch-installation.md) | Installation on Android, with the login in the installed app | REQ-1, REQ-2, REQ-3, REQ-4, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-17, REQ-18, REQ-19 | — | certified | The user installs Vexel from Chrome on Android |
-| [use-without-browser-bars](batches/batch-use-without-browser-bars.md) | Use without the browser bars | REQ-5, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15, REQ-16 | installation | implemented | The PC goes off and comes back while the app is open |
+| [use-without-browser-bars](batches/batch-use-without-browser-bars.md) | Use without the browser bars | REQ-5, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15, REQ-16 | installation | certified | The PC goes off and comes back while the app is open |
 
 Precondition: the code of `plan-remote_access` is in the branch where this plan runs.
 
