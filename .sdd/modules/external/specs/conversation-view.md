@@ -19,6 +19,7 @@ Props:
 - `session` → `{ folder, label, state, usage? }` for the header and the footer. Optional.
 - `sessions` → optional, the session list of LiveSessionStore (module sessions), passed to the GitExplorerPanel.
 - `onResumed(id)` → called with the id of the hosted session after "Resume Here" succeeds.
+- `onBackToList()` → optional, given in the phone layout only. Passed to the SessionHeader.
 - `focusRef` → optional. Passed to the ConversationBody: `focus()` puts the keyboard focus in its message area.
 
 Exports:
@@ -33,6 +34,11 @@ Shows:
 - one side panel at a time → opening the TurnPanel closes the GitExplorerPanel, and opening the GitExplorerPanel closes the TurnPanel.
 - the SessionFooter with `session` and the lead text "Open in Another Terminal · ": the lead, the path, then the figures. No end items.
 
+Phone layout (PhoneLayout):
+- the header has "Back to the List". "Resume Here" is in its second row.
+- the messages have 12 px of padding. Long text breaks inside the width.
+- the GitExplorerPanel and the TurnPanel cover the content, each with its close button.
+
 ## Rules and invariants
 
 - It has no input field.
@@ -45,7 +51,7 @@ Shows:
 - SessionHeader, SessionFooter (module sessions)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
 - TurnPanelButton, TurnPanel (module activity)
-- ExitPresence (module app)
+- ExitPresence, PhoneLayout (module app)
 - IconSet, ThemeTokens, WebEntry (module app)
 
 ## Requirements served
@@ -62,3 +68,4 @@ Shows:
 - `plan-ui_transitions/REQ-6`
 - `plan-cool_slate_light/REQ-21`, `plan-cool_slate_light/REQ-22`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
+- `plan-remote_access/REQ-44`

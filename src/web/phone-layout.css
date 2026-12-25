@@ -1,0 +1,437 @@
+/* Phone layout: every phone rule sits in this one condition, the same as PHONE_LAYOUT_QUERY. */
+@media (max-width: 600px) and (pointer: coarse) {
+  :root {
+    --page-height: var(--visible-height, 100dvh);
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --touch-size: 44px;
+    overscroll-behavior: none;
+  }
+
+  /* The keyboard covers the home bar. */
+  :root[data-keyboard] {
+    --safe-area-bottom: 0px;
+  }
+
+  html,
+  body,
+  #root {
+    height: var(--page-height);
+  }
+
+  /* No zoom on a double tap; a pinch still zooms. */
+  :where(*) {
+    touch-action: manipulation;
+  }
+
+  /* iOS zooms the page on a field with text under 16 px. */
+  input,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  input {
+    line-height: 20px !important;
+  }
+
+  /* A tooltip opened by a tap would stay over the content. */
+  .vx-tooltip,
+  .session-figure-tokens-tooltip,
+  .terminal-link-tooltip {
+    display: none;
+  }
+
+  /* No hover to reveal them. On iOS a reveal also takes the first tap. */
+  .star-button,
+  .entry-rename,
+  .ended-entry-actions,
+  .project-remove {
+    opacity: 1;
+  }
+
+  /* One view at a time: the list or the open session. */
+  .app {
+    padding-top: var(--safe-area-top);
+  }
+
+  .app-body {
+    flex-direction: column;
+  }
+
+  .app[data-phone-view='session'] :is(.top-bar, .nav-rail, .list-panel),
+  .app[data-phone-view='list'] .session-area {
+    display: none;
+  }
+
+  .main-view.is-leaving {
+    display: none;
+  }
+
+  .main-view.is-entering {
+    animation: none;
+  }
+
+  .list-panel {
+    flex: 1;
+    --list-scroll-reach: 10px;
+    border-right: 0;
+  }
+
+  .nav-rail {
+    order: 1;
+    flex: none;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 4px 8px calc(4px + var(--safe-area-bottom));
+    border-right: 0;
+    border-top: 1px solid var(--role-border-subtle);
+  }
+
+  .nav-rail-divider {
+    display: none;
+  }
+
+  .nav-rail-bottom {
+    display: contents;
+  }
+
+  .vx-rail-fab,
+  .vx-rail-btn {
+    width: var(--touch-size);
+    height: var(--touch-size);
+  }
+
+  .vx-rail-fab .icon,
+  .vx-rail-btn .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .vx-rail-btn.active::before {
+    top: -5px;
+    bottom: auto;
+    left: 3px;
+    right: 3px;
+    width: auto;
+    height: 3px;
+    border-radius: 0 0 9999px 9999px;
+  }
+
+  /* In the page flow, above the shown view: it covers no control and no text. */
+  .snackbar {
+    order: -1;
+    flex: none;
+    position: static;
+    max-width: none;
+    margin: 4px 8px;
+    padding: 0 0 0 14px;
+  }
+
+  /* The few rows above the keyboard belong to the terminal. */
+  :root[data-keyboard] .snackbar {
+    display: none;
+  }
+
+  .snackbar-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .snackbar-action {
+    min-width: 60px;
+    height: 36px;
+  }
+
+  .short-message {
+    top: calc(46px + var(--safe-area-top));
+    right: 8px;
+    bottom: auto;
+    max-width: calc(100vw - 16px);
+  }
+
+  .update-notice {
+    top: calc(46px + var(--safe-area-top));
+    right: 8px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(var(--page-height) - 62px - var(--safe-area-top));
+  }
+
+  .plan-usage-popover {
+    top: calc(46px + var(--safe-area-top));
+    max-height: calc(var(--page-height) - 58px - var(--safe-area-top));
+  }
+
+  .session-header {
+    height: auto;
+    padding: 0 8px 4px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .session-header-info {
+    flex: none;
+    min-height: var(--touch-size);
+    gap: 6px;
+  }
+
+  .session-header-subtitle {
+    display: none;
+  }
+
+  .session-header-back {
+    flex: none;
+  }
+
+  .session-header-actions {
+    container-type: inline-size;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .session-header .session-search-button {
+    width: var(--touch-size);
+    height: 40px;
+  }
+
+  .session-header .session-search-button .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .session-header-actions :is(.button-interrupt, .button-danger, .button-primary) {
+    min-width: var(--touch-size);
+    height: 40px;
+  }
+
+  .session-header-actions .button-interrupt {
+    margin-left: auto;
+  }
+
+  .session-header-actions .error-message {
+    flex-basis: 100%;
+  }
+
+  /* Too narrow for the text: icons only. The text stays as the accessible name. */
+  @container (max-width: 350px) {
+    .session-header-actions :is(.button-interrupt, .button-danger) {
+      gap: 0;
+      font-size: 0;
+    }
+  }
+
+  .session-workspace {
+    position: relative;
+    flex-direction: column;
+  }
+
+  .session-terminal-panel {
+    margin: 4px;
+    padding: 4px;
+  }
+
+  /* Nothing around the terminal can scroll: the browser scrolls a hidden overflow to the field where the user types. */
+  .app,
+  .app-body,
+  .session-area,
+  .session-view > .session-workspace,
+  .session-terminal-panel,
+  .session-terminal .xterm-scrollable-element {
+    overflow: clip !important;
+  }
+
+  .session-terminal,
+  .session-terminal * {
+    touch-action: pinch-zoom;
+  }
+
+  .terminal-search {
+    left: 4px;
+    right: 4px;
+    top: 4px;
+  }
+
+  .terminal-search-input {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+
+  .terminal-search-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .terminal-key-bar {
+    flex: none;
+    display: flex;
+    gap: 4px;
+    padding: 0 4px 4px;
+  }
+
+  .terminal-key {
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--touch-size);
+    padding: 0 2px;
+    font-size: 14px;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .session-footer {
+    height: calc(36px + var(--safe-area-bottom));
+    padding: 0 8px var(--safe-area-bottom);
+    gap: 8px;
+  }
+
+  .session-footer-place {
+    flex: 0 1000 auto;
+    min-width: 72px;
+  }
+
+  .session-figures {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .terminal-zoom .terminal-zoom-button {
+    width: 32px;
+    height: 28px;
+  }
+
+  .terminal-zoom .terminal-zoom-size {
+    height: 28px;
+  }
+
+  .conversation-column {
+    padding: 12px;
+  }
+
+  /* A side panel covers the session content, key bar included. */
+  .git-explorer-panel,
+  .turn-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    min-width: 0;
+    border-left: 0;
+    animation-name: vx-phone-panel-in;
+  }
+
+  .git-explorer-panel.is-leaving,
+  .turn-panel.is-leaving {
+    animation-name: vx-phone-panel-out;
+  }
+
+  .git-explorer-header,
+  .turn-panel-header {
+    height: 48px;
+    padding: 0 8px 0 16px;
+  }
+
+  .git-explorer-header.several {
+    padding: 2px 8px 2px 16px;
+  }
+
+  :is(.git-explorer-header, .turn-panel-header) .session-search-button {
+    flex: none;
+    width: var(--touch-size);
+    height: var(--touch-size);
+  }
+
+  .git-explorer-branch {
+    flex-shrink: 1;
+  }
+
+  .turn-panel-close {
+    margin-left: auto;
+  }
+
+  .modal-backdrop {
+    bottom: auto;
+    height: var(--page-height);
+    padding: calc(8px + var(--safe-area-top)) 8px calc(8px + var(--safe-area-bottom));
+  }
+
+  .modal,
+  .resume-dialog,
+  .folder-chooser {
+    max-width: none;
+    max-height: 100%;
+  }
+
+  .settings-dialog {
+    height: 100%;
+  }
+
+  .dialog-header {
+    padding: 0 4px 0 16px;
+  }
+
+  .dialog-esc {
+    min-width: 56px;
+    height: var(--touch-size);
+  }
+
+  .dialog-body {
+    overflow-y: auto;
+  }
+
+  .modal-actions {
+    padding: 8px 16px;
+  }
+
+  .modal-actions button {
+    min-height: var(--touch-size);
+    padding-inline: 16px;
+  }
+
+  .settings-dialog .dialog-body {
+    overflow: hidden;
+  }
+
+  .settings-layout {
+    flex-direction: column;
+  }
+
+  .settings-menu {
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 4px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--role-border-subtle);
+    scrollbar-width: none;
+  }
+
+  .settings-menu-item {
+    flex: none;
+    height: var(--touch-size);
+    white-space: nowrap;
+  }
+
+  .settings-pane-header,
+  .settings-pane-body {
+    padding-inline: 16px;
+  }
+}
+
+@keyframes vx-phone-panel-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes vx-phone-panel-out {
+  to {
+    transform: translateX(100%);
+  }
+}

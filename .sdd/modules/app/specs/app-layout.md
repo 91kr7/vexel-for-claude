@@ -60,6 +60,10 @@ else → "New Claude Code Session" in the rail
 - each change of the open session is reported to the desktop app (useDesktopBridge).
 - a sound request of the desktop app → the needs-input sound plays (useNeedsInputSound, mounted once for the page). Nothing changes on screen.
 - the SettingsButton at the bottom of the NavigationRail (`onOpenSettings`) → opens the SettingsDialog on the "Appearance" menu. The popup closes ("[Esc]", "Close", Esc) → it goes; the focus goes back to where it was before it opened (Dialog). The side view, the open session and the list scroll do not change.
+- the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, the rail shows "Log Out". A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
+- a remote client whose login is over → the login page replaces the page (useAccessKind). The local client never does this.
+- the access kind also goes to `useWakeSignal`, so the wake signal works only in a remote client.
+- when the access kind is `remote`, the page declares the manifest of InstallInformation, so Chrome on Android can install Vexel. The local client never declares it.
 - "Close Update Notice" → the notice goes, and nothing else changes. The closed state lives only in this page: a reload or a new tab shows it again.
 - a `newer` result of the user's check in the SettingsDialog (`onNewerVersion`) → the notice shows that version and its closed state is cleared, so it shows again, also when the launch check found nothing. It stays under the popup and is visible when the popup closes.
 - the PlanUsageButton of the TopBar → opens the PlanUsagePopover, or closes it when it is open. The popover shows the state of `usePlanUsage(open)`: the figures load once when it opens and are not refreshed while it is open. Its close button and Esc close it. It is not a dialog: the open session, its terminal focus and scroll, and any open dialog stay as they are.
@@ -79,6 +83,21 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 - `open-shortcut-settings` (Alt+S) → opens the SettingsDialog on the "Shortcuts" menu. With the popup open, Alt+S does nothing (useShortcutKeys).
 - `session-command` (Alt+E, Alt+R, Alt+Shift+Q, Alt+Shift+W) → sent to ShortcutChannel. The component that owns the action runs it; with no owner on the page, nothing happens.
 
+Phone layout (PhoneLayout), in place of the frame above:
+- one view at a time: the list view or the session view. `data-phone-view` on the page root says which one (`list` or `session`). On the PC the attribute is absent.
+- the list view → the TopBar, the list panel at full width with no ListPanelEdge, and the NavigationRail as a bar at the bottom. It shows at page load and whenever no session is open. So the EmptyState never shows.
+- the session view → the SessionView or the ConversationView takes the page. The TopBar, the list panel and the rail are hidden.
+- a session that becomes the open one, from any place, or a tap on the entry of the open session → the session view.
+- "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
+- a change of view plays no cross-fade.
+- the snackbar → a row at the top of the page, above the view: it covers nothing. Its text is one line, cut with "…". While the on-screen keyboard is open it is hidden.
+- the toast → under the top bar. It takes no tap.
+- the page height follows VisibleHeight.
+
+Installed app (InstalledApp, module remote):
+- ReachCheck runs. While the PC cannot be reached, the UnreachableMessage covers every view and every dialog. The page stays mounted under it.
+- the page height follows VisibleHeight at every width.
+
 ## Rules and invariants
 
 - the top bar, the rail and the head of the list panel stay in place. Only the SessionList, or the rows of the ProjectList, scroll when they do not fit.
@@ -95,11 +114,12 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 
 - TopBar, SettingsDialog, PlanUsagePopover, PlanUsageStore, NewerVersionNotice, useNewerVersion, NavigationRail, NeedsInputSnackbar, EmptyState, WebEntry, ExitPresence (`motionDurationMs`), MotionTokens, useDesktopBridge, useNeedsInputSound, ListWidthStore, ListPanelEdge
 - useShortcutKeys, ShortcutMap, ShortcutChannel, ShortMessageToast, ThemeStore
-- ExitPresence
+- ExitPresence, PhoneLayout, VisibleHeight
 - FolderChooser, ProjectList, ProjectListStore, SessionNameDialog (module folders)
 - ResumeDialog (module history)
 - SessionView, SessionList, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
 - ConversationView (module external)
+- useAccessKind, WakeSignal, InstallInformation, InstalledApp, ReachCheck, UnreachableMessage (module remote)
 
 ## Requirements served
 
@@ -123,3 +143,5 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 - `plan-settings_dialog/REQ-1`, `plan-settings_dialog/REQ-4`, `plan-settings_dialog/REQ-9`, `plan-settings_dialog/REQ-18`, `plan-settings_dialog/REQ-24`, `plan-settings_dialog/REQ-25`, `plan-settings_dialog/REQ-49`, `plan-settings_dialog/REQ-53`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-16`
 - `plan-input_sound/REQ-1`
+- `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
+- `plan-android_install/REQ-1`, `plan-android_install/REQ-5`, `plan-android_install/REQ-14`

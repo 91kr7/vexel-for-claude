@@ -1,0 +1,34 @@
+---
+module: app
+component: PhoneLayout
+type: frontend service
+---
+
+# PhoneLayout
+
+**Purpose** → the one rule that says when the phone layout is active, for the components and for the styles.
+
+## Contract
+
+- `PHONE_LAYOUT_QUERY` → `(max-width: 600px) and (pointer: coarse)`.
+- `isPhoneLayout() → boolean` → whether the window matches the query now. No window or no `matchMedia` → `false`.
+- `usePhoneLayout() → boolean` → React hook: the same value. The component renders again after each change. A server render gives `false`.
+- the phone style sheet → every rule sits in one media block with the same query. Only the `vx-phone-*` keyframes sit outside it: only its rules use them, so they have no effect on the PC. It loads after WebEntry's styles, so it wins over them.
+
+Styles common to every screen in the phone layout:
+- the page has the visible height (VisibleHeight) and no sideways scroll. From 320 px of width, no element of the main flow goes past the right edge.
+- every text field has 16 px text, the hidden field of the terminal included, so iOS does not zoom the page.
+- a double tap does not zoom. A pinch does.
+- a tap opens no tooltip: the tooltips of the rail, of the footer figures and of the terminal links never show.
+- the buttons that need a hover on the PC (favorite, rename, resume, dismiss, remove project) always show.
+- the safe areas of the iPhone stay free: the top one above the page, the bottom one under the rail, the session footer and the dialogs. With the on-screen keyboard open the bottom one is 0.
+
+## Rules and invariants
+
+- A window with a mouse as main pointer never gets the phone layout, whatever its width.
+- A touch window wider than 600 px, e.g. a phone in landscape, has the layout of the PC.
+- The query is written twice: in the constant and in the style sheet. The two must stay the same.
+
+## Requirements served
+
+- `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`

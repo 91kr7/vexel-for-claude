@@ -426,7 +426,7 @@ test.describe('List panel width', () => {
     await openPage(page);
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
     await expect(terminal(page)).toContainText('READY');
-    await expect.poll(() => reportedColumns(page)).toBeDefined();
+    await expect.poll(async () => (await reportedColumns(page)) === (await screenColumns(page)), { message: 'the CLI has the size of the opened terminal' }).toBe(true);
     const before = (await reportedColumns(page))!;
 
     await dragEdge(page, 100);

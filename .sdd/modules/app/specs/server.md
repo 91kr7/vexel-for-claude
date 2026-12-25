@@ -10,8 +10,11 @@ type: configuration
 
 ## Contract
 
-- listens on `127.0.0.1` only, port from `PORT` (default `3000`).
-- applies LocalAccessGuard to every request, for the port where it listens.
+- the local listener is on `127.0.0.1` only, port from `PORT` (default `3000`).
+- applies LocalAccessGuard to every request of the local listener, for the port where it listens. The remote listener has RemoteGate instead.
+- registers ApplicationRoutes on the local listener, and on each new remote listener through RemoteApplication, with the same shared services. Both see the same sessions. The routes named below are in ApplicationRoutes, except the ones for the local listener only.
+- on the local listener only: `GET /api/health`, HookEventRoute and RemoteAccessSettingsRoute. On the remote listener they do not exist, also after login.
+- AccessKindRoute with `local` on the local listener.
 - development signal → `AI_CLIENT_VITE_DEV_PORT`, a port number. When it holds a valid port (1–65535), the guard also allows the origins of that port. Missing or invalid → no other origin. `NODE_ENV` plays no part.
 - `GET /api/health` → `200`, body `{ status: "ok" }`.
 - at start, writes the HookSettings file for `http://127.0.0.1:<port>`.
@@ -40,19 +43,22 @@ type: configuration
 - registers UpdateCheckRoute with the same source address and installed version as the launch check. Its changelogs use the same list address.
 - one ProcessList on a ProcessReader, the registry, the tracker, the server's own PID and `name` of `package.json`. Registers ProcessesRoute with it.
 - one ProcessTerminator on the same ProcessReader, the registry, the server's own PID and `name` of `package.json`. Registers TerminateProcessRoute with it.
+- one PrivateFiles on the data folder, one RemoteAccessStore loaded from it at start, one CertificateAuthority and one RemoteAccessControl with the local port. Registers RemoteAccessSettingsRoute with them, on the local listener.
+- one LoginRegister, one LoginBlock and one CredentialCheck on the saved username and password, shared by every remote listener.
+- after the local listen it calls `apply()` of RemoteAccessControl and does not wait for it: remote access starts when its switch is on. A failed start is logged as a warning, and the server keeps working.
 - launcher marker → at start it removes `AI_CLIENT_LAUNCHER` from its own environment, so the sessions and their processes do not inherit it. ProcessReader still reads it from `/proc`.
 - serves the files of `dist/web` when the folder exists.
-- on `SIGTERM` or `SIGINT` → it stops every running session of the SessionRegistry and waits for their exit, then closes the server and exits with code `0`. A second signal during this stop changes nothing.
+- on `SIGTERM` or `SIGINT` → it stops RemoteAccessControl first, then every running session of the SessionRegistry and waits for their exit, then closes the server and exits with code `0`. A second signal during this stop changes nothing.
 
 ## Rules and invariants
 
-- Never reachable from another machine: no other bind address.
+- The local listener has no other bind address. Only RemoteListener accepts outside connections, only while the access switch is on, and RemoteGate asks for a login.
 - The launch check runs once per server start, and its changelog reading at most once. Only UpdateCheckRoute starts another check, on a user request.
-- LocalAccessGuard covers every route, ConversationStreamRoute, ItemContentRoute, TurnRoute, SubagentConversationRoute and SubagentItemContentRoute included.
+- LocalAccessGuard covers every route of the local listener, ConversationStreamRoute, ItemContentRoute, TurnRoute, SubagentConversationRoute and SubagentItemContentRoute included.
 
 ## Dependencies
 
-- LocalAccessGuard
+- LocalAccessGuard, ApplicationRoutes
 - SessionRegistry, SessionStateTracker, SessionNameStore, SessionFavoriteStore, RenameSessionRoute, FavoriteSessionRoute, HookSettings, StartSessionRoute, StopSessionRoute, AttachSessionRoute, SessionListRoute, SessionEventsRoute, HookEventRoute, DismissSessionRoute, ResumeEndedSessionRoute, AttentionMonitor, AttentionRoute, RunningToolMonitor, UsageMonitor (module sessions)
 - ActivityMonitor, TurnRoute, SubagentConversationRoute, SubagentItemContentRoute (module activity)
 - PlanUsageRoute, PlanLimitsReader
@@ -62,6 +68,7 @@ type: configuration
 - ExternalSessionScanner, TranscriptReader, ConversationStreamRoute, ItemContentRoute (module external)
 - GitRunner, RepositoryRoute (module git)
 - ProcessReader, ProcessList, ProcessesRoute, ProcessTerminator, TerminateProcessRoute (module processes)
+- PrivateFiles, RemoteAccessStore, CertificateAuthority, RemoteAccessControl, RemoteAccessSettingsRoute, RemoteApplication, LoginRegister, LoginBlock, PasswordHash (`CredentialCheck`), AccessKindRoute (module remote)
 
 ## Requirements served
 
@@ -82,3 +89,4 @@ type: configuration
 - `plan-settings_dialog/REQ-45`, `plan-settings_dialog/REQ-52`
 - `plan-resume_favorites/REQ-8`
 - `plan-session_activity/REQ-2`, `plan-session_activity/REQ-27`, `plan-session_activity/REQ-49`
+- `plan-remote_access/REQ-9`, `plan-remote_access/REQ-10`, `plan-remote_access/REQ-11`, `plan-remote_access/REQ-12`, `plan-remote_access/REQ-15`, `plan-remote_access/REQ-26`, `plan-remote_access/REQ-33`, `plan-remote_access/REQ-37`

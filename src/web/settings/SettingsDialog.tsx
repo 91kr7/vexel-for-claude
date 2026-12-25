@@ -2,10 +2,13 @@ import { type KeyboardEvent, useId, useRef, useState } from 'react';
 import { isDesktopWindow } from '../desktop-bridge';
 import { Dialog } from '../dialogs/Dialog';
 import type { NewerVersion } from '../newer-version/newer-version-loader';
+import { usePhoneLayout } from '../phone-layout';
+import type { AccessKind } from '../remote/access-kind';
 import type { LookStore } from '../theme/look-store';
 import type { ThemeStore } from '../theme/theme-store';
 import { LookSection } from './LookSection';
 import { ProcessesSection } from './ProcessesSection';
+import { RemoteAccessSection } from './RemoteAccessSection';
 import { RemoteNotificationSection } from './RemoteNotificationSection';
 import { SettingsPane } from './SettingsPane';
 import { ShortcutsSection } from './ShortcutsSection';
@@ -13,12 +16,13 @@ import { SoundSection } from './SoundSection';
 import { ThemeSection } from './ThemeSection';
 import { UpdatesSection } from './UpdatesSection';
 
-export type SettingsTab = 'appearance' | 'shortcuts' | 'processes' | 'sound' | 'updates';
+export type SettingsTab = 'appearance' | 'shortcuts' | 'processes' | 'remote-access' | 'sound' | 'updates';
 
 const TABS: { tab: SettingsTab; title: string }[] = [
   { tab: 'appearance', title: 'Appearance' },
   { tab: 'shortcuts', title: 'Shortcuts' },
   { tab: 'processes', title: 'Processes' },
+  { tab: 'remote-access', title: 'Remote access' },
   { tab: 'updates', title: 'Updates' },
 ];
 
@@ -30,6 +34,7 @@ const DESKTOP_TABS: { tab: SettingsTab; title: string }[] = [
 
 interface SettingsDialogProps {
   initialTab?: SettingsTab;
+  accessKind?: AccessKind | null;
   onClose: () => void;
   themeStore?: ThemeStore;
   lookStore?: LookStore;
@@ -55,6 +60,13 @@ function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
     );
   }
   if (tab === 'processes') return <ProcessesSection />;
+  if (tab === 'remote-access') {
+    return (
+      <SettingsPane title="Remote access">
+        <RemoteAccessSection />
+      </SettingsPane>
+    );
+  }
   if (tab === 'sound') {
     return (
       <SettingsPane title="Notifications">
@@ -66,10 +78,12 @@ function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
   return <ShortcutsSection />;
 }
 
-export function SettingsDialog({ initialTab = 'appearance', onClose, themeStore, lookStore, onNewerVersion }: SettingsDialogProps) {
+export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose, themeStore, lookStore, onNewerVersion }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [tabSwitched, setTabSwitched] = useState(false);
-  const tabs = isDesktopWindow() ? DESKTOP_TABS : TABS;
+  const tabs = (isDesktopWindow() ? DESKTOP_TABS : TABS).filter(({ tab: id }) => id !== 'remote-access' || accessKind === 'local');
+  const horizontal = usePhoneLayout();
+  const [nextKey, previousKey] = horizontal ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp'];
   const baseId = useId();
   const tabRefs = useRef(new Map<SettingsTab, HTMLButtonElement>());
   const tabId = (id: SettingsTab) => `${baseId}-tab-${id}`;
@@ -88,8 +102,8 @@ export function SettingsDialog({ initialTab = 'appearance', onClose, themeStore,
   };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key === 'ArrowDown') moveTo(index + 1);
-    else if (event.key === 'ArrowUp') moveTo(index - 1);
+    if (event.key === nextKey) moveTo(index + 1);
+    else if (event.key === previousKey) moveTo(index - 1);
     else if (event.key === 'Home') moveTo(0);
     else if (event.key === 'End') moveTo(tabs.length - 1);
     else return;
@@ -99,7 +113,7 @@ export function SettingsDialog({ initialTab = 'appearance', onClose, themeStore,
   return (
     <Dialog title="Settings" onCancel={onClose} className="settings-dialog">
       <div className="settings-layout">
-        <div className="settings-menu" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+        <div className="settings-menu" role="tablist" aria-label="Settings sections" aria-orientation={horizontal ? 'horizontal' : 'vertical'}>
           {tabs.map(({ tab: id, title }, index) => (
             <button
               key={id}

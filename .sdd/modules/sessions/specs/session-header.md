@@ -16,6 +16,7 @@ Props:
 - `leadingActions` → items shown first in the right group. Optional.
 - `notice` → extra chips shown after `leadingActions`. Optional.
 - `line` → the text of the line pill. Optional; default the label.
+- `onBackToList()` → optional, given in the phone layout only. It shows "Back to the List".
 
 Shows:
 - a `header`, 44 px high (its bottom line included) in every variant and theme, padding 0 × 16 px, on `--role-chrome`, 1 px `--role-border-subtle` line below. Two groups at the two ends, 12 px apart, on one row.
@@ -31,6 +32,11 @@ Shows:
 - without `session` → the left group is empty, so there is no state pill. `leadingActions`, `notice` and `actions` still show.
 - no path, no "/", no usage figures (they are in SessionFooter), no project avatar.
 
+Phone layout (PhoneLayout):
+- two rows. First row: the icon button "Back to the List" (`onBackToList()`), 44 px wide, then the folder name and the state pill. "Back to the List" shows also without `session`. In the installed app, the ReloadButton is at the right end of this row, also without `session`.
+- second row: `leadingActions`, `notice` and `actions`, 40 px high. When the row is 350 px wide or less, "Interrupt" and "Terminate" show only their icon and keep their accessible name.
+- the line pill does not show. An error message of an action takes a row of its own.
+
 ## Rules and invariants
 
 - Name and line pill stay on one row each. Text too long ends with "…".
@@ -43,7 +49,8 @@ Shows:
 ## Dependencies
 
 - StateBadge, Avatar (`folderNameOf`)
-- ThemeTokens, WebEntry (module app)
+- ThemeTokens, WebEntry, PhoneLayout (module app)
+- ReloadButton (module remote)
 
 ## Requirements served
 
@@ -52,3 +59,5 @@ Shows:
 - `plan-session_list_width/REQ-15`, `plan-session_list_width/REQ-16`, `plan-session_list_width/REQ-17`, `plan-session_list_width/REQ-18`, `plan-session_list_width/REQ-30`, `plan-session_list_width/REQ-31`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-25`, `plan-dark_blue_theme/REQ-52`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`
+- `plan-remote_access/REQ-41`, `plan-remote_access/REQ-44`
+- `plan-android_install/REQ-11`, `plan-android_install/REQ-12`

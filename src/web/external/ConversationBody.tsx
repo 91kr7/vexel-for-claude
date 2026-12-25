@@ -3,6 +3,7 @@ import { AreaState } from '../feedback/AreaState';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
 import { ArrowDownIcon } from '../icons/Icons';
+import { onWake } from '../remote/wake-signal';
 
 interface ItemRef {
   offset: number;
@@ -185,12 +186,14 @@ export function ConversationBody({ streamPath, contentPath, userName = 'You', us
   useImperativeHandle(focusRef, () => ({ focus: () => listRef.current?.focus({ focusVisible: true }) }), []);
 
   useEffect(() => {
-    const listeners = new AbortController();
-    const { signal } = listeners;
+    let listeners: AbortController;
     let socket: WebSocket;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let loaded = false;
+    let over = false;
     const connect = () => {
+      listeners = new AbortController();
+      const { signal } = listeners;
       socket = new WebSocket(webSocketUrl(streamPath));
       let firstFrame = true;
       socket.addEventListener(
@@ -216,17 +219,27 @@ export function ConversationBody({ streamPath, contentPath, userName = 'You', us
       socket.addEventListener(
         'close',
         (event: CloseEvent) => {
+          over = !loaded || event.code === STREAM_NOT_FOUND;
           if (!loaded) setUnavailable(true);
-          else if (event.code !== STREAM_NOT_FOUND) retry = setTimeout(connect, RETRY_DELAY_MS);
+          if (!over) retry = setTimeout(connect, RETRY_DELAY_MS);
         },
         { signal },
       );
     };
     connect();
-    return () => {
+    const disconnect = () => {
       listeners.abort();
       clearTimeout(retry);
       socket.close();
+    };
+    const stopWake = onWake(() => {
+      if (over) return;
+      disconnect();
+      connect();
+    });
+    return () => {
+      stopWake();
+      disconnect();
     };
   }, [streamPath]);
 

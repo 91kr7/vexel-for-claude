@@ -19,6 +19,7 @@ Components and where the client uses them today:
 - `HistoryIcon` → "Resume Session" in the EmptyState, "Resume" in the rail, the empty state of the ResumeDialog
 - `SquareTerminalIcon` → the tile of an empty AreaState
 - `LogInIcon` → "Resume Here"
+- `LogOutIcon` (Lucide "log-out") → "Log Out" in the rail
 - `LoaderCircleIcon`, rotating → the ProgressIndicator and its Spinner
 - `CircleXIcon` → the ErrorMessage and the tile of an error AreaState
 - `TerminalIcon` → "Sessions" in the rail, the pill "Running in a terminal" of the ResumeDialog

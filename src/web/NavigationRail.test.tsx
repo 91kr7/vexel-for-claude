@@ -2,7 +2,7 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NavigationRail } from './NavigationRail';
 
 const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -48,6 +48,20 @@ describe('NavigationRail', () => {
     expect(html).not.toMatch(/role="img"/);
     expect(html).not.toContain('Vexel');
     expect(buttons(html).map(nameOf)).toEqual(['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Settings']);
+  });
+
+  // plan-remote_access/REQ-32: "Log Out" only with onLogOut, directly above "Settings"
+  it('shows "Log Out" above "Settings" when it gets onLogOut, and a click calls it', () => {
+    const onLogOut = vi.fn();
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    flushSync(() =>
+      root.render(<NavigationRail needsInputCount={0} onNewSession={noop} onShowSessions={noop} onShowProjects={noop} onResume={noop} onLogOut={onLogOut} />),
+    );
+    expect(buttons(host.innerHTML).map(nameOf)).toEqual(['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Log Out', 'Settings']);
+    host.querySelector<HTMLButtonElement>('button[aria-label="Log Out"]')!.click();
+    expect(onLogOut).toHaveBeenCalledTimes(1);
+    root.unmount();
   });
 
   // plan-settings_dialog/REQ-1, REQ-3: "Settings" is a rail button that opens a dialog, never the active destination

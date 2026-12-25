@@ -60,6 +60,8 @@ Client classes built from the mock's parts:
 - the font is Roboto Mono wherever the mock uses JetBrains Mono, and Roboto Flex wherever it uses Plus Jakarta Sans or Instrument Serif. Where the mock asks mono 600 or 700, the client uses 500.
 - with `prefers-reduced-motion: reduce`, the pulse, the spinner and the progress bar do not move, and the motion durations (MotionTokens) are 0 ms.
 
+- the phone styles of PhoneLayout load after the global styles.
+
 ## Rules and invariants
 
 - No style loads a file from another server. The Tailwind CDN and the Google fonts of the mock are not used.
@@ -73,6 +75,7 @@ Client classes built from the mock's parts:
 - LookStore (takes over the first look mark), Windows11Look
 - BundledFont
 - MotionTokens
+- PhoneLayout
 
 ## Requirements served
 
@@ -86,3 +89,4 @@ Client classes built from the mock's parts:
 - `plan-dark_blue_theme/REQ-32`, `plan-dark_blue_theme/REQ-33`, `plan-dark_blue_theme/REQ-35`, `plan-dark_blue_theme/REQ-40`, `plan-dark_blue_theme/REQ-42`
 - `plan-ui_transitions/REQ-25`, `plan-ui_transitions/REQ-30`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-5`, `plan-popup_glass/REQ-7`
+- `plan-remote_access/REQ-41`

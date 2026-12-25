@@ -62,6 +62,7 @@ Generated output, not versioned: `dist/web/` (frontend build, with `third-party-
 | @xterm/addon-web-links | runtime | Web addresses of the terminal rows as links (same major line as `@xterm/xterm` 6) |
 | @xterm/addon-search | runtime | Search of the terminal text, scrollback included, with match highlights (same major line as `@xterm/xterm` 6) |
 | @xterm/headless, @xterm/addon-serialize | runtime | Server-side terminal mirror per session and its serialized snapshot |
+| @peculiar/x509, reflect-metadata | runtime | Certificates of the remote access (MIT, Apache-2.0): the local authority and the server certificate. `reflect-metadata` is the polyfill that `@peculiar/x509` needs. Loaded only when a certificate is made; needs Node 22.12 or later |
 | @jellybrick/dbus-next | runtime | D-Bus client of the desktop app for the system notifications (assumption "Notification mechanism"). Pure JavaScript, no native build |
 | typescript | dev | Typecheck (`tsc -b`, no emit) |
 | vite, @vitejs/plugin-react | dev | Frontend dev server and bundle |
@@ -81,7 +82,7 @@ Generated output, not versioned: `dist/web/` (frontend build, with `third-party-
 - Unit tests sit next to the code: `<name>.test.ts` / `<name>.test.tsx`.
 - e2e tests go in `e2e/*.spec.ts`. The folder does not exist yet.
 - HTTP and WebSocket routes use the `/api` prefix. The dev proxy forwards only `/api`.
-- The server binds to `127.0.0.1` only. Port comes from `PORT` (default 3000).
+- The local listener binds to `127.0.0.1` only. Port comes from `PORT` (default 3000). When the user turns on remote access, a separate encrypted listener (`src/server/remote/`) binds to every interface on its own port.
 
 ## Commands
 

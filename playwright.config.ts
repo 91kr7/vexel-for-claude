@@ -58,6 +58,7 @@ export default defineConfig({
       CLAUDE_CONFIG_DIR: E2E_CLAUDE_DIR,
       // The session names of the e2e server, never the user's own.
       AI_CLIENT_DATA_DIR: path.join(os.tmpdir(), 'ai-client-e2e-data'),
+      AI_CLIENT_REMOTE_HOST: '127.0.0.1',
       AI_CLIENT_CLAUDE_CLI: fileURLToPath(new URL('./test-support/fake-claude.mjs', import.meta.url)),
       AI_CLIENT_RELEASE_SOURCE_URL: releaseSource,
       AI_CLIENT_LAUNCHER: launcherMarker,

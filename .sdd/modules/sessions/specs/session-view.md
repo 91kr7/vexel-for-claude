@@ -22,6 +22,7 @@ Props:
   - a new `sessionId` closes the search box, with its text and its count.
 - `sessions` → optional, the session list of LiveSessionStore, passed to the GitExplorerPanel.
 - `onLeaveTerminal()` → called when the user presses the keys of the terminal row "Focus the list" (Ctrl+Shift+L by default) in the terminal.
+- `onBackToList()` → optional, given in the phone layout only. Passed to the SessionHeader. With it the view has its phone parts.
 - `focusRef` → optional. Gets `{ focus() }`: puts the keyboard focus in the terminal. Before the terminal opens it does nothing.
 - `session` → `{ folder, label, state, usage? }` of the session, optional. It goes to the SessionHeader and the SessionFooter, and its `state` and folder name to StopSessionButton. A change of `session` does not reconnect the terminal.
 
@@ -59,6 +60,10 @@ Reconnection:
 - an attempt closed with `1000` → no more attempts and no error message.
 - a connection that got its snapshot and then closes behaves like the first connection: the line, the message by code, and the attempts again.
 - a new `sessionId` or the removal of the view ends the attempts.
+- WakeSignal → the view closes its connection and attaches again at once, also during the 2 s wait. The new snapshot replaces the terminal content.
+  - no `[Session disconnected]` line and no message, unless the new connection fails. If it fails, the normal rules apply.
+  - input typed while the connection opens is kept and sent.
+  - after a close with `1000` or `4404` the signal does nothing.
 
 Actions:
 - every key typed in the terminal → sent to the pty as `input`, Esc included. The keys of the ShortcutMap, terminal rows included, are the only exceptions.
@@ -104,6 +109,21 @@ Actions:
 - the cell size changes while the panel keeps its size (a new device pixel ratio: another screen or a new system scale; a font load that ends after the terminal opened) → the terminal measures its cells again and fits the panel. It sends a `resize` only if its rows or columns changed.
 - during the cross-fade of a session switch (AppLayout) → both views keep the size of the main area, so the rows and columns of neither session change. The leaving view keeps its connection and sends no `resize`. The new view opens only its own connection and sends its `resize` when it connects, as on any open. A fit skipped during the fade runs once when it ends; it sends a `resize` only if its rows or columns changed. The focus rules of an open stay the same: the new terminal takes the focus when it opens.
 
+Phone layout (PhoneLayout):
+- the TerminalKeyBar between the terminal panel and the footer, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens.
+- the gap and the padding of the terminal panel are 4 px.
+- the terminal does not take the focus when it opens: a tap on it gives the focus and opens the on-screen keyboard.
+- the page gets lower when the keyboard opens (VisibleHeight) → the terminal fits the new box, and the cursor row stays on screen.
+- after a change of size the hidden field of the terminal is at the cursor, also during a composition (IME). With the cursor scrolled out of view it is at the top of the terminal.
+- no text the user types, a composition included, scrolls the terminal out of its panel: no container of the terminal can scroll.
+- the field of the terminal has autocorrection, automatic capitals, spelling check and suggestions off. Each typed text reaches the session once.
+- a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
+- the GitExplorerPanel and the TurnPanel cover the terminal and the key bar, each with its close button. The terminal keeps its size.
+
+Installed app (InstalledApp, module remote) outside the phone layout, e.g. in landscape:
+- the page gets lower when the keyboard opens → the terminal fits the new box, and the cursor row stays on screen. The SessionHeader and the footer hide until the keyboard closes, and the gap and the padding of the terminal panel are 4 px.
+- the swipe, the focus only with a tap, the aids of the field that are off, the place of the hidden field and the containers that never scroll → as in the phone layout (TouchTerminal).
+
 ## Rules and invariants
 
 - Human decision (`plan-claude_sessions_client-ui_redesign/REQ-4`): one key combination moves the focus from the terminal to the sidebar. Its on-screen hint was removed by human decision (2026-11-07). Claude Code needs Tab, Shift+Tab and Esc, so the terminal keeps them.
@@ -112,6 +132,7 @@ Actions:
 - Fit → the terminal takes the most columns whose drawn width fits the box inside the panel padding, less the width of its vertical scrollbar as drawn (14 px), and the most rows whose drawn height fits the box. At least 2 columns and 1 row. So every column, the last one included, shows whole inside the panel and beside the scrollbar.
 - Each drawn column is exactly one cell wide, to the fraction of a pixel. So a row of N columns is never wider than the width the fit computed, and no edge cuts its last character, not even in part.
 - The scrollbar width is subtracted whether the scrollbar shows or not: the columns do not change while the scrollbar shows and hides, as long as the panel and the cells keep their size.
+- Only a finished layout is measured (UnfinishedLayout). While the page is between two window sizes, e.g. when a phone rotates, the terminal waits one frame. So no size of a half-changed page goes to the terminal or to the session. The same holds when the terminal opens.
 - A fit that gives the current rows and columns changes nothing and sends no `resize`.
 - The footer has a fixed height of 32 px (SessionFooter), so its content never changes the number of terminal rows. The snackbar is fixed to the window (AppLayout), so it never changes the panel size and never resizes the terminal.
 - The view does not read the system theme.
@@ -121,10 +142,13 @@ Actions:
 
 ## Dependencies
 
-- AttachSessionRoute
+- AttachSessionRoute, WakeSignal, InstalledApp (module remote)
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
+- TerminalKeyBar, TouchTerminal
+- UnfinishedLayout (module app)
+- PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, Avatar (`folderNameOf`)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
 - TurnPanelButton, TurnPanel (module activity)
@@ -153,3 +177,5 @@ Actions:
 - `plan-terminal_overflow/REQ-1` to `plan-terminal_overflow/REQ-10`
 - `plan-terminal_clip/REQ-1` to `plan-terminal_clip/REQ-12`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
+- `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-43`, `plan-remote_access/REQ-44`
+- `plan-android_install/REQ-5`

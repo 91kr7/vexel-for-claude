@@ -25,6 +25,7 @@ Reconnection (as ConversationView):
 - the socket closes before any frame of the hook → `unavailable`, and no new socket.
 - the socket closes after a first frame, not by unmount → a new socket 2 s later, and again every 2 s while the attempts fail. The tree stays shown meanwhile.
 - an attempt closed with `4404` → no more attempts.
+- WakeSignal → a new socket at once in place of the current one, also during the 2 s wait. The tree stays shown until its first frame. When the attempts are over, the signal does nothing.
 
 ## Rules and invariants
 
@@ -33,10 +34,11 @@ Reconnection (as ConversationView):
 
 ## Dependencies
 
-- TurnRoute
+- TurnRoute, WakeSignal (module remote)
 
 ## Requirements served
 
 - `plan-session_activity/REQ-43`
 - `plan-subagent_panel/REQ-1`, `plan-subagent_panel/REQ-10`
 - `plan-subagent_panel/REQ-15`, `plan-subagent_panel/REQ-16`, `plan-subagent_panel/REQ-22`
+- `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`

@@ -117,6 +117,7 @@ class FakeEffect {
 
 const { SessionView } = await import('./SessionView');
 
+const WINDOW = { width: window.innerWidth, height: window.innerHeight };
 let root: Root | undefined;
 let mainView: HTMLElement;
 let panelStyle: HTMLStyleElement;
@@ -170,6 +171,8 @@ afterEach(() => {
   document.body.replaceChildren();
   panelStyle.remove();
   vi.unstubAllGlobals();
+  windowSize(WINDOW.width, WINDOW.height);
+  window.dispatchEvent(new Event('resize'));
 });
 
 /** Sizes the terminal panel frame: 12 px padding and a 1 px border inside `width` x `height`. */
@@ -202,6 +205,12 @@ async function connected(): Promise<FakeSocket> {
 
 const resizes = (socket: FakeSocket) => socket.sent.filter((frame) => frame.type === 'resize').map(({ cols, rows }) => ({ cols, rows }));
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+/** A new window size, as the styles take it before the `resize` event comes. */
+function windowSize(width: number, height: number): void {
+  Object.assign(window, { innerWidth: width, innerHeight: height });
+}
 
 describe('SessionView fit', () => {
   // SessionView spec, "Fit"; plan-terminal_overflow/REQ-1, REQ-2, REQ-3, REQ-4: 474 x 274 px inside the padding, 8 x 16 px cells
@@ -353,5 +362,34 @@ describe('SessionView fit', () => {
       { cols: 57, rows: 17 },
       { cols: 46, rows: 13 },
     ]);
+  });
+
+  // SessionView spec, "Rules and invariants": only a finished layout is measured; plan-android_install/REQ-5
+  it('sends no size measured between a new window size and the next frame', async () => {
+    const socket = await connected();
+    windowSize(844, 390);
+    panelSize(120, 300);
+    panelResized();
+    panelSize(440, 300);
+    expect(resizes(socket), 'no size before the next frame').toHaveLength(1);
+
+    await nextFrame();
+    expect(resizes(socket)).toEqual([
+      { cols: 57, rows: 17 },
+      { cols: 50, rows: 17 },
+    ]);
+  });
+
+  // SessionView spec, "Rules and invariants": the same holds when the terminal opens; plan-android_install/REQ-5
+  it('opens the terminal with the size of the finished layout', async () => {
+    windowSize(844, 390);
+    panelSize(120, 300);
+    flushSync(() => root?.render(<SessionView sessionId="s1" onLeaveTerminal={() => {}} />));
+    await settle();
+    expect(FakeSocket.all).toHaveLength(0);
+    panelSize(500, 300);
+    await vi.waitFor(() => expect(FakeSocket.all.length).toBeGreaterThan(0));
+    FakeSocket.all[0]!.serverOpens();
+    expect(resizes(FakeSocket.all[0]!)).toEqual([{ cols: 57, rows: 17 }]);
   });
 });

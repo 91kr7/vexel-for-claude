@@ -8,14 +8,14 @@ Generated from the installed dependency tree (`npm ls --omit=dev --all`). Regene
 
 | License | Packages |
 |---------|----------|
-| MIT | 120 |
-| Apache-2.0 | 10 |
+| MIT | 135 |
+| Apache-2.0 | 11 |
 | ISC | 8 |
 | BlueOak-1.0.0 | 6 |
-| BSD-3-Clause | 4 |
-| 0BSD | 1 |
+| BSD-3-Clause | 5 |
+| 0BSD | 2 |
 
-Total: 149 packages. All licenses are permissive: no copyleft (GPL, LGPL, AGPL) license is declared.
+Total: 167 packages. All licenses are permissive: no copyleft (GPL, LGPL, AGPL) license is declared.
 
 ## Packages
 
@@ -45,6 +45,20 @@ Total: 149 packages. All licenses are permissive: no copyleft (GPL, LGPL, AGPL) 
 | @jellybrick/dbus-next@0.11.4 | MIT |
 | @lukeed/ms@2.0.2 | MIT |
 | @nodable/entities@3.1.0 | MIT |
+| @peculiar/asn1-asym-key@3.2.0 | MIT |
+| @peculiar/asn1-cms@3.2.0 | MIT |
+| @peculiar/asn1-csr@3.2.0 | MIT |
+| @peculiar/asn1-ecc@3.2.0 | MIT |
+| @peculiar/asn1-pfx@3.2.0 | MIT |
+| @peculiar/asn1-pkcs8@3.2.0 | MIT |
+| @peculiar/asn1-pkcs9@3.2.0 | MIT |
+| @peculiar/asn1-rsa@3.2.0 | MIT |
+| @peculiar/asn1-schema@3.2.0 | MIT |
+| @peculiar/asn1-x509-attr@3.2.0 | MIT |
+| @peculiar/asn1-x509-post-quantum@3.2.0 | MIT |
+| @peculiar/asn1-x509@3.2.0 | MIT |
+| @peculiar/utils@4.2.0 | MIT |
+| @peculiar/x509@3.1.0 | MIT |
 | @pinojs/redact@0.4.0 | MIT |
 | @react-types/shared@3.37.0 | Apache-2.0 |
 | @swc/helpers@0.5.24 | Apache-2.0 |
@@ -60,6 +74,7 @@ Total: 149 packages. All licenses are permissive: no copyleft (GPL, LGPL, AGPL) 
 | ajv@8.20.0 | MIT |
 | anynum@1.0.1 | MIT |
 | aria-hidden@1.2.6 | MIT |
+| asn1js@4.1.0 | BSD-3-Clause |
 | atomic-sleep@1.0.0 | MIT |
 | avvio@9.3.1 | MIT |
 | balanced-match@4.0.4 | MIT |
@@ -137,6 +152,7 @@ Total: 149 packages. All licenses are permissive: no copyleft (GPL, LGPL, AGPL) 
 | reactjs-popup@2.0.6 | MIT |
 | readable-stream@3.6.2 | MIT |
 | real-require@1.0.0 | MIT |
+| reflect-metadata@0.2.2 | Apache-2.0 |
 | require-from-string@2.0.2 | MIT |
 | ret@0.5.1 | MIT |
 | reusify@1.1.0 | MIT |
@@ -160,8 +176,10 @@ Total: 149 packages. All licenses are permissive: no copyleft (GPL, LGPL, AGPL) 
 | thread-stream@4.2.1 | MIT |
 | toad-cache@3.7.4 | MIT |
 | toidentifier@1.0.1 | MIT |
+| tslib@1.14.1 | 0BSD |
 | tslib@2.9.1 | 0BSD |
 | tsx@4.23.15 | MIT |
+| tsyringe@4.10.0 | MIT |
 | undici-types@7.24.6 | MIT |
 | undici@7.30.2 | MIT |
 | use-sync-external-store@1.7.0 | MIT |

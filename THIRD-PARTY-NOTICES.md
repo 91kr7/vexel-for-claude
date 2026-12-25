@@ -46,7 +46,7 @@ The web build writes `third-party-licenses.md` next to its page, with the licenc
 
 This repository contains only Vexel's own source and the files listed above. The npm dependencies are not copied into it: `npm install` downloads them, each under its own license.
 
-- The production dependencies, direct and transitive (149 packages), and their licenses are listed in [docs/dependency-licenses.md](docs/dependency-licenses.md). All of them are permissive: MIT, Apache-2.0, ISC, BlueOak-1.0.0, BSD-3-Clause and 0BSD.
+- The production dependencies, direct and transitive (167 packages), and their licenses are listed in [docs/dependency-licenses.md](docs/dependency-licenses.md). All of them are permissive: MIT, Apache-2.0, ISC, BlueOak-1.0.0, BSD-3-Clause and 0BSD.
 
 ## Electron and Chromium
 

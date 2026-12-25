@@ -1,3 +1,5 @@
+import { onWake } from '../remote/wake-signal';
+
 export interface ProjectMarks {
   favorites: ReadonlySet<string>;
   removed: ReadonlyMap<string, string>;
@@ -23,6 +25,7 @@ export class ProjectMarkLiveStore {
   readonly #listeners = new Set<() => void>();
   #marks: ProjectMarks = { favorites: new Set(), removed: new Map() };
   #stopCurrent: (() => void) | undefined;
+  #stopWake: (() => void) | undefined;
 
   constructor(origin: string) {
     this.#origin = origin;
@@ -31,6 +34,10 @@ export class ProjectMarkLiveStore {
   start(): void {
     this.stop();
     this.#connect();
+    this.#stopWake = onWake(() => {
+      this.#stopCurrent?.();
+      this.#connect();
+    });
   }
 
   #connect(): void {
@@ -70,6 +77,8 @@ export class ProjectMarkLiveStore {
   }
 
   stop(): void {
+    this.#stopWake?.();
+    this.#stopWake = undefined;
     this.#stopCurrent?.();
     this.#stopCurrent = undefined;
   }

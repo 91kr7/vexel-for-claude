@@ -68,6 +68,7 @@ Reconnection:
 - the first frame of a new socket replaces all the items. No entry shows twice. For "N new messages", only the entries beyond the previous count are new.
 - an attempt closed with `4404` → no more attempts. The items stay.
 - no error shows after the first frame, during the attempts or after them.
+- WakeSignal → a new socket at once in place of the current one, also during the 2 s wait. Its first frame replaces all the items. When the attempts are over, the signal does nothing.
 - a socket that closes before the first frame of the body → the error AreaState above, and no attempt.
 
 Scrolling:
@@ -89,9 +90,11 @@ Scrolling:
 ## Dependencies
 
 - ConversationStreamRoute and ItemContentRoute, or routes with the same frames and answers (SubagentConversationRoute, SubagentItemContentRoute of module activity)
+- WakeSignal (module remote)
 - AreaState, IconSet, ProgressIndicator, ErrorMessage, ThemeTokens, WebEntry (module app)
 
 ## Requirements served
 
 - the conversation requirements of ConversationView, for an external session
 - `plan-session_activity/REQ-50`, `plan-session_activity/REQ-51`
+- `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`

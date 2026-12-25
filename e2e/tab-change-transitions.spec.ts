@@ -318,7 +318,7 @@ test.describe('Settings menu change', () => {
   });
 
   // plan-ui_transitions/REQ-26, REQ-27, REQ-28 — scenario "quick arrow keys in Settings end on the last section"
-  test('three quick Down presses end on "Updates" with its item focused, and Tab moves on during the effect', async ({ page }) => {
+  test('four quick Down presses end on "Updates" with its item focused, and Tab moves on during the effect', async ({ page }) => {
     await page.goto('/');
     await settingsButton(page).click();
     await expect(pane(page, 'Appearance')).toBeVisible();
@@ -328,6 +328,7 @@ test.describe('Settings menu change', () => {
     await watchTabs(page, SETTINGS_PANES);
     await recordPresses(page, SETTINGS_PANES);
 
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
@@ -342,7 +343,7 @@ test.describe('Settings menu change', () => {
     expect(await runningEffects(pane(page, 'Updates')), 'the effect is still playing').toBeGreaterThan(0);
 
     const watch = await tabWatch(page);
-    expect(watch.shown.map((shown) => shown.label)).toEqual(['Shortcuts', 'Processes', 'Updates']);
+    expect(watch.shown.map((shown) => shown.label)).toEqual(['Shortcuts', 'Processes', 'Remote access', 'Updates']);
     expect(watch.maxVisible, 'two sections never show together').toBe(1);
     // On the page clock: the runner's round trips are not part of the app's time.
     const [, second] = (await presses(page)).filter((press) => press.key === 'ArrowDown');

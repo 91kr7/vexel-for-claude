@@ -16,6 +16,12 @@ import { NewerVersionNotice } from './newer-version/NewerVersionNotice';
 import { type NewerVersion, useNewerVersion } from './newer-version/newer-version-loader';
 import { PlanUsagePopover } from './plan-usage/PlanUsagePopover';
 import { usePlanUsage } from './plan-usage/plan-usage-store';
+import { usePhoneLayout } from './phone-layout';
+import { type AccessKind, logOut, useAccessKind } from './remote/access-kind';
+import { useInstalledAppRule } from './remote/installed-app';
+import { useReachCheck } from './remote/reach-check';
+import { UnreachableMessage } from './remote/UnreachableMessage';
+import { useWakeSignal } from './remote/wake-signal';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
 import { ShortMessageToast, useShortMessage } from './ShortMessageToast';
 import { countNeedsInput, NeedsInputCounter } from './sessions/NeedsInputCounter';
@@ -29,6 +35,7 @@ import { useShortcutKeys } from './shortcut-keys';
 import type { ShortcutCommand } from './shortcut-map';
 import { pageThemeStore } from './theme/theme-store';
 import { TopBar } from './TopBar';
+import { useVisibleHeight } from './visible-height';
 import { ExitPresence, motionDurationMs } from './motion/ExitPresence';
 
 function subscribeToWindowResize(listener: () => void): () => void {
@@ -40,20 +47,33 @@ function useWindowWidth(): number {
   return useSyncExternalStore(subscribeToWindowResize, () => window.innerWidth, () => Number.POSITIVE_INFINITY);
 }
 
-function ListPanel({ panelRef, children }: { panelRef: RefObject<HTMLElement>; children: ReactNode }) {
+function useManifestLink(accessKind: AccessKind | null): void {
+  useEffect(() => {
+    if (accessKind !== 'remote') return;
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest.webmanifest';
+    document.head.append(link);
+    return () => link.remove();
+  }, [accessKind]);
+}
+
+function ListPanel({ panelRef, phone, children }: { panelRef: RefObject<HTMLElement>; phone: boolean; children: ReactNode }) {
   const store = pageListWidthStore();
   const width = useListWidth(store);
   const windowWidth = useWindowWidth();
   const shownWidth = shownListWidth(width, windowWidth);
   return (
-    <section className="list-panel" aria-label="Session List" ref={panelRef} style={{ width: shownWidth }}>
+    <section className="list-panel" aria-label="Session List" ref={panelRef} style={phone ? undefined : { width: shownWidth }}>
       {children}
-      <ListPanelEdge
-        width={shownWidth}
-        maxWidth={listWidthLimit(windowWidth)}
-        onPreview={(next) => store.preview(next)}
-        onCommit={(next) => store.commit(next)}
-      />
+      {!phone && (
+        <ListPanelEdge
+          width={shownWidth}
+          maxWidth={listWidthLimit(windowWidth)}
+          onPreview={(next) => store.preview(next)}
+          onCommit={(next) => store.commit(next)}
+        />
+      )}
     </section>
   );
 }
@@ -99,6 +119,10 @@ function MainViewLayer({ state, children }: { state: 'shown' | 'entering' | 'lea
 export function AppLayout() {
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
   const [openIsExternal, setOpenIsExternal] = useState(false);
+  const phone = usePhoneLayout();
+  // Phone layout only: the list covers the open session, which stays open.
+  const [listOverSession, setListOverSession] = useState(false);
+  const phoneView = openSessionId === null || listOverSession ? 'list' : 'session';
   const [choosingFolder, setChoosingFolder] = useState(false);
   const [namingProject, setNamingProject] = useState<Project | null>(null);
   const [resuming, setResuming] = useState(false);
@@ -119,6 +143,12 @@ export function AppLayout() {
   const focusMainViewAfterOpen = useRef(false);
   const shortMessage = useShortMessage();
   const { sessions, status } = useLiveSessions();
+  const accessKind = useAccessKind(status);
+  useWakeSignal(accessKind);
+  useManifestLink(accessKind);
+  const installedApp = useInstalledAppRule(accessKind);
+  const unreachable = useReachCheck(installedApp);
+  useVisibleHeight(phone || installedApp);
   const { order: sessionOrder, move: moveSession } = useSessionOrder(sessions, status);
   const snackbarSession = useNeedsInputSnackbar(sessions, status, openSessionId);
   const lastOpenSummary = useRef<SessionSummary | undefined>(undefined);
@@ -138,10 +168,12 @@ export function AppLayout() {
     if (leftListId !== null) setOpenSessionId((current) => (current === leftListId ? null : current));
   }, [leftListId]);
   const openHosted = (sessionId: string) => {
+    setListOverSession(false);
     setOpenSessionId(sessionId);
     setOpenIsExternal(false);
   };
   const openFromList = (sessionId: string) => {
+    setListOverSession(false);
     setOpenSessionId(sessionId);
     setOpenIsExternal(sessions.find((session) => session.id === sessionId)?.external === true);
   };
@@ -161,12 +193,18 @@ export function AppLayout() {
     target?.focus({ focusVisible: true });
   };
 
+  const endLogin = async () => {
+    if (!(await logOut())) shortMessage.show('Could not log out. Try again.');
+  };
+
   const showSessions = () => {
+    setListOverSession(true);
     setSideView('sessions');
     setFocusRequest({ view: 'sessions' });
   };
 
   const showProjects = () => {
+    setListOverSession(true);
     setSideView('projects');
     setProjectsOpening((count) => count + 1);
     pageProjectListStore().load();
@@ -204,19 +242,35 @@ export function AppLayout() {
     }
   });
 
+  const onBackToList = phone ? () => setListOverSession(true) : undefined;
+
   const renderMainView = (view: MainView, current: boolean) => {
     if (view.kind === 'empty') return <EmptyState onNewSession={() => setChoosingFolder(true)} onResumeSession={() => setResuming(true)} />;
     const session = current ? openSummary : sessions.find((summary) => summary.id === view.sessionId);
     const focusRef = current ? mainViewRef : undefined;
     return view.kind === 'external' ? (
-      <ConversationView sessionId={view.sessionId} session={session} sessions={sessions} onResumed={openHosted} focusRef={focusRef} />
+      <ConversationView
+        sessionId={view.sessionId}
+        session={session}
+        sessions={sessions}
+        onResumed={openHosted}
+        onBackToList={onBackToList}
+        focusRef={focusRef}
+      />
     ) : (
-      <SessionView sessionId={view.sessionId} session={session} sessions={sessions} onLeaveTerminal={showSessions} focusRef={focusRef} />
+      <SessionView
+        sessionId={view.sessionId}
+        session={session}
+        sessions={sessions}
+        onLeaveTerminal={showSessions}
+        onBackToList={onBackToList}
+        focusRef={focusRef}
+      />
     );
   };
 
   return (
-    <div className="app">
+    <div className="app" data-phone-view={phone ? phoneView : undefined}>
       <TopBar
         planUsageOpen={showingPlanUsage}
         onTogglePlanUsage={() => setShowingPlanUsage((showing) => !showing)}
@@ -230,10 +284,11 @@ export function AppLayout() {
           onShowProjects={showProjects}
           onResume={() => setResuming(true)}
           onOpenSettings={() => setSettingsTab('appearance')}
+          onLogOut={accessKind === 'remote' ? () => void endLogin() : undefined}
           newSessionRef={newSessionRef}
           shownView={sideView}
         />
-        <ListPanel panelRef={listPanelRef}>
+        <ListPanel panelRef={listPanelRef} phone={phone}>
           {sideView === 'projects' ? (
             <ProjectList key={projectsOpening} onChoose={setNamingProject} />
           ) : (
@@ -308,6 +363,7 @@ export function AppLayout() {
         {settingsTab !== null && (
           <SettingsDialog
             initialTab={settingsTab}
+            accessKind={accessKind}
             onClose={() => setSettingsTab(null)}
             onNewerVersion={(version) => {
               setCheckedNewerVersion(version);
@@ -316,6 +372,7 @@ export function AppLayout() {
           />
         )}
       </ExitPresence>
+      {unreachable && <UnreachableMessage />}
     </div>
   );
 }
