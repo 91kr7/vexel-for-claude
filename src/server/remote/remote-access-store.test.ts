@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches remote-access-settings and public-port: RemoteAccessStore spec.
+// Tests of plan-remote_access, batches remote-access-settings and any-router-port: RemoteAccessStore spec.
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,31 +41,18 @@ describe('RemoteAccessStore', () => {
     expect(await readFile(file, 'utf8')).not.toContain(PASSWORD);
   });
 
-  // plan-remote_access/REQ-53
-  it('keeps the public port after a restart and after a change without it, and clears it on request', async () => {
-    const store = await RemoteAccessStore.load(files);
-    await store.save({ port: 8443, publicPort: 50443 });
-    await store.save({ username: 'anna', port: 9443 });
-    const saved = { ...EMPTY, port: 9443, username: 'anna', publicPort: 50443 };
-    expect(store.get()).toEqual(saved);
-    expect((await RemoteAccessStore.load(files)).get()).toEqual(saved);
-    await store.save({ publicPort: undefined });
-    const cleared = { ...EMPTY, port: 9443, username: 'anna' };
-    expect(store.get()).toEqual(cleared);
-    expect((await RemoteAccessStore.load(files)).get()).toEqual(cleared);
-  });
-
-  // plan-remote_access/REQ-47
-  it('loads a file saved before the public port existed, and does not rewrite it', async () => {
+  // plan-remote_access/REQ-57: the load ignores the value and rewrites nothing, the next save drops it
+  it.each([50443, 0, 70000, 80.5, '50443', 'https', '', null, true, {}, [1]])('loads a file with the public port %j of an earlier version, and drops it at the next save', async (publicPort) => {
     const old = { enabled: true, port: 8443, username: 'anna', password: await hashPassword(PASSWORD), publicAddress: 'vexel.example.com' };
-    const text = JSON.stringify(old);
+    const text = JSON.stringify({ ...old, publicPort });
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, text);
-    const write = vi.spyOn(files, 'write');
-    expect((await RemoteAccessStore.load(files)).get()).toEqual(old);
-    expect(write).not.toHaveBeenCalled();
+    const store = await RemoteAccessStore.load(files);
+    expect(Object.entries(store.get()).sort()).toEqual(Object.entries(old).sort());
     expect(await readFile(file, 'utf8')).toBe(text);
-    write.mockRestore();
+    await store.save({ username: 'bruno' });
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ ...old, username: 'bruno' });
+    expect((await RemoteAccessStore.load(files)).get()).toEqual({ ...old, username: 'bruno' });
   });
 
   it('loses no change of parallel saves', async () => {

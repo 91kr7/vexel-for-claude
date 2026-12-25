@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches login, public-port and disconnection: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
+// Tests of plan-remote_access, batches login, disconnection and any-router-port: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
 // real RemoteListener on 127.0.0.1, with the real list of the application routes and a clock that the test sets.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
@@ -30,12 +30,14 @@ const LOCAL_CLAIMS = {
   'x-real-ip': '127.0.0.1',
   forwarded: 'for=127.0.0.1;host=localhost;proto=http',
 };
+const { host: _localHost, ...LOCAL_CLAIMS_WITHOUT_HOST } = LOCAL_CLAIMS;
 const SECRET = 'session data of the PC';
 
 let dataDir: string;
 let webRoot: string;
 let tls127: ServerCredentials;
 let port: number;
+let publicAddress: string;
 let time: number;
 let logins: LoginRegister;
 let block: LoginBlock;
@@ -72,6 +74,7 @@ beforeEach(async () => {
   serviceCalls = [];
   handled = [];
   port = await freePort();
+  publicAddress = '127.0.0.1';
 });
 
 afterEach(async () => {
@@ -120,7 +123,7 @@ async function applicationRoutes(app: FastifyInstance): Promise<void> {
   });
 }
 
-const serve = (app: FastifyInstance) => registerRemoteApplication(app, { origin: `https://127.0.0.1:${port}`, logins, block, credentials, registerRoutes: applicationRoutes });
+const serve = (app: FastifyInstance) => registerRemoteApplication(app, { publicAddress, logins, block, credentials, registerRoutes: applicationRoutes });
 
 async function open(): Promise<RemoteListener> {
   const listener = await openRemoteListener({ port, credentials: tls127, serve });
@@ -185,8 +188,10 @@ describe('every remote route needs a login', { timeout: 120_000 }, () => {
       const target = url.replace(/:\w+/g, 'x').replace('*', 'index.html');
       for (const [state, headers] of states) {
         const label = `${method} ${target} with ${state}`;
-        const answer = await ask(method, target, { headers: { ...LOCAL_CLAIMS, ...headers } });
+        const reads = method === 'GET' || method === 'HEAD';
+        const answer = await ask(method, target, { headers: { ...(reads ? LOCAL_CLAIMS : LOCAL_CLAIMS_WITHOUT_HOST), ...headers } });
         expect(answer.status, label).toBe(401);
+        if (!reads) expect((await ask(method, target, { headers: { ...LOCAL_CLAIMS, ...headers } })).status, `${label} and a local Host`).toBe(403);
         if (method !== 'HEAD') expect(JSON.parse(answer.body), label).toEqual({ error: 'login_required' });
         if (method !== 'GET') continue;
         const page = await ask(method, target, { headers: { ...HTML, ...headers } });
@@ -273,7 +278,7 @@ describe('every remote route needs a login', { timeout: 120_000 }, () => {
   it('refuses a request before its body arrives', async () => {
     await open();
     const { text } = await raw(
-      `POST /api/probe HTTP/1.1\r\nHost: a\r\nOrigin: https://127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: 1000000\r\n\r\n{`,
+      `POST /api/probe HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: https://127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: 1000000\r\n\r\n{`,
       5000,
     );
     expect(text).toMatch(/^HTTP\/1\.1 401 /);
@@ -326,8 +331,9 @@ describe('after the login', { timeout: 60_000 }, () => {
   ])('has no %s %s', async (method, url) => {
     await open();
     const token = tokenOf(await enter());
-    const request = { token, headers: { ...LOCAL_CLAIMS }, body: method === 'GET' ? undefined : { enabled: false, hook_event_name: 'Stop' } };
-    expect((await ask(method, url, request)).status).toBe(404);
+    const body = method === 'GET' ? undefined : { enabled: false, hook_event_name: 'Stop' };
+    expect((await ask(method, url, { token, headers: LOCAL_CLAIMS_WITHOUT_HOST, body })).status).toBe(404);
+    expect((await ask(method, url, { token, headers: LOCAL_CLAIMS, body })).status, 'with a local Host').toBe(method === 'GET' ? 404 : 403);
   });
 
   // plan-remote_access/REQ-13, REQ-14
@@ -410,6 +416,138 @@ describe('the Origin check', { timeout: 60_000 }, () => {
   it.each(['/login', '/login.css', '/login.js', '/api/login'])('never opens a WebSocket on %s', async (url) => {
     await open();
     expect(await openRemoteSocket(port, url)).toBe(401);
+  });
+});
+
+describe('any router port', { timeout: 120_000 }, () => {
+  /** The status of a login, of a logged-in change and of a logged-in WebSocket upgrade, with exactly these raw header lines. */
+  async function statuses(token: string, lines: string[], version = '1.1'): Promise<number[]> {
+    const login = JSON.stringify({ username: 'anna', password: PASSWORD });
+    const requests = [
+      ['POST /api/login', ['Content-Type: application/json', `Content-Length: ${login.length}`], login],
+      ['POST /api/probe', [`Cookie: ${cookie(token)}`, 'Content-Length: 0'], ''],
+      ['GET /api/probe/socket', [`Cookie: ${cookie(token)}`, 'Upgrade: websocket', 'Connection: Upgrade', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='], ''],
+    ] as const;
+    return Promise.all(requests.map(([line, extra, body]) => firstStatus([`${line} HTTP/${version}`, ...lines, ...extra, '', body].join('\r\n'))));
+  }
+
+  function firstStatus(bytes: string): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const socket = tls.connect({ host: '127.0.0.1', port, rejectUnauthorized: false }, () => socket.write(bytes));
+      sockets.push(socket);
+      let text = '';
+      socket.on('data', (chunk) => {
+        text += chunk.toString('latin1');
+        const status = /^HTTP\/1\.1 (\d{3}) /.exec(text)?.[1];
+        if (status !== undefined) resolve(Number(status));
+      });
+      socket.on('error', reject);
+      socket.once('close', () => reject(new Error(`closed after "${text}"`)));
+    });
+  }
+
+  const from = (host: string, origin = `https://${host}`) => [`Host: ${host}`, `Origin: ${origin}`];
+  const ACCEPTED = [204, 200, 101];
+  const REFUSED = [403, 403, 403];
+
+  // plan-remote_access/REQ-54
+  it.each([
+    ['203.0.113.7', '203.0.113.7'],
+    ['vexel.example.com', 'vexel.example.com'],
+    ['2001:db8::1', '[2001:db8::1]'],
+  ])('a login, a change and a WebSocket pass through every port of %s, and through the port 443 with no port', async (address, shown) => {
+    publicAddress = address;
+    await open();
+    const token = logins.create();
+    for (const suffix of ['', ':1', ':80', `:${port}`, ':50443', ':65535']) expect(await statuses(token, from(`${shown}${suffix}`)), `port "${suffix}"`).toEqual(ACCEPTED);
+  });
+
+  // plan-remote_access/REQ-54: the login cookie of a browser goes to every port of the address
+  it('a login made through one router port works through another one', async () => {
+    await open();
+    const through = (host: string) => ({ host, origin: `https://${host}` });
+    const token = tokenOf(await enter({ headers: through('127.0.0.1:50443') }));
+    expect((await ask('POST', '/api/probe', { token, headers: through('127.0.0.1:50444') })).status).toBe(200);
+    expect((await ask('POST', '/api/probe', { token, headers: through('127.0.0.1:50443') })).status).toBe(200);
+  });
+
+  // plan-remote_access/REQ-56
+  it('refuses a page of another address or of another port of the same address', async () => {
+    publicAddress = 'vexel.example.com';
+    await open();
+    const token = logins.create();
+    const own = 'vexel.example.com:50443';
+    for (const origin of [
+      'https://vexel.example.com:50444',
+      'https://vexel.example.com',
+      'https://vexel.example.com:443',
+      'https://evil.example:50443',
+      'https://www.vexel.example.com:50443',
+      'https://vexel.example.com.evil.example:50443',
+      'http://vexel.example.com:50443',
+      'wss://vexel.example.com:50443',
+      'HTTPS://vexel.example.com:50443',
+      'https://vexel.example.com:50443/',
+      'https://user@vexel.example.com:50443',
+      'https://vexel.example.com:50443, https://evil.example',
+      'https://vexel.example.com:50443 https://evil.example',
+      'vexel.example.com:50443',
+      'https://',
+      'null',
+      '',
+    ])
+      expect(await statuses(token, from(own, origin)), `Origin "${origin}"`).toEqual(REFUSED);
+    expect(await statuses(token, from('vexel.example.com', 'https://vexel.example.com:50443')), 'Host of the port 443').toEqual(REFUSED);
+    expect(handled).toEqual([]);
+  });
+
+  // plan-remote_access/REQ-56: `Host` and `Origin` agree in every case, so only the rule on `Host` can refuse
+  it.each([
+    ['vexel.example.com', ['evil.example', 'evil.example:50443', 'localhost:4001', '127.0.0.1:50443', 'www.vexel.example.com', 'vexel.example.com.evil.example', 'evil-vexel.example.com', 'vexelxexample.com', 'vexel.example.com.', 'Vexel.Example.com']],
+    ['vexel.example.com', ['', ':50443', 'vexel.example.com:', 'vexel.example.com:0', 'vexel.example.com:443', 'vexel.example.com:0443', 'vexel.example.com:050443', 'vexel.example.com:65536', 'vexel.example.com:99999', 'vexel.example.com:504430']],
+    ['vexel.example.com', ['vexel.example.com:-1', 'vexel.example.com:+80', 'vexel.example.com:1e3', 'vexel.example.com:0x50', 'vexel.example.com:80a', 'vexel.example.com: 80', 'vexel.example.com:80:80', 'vexel.example.com:80/', 'vexel.example.com/x', 'user@vexel.example.com', 'vexel.example.com, evil.example']],
+    ['2001:db8::1', ['2001:db8::1', '2001:db8::1:50443', '[2001:db8::1', '[2001:db8::1]50443', '[2001:db8::2]:50443', '[2001:db8:0:0:0:0:0:1]:50443', '[2001:db8::1]:443', '[2001:db8::1%25en0]:50443']],
+    ['203.0.113.7', ['203.0.113.8:50443', '203.0.113.77:50443', '1203.0.113.7', '[203.0.113.7]:50443', '[::ffff:203.0.113.7]:50443', '203.0.113.7.evil.example:50443']],
+  ])('refuses, for the public address %s, a Host that is another address or malformed: %j', async (address, hosts) => {
+    publicAddress = address;
+    await open();
+    const token = logins.create();
+    for (const host of hosts) expect(await statuses(token, from(host)), `Host "${host}"`).toEqual(REFUSED);
+    expect(handled).toEqual([]);
+  });
+
+  // plan-remote_access/REQ-56: decision "Missing, repeated or malformed header"
+  it('refuses a missing or repeated Host or Origin', async () => {
+    await open();
+    const token = logins.create();
+    const [host, origin] = from('127.0.0.1:50443') as [string, string];
+    const [otherHost, otherOrigin] = from('evil.example') as [string, string];
+    for (const lines of [
+      [host],
+      [host, host, origin],
+      [host, otherHost, origin],
+      [otherHost, host, origin],
+      [host, origin, 'hOST: evil.example'],
+      [host, origin, origin],
+      [host, origin, otherOrigin],
+      [host, otherOrigin, origin],
+    ])
+      expect(await statuses(token, lines), JSON.stringify(lines)).toEqual(REFUSED);
+    // Node may answer 400 before the gate runs.
+    for (const lines of [[origin], []]) for (const status of await statuses(token, lines)) expect([400, 403]).toContain(status);
+    expect((await statuses(token, [origin], '1.0')).slice(0, 2), 'HTTP/1.0 needs no Host for Node').toEqual([403, 403]);
+    expect(handled).toEqual([]);
+    expect(await statuses(token, [host, origin]), 'the same lines once').toEqual(ACCEPTED);
+  });
+
+  // spec RemoteGate: `Host` never makes a request logged in
+  it('the right Host and Origin give nothing without a login', async () => {
+    await open();
+    const headers = { host: '127.0.0.1:50443', origin: 'https://127.0.0.1:50443' };
+    expect((await ask('POST', '/api/probe', { headers })).status).toBe(401);
+    expect((await ask('GET', '/api/probe', { headers })).status).toBe(401);
+    expect(await openRemoteSocket(port, '/api/probe/socket', headers)).toBe(401);
+    expect(handled).toEqual([]);
   });
 });
 
@@ -518,7 +656,7 @@ describe('the login action', { timeout: 60_000 }, () => {
     const app = Fastify();
     await serve(app);
     const attempt = (remoteAddress: string, password: string) =>
-      app.inject({ method: 'POST', url: '/api/login', remoteAddress, headers: { origin: `https://127.0.0.1:${port}` }, payload: { username: 'anna', password } });
+      app.inject({ method: 'POST', url: '/api/login', remoteAddress, headers: { host: `127.0.0.1:${port}`, origin: `https://127.0.0.1:${port}` }, payload: { username: 'anna', password } });
     const waiting = Array.from({ length: 11 }, (_, index) => attempt(`203.0.113.${index}`, 'wrong password').then((answer) => answer.statusCode));
     await vi.waitFor(() => expect(credentials.full).toBe(true), { interval: 1 });
     for (let index = 0; index < 6; index += 1) expect((await attempt('198.51.100.1', PASSWORD)).statusCode).toBe(429);
@@ -532,7 +670,7 @@ describe('the login action', { timeout: 60_000 }, () => {
     const app = Fastify();
     await serve(app);
     const attempt = async (remoteAddress: string, password: string) =>
-      (await app.inject({ method: 'POST', url: '/api/login', remoteAddress, headers: { origin: `https://127.0.0.1:${port}` }, payload: { username: 'anna', password } })).statusCode;
+      (await app.inject({ method: 'POST', url: '/api/login', remoteAddress, headers: { host: `127.0.0.1:${port}`, origin: `https://127.0.0.1:${port}` }, payload: { username: 'anna', password } })).statusCode;
     for (let index = 1; index <= 5; index += 1) {
       await attempt(`2001:db8:1:2::${index}`, 'wrong password');
       await attempt('::ffff:203.0.113.7', 'wrong password');
@@ -761,7 +899,7 @@ describe('RemoteListener with an application', { timeout: 120_000 }, () => {
     await open();
     const start = performance.now();
     const { closed: ended } = await raw(
-      `POST /api/login HTTP/1.1\r\nHost: a\r\nOrigin: https://127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{"username"`,
+      `POST /api/login HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: https://127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{"username"`,
       80_000,
     );
     expect(ended).toBe(true);
@@ -798,75 +936,32 @@ describe('RemoteListener with an application', { timeout: 120_000 }, () => {
     expect(serviceCalls).toEqual([]);
   });
 
-  // plan-remote_access/REQ-49, REQ-50, REQ-51: decision "Full address and Origin"
-  it('takes only the Origin of the public port, for a login and a WebSocket, and keeps the logins when it changes', async () => {
-    const files = new PrivateFiles(path.join(dataDir, 'public-port'));
-    const store = await RemoteAccessStore.load(files);
-    const control = new RemoteAccessControl({
-      store,
-      authority: new CertificateAuthority({ files }),
-      localPort: await freePort(),
-      serve: (app, origin) => registerRemoteApplication(app, { origin, logins, block, credentials, registerRoutes: applicationRoutes }),
-    });
-    const socketFrom = async (origin: string, token: string) => {
-      const socket = await openRemoteSocket(port, '/api/probe/socket', { origin, cookie: cookie(token) });
-      if (typeof socket === 'number') return socket;
-      sockets.push({ destroy: () => socket.terminate() });
-      return 'open';
-    };
-    const withPort = `https://127.0.0.1:${port}`;
-    try {
-      await store.save({ enabled: true, port, username: 'anna', password: cheapHash(PASSWORD), publicAddress: '127.0.0.1', publicPort: 50443 });
-      await control.apply();
-      expect((await enter({ headers: { origin: withPort } })).status).toBe(403);
-      const answer = await enter({ headers: { origin: 'https://127.0.0.1:50443' } });
-      expect(answer.status).toBe(204);
-      const token = tokenOf(answer);
-      expect(await socketFrom(withPort, token)).toBe(403);
-      expect(await socketFrom('https://127.0.0.1:50443', token)).toBe('open');
-
-      await store.save({ publicPort: 443 });
-      await control.apply();
-      for (const [origin, login, socket] of [
-        ['https://127.0.0.1', 200, 'open'],
-        ['https://127.0.0.1:443', 403, 403],
-        ['https://127.0.0.1:50443', 403, 403],
-        [withPort, 403, 403],
-      ] as const) {
-        expect((await ask('POST', '/api/probe', { headers: { origin }, token })).status, origin).toBe(login);
-        expect(await socketFrom(origin, token), origin).toBe(socket);
-      }
-    } finally {
-      await control.stop();
-    }
-  });
-
-  // spec RemoteAccessControl: `serve` gets each new listener with the full address
-  it('RemoteAccessControl serves each new listener with its full address, and is not active when that fails', async () => {
+  // spec RemoteAccessControl: `serve` gets each new listener with the public address
+  it('RemoteAccessControl serves each new listener with the public address, and is not active when that fails', async () => {
     const files = new PrivateFiles(path.join(dataDir, 'control'));
     const store = await RemoteAccessStore.load(files);
     const authority = new CertificateAuthority({ files });
-    const origins: string[] = [];
+    const addresses: string[] = [];
     let broken = false;
     const control = new RemoteAccessControl({
       store,
       authority,
       localPort: await freePort(),
-      serve: async (app, origin) => {
-        origins.push(origin);
+      serve: async (app, address) => {
+        addresses.push(address);
         if (broken) throw new Error('broken');
-        await registerRemoteApplication(app, { origin, logins, block, credentials, registerRoutes: applicationRoutes });
+        await registerRemoteApplication(app, { publicAddress: address, logins, block, credentials, registerRoutes: applicationRoutes });
       },
     });
     try {
       await store.save({ enabled: true, port, username: 'anna', password: cheapHash(PASSWORD), publicAddress: 'vexel.example.com' });
       await control.apply();
-      expect((await enter()).status, 'the Origin is the public address').toBe(403);
-      expect((await enter({ headers: { origin: `https://vexel.example.com:${port}` } })).status).toBe(204);
+      expect((await enter()).status, 'only the public address').toBe(403);
+      expect((await enter({ headers: { host: `vexel.example.com:${port}`, origin: `https://vexel.example.com:${port}` } })).status).toBe(204);
       await store.save({ publicAddress: '2001:db8::1' });
       await control.apply();
-      expect((await enter({ headers: { origin: `https://[2001:db8::1]:${port}` } })).status).toBe(204);
-      expect(origins).toEqual([`https://vexel.example.com:${port}`, `https://[2001:db8::1]:${port}`]);
+      expect((await enter({ headers: { host: `[2001:db8::1]:${port}`, origin: `https://[2001:db8::1]:${port}` } })).status).toBe(204);
+      expect(addresses).toEqual(['vexel.example.com', '2001:db8::1']);
       broken = true;
       await store.save({ publicAddress: '203.0.113.7' });
       await control.apply();

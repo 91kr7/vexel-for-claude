@@ -166,7 +166,7 @@ describe('disconnection of the remote clients', { timeout: 120_000 }, () => {
     await expectStillWorking();
   });
 
-  // decision "Change of port, public port or public address"
+  // spec RemoteAccessControl: a restart of the listener ends no login
   it('a new port keeps the login', async () => {
     const { token } = await connectClient(VALID.username, PASSWORD);
     port = await freePort();

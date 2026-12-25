@@ -150,7 +150,8 @@ describe('remote login of the server', { timeout: 60_000 }, () => {
     const id = await startSession();
     const token = tokenOf(await logIn(port, VALID.username, PASSWORD));
     const saved = await settings();
-    const headers = { host: `localhost:${localPort}`, 'x-forwarded-for': '127.0.0.1', forwarded: 'for=127.0.0.1' };
+    const headers = { 'x-forwarded-for': '127.0.0.1', forwarded: 'for=127.0.0.1' };
+    const localHost = { ...headers, host: `localhost:${localPort}` };
     for (const [method, route, body] of [
       ['GET', '/api/remote-access/settings', undefined],
       ['PUT', '/api/remote-access/settings', { enabled: false }],
@@ -163,6 +164,9 @@ describe('remote login of the server', { timeout: 60_000 }, () => {
       const answer = await askRemote(port, method, route, { token, headers, body });
       expect(answer.status, `${method} ${route}`).toBe(404);
       expect(answer.body).not.toContain(VALID.username);
+      const claimed = await askRemote(port, method, route, { token, headers: localHost, body });
+      expect(claimed.status, `${method} ${route} with a local Host`).toBe(method === 'GET' ? 404 : 403);
+      expect(claimed.body).not.toContain(VALID.username);
     }
     expect(await settings()).toEqual(saved);
     await delay(300);

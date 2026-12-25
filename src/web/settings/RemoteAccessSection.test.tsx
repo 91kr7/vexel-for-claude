@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Tests of plan-remote_access, batches remote-access-settings, certificate, public-port and remote-use: RemoteAccessSection spec. A fake backend answers the calls.
+// Tests of plan-remote_access, batches remote-access-settings, certificate, remote-use and any-router-port: RemoteAccessSection spec. A fake backend answers the calls.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RemoteAccessSection } from './RemoteAccessSection';
 import { mount, run, unmountAll } from './settings-test-support';
@@ -10,11 +10,10 @@ const EMPTY = {
   username: '',
   passwordSet: false,
   publicAddress: '',
-  publicPort: null,
   missing: ['port', 'username', 'password', 'publicAddress'],
   status: 'off',
 };
-const SAVED = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', publicPort: null, missing: [], status: 'off' };
+const SAVED = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', missing: [], status: 'off' };
 const ACTIVE = { ...SAVED, enabled: true, status: 'active', address: 'https://a.example:8443' };
 const PORT_IN_USE = { ...SAVED, enabled: true, status: 'not_active', reason: 'Port 8443 is already in use.' };
 const EDITED = 'Save your changes before you turn on remote access.';
@@ -71,8 +70,7 @@ function start() {
     username: () => field('Username'),
     password: () => field('Password'),
     publicAddress: () => field('Public address'),
-    publicPort: () => field('Public port'),
-    fields: () => ['Port', 'Username', 'Password', 'Public address', 'Public port'].map(field),
+    fields: () => ['Port', 'Username', 'Password', 'Public address'].map(field),
   };
 }
 
@@ -101,9 +99,9 @@ describe('RemoteAccessSection', () => {
   it('keeps every control disabled until the settings load', async () => {
     const section = start();
     const disabled = () => [section.toggle(), section.save(), ...section.fields()].map((control) => control.disabled);
-    expect(disabled()).toEqual(Array(7).fill(true));
+    expect(disabled()).toEqual(Array(6).fill(true));
     await section.calls[0]!.answer(200, SAVED);
-    expect(disabled()).toEqual(Array(7).fill(false));
+    expect(disabled()).toEqual(Array(6).fill(false));
   });
 
   it('says that the load failed, and keeps the controls disabled', async () => {
@@ -114,7 +112,7 @@ describe('RemoteAccessSection', () => {
   });
 
   // plan-remote_access/REQ-2, REQ-3, REQ-4, REQ-6, REQ-7
-  it('shows the switch off and locked, the five empty fields and "No password set" at first', async () => {
+  it('shows the switch off and locked, the four empty fields and "No password set" at first', async () => {
     const section = await show();
     expect(section.toggle().textContent?.trim()).toBe('Allow remote access');
     expect(section.toggle().getAttribute('aria-checked')).toBe('false');
@@ -122,7 +120,7 @@ describe('RemoteAccessSection', () => {
     expect(descriptionOf(section.toggle())).toBe(
       'Before you turn on remote access, save the missing values: port, username, password, public address.',
     );
-    expect(section.fields().map((input) => input.value)).toEqual(['', '', '', '', '']);
+    expect(section.fields().map((input) => input.value)).toEqual(['', '', '', '']);
     expect(section.password().type).toBe('password');
     expect(section.password().getAttribute('autocomplete')).toBe('new-password');
     expect(section.host.textContent).toContain('No password set');
@@ -138,7 +136,7 @@ describe('RemoteAccessSection', () => {
   // plan-remote_access/REQ-6
   it('shows the saved values, with "Password set" and an empty "Password" field', async () => {
     const section = await show(SAVED);
-    expect(section.fields().map((input) => input.value)).toEqual(['8443', 'anna', '', 'a.example', '']);
+    expect(section.fields().map((input) => input.value)).toEqual(['8443', 'anna', '', 'a.example']);
     expect(section.host.textContent).toContain('Password set');
     expect(section.host.textContent).not.toContain('No password set');
     expect(section.toggle().disabled).toBe(false);
@@ -164,7 +162,7 @@ describe('RemoteAccessSection', () => {
     const idle = section.save().innerHTML;
     run(() => section.save().click());
     expect(section.puts().map((call) => call.body)).toEqual([
-      { port: '8443', username: 'anna', password: 'correct horse battery', publicAddress: 'A.example', publicPort: '' },
+      { port: '8443', username: 'anna', password: 'correct horse battery', publicAddress: 'A.example' },
     ]);
     expect(section.fields().every((input) => input.readOnly)).toBe(true);
     expect(section.save().innerHTML, 'the spinner shows').not.toBe(idle);
@@ -173,7 +171,7 @@ describe('RemoteAccessSection', () => {
     expect(section.puts(), 'a press during the request does nothing').toHaveLength(1);
 
     await section.puts()[0]!.answer(200, SAVED);
-    expect(section.fields().map((input) => input.value)).toEqual(['8443', 'anna', '', 'a.example', '']);
+    expect(section.fields().map((input) => input.value)).toEqual(['8443', 'anna', '', 'a.example']);
     expect(section.fields().some((input) => input.readOnly)).toBe(false);
     expect(section.host.textContent).not.toContain('No password set');
     expect(section.toggle().disabled).toBe(false);
@@ -187,10 +185,10 @@ describe('RemoteAccessSection', () => {
     run(() => section.save().click());
     const short = 'The password must have at least 12 characters.';
     await section.puts()[0]!.answer(422, { error: 'invalid_values', reasons: { password: short, publicAddress: 'Enter the public address.' } });
-    expect(section.fields().map((input) => input.getAttribute('aria-invalid') === 'true')).toEqual([false, false, true, true, false]);
+    expect(section.fields().map((input) => input.getAttribute('aria-invalid') === 'true')).toEqual([false, false, true, true]);
     expect(descriptionOf(section.password())).toContain(short);
     expect(descriptionOf(section.publicAddress())).toContain('Enter the public address.');
-    expect(section.fields().map((input) => input.value)).toEqual(['8443', '', 'eight888', '', '']);
+    expect(section.fields().map((input) => input.value)).toEqual(['8443', '', 'eight888', '']);
     expect(section.toggle().disabled).toBe(true);
 
     type(section.password(), 'eight8888');
@@ -280,7 +278,7 @@ describe('RemoteAccessSection', () => {
   });
 
   // decision "Section": an edit that is not saved locks the switch while it is off
-  it.each(['port', 'username', 'password', 'publicAddress', 'publicPort'] as const)('locks the switch while an edit of %s is not saved', async (name) => {
+  it.each(['port', 'username', 'password', 'publicAddress'] as const)('locks the switch while an edit of %s is not saved', async (name) => {
     const section = await show(SAVED);
     const saved = section[name]().value;
     type(section[name](), 'edited');
@@ -306,65 +304,50 @@ describe('RemoteAccessSection', () => {
   it('"Save" works with no edit, to try a failed start again', async () => {
     const section = await show(PORT_IN_USE);
     run(() => section.save().click());
-    expect(section.puts().map((call) => call.body)).toEqual([{ port: '8443', username: 'anna', password: '', publicAddress: 'a.example', publicPort: '' }]);
+    expect(section.puts().map((call) => call.body)).toEqual([{ port: '8443', username: 'anna', password: '', publicAddress: 'a.example' }]);
     await section.puts()[0]!.answer(200, ACTIVE);
     expect(section.status()).toBe('Active: https://a.example:8443');
   });
 });
 
-describe('RemoteAccessSection: the public port', () => {
+describe('RemoteAccessSection: the port and the router', () => {
   const PORT_HELP = 'Vexel opens this port on this PC.';
-  const PUBLIC_PORT_HELP = 'The port you open on the router. Leave it empty if it is the same as Port.';
-  const forward = (from: number, to: number) => `On the router, forward port ${from} to port ${to} of this PC.`;
+  const forward = (port: number) => `Forward a port of the router to port ${port} of this PC. If the router uses another port, open the address with that port.`;
 
-  // plan-remote_access/REQ-46, REQ-48
-  it('comes right after "Public address", is saved with the other values and shows the saved one', async () => {
-    const section = await show(SAVED);
-    const inputs = [...section.host.querySelectorAll('input')];
-    expect(inputs.indexOf(section.publicPort())).toBe(inputs.indexOf(section.publicAddress()) + 1);
-    type(section.publicPort(), ' 50443 ');
-    run(() => section.save().click());
-    expect(section.puts()[0]!.body).toMatchObject({ port: '8443', publicPort: ' 50443 ' });
-    await section.puts()[0]!.answer(200, { ...SAVED, publicPort: 50443 });
-    expect(section.publicPort().value).toBe('50443');
-    expect(section.toggle().disabled).toBe(false);
+  // plan-remote_access/REQ-54
+  it('has no field for the port of the router', async () => {
+    const { host } = await show(SAVED);
+    expect([...host.querySelectorAll('input')]).toHaveLength(4);
+    expect(host.textContent).not.toMatch(/public port/i);
   });
 
-  // plan-remote_access/REQ-48, REQ-52
-  it('has its help text in the description, also together with a reason, as "Port" has', async () => {
+  // spec RemoteAccessSection: the help text stays in the description, also with a reason
+  it('describes "Port" with its help text, also together with a reason', async () => {
     const section = await show(SAVED);
     expect(descriptionOf(section.port())).toBe(PORT_HELP);
-    expect(descriptionOf(section.publicPort())).toBe(PUBLIC_PORT_HELP);
-    type(section.publicPort(), '70000');
+    type(section.port(), '70000');
     run(() => section.save().click());
-    const reasons = { port: 'The port must be a whole number from 1 to 65535.', publicPort: 'The public port must be a whole number from 1 to 65535.' };
-    await section.puts()[0]!.answer(422, { error: 'invalid_values', reasons });
-    for (const [input, help, reason] of [
-      [section.port(), PORT_HELP, reasons.port],
-      [section.publicPort(), PUBLIC_PORT_HELP, reasons.publicPort],
-    ] as const) {
-      expect(input.getAttribute('aria-invalid')).toBe('true');
-      expect(descriptionOf(input)).toContain(help);
-      expect(descriptionOf(input)).toContain(reason);
-    }
-    expect(section.publicPort().value).toBe('70000');
-    type(section.publicPort(), '50443');
-    expect(section.publicPort().getAttribute('aria-invalid')).not.toBe('true');
-    expect(descriptionOf(section.publicPort())).toBe(PUBLIC_PORT_HELP);
+    const port = 'The port must be a whole number from 1 to 65535.';
+    await section.puts()[0]!.answer(422, { error: 'invalid_values', reasons: { port } });
+    expect(section.port().getAttribute('aria-invalid')).toBe('true');
+    expect(descriptionOf(section.port())).toContain(PORT_HELP);
+    expect(descriptionOf(section.port())).toContain(port);
+    type(section.port(), '9443');
+    expect(section.port().getAttribute('aria-invalid')).not.toBe('true');
+    expect(descriptionOf(section.port())).toBe(PORT_HELP);
   });
 
-  // plan-remote_access/REQ-47, REQ-52
-  it('is in the router line with the saved values, twice the port when it is empty, and no line without a saved port', async () => {
+  // plan-remote_access/REQ-55
+  it('says to forward a router port to the saved port, and shows no such line without a saved port', async () => {
     const section = await show(SAVED);
-    expect(section.host.textContent).toContain(forward(8443, 8443));
-    type(section.publicPort(), '50443');
+    expect(section.host.textContent).toContain(forward(8443));
     type(section.port(), '9443');
-    expect(section.host.textContent, 'typed values are not in the line').toContain(forward(8443, 8443));
+    expect(section.host.textContent, 'a typed port is not in the line').toContain(forward(8443));
     run(() => section.save().click());
-    await section.puts()[0]!.answer(200, { ...SAVED, port: 9443, publicPort: 50443 });
-    expect(section.host.textContent).toContain(forward(50443, 9443));
+    await section.puts()[0]!.answer(200, { ...SAVED, port: 9443 });
+    expect(section.host.textContent).toContain(forward(9443));
     unmountAll();
-    expect((await show(EMPTY)).host.textContent).not.toContain('On the router, forward');
+    expect((await show(EMPTY)).host.textContent).not.toContain('Forward a port of the router');
   });
 });
 

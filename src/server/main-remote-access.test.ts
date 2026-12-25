@@ -32,15 +32,17 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const server of running.splice(0)) await stop(server, 'SIGKILL');
+  for (const server of running.splice(0)) await stop(server);
   await rm(home, { recursive: true, force: true });
 });
 
-async function stop({ child }: Running, signal: NodeJS.Signals = 'SIGTERM'): Promise<number | null> {
+async function stop({ child }: Running): Promise<number | null> {
   if (child.exitCode !== null || child.signalCode !== null) return child.exitCode;
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
-  child.kill(signal);
-  return exited;
+  child.kill('SIGTERM');
+  // SIGTERM lets the server end its sessions: a killed server can leave a CLI that is still starting.
+  const timer = setTimeout(() => child.kill('SIGKILL'), 10_000);
+  return exited.finally(() => clearTimeout(timer));
 }
 
 async function start(): Promise<Running> {
