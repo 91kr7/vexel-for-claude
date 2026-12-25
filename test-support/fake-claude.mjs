@@ -6,6 +6,8 @@
 // Line commands: STREAM (5 chunks, 1 s apart), ASK (waits for one key, then ANSWER:<key>),
 // COUNT (400 numbered lines, 5 ms apart), LINKS (web addresses and OSC 8 hyperlinks, see printLinks),
 // PASTE (turns bracketed paste mode on, then prints PASTE-ON), COLOURS (coloured rows, see printColours),
+// MODE <n> (turns the terminal mode <n> on, then prints MODE-ON <n>), MENU (PermissionRequest with 3 options: the arrows move, Enter
+// prints CHOICE:<n> and fires Stop),
 // RULER <tag> (rows as wide as the pty, see printRuler), /exit (exits with code 0), /crash <code> (exits with that code), /pid (prints PID:<pid>).
 // With `--settings <file>` it runs the file's hooks like Claude Code: UserPromptSubmit for every line
 // not starting with `/` or `HOOK `, plus TURN (Stop after 1.5 s), WORK (tool use, TICK<n> every 250 ms
@@ -16,6 +18,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const out = (text) => process.stdout.write(`${text}\r\n`);
+
+// Before READY: a tty that is not raw yet turns the Enter of an early input into \n, and the line never runs.
+process.stdin.setRawMode(true);
 
 out('FAKE-CLI');
 out(`CWD:${process.cwd()}`);
@@ -84,6 +89,7 @@ function printRuler(tag) {
 
 let line = '';
 let onAnswer;
+let menuChoice;
 
 function runLine(text) {
   out(`LINE:${text}`);
@@ -145,6 +151,13 @@ function runLine(text) {
         fireHook({ hook_event_name: 'Stop' });
       }
     }, 250);
+  } else if (text.startsWith('MODE ')) {
+    process.stdout.write(`\x1b[?${text.slice('MODE '.length)}h`);
+    out(`MODE-ON ${text.slice('MODE '.length)}`);
+  } else if (text === 'MENU') {
+    fireHook({ hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
+    menuChoice = 1;
+    out('MENU-READY');
   } else if (text === 'PERM') {
     fireHook({ hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
     onAnswer = () => fireHook({ hook_event_name: 'Stop' });
@@ -152,7 +165,6 @@ function runLine(text) {
   }
 }
 
-process.stdin.setRawMode(true);
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (chunk) => {
   out(`IN:${Buffer.from(chunk, 'utf8').toString('hex')}`);
@@ -161,6 +173,16 @@ process.stdin.on('data', (chunk) => {
     onAnswer = undefined;
     out(`ANSWER:${chunk}`);
     answered();
+    return;
+  }
+  if (menuChoice !== undefined) {
+    if (/^\x1b[[O]A$/.test(chunk)) menuChoice = Math.max(1, menuChoice - 1);
+    else if (/^\x1b[[O]B$/.test(chunk)) menuChoice = Math.min(3, menuChoice + 1);
+    else if (chunk === '\r') {
+      out(`CHOICE:${menuChoice}`);
+      menuChoice = undefined;
+      fireHook({ hook_event_name: 'Stop' });
+    }
     return;
   }
   for (const ch of chunk) {

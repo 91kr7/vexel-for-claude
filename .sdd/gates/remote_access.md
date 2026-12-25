@@ -57,3 +57,6 @@
 | 2026-12-25 | test | `clickable-links.spec.ts:143` | decided | One failure in the full suite, 30 of 30 alone; outside the perimeter, watched in the next full run |
 | 2026-12-25 | dev | private methods of xterm.js in SessionView | decided | Accepted: no public call moves the hidden field; optional calls, phone layout only, same idiom as `renderServiceOf` |
 | 2026-12-25 | dev | G4 phone-screen, round 2 | pass | Diff explained by the two defects, no test or plan file touched, typecheck and page build re-run green |
+| 2026-12-25 | test | closing run, round 2 | human decision | The human stopped the tester during the Linux run, then asked to start it again. Before the stop: phone 38/38, unit 6330 green, e2e 1208 passed and 1 failed (`list-width.spec.ts:424`, early read of the columns, test changed) |
+| 2026-12-25 | test | closing run | human decision | No merge now: the installable app comes first, on top of this branch. The full suites run once, at the end of `android_install`, for both plans |
+| 2026-12-25 | test | phone-screen status | decided | Stays `implemented`: open points are `list-width.spec.ts:424`, a long composition test and the whole Linux suite |
