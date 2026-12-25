@@ -16,7 +16,7 @@ Requirements → `requirements.md`. Execution order: remote-access-settings → 
 | [public-port](batches/batch-public-port.md) | Public port | REQ-46, REQ-47, REQ-48, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53 | login | certified | The user opens a different port on the router |
 | [disconnection](batches/batch-disconnection.md) | Disconnection of the remote clients | REQ-38, REQ-39, REQ-40 | public-port | certified | A new password disconnects the iPhone |
 | [remote-use](batches/batch-remote-use.md) | Remote use of the sessions | REQ-23, REQ-34, REQ-35, REQ-36 | disconnection | certified | The user drives a session from the iPhone |
-| [any-router-port](batches/batch-any-router-port.md) | Any router port | REQ-54, REQ-55, REQ-56, REQ-57 | remote-use | implemented | The user opens any port on the router |
+| [any-router-port](batches/batch-any-router-port.md) | Any router port | REQ-54, REQ-55, REQ-56, REQ-57 | remote-use | certified | The user opens any port on the router |
 | [phone-screen](batches/batch-phone-screen.md) | Phone screen | REQ-41, REQ-42, REQ-43, REQ-44, REQ-45 | any-router-port | todo | The user answers a permission from the iPhone in portrait |
 
 ## Assumptions and decisions

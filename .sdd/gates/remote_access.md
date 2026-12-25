@@ -47,3 +47,4 @@
 | 2026-12-25 | test | intermittent timeout of `session-registry.test.ts` | decided | Code and test not changed by the batch; the tester of the last batch finds the cause and compares with `main` |
 | 2026-12-25 | test | G5 remote-use | pass | Tester: 172 e2e green, 1096 unit green plus the intermittent one above; the tests fail when the features are turned off; only test files changed, no disabled test |
 | 2026-12-25 | dev | G4 any-router-port | pass | Diff reviewed: `publicPort` gone from the source, raw headers checked, INT-1..9 done; page build and source typecheck green by the developer; `tsc -b` red only in 6 test files of the withdrawn REQs, handed to the tester |
+| 2026-12-25 | test | G5 any-router-port | pass | Tester: 498 unit, 28 e2e green, typecheck green again; two unknown router ports at once, a page on another port refused; only test files changed, no disabled test |
