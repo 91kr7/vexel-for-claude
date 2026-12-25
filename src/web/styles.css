@@ -4502,6 +4502,28 @@ input {
   line-height: 18px;
 }
 
+.remote-access-heading {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.remote-access-download {
+  text-decoration: none;
+}
+
+.remote-access-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .remote-access-label-row {
   display: flex;
   align-items: baseline;

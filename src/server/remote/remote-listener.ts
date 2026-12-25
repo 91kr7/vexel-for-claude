@@ -8,11 +8,14 @@ export interface RemoteListenerOptions {
 }
 
 export interface RemoteListener {
+  /** The next connections get this certificate; the open ones stay. */
+  useCredentials(credentials: ServerCredentials): void;
   close(): Promise<void>;
 }
 
 const MAX_CONNECTIONS = 200;
 const TIME_LIMIT_MS = 10_000;
+const MIN_TLS_VERSION = 'TLSv1.2';
 const LOOPBACK = '127.0.0.1';
 const ALL_INTERFACES = '::';
 const ALL_IPV4_INTERFACES = '0.0.0.0';
@@ -38,7 +41,7 @@ async function listen(host: string, { port, credentials }: RemoteListenerOptions
     https: {
       key: credentials.key,
       cert: credentials.cert,
-      minVersion: 'TLSv1.2',
+      minVersion: MIN_TLS_VERSION,
       handshakeTimeout: TIME_LIMIT_MS,
       headersTimeout: TIME_LIMIT_MS,
       connectionsCheckingInterval: 1000,
@@ -70,6 +73,9 @@ async function listen(host: string, { port, credentials }: RemoteListenerOptions
   app.server.on('error', () => undefined);
 
   return {
+    useCredentials({ key, cert }) {
+      app.server.setSecureContext({ key, cert, minVersion: MIN_TLS_VERSION });
+    },
     async close() {
       closing = true;
       for (const socket of sockets) socket.destroy();

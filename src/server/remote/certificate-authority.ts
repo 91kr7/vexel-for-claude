@@ -7,6 +7,17 @@ export interface ServerCredentials {
   cert: string;
 }
 
+export type CertificateNotice = 'ending' | 'expired' | 'unreadable';
+
+export class UnusableAuthorityError extends Error {
+  constructor(
+    readonly state: 'expired' | 'unreadable',
+    options?: ErrorOptions,
+  ) {
+    super(`The certificate authority is ${state}`, options);
+  }
+}
+
 export interface CertificateAuthorityOptions {
   files: PrivateFiles;
   now?: () => number;
@@ -58,32 +69,78 @@ const endOf = (certificate: X509Certificate) => Date.parse(certificate.validTo);
 export class CertificateAuthority {
   readonly #files: PrivateFiles;
   readonly #now: () => number;
+  #queue: Promise<unknown> = Promise.resolve();
 
   constructor({ files, now = Date.now }: CertificateAuthorityOptions) {
     this.#files = files;
     this.#now = now;
   }
 
-  async serverCredentials(publicAddress: string): Promise<ServerCredentials> {
-    const authority = await this.#authority();
-    const saved = await this.#savedServerCredentials();
-    if (saved && this.#isUsable(new X509Certificate(saved.cert), new X509Certificate(authority.cert), publicAddress)) return saved;
-    const issued = await this.#issue(authority, publicAddress);
-    await this.#save(SERVER_FILE, issued);
-    return issued;
+  serverCredentials(publicAddress: string): Promise<ServerCredentials> {
+    return this.#enqueue(async () => {
+      const authority = await this.#authority();
+      const saved = await this.#savedServerCredentials();
+      if (saved && this.#isUsable(new X509Certificate(saved.cert), new X509Certificate(authority.cert), publicAddress)) return saved;
+      const issued = await this.#issue(authority, publicAddress);
+      await this.#save(SERVER_FILE, issued);
+      return issued;
+    });
   }
 
-  async #authority(): Promise<ServerCredentials> {
-    const text = await this.#files.read(AUTHORITY_FILE);
-    if (text === undefined) {
-      const created = await this.#createAuthority();
-      await this.#save(AUTHORITY_FILE, created);
-      return created;
+  /** The public certificate of the authority, in DER form. */
+  certificateFile(): Promise<Buffer> {
+    return this.#enqueue(async () => new X509Certificate((await this.#authority()).cert).raw);
+  }
+
+  notice(): Promise<CertificateNotice | undefined> {
+    return this.#enqueue(() => this.#notice());
+  }
+
+  /** Creates a new authority, only while there is a notice about the saved one. */
+  replace(): Promise<void> {
+    return this.#enqueue(async () => {
+      if ((await this.#notice()) !== undefined) await this.#newAuthority();
+    });
+  }
+
+  // One operation at a time: two at once could each create an authority.
+  #enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.#queue.then(operation);
+    this.#queue = result.catch(() => undefined);
+    return result;
+  }
+
+  async #notice(): Promise<CertificateNotice | undefined> {
+    try {
+      const saved = await this.#savedAuthority();
+      return saved && endOf(new X509Certificate(saved.cert)) - this.#now() < RENEWAL_DAYS * DAY_MS ? 'ending' : undefined;
+    } catch (error) {
+      return error instanceof UnusableAuthorityError ? error.state : 'unreadable';
     }
-    // Never replaced here: the iPhone trusts this one.
-    const saved = parseCredentials(text);
-    if (endOf(new X509Certificate(saved.cert)) <= this.#now()) throw new Error('The certificate authority has expired');
+  }
+
+  // Never replaces a saved authority: the iPhone trusts that one.
+  async #authority(): Promise<ServerCredentials> {
+    return (await this.#savedAuthority()) ?? this.#newAuthority();
+  }
+
+  async #savedAuthority(): Promise<ServerCredentials | undefined> {
+    let saved: ServerCredentials;
+    try {
+      const text = await this.#files.read(AUTHORITY_FILE);
+      if (text === undefined) return undefined;
+      saved = parseCredentials(text);
+    } catch (error) {
+      throw new UnusableAuthorityError('unreadable', { cause: error });
+    }
+    if (endOf(new X509Certificate(saved.cert)) <= this.#now()) throw new UnusableAuthorityError('expired');
     return saved;
+  }
+
+  async #newAuthority(): Promise<ServerCredentials> {
+    const created = await this.#createAuthority();
+    await this.#save(AUTHORITY_FILE, created);
+    return created;
   }
 
   async #savedServerCredentials(): Promise<ServerCredentials | undefined> {
@@ -103,7 +160,7 @@ export class CertificateAuthority {
       server.checkIssued(authority) &&
       server.verify(authority.publicKey) &&
       startOf(server) <= this.#now() &&
-      endOf(server) - this.#now() >= RENEWAL_DAYS * DAY_MS
+      (endOf(server) - this.#now() >= RENEWAL_DAYS * DAY_MS || endOf(server) === endOf(authority))
     );
   }
 

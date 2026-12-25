@@ -2,6 +2,8 @@ export type RemoteAccessField = 'port' | 'username' | 'password' | 'publicAddres
 export type RemoteAccessReasons = Partial<Record<RemoteAccessField, string>>;
 export type RemoteAccessValues = Record<RemoteAccessField, string>;
 
+export type CertificateNotice = 'ending' | 'expired' | 'unreadable';
+
 interface SavedRemoteAccess {
   enabled: boolean;
   port: number | null;
@@ -9,6 +11,7 @@ interface SavedRemoteAccess {
   passwordSet: boolean;
   publicAddress: string;
   missing: RemoteAccessField[];
+  certificateNotice?: CertificateNotice;
 }
 
 export type RemoteAccessSettings = SavedRemoteAccess &
@@ -21,6 +24,8 @@ export type RemoteAccessSaveResult =
   | { status: 'failed' };
 
 const ROUTE = '/api/remote-access/settings';
+export const CERTIFICATE_URL = '/api/remote-access/certificate';
+const NOTICES: readonly unknown[] = ['ending', 'expired', 'unreadable'];
 const FIELDS: readonly string[] = ['port', 'username', 'password', 'publicAddress'];
 
 function isSettings(value: unknown): value is RemoteAccessSettings {
@@ -34,6 +39,7 @@ function isSettings(value: unknown): value is RemoteAccessSettings {
     typeof body.publicAddress === 'string' &&
     Array.isArray(body.missing) &&
     body.missing.every((field) => FIELDS.includes(field as string)) &&
+    (body.certificateNotice === undefined || NOTICES.includes(body.certificateNotice)) &&
     (body.status === 'off' ||
       (body.status === 'active' && typeof body.address === 'string') ||
       (body.status === 'not_active' && typeof body.reason === 'string'))
@@ -55,13 +61,9 @@ export async function loadRemoteAccess(): Promise<RemoteAccessLoadResult> {
   }
 }
 
-async function put(change: RemoteAccessValues | { enabled: boolean }): Promise<RemoteAccessSaveResult> {
+async function send(url: string, request: RequestInit): Promise<RemoteAccessSaveResult> {
   try {
-    const response = await fetch(ROUTE, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(change),
-    });
+    const response = await fetch(url, request);
     const body: unknown = await response.json();
     if (response.status === 200 && isSettings(body)) return { status: 'saved', settings: body };
     const reasons = (body as { reasons?: unknown } | null)?.reasons;
@@ -71,6 +73,11 @@ async function put(change: RemoteAccessValues | { enabled: boolean }): Promise<R
   }
 }
 
+const put = (change: RemoteAccessValues | { enabled: boolean }): Promise<RemoteAccessSaveResult> =>
+  send(ROUTE, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) });
+
 export const saveRemoteAccess = (values: RemoteAccessValues): Promise<RemoteAccessSaveResult> => put(values);
 
 export const switchRemoteAccess = (enabled: boolean): Promise<RemoteAccessSaveResult> => put({ enabled });
+
+export const createRemoteCertificate = (): Promise<RemoteAccessSaveResult> => send(CERTIFICATE_URL, { method: 'POST' });

@@ -1,5 +1,5 @@
 import { isIPv6 } from 'node:net';
-import type { CertificateAuthority, ServerCredentials } from './certificate-authority.js';
+import { type CertificateAuthority, type CertificateNotice, type ServerCredentials, UnusableAuthorityError } from './certificate-authority.js';
 import type { RemoteAccessStore } from './remote-access-store.js';
 import { openRemoteListener, type RemoteListener } from './remote-listener.js';
 import { checkRemoteSettings } from './remote-settings-check.js';
@@ -8,12 +8,19 @@ export type RemoteAccessStatus = { status: 'off' } | { status: 'active'; address
 
 export interface RemoteAccessControlOptions {
   store: RemoteAccessStore;
-  authority: Pick<CertificateAuthority, 'serverCredentials'>;
+  authority: Pick<CertificateAuthority, 'serverCredentials' | 'certificateFile' | 'notice' | 'replace'>;
   localPort: number;
   onFailure?: (reason: string, error?: unknown) => void;
 }
 
+interface OpenListener extends RemoteListener {
+  address: string;
+  publicAddress: string;
+  certificateCheck: NodeJS.Timeout;
+}
+
 const DEFAULT_HTTPS_PORT = 443;
+const CERTIFICATE_CHECK_MS = 24 * 60 * 60 * 1000;
 
 function addressOf(publicAddress: string, port: number): string {
   const host = isIPv6(publicAddress) ? `[${publicAddress}]` : publicAddress;
@@ -27,9 +34,15 @@ function listenReason(error: unknown, port: number): string {
   return `Port ${port} could not be opened.`;
 }
 
+function certificateReason(error: unknown): string {
+  if (!(error instanceof UnusableAuthorityError)) return 'The certificate could not be created.';
+  if (error.state === 'expired') return 'The certificate has expired. Create a new one.';
+  return 'The saved certificate cannot be read. Create a new one.';
+}
+
 export class RemoteAccessControl {
   readonly #options: RemoteAccessControlOptions;
-  #listener: { address: string; close: RemoteListener['close'] } | undefined;
+  #listener: OpenListener | undefined;
   #status: RemoteAccessStatus = { status: 'off' };
   #stopped = false;
   #queue: Promise<void> = Promise.resolve();
@@ -47,6 +60,19 @@ export class RemoteAccessControl {
   async status(): Promise<RemoteAccessStatus> {
     await this.#queue;
     return this.#status;
+  }
+
+  certificateNotice(): Promise<CertificateNotice | undefined> {
+    return this.#options.authority.notice();
+  }
+
+  certificateFile(): Promise<Buffer> {
+    return this.#options.authority.certificateFile();
+  }
+
+  async replaceCertificate(): Promise<void> {
+    await this.#options.authority.replace();
+    await this.#enqueue(() => (this.#listener ? this.#renewCertificate() : this.#follow()));
   }
 
   stop(): Promise<void> {
@@ -89,21 +115,33 @@ export class RemoteAccessControl {
     try {
       credentials = await authority.serverCredentials(target.publicAddress);
     } catch (error) {
-      this.#fail('The certificate could not be created.', error);
+      this.#fail(certificateReason(error), error);
       return;
     }
     try {
-      const { close } = await openRemoteListener({ port: target.port, credentials });
-      this.#listener = { address, close };
+      const listener = await openRemoteListener({ port: target.port, credentials });
+      const certificateCheck = setInterval(() => void this.#enqueue(() => this.#renewCertificate()), CERTIFICATE_CHECK_MS);
+      certificateCheck.unref();
+      this.#listener = { ...listener, address, publicAddress: target.publicAddress, certificateCheck };
       this.#status = { status: 'active', address };
     } catch (error) {
       this.#fail(listenReason(error, target.port), error);
     }
   }
 
+  async #renewCertificate(): Promise<void> {
+    if (!this.#listener) return;
+    try {
+      this.#listener.useCredentials(await this.#options.authority.serverCredentials(this.#listener.publicAddress));
+    } catch (error) {
+      this.#options.onFailure?.(certificateReason(error), error);
+    }
+  }
+
   async #close(): Promise<void> {
     const listener = this.#listener;
     this.#listener = undefined;
+    clearInterval(listener?.certificateCheck);
     await listener?.close();
   }
 

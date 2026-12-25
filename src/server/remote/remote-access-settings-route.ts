@@ -1,4 +1,5 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { UnusableAuthorityError } from './certificate-authority.js';
 import { hashPassword } from './password-hash.js';
 import type { RemoteAccessControl } from './remote-access-control.js';
 import type { RemoteAccessStore } from './remote-access-store.js';
@@ -11,6 +12,8 @@ export interface RemoteAccessSettingsRouteOptions {
 }
 
 const ROUTE = '/api/remote-access/settings';
+const CERTIFICATE_ROUTE = '/api/remote-access/certificate';
+const CERTIFICATE_FILE_NAME = 'vexel-for-claude.cer';
 const BODY_LIMIT = 16 * 1024;
 
 function parseBody(body: unknown): { enabled: boolean } | RemoteSettingsInput | undefined {
@@ -32,6 +35,15 @@ function answerError(error: FastifyError, request: FastifyRequest, reply: Fastif
   void reply.code(500).send({ error: 'save_failed' });
 }
 
+function answerCertificateError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): void {
+  if (error instanceof UnusableAuthorityError) {
+    void reply.code(409).send({ error: 'certificate_unusable' });
+    return;
+  }
+  request.log.error({ code: error.code }, 'The certificate of remote access could not be created');
+  void reply.code(500).send({ error: 'certificate_failed' });
+}
+
 export function registerRemoteAccessSettingsRoutes(app: FastifyInstance, options: RemoteAccessSettingsRouteOptions): void {
   const { store, control, localPort } = options;
 
@@ -44,16 +56,31 @@ export function registerRemoteAccessSettingsRoutes(app: FastifyInstance, options
 
   const view = async () => {
     const status = await control.status();
+    const certificateNotice = await control.certificateNotice();
     const { enabled, port, username, password, publicAddress } = store.get();
     const missing: RemoteField[] = [];
     if (port === undefined) missing.push('port');
     if (username === '') missing.push('username');
     if (password === undefined) missing.push('password');
     if (publicAddress === '') missing.push('publicAddress');
-    return { enabled, port: port ?? null, username, passwordSet: password !== undefined, publicAddress, missing, ...status };
+    return { enabled, port: port ?? null, username, passwordSet: password !== undefined, publicAddress, missing, ...status, certificateNotice };
   };
 
   app.get(ROUTE, async () => view());
+
+  app.get(CERTIFICATE_ROUTE, { errorHandler: answerCertificateError }, async (_request, reply) => {
+    const file = await control.certificateFile();
+    return reply
+      .type('application/x-x509-ca-cert')
+      .header('Content-Disposition', `attachment; filename="${CERTIFICATE_FILE_NAME}"`)
+      .header('Cache-Control', 'no-store')
+      .send(file);
+  });
+
+  app.post(CERTIFICATE_ROUTE, { errorHandler: answerCertificateError }, async () => {
+    await control.replaceCertificate();
+    return view();
+  });
 
   app.put(ROUTE, { bodyLimit: BODY_LIMIT, errorHandler: answerError }, async (request, reply) => {
     const change = parseBody(request.body);

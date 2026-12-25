@@ -11,7 +11,8 @@ type: frontend function
 ## Contract
 
 - `loadRemoteAccess()` → `{ status: "loaded", settings }`, or `{ status: "failed" }`.
-- `saveRemoteAccess({ port, username, password, publicAddress })` and `switchRemoteAccess(enabled)`
+- `CERTIFICATE_URL` → the address of the certificate file.
+- `saveRemoteAccess({ port, username, password, publicAddress })`, `switchRemoteAccess(enabled)` and `createRemoteCertificate()`
   - `200` → `{ status: "saved", settings }`
   - `422` → `{ status: "refused", reasons }`
   - else → `{ status: "failed" }`
@@ -26,4 +27,4 @@ type: frontend function
 
 ## Requirements served
 
-- `plan-remote_access/REQ-4`, `plan-remote_access/REQ-6`
+- `plan-remote_access/REQ-4`, `plan-remote_access/REQ-6`, `plan-remote_access/REQ-20`, `plan-remote_access/REQ-25`

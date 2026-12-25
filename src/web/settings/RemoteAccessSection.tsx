@@ -2,6 +2,9 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { Spinner } from '../feedback/ProgressIndicator';
 import {
+  CERTIFICATE_URL,
+  type CertificateNotice,
+  createRemoteCertificate,
   loadRemoteAccess,
   type RemoteAccessField,
   type RemoteAccessReasons,
@@ -18,6 +21,17 @@ const FIELD_NAMES: Record<RemoteAccessField, string> = {
   password: 'password',
   publicAddress: 'public address',
 };
+const CERTIFICATE_NOTICES: Record<CertificateNotice, string> = {
+  ending: 'The certificate ends in less than 30 days.',
+  expired: 'The certificate has expired.',
+  unreadable: 'The saved certificate cannot be read.',
+};
+const TRUST_STEPS = [
+  'Send the file to the iPhone, for example with AirDrop or by email.',
+  'Open the file on the iPhone and allow the profile download.',
+  'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
+  'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
+];
 const EMPTY: RemoteAccessValues = { port: '', username: '', password: '', publicAddress: '' };
 
 function savedValues(settings: RemoteAccessSettings): RemoteAccessValues {
@@ -103,12 +117,50 @@ function Field({ label, value, reason, disabled, readOnly, onChange, type = 'tex
   );
 }
 
+interface CertificatePartProps {
+  settings: RemoteAccessSettings | null;
+  creating: boolean;
+  onCreate: () => void;
+}
+
+function CertificatePart({ settings, creating, onCreate }: CertificatePartProps) {
+  const notice = settings?.certificateNotice;
+  const canSave = settings !== null && (notice === undefined || notice === 'ending');
+  return (
+    <>
+      <h4 className="remote-access-heading">Certificate for the iPhone</h4>
+      {notice !== undefined && (
+        <>
+          <p className="remote-access-status">
+            {CERTIFICATE_NOTICES[notice]} Create a new one, save it and repeat the steps below. The iPhone can connect again only after
+            these steps.
+          </p>
+          <button type="button" className="button-neutral remote-test-button" aria-busy={creating || undefined} onClick={onCreate}>
+            {creating && <Spinner />}
+            Create New Certificate
+          </button>
+        </>
+      )}
+      {canSave && (
+        <a className="button-neutral remote-test-button remote-access-download" href={CERTIFICATE_URL} download="vexel-for-claude.cer">
+          Save Certificate
+        </a>
+      )}
+      <ol className="remote-access-steps">
+        {TRUST_STEPS.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 export function RemoteAccessSection() {
   const [settings, setSettings] = useState<RemoteAccessSettings | null>(null);
   const [values, setValues] = useState<RemoteAccessValues>(EMPTY);
   const [reasons, setReasons] = useState<RemoteAccessReasons>({});
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'save' | 'switch' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'switch' | 'certificate' | null>(null);
   const mounted = useRef(true);
   const hintId = useId();
 
@@ -137,7 +189,7 @@ export function RemoteAccessSection() {
     setReasons((current) => ({ ...current, [field]: undefined }));
   };
 
-  const send = (action: 'save' | 'switch', request: () => Promise<RemoteAccessSaveResult>, failure: string) => {
+  const send = (action: 'save' | 'switch' | 'certificate', request: () => Promise<RemoteAccessSaveResult>, failure: string) => {
     if (busy !== null) return;
     setBusy(action);
     setError(null);
@@ -162,6 +214,8 @@ export function RemoteAccessSection() {
   const flip = () => {
     if (settings) send('switch', () => switchRemoteAccess(!settings.enabled), 'Could not change remote access. Try again.');
   };
+
+  const createCertificate = () => send('certificate', createRemoteCertificate, 'Could not create the certificate. Try again.');
 
   const fieldProps = (field: RemoteAccessField) => ({
     value: values[field],
@@ -216,6 +270,7 @@ export function RemoteAccessSection() {
           Save
         </button>
         {error !== null && <ErrorMessage>{error}</ErrorMessage>}
+        <CertificatePart settings={settings} creating={busy === 'certificate'} onCreate={createCertificate} />
       </div>
     </section>
   );
