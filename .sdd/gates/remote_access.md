@@ -37,3 +37,4 @@
 | 2026-12-25 | dev | switch off that cannot be saved | decided | Accepted: it closes first and saves after; remote access stays closed until the next switch on or a restart |
 | 2026-12-25 | dev | stale "Active" in the section after a failed switch off | decided | Fixed with batch remote-use: the section loads the settings again after a failed change |
 | 2026-12-25 | dev | G4 disconnection | pass | Typecheck re-run green, diff reviewed; LoginRoute and RemoteAccessStore touched too, explained by REQ-38 |
+| 2026-12-25 | test | G5 disconnection | pass | Tester: 219 unit, 21 e2e green; the server tests fail when the wiring is removed; only test files changed, no disabled test |
