@@ -17,7 +17,7 @@ import { type NewerVersion, useNewerVersion } from './newer-version/newer-versio
 import { PlanUsagePopover } from './plan-usage/PlanUsagePopover';
 import { usePlanUsage } from './plan-usage/plan-usage-store';
 import { usePhoneLayout } from './phone-layout';
-import { logOut, useAccessKind } from './remote/access-kind';
+import { type AccessKind, logOut, useAccessKind } from './remote/access-kind';
 import { useWakeSignal } from './remote/wake-signal';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
 import { ShortMessageToast, useShortMessage } from './ShortMessageToast';
@@ -42,6 +42,17 @@ function subscribeToWindowResize(listener: () => void): () => void {
 
 function useWindowWidth(): number {
   return useSyncExternalStore(subscribeToWindowResize, () => window.innerWidth, () => Number.POSITIVE_INFINITY);
+}
+
+function useManifestLink(accessKind: AccessKind | null): void {
+  useEffect(() => {
+    if (accessKind !== 'remote') return;
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest.webmanifest';
+    document.head.append(link);
+    return () => link.remove();
+  }, [accessKind]);
 }
 
 function ListPanel({ panelRef, phone, children }: { panelRef: RefObject<HTMLElement>; phone: boolean; children: ReactNode }) {
@@ -132,6 +143,7 @@ export function AppLayout() {
   const { sessions, status } = useLiveSessions();
   const accessKind = useAccessKind(status);
   useWakeSignal(accessKind);
+  useManifestLink(accessKind);
   const { order: sessionOrder, move: moveSession } = useSessionOrder(sessions, status);
   const snackbarSession = useNeedsInputSnackbar(sessions, status, openSessionId);
   const lastOpenSummary = useRef<SessionSummary | undefined>(undefined);

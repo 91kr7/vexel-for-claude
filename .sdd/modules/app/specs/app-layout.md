@@ -63,6 +63,7 @@ else → "New Claude Code Session" in the rail
 - the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, the rail shows "Log Out". A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
 - a remote client whose login is over → the login page replaces the page (useAccessKind). The local client never does this.
 - the access kind also goes to `useWakeSignal`, so the wake signal works only in a remote client.
+- when the access kind is `remote`, the page declares the manifest of InstallInformation, so Chrome on Android can install Vexel. The local client never declares it.
 - "Close Update Notice" → the notice goes, and nothing else changes. The closed state lives only in this page: a reload or a new tab shows it again.
 - a `newer` result of the user's check in the SettingsDialog (`onNewerVersion`) → the notice shows that version and its closed state is cleared, so it shows again, also when the launch check found nothing. It stays under the popup and is visible when the popup closes.
 - the PlanUsageButton of the TopBar → opens the PlanUsagePopover, or closes it when it is open. The popover shows the state of `usePlanUsage(open)`: the figures load once when it opens and are not refreshed while it is open. Its close button and Esc close it. It is not a dialog: the open session, its terminal focus and scroll, and any open dialog stay as they are.
@@ -114,7 +115,7 @@ Phone layout (PhoneLayout), in place of the frame above:
 - ResumeDialog (module history)
 - SessionView, SessionList, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
 - ConversationView (module external)
-- useAccessKind, WakeSignal (module remote)
+- useAccessKind, WakeSignal, InstallInformation (module remote)
 
 ## Requirements served
 
@@ -139,3 +140,4 @@ Phone layout (PhoneLayout), in place of the frame above:
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-16`
 - `plan-input_sound/REQ-1`
 - `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
+- `plan-android_install/REQ-1`

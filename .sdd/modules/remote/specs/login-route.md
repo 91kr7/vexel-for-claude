@@ -28,7 +28,8 @@ Login page:
 - another answer or no answer → "Could not log in. Try again."
 - during a request a second press does nothing.
 - with no script, the form never puts the values in the address.
-- it shows no version, folder or session name. It loads nothing from another site.
+- it declares the manifest of InstallInformation, so Chrome on Android can install Vexel before the login.
+- it shows no version, folder or session name. It loads nothing from another site: its policy allows only its own script, style, manifest, images and requests.
 
 ## Rules and invariants
 
@@ -39,8 +40,9 @@ Login page:
 
 ## Dependencies
 
-- RemoteGate (`loginTokenOf`), LoginBlock, LoginRegister, PasswordHash (`CredentialCheck`)
+- RemoteGate (`loginTokenOf`), InstallInformation, LoginBlock, LoginRegister, PasswordHash (`CredentialCheck`)
 
 ## Requirements served
 
 - `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`, `plan-remote_access/REQ-28`, `plan-remote_access/REQ-29`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-38`, `plan-remote_access/REQ-39`
+- `plan-android_install/REQ-1`, `plan-android_install/REQ-18`, `plan-android_install/REQ-19`

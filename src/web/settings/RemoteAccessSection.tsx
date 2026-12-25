@@ -26,11 +26,17 @@ const CERTIFICATE_NOTICES: Record<CertificateNotice, string> = {
   expired: 'The certificate has expired.',
   unreadable: 'The saved certificate cannot be read.',
 };
-const TRUST_STEPS = [
+const IPHONE_STEPS = [
   'Send the file to the iPhone, for example with AirDrop or by email.',
   'Open the file on the iPhone and allow the profile download.',
   'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
   'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
+];
+const ANDROID_STEPS = [
+  'Send the file to the Android phone, for example by email.',
+  'Open the Android settings, search for "CA certificate", choose to install a CA certificate and select the file.',
+  'Open the address of Vexel in Chrome.',
+  'Open the menu of Chrome, choose "Install app" or "Add to Home screen", and confirm the installation.',
 ];
 const EMPTY: RemoteAccessValues = { port: '', username: '', password: '', publicAddress: '' };
 
@@ -125,6 +131,22 @@ function Field({ label, value, reason, disabled, readOnly, onChange, type = 'tex
   );
 }
 
+function PhoneSteps({ phone, steps }: { phone: string; steps: string[] }) {
+  const id = useId();
+  return (
+    <>
+      <p className="remote-access-status" id={id}>
+        {phone}
+      </p>
+      <ol className="remote-access-steps" aria-labelledby={id}>
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 interface CertificatePartProps {
   settings: RemoteAccessSettings | null;
   creating: boolean;
@@ -136,12 +158,12 @@ function CertificatePart({ settings, creating, onCreate }: CertificatePartProps)
   const canSave = settings !== null && (notice === undefined || notice === 'ending');
   return (
     <>
-      <h4 className="remote-access-heading">Certificate for the iPhone</h4>
+      <h4 className="remote-access-heading">Certificate for iPhone and Android</h4>
       {notice !== undefined && (
         <>
           <p className="remote-access-status">
-            {CERTIFICATE_NOTICES[notice]} Create a new one, save it and repeat the steps below. The iPhone can connect again only after
-            these steps.
+            {CERTIFICATE_NOTICES[notice]} Create a new one, save it and repeat the steps below. An iPhone or an Android phone can
+            connect again only after these steps.
           </p>
           <button type="button" className="button-neutral remote-test-button" aria-busy={creating || undefined} onClick={onCreate}>
             {creating && <Spinner />}
@@ -154,11 +176,8 @@ function CertificatePart({ settings, creating, onCreate }: CertificatePartProps)
           Save Certificate
         </a>
       )}
-      <ol className="remote-access-steps">
-        {TRUST_STEPS.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
+      <PhoneSteps phone="iPhone" steps={IPHONE_STEPS} />
+      <PhoneSteps phone="Android" steps={ANDROID_STEPS} />
     </>
   );
 }

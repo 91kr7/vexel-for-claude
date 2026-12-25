@@ -14,3 +14,5 @@
 | 2026-12-25 | plan | planner choices: screens, landscape, check every 10 s, no pull to reload, 5 s request limit | decided | Accepted: each one serves REQ-5 or REQ-11..16, in the installed app only; the request limit also holds in a browser tab and changes no layout |
 | 2026-12-25 | plan | G3 coverage | pass | 2 batches, 16 INTs, REQ-1..19 all covered; no cycle, no departure |
 | 2026-12-25 | dev | branch | human decision | `feat/android_install` opens from `feat/remote_access`, not from `main`: the human wants the app before the merge |
+| 2026-12-25 | dev | `README.md` "nothing but a login page" | decided | No longer exact: the developer of the next batch corrects the sentence |
+| 2026-12-25 | dev | G4 installation | pass | INT-1..6 done, diff and icons reviewed, four exact public `GET` entries, typecheck and page build re-run green |

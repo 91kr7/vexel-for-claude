@@ -16,7 +16,7 @@ const LOGOUT_ROUTE = '/api/logout';
 const BODY_LIMIT = 4 * 1024;
 const COOKIE_ATTRIBUTES = 'Path=/; HttpOnly; Secure; SameSite=Strict';
 const PAGE_POLICY =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 const PAGE_FILES = [
   { path: LOGIN_PAGE, file: 'login.html', type: 'text/html; charset=utf-8' },
