@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batch remote-access-settings: RemoteSettingsCheck spec.
+// Tests of plan-remote_access, batches remote-access-settings and public-port: RemoteSettingsCheck spec.
 import { describe, expect, it } from 'vitest';
 import { type RemoteSettingsInput, checkRemoteSettings } from './remote-settings-check.js';
 import { PASSWORD, VALID } from './remote-test-support.js';
@@ -82,6 +82,26 @@ describe('RemoteSettingsCheck', () => {
     const result = check({ password: '' }, true);
     expect(result).toEqual({ ok: true, values: { port: 8443, username: 'anna', publicAddress: 'vexel.example.com' } });
     expect(reasonsOf({ password: 'short' }, true)).toHaveProperty('password');
+  });
+
+  // plan-remote_access/REQ-48: 4001 is the port of the local listener, 8443 the port
+  it.each(['1', '65535', ' 50443 ', '4001', '8443'])('accepts the public port "%s"', (publicPort) => {
+    expect(check({ publicPort })).toMatchObject({ ok: true, values: { port: 8443, publicPort: Number(publicPort) } });
+  });
+
+  // plan-remote_access/REQ-48
+  it.each(['0', '65536', '70000', '-1', '80.5', '1e3', '0x50', 'https', '50 443', '+443'])('refuses the public port "%s"', (publicPort) => {
+    expect(reasonsOf({ publicPort })).toEqual({ publicPort: 'The public port must be a whole number from 1 to 65535.' });
+  });
+
+  // plan-remote_access/REQ-47: an empty text clears the value, an absent one says nothing
+  it('accepts an empty public port, and tells it from an absent one', () => {
+    for (const publicPort of ['', '  ']) {
+      const result = check({ publicPort });
+      expect(result.ok && Object.entries(result.values)).toContainEqual(['publicPort', undefined]);
+    }
+    const absent = check();
+    expect(absent.ok && Object.keys(absent.values)).not.toContain('publicPort');
   });
 
   // plan-remote_access/REQ-3: an IP or a domain name

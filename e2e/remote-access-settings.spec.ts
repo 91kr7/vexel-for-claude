@@ -24,7 +24,7 @@ let server: ChildProcess | undefined;
 const panel = (page: Page) => settingsPopup(page).getByRole('tabpanel', { name: 'Remote access' });
 const accessSwitch = (page: Page) => panel(page).getByRole('switch', { name: 'Allow remote access' });
 const status = (page: Page) => panel(page).getByRole('status');
-const field = (page: Page, name: 'Port' | 'Username' | 'Password' | 'Public address') => panel(page).getByLabel(new RegExp(`^${name}`));
+const field = (page: Page, name: 'Port' | 'Username' | 'Password' | 'Public address' | 'Public port') => panel(page).getByLabel(new RegExp(`^${name}`));
 const certificateLink = (page: Page) => panel(page).getByRole('link', { name: 'Save Certificate' });
 const saveButton = (page: Page) => panel(page).getByRole('button', { name: 'Save' });
 
@@ -211,7 +211,7 @@ test('REQ-9, REQ-10: a port in use shows its reason, the page keeps working, and
 });
 
 // Decision "Section": the order of the keyboard and the lock for an edit that is not saved
-test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and "Close" in order, and an unsaved edit locks the switch', async ({ page }) => {
+test('Tab reaches the switch, the five fields, "Save", "Save Certificate" and "Close" in order, and an unsaved edit locks the switch', async ({ page }) => {
   await openRemoteAccess(page);
   await saveValues(page);
   await expect(accessSwitch(page)).toBeEnabled();
@@ -222,6 +222,7 @@ test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and "C
     field(page, 'Username'),
     field(page, 'Password'),
     field(page, 'Public address'),
+    field(page, 'Public port'),
     saveButton(page),
     certificateLink(page),
     settingsPopup(page).getByRole('button', { name: 'Close', exact: true }),

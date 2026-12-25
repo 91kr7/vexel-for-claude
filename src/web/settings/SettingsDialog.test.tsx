@@ -382,7 +382,7 @@ describe('SettingsDialog, "Remote access" tab', () => {
 
   beforeEach(() => {
     loads = 0;
-    const settings = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', missing: [], status: 'off' };
+    const settings = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', publicPort: null, missing: [], status: 'off' };
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) => {

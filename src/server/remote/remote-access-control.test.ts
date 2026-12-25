@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
+// Tests of plan-remote_access, batches remote-access-settings, certificate and public-port: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
@@ -205,6 +205,102 @@ describe('RemoteAccessControl', () => {
     expect(await connectState(port)).toBe('ECONNREFUSED');
     await control.apply();
     expect(await connectState(port)).toBe('ECONNREFUSED');
+  });
+});
+
+describe('RemoteAccessControl: the public port', () => {
+  // plan-remote_access/REQ-49
+  it.each([
+    ['vexel.example.com', 50443, 'https://vexel.example.com:50443'],
+    ['2001:db8::1', 50443, 'https://[2001:db8::1]:50443'],
+    ['vexel.example.com', 443, 'https://vexel.example.com'],
+  ])('is in the full address of %s with %i', async (publicAddress, publicPort, address) => {
+    await saveOn({ publicAddress, publicPort });
+    await control.apply();
+    expect(await control.status()).toEqual({ status: 'active', address });
+    expect((await httpsRequest(port)).status).toBe(403);
+  });
+
+  // decision "Two ports"
+  it('is never opened on the PC, and can be in use there', async () => {
+    const publicPort = await freePort();
+    await saveOn({ publicPort });
+    await control.apply();
+    expect(await control.status()).toMatchObject({ status: 'active' });
+    expect(await connectState(publicPort)).toBe('ECONNREFUSED');
+    await store.save({ publicPort: localPort });
+    const other = await occupy(localPort);
+    try {
+      await control.apply();
+      expect(await control.status()).toEqual({ status: 'active', address: `https://vexel.example.com:${localPort}` });
+    } finally {
+      await closeServer(other);
+    }
+  });
+
+  // plan-remote_access/REQ-51: decision "Change with the switch on"
+  it('applies at once when it alone changes: the listener opens again on the same port', async () => {
+    await saveOn();
+    await control.apply();
+    for (const [publicPort, shown] of [
+      [50443, 50443],
+      [50444, 50444],
+      [undefined, port],
+    ] as const) {
+      const held = await hold(port);
+      await store.save({ publicPort });
+      await control.apply();
+      await held.closed;
+      expect(await control.status()).toEqual({ status: 'active', address: `https://vexel.example.com:${shown}` });
+      expect((await httpsRequest(port)).status).toBe(403);
+    }
+  });
+
+  // plan-remote_access/REQ-47
+  it('follows the port while it is empty', async () => {
+    await saveOn();
+    await control.apply();
+    const next = await freePort();
+    await store.save({ port: next });
+    await control.apply();
+    expect(await control.status()).toEqual({ status: 'active', address: `https://vexel.example.com:${next}` });
+    expect(store.get().publicPort).toBeUndefined();
+  });
+
+  // spec RemoteAccessControl: a new port restarts the listener although the full address stays
+  it('stays in the address when the port changes, and the listener moves to the new port', async () => {
+    await saveOn({ publicPort: 50443 });
+    await control.apply();
+    const next = await freePort();
+    await store.save({ port: next });
+    await control.apply();
+    expect(await control.status()).toEqual({ status: 'active', address: 'https://vexel.example.com:50443' });
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+    expect((await httpsRequest(next)).status).toBe(403);
+  });
+
+  // spec RemoteAccessControl: nothing changed
+  it('keeps the connections when the full address and the port stay', async () => {
+    await saveOn();
+    await control.apply();
+    const held = await hold(port);
+    await store.save({ publicPort: port });
+    await control.apply();
+    expect((await httpsRequest(port)).status).toBe(403);
+    expect(held.isClosed()).toBe(false);
+    held.destroy();
+  });
+
+  // plan-remote_access/REQ-9: decision "Failed start"
+  it('is not in the reason of a port in use', async () => {
+    const other = await occupy(port);
+    try {
+      await saveOn({ publicPort: 50443 });
+      await control.apply();
+      expect(await control.status()).toEqual({ status: 'not_active', reason: `Port ${port} is already in use.` });
+    } finally {
+      await closeServer(other);
+    }
   });
 });
 

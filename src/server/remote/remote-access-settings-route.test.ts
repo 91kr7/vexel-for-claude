@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteAccessSettingsRoute spec, with a real store and listener on 127.0.0.1.
+// Tests of plan-remote_access, batches remote-access-settings, certificate and public-port: RemoteAccessSettingsRoute spec, with a real store and listener on 127.0.0.1.
 import { X509Certificate, createPrivateKey } from 'node:crypto';
 import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -22,6 +22,7 @@ const EMPTY = {
   username: '',
   passwordSet: false,
   publicAddress: '',
+  publicPort: null,
   missing: ['port', 'username', 'password', 'publicAddress'],
   status: 'off',
 };
@@ -80,7 +81,7 @@ async function view(): Promise<Record<string, unknown>> {
 }
 
 const values = (change: Partial<typeof VALID> = {}) => ({ ...VALID, port: String(port), ...change });
-const savedView = () => ({ enabled: false, port, username: 'anna', passwordSet: true, publicAddress: 'vexel.example.com', missing: [], status: 'off' });
+const savedView = () => ({ enabled: false, port, username: 'anna', passwordSet: true, publicAddress: 'vexel.example.com', publicPort: null, missing: [], status: 'off' });
 
 describe('RemoteAccessSettingsRoute', () => {
   // plan-remote_access/REQ-2, REQ-4
@@ -186,6 +187,8 @@ describe('RemoteAccessSettingsRoute', () => {
     ['no field', '{}'],
     ['a field missing', JSON.stringify({ port: '1', username: 'a', password: 'b' })],
     ['a number as port', JSON.stringify({ ...VALID, port: 8443 })],
+    ['a number as public port', JSON.stringify({ ...VALID, publicPort: 50443 })],
+    ['null as public port', JSON.stringify({ ...VALID, publicPort: null })],
     ['a text as switch', JSON.stringify({ enabled: 'true' })],
   ])('refuses a body with %s with 400', async (_name, body) => {
     expect(await put(body)).toEqual({ status: 400, body: { error: 'invalid_body' } });
@@ -224,6 +227,39 @@ describe('RemoteAccessSettingsRoute', () => {
       expect(log).not.toContain(secret);
     }
     for (const name of await readdir(files.folder)) expect(await readFile(path.join(files.folder, name), 'utf8')).not.toContain(PASSWORD);
+  });
+});
+
+describe('RemoteAccessSettingsRoute: the public port', () => {
+  // plan-remote_access/REQ-46: decision "Routes"
+  it('is saved, kept by a body without it, and cleared by an empty text', async () => {
+    const withPort = { ...savedView(), publicPort: 50443 };
+    expect(await put(values({ publicPort: ' 50443 ' }))).toEqual({ status: 200, body: withPort });
+    expect(await view()).toEqual(withPort);
+    expect(await put(values({ username: 'bruno' }))).toEqual({ status: 200, body: { ...withPort, username: 'bruno' } });
+    expect(await put(values({ publicPort: '' }))).toEqual({ status: 200, body: savedView() });
+    expect(await view()).toEqual(savedView());
+  });
+
+  // plan-remote_access/REQ-48
+  it('is refused with its reason when it is wrong, and nothing changes; the port of the local listener is accepted', async () => {
+    await put(values({ publicPort: '50443' }));
+    expect(await put(values({ username: 'bruno', publicPort: '70000' }))).toEqual({
+      status: 422,
+      body: { error: 'invalid_values', reasons: { publicPort: 'The public port must be a whole number from 1 to 65535.' } },
+    });
+    expect(await view()).toEqual({ ...savedView(), publicPort: 50443 });
+    expect((await put(values({ publicPort: String(localPort) }))).body).toEqual({ ...savedView(), publicPort: localPort });
+  });
+
+  // plan-remote_access/REQ-49, REQ-51
+  it('is in the address, and a change of it applies at once while the switch is on', async () => {
+    await put(values({ publicPort: '50443' }));
+    const active = { ...savedView(), enabled: true, status: 'active' };
+    expect(await put({ enabled: true })).toEqual({ status: 200, body: { ...active, publicPort: 50443, address: 'https://vexel.example.com:50443' } });
+    expect((await put(values({ publicPort: '443', password: '' }))).body).toEqual({ ...active, publicPort: 443, address: 'https://vexel.example.com' });
+    expect((await put(values({ publicPort: '', password: '' }))).body).toEqual({ ...active, address: `https://vexel.example.com:${port}` });
+    expect((await httpsRequest(port)).status).toBe(403);
   });
 });
 

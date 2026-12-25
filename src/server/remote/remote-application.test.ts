@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batch login: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
+// Tests of plan-remote_access, batches login and public-port: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
 // real RemoteListener on 127.0.0.1, with the real list of the application routes and a clock that the test sets.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
@@ -647,6 +647,10 @@ describe('the answers', { timeout: 60_000 }, () => {
       '403': await ask('POST', '/api/probe', { headers: { origin: 'null' } }),
       '403, malformed': await ask('GET', '/%zz', { token }),
       '403, long part': await ask('POST', `/api/sessions/${'a'.repeat(5000)}/stop`, { token }),
+      '401, long part': await ask('GET', `/api/sessions/${'a'.repeat(5000)}/stop`),
+      '302, long part': await ask('GET', `/api/sessions/${'a'.repeat(5000)}/stop`, { headers: HTML }),
+      '404, long part': await ask('GET', `/api/sessions/${'a'.repeat(200)}/stop`, { token }),
+      'very long part': await ask('GET', `/api/sessions/${'a'.repeat(5000)}/stop`, { token }),
       '400': await ask('POST', '/api/login', { body: '{' }),
       '204, login': await enter(),
       '404': await ask('GET', '/unknown', { token }),
@@ -666,6 +670,11 @@ describe('the answers', { timeout: 60_000 }, () => {
     }
     expect(answers['403, malformed']).toMatchObject({ status: 403, body: '{"error":"forbidden"}' });
     expect(answers['403, long part']).toMatchObject({ status: 403, body: '{"error":"forbidden"}' });
+    expect(answers['401, long part']).toMatchObject({ status: 401, body: '{"error":"login_required"}' });
+    expect(answers['302, long part']).toMatchObject({ status: 302, headers: { location: '/login' } });
+    expect(answers['404, long part'].status).toBe(404);
+    expect([403, 404]).toContain(answers['very long part'].status);
+    expect(answers['very long part'].body).not.toContain(SECRET);
     expect(answers['404, asset'].status).toBe(404);
   });
 
@@ -741,6 +750,49 @@ describe('RemoteListener with an application', { timeout: 120_000 }, () => {
     for (let round = 0; round < 6; round += 1) await cycle();
     expect(await resources()).toBeLessThanOrEqual(before + 1);
     expect(serviceCalls).toEqual([]);
+  });
+
+  // plan-remote_access/REQ-49, REQ-50, REQ-51: decision "Full address and Origin"
+  it('takes only the Origin of the public port, for a login and a WebSocket, and keeps the logins when it changes', async () => {
+    const files = new PrivateFiles(path.join(dataDir, 'public-port'));
+    const store = await RemoteAccessStore.load(files);
+    const control = new RemoteAccessControl({
+      store,
+      authority: new CertificateAuthority({ files }),
+      localPort: await freePort(),
+      serve: (app, origin) => registerRemoteApplication(app, { origin, logins, block, credentials, registerRoutes: applicationRoutes }),
+    });
+    const socketFrom = async (origin: string, token: string) => {
+      const socket = await openRemoteSocket(port, '/api/probe/socket', { origin, cookie: cookie(token) });
+      if (typeof socket === 'number') return socket;
+      sockets.push({ destroy: () => socket.terminate() });
+      return 'open';
+    };
+    const withPort = `https://127.0.0.1:${port}`;
+    try {
+      await store.save({ enabled: true, port, username: 'anna', password: cheapHash(PASSWORD), publicAddress: '127.0.0.1', publicPort: 50443 });
+      await control.apply();
+      expect((await enter({ headers: { origin: withPort } })).status).toBe(403);
+      const answer = await enter({ headers: { origin: 'https://127.0.0.1:50443' } });
+      expect(answer.status).toBe(204);
+      const token = tokenOf(answer);
+      expect(await socketFrom(withPort, token)).toBe(403);
+      expect(await socketFrom('https://127.0.0.1:50443', token)).toBe('open');
+
+      await store.save({ publicPort: 443 });
+      await control.apply();
+      for (const [origin, login, socket] of [
+        ['https://127.0.0.1', 200, 'open'],
+        ['https://127.0.0.1:443', 403, 403],
+        ['https://127.0.0.1:50443', 403, 403],
+        [withPort, 403, 403],
+      ] as const) {
+        expect((await ask('POST', '/api/probe', { headers: { origin }, token })).status, origin).toBe(login);
+        expect(await socketFrom(origin, token), origin).toBe(socket);
+      }
+    } finally {
+      await control.stop();
+    }
   });
 
   // spec RemoteAccessControl: `serve` gets each new listener with the full address

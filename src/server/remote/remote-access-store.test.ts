@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batch remote-access-settings: RemoteAccessStore spec.
+// Tests of plan-remote_access, batches remote-access-settings and public-port: RemoteAccessStore spec.
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -39,6 +39,33 @@ describe('RemoteAccessStore', () => {
     expect((await RemoteAccessStore.load(files)).get()).toEqual(saved);
     expect((await stat(file)).mode & 0o777).toBe(0o600);
     expect(await readFile(file, 'utf8')).not.toContain(PASSWORD);
+  });
+
+  // plan-remote_access/REQ-53
+  it('keeps the public port after a restart and after a change without it, and clears it on request', async () => {
+    const store = await RemoteAccessStore.load(files);
+    await store.save({ port: 8443, publicPort: 50443 });
+    await store.save({ username: 'anna', port: 9443 });
+    const saved = { ...EMPTY, port: 9443, username: 'anna', publicPort: 50443 };
+    expect(store.get()).toEqual(saved);
+    expect((await RemoteAccessStore.load(files)).get()).toEqual(saved);
+    await store.save({ publicPort: undefined });
+    const cleared = { ...EMPTY, port: 9443, username: 'anna' };
+    expect(store.get()).toEqual(cleared);
+    expect((await RemoteAccessStore.load(files)).get()).toEqual(cleared);
+  });
+
+  // plan-remote_access/REQ-47
+  it('loads a file saved before the public port existed, and does not rewrite it', async () => {
+    const old = { enabled: true, port: 8443, username: 'anna', password: await hashPassword(PASSWORD), publicAddress: 'vexel.example.com' };
+    const text = JSON.stringify(old);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, text);
+    const write = vi.spyOn(files, 'write');
+    expect((await RemoteAccessStore.load(files)).get()).toEqual(old);
+    expect(write).not.toHaveBeenCalled();
+    expect(await readFile(file, 'utf8')).toBe(text);
+    write.mockRestore();
   });
 
   it('loses no change of parallel saves', async () => {

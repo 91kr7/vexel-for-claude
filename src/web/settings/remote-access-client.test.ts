@@ -1,8 +1,8 @@
-// Tests of plan-remote_access, batches remote-access-settings and certificate: RemoteAccessClient spec.
+// Tests of plan-remote_access, batches remote-access-settings, certificate and public-port: RemoteAccessClient spec.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CERTIFICATE_URL, createRemoteCertificate, loadRemoteAccess, saveRemoteAccess, switchRemoteAccess } from './remote-access-client';
 
-const VIEW = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', missing: [], status: 'off' };
+const VIEW = { enabled: false, port: 8443, username: 'anna', passwordSet: true, publicAddress: 'a.example', publicPort: null, missing: [], status: 'off' };
 const VALUES = { port: '8443', username: 'anna', password: 'typed password', publicAddress: 'a.example' };
 
 afterEach(() => {
@@ -28,6 +28,7 @@ describe('RemoteAccessClient', () => {
     { ...VIEW, port: null, username: '', passwordSet: false, publicAddress: '', missing: ['port', 'username', 'password', 'publicAddress'] },
     { ...VIEW, enabled: true, status: 'active', address: 'https://a.example:8443' },
     { ...VIEW, enabled: true, status: 'not_active', reason: 'Port 8443 is already in use.' },
+    { ...VIEW, publicPort: 50443 },
     { ...VIEW, certificateNotice: 'ending' },
     { ...VIEW, certificateNotice: 'expired' },
     { ...VIEW, certificateNotice: 'unreadable' },
@@ -52,6 +53,20 @@ describe('RemoteAccessClient', () => {
     expect(await calls[name]()).toEqual({ status: 'refused', reasons: { port: 'Enter a port.' } });
   });
 
+  // plan-remote_access/REQ-46
+  it('save sends the public port as text, and gives its reason when it is refused', async () => {
+    const fetcher = answer(200, { ...VIEW, publicPort: 50443 });
+    expect(await saveRemoteAccess({ ...VALUES, publicPort: '50443' })).toEqual({ status: 'saved', settings: { ...VIEW, publicPort: 50443 } });
+    await saveRemoteAccess({ ...VALUES, publicPort: '' });
+    expect(fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      { ...VALUES, publicPort: '50443' },
+      { ...VALUES, publicPort: '' },
+    ]);
+    const reasons = { publicPort: 'The public port must be a whole number from 1 to 65535.' };
+    answer(422, { error: 'invalid_values', reasons });
+    expect(await saveRemoteAccess({ ...VALUES, publicPort: '70000' })).toEqual({ status: 'refused', reasons });
+  });
+
   // plan-remote_access/REQ-25
   it('create asks for a new certificate with POST and no body, and gives the settings', async () => {
     const fetcher = answer(200, VIEW);
@@ -74,6 +89,7 @@ describe('RemoteAccessClient', () => {
       [200, null],
       [200, {}],
       [200, { ...VIEW, status: 'other' }],
+      [200, { ...VIEW, publicPort: '50443' }],
       [200, { ...VIEW, status: 'active' }],
       [200, { ...VIEW, certificateNotice: 'other' }],
     ] as const) {
