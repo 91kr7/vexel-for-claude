@@ -347,7 +347,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     const listeners = new AbortController();
     const { signal } = listeners;
     scrollOnSwipe(terminal, container, signal);
-    keepLinksFresh(terminal, signal);
+    keepLinksFresh(terminal, container, signal);
     let socket: WebSocket;
     let connection: AbortController;
     let retry: ReturnType<typeof setTimeout> | undefined;

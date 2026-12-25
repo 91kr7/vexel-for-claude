@@ -1,8 +1,8 @@
 import type { Terminal } from '@xterm/xterm';
 
 /** xterm.js remembers the links of the row under the pointer, also after its text changed: they are read again at the next pointer event. */
-export function keepLinksFresh(terminal: Terminal, signal: AbortSignal): void {
-  const screen = terminal.element?.querySelector('.xterm-screen');
+export function keepLinksFresh(terminal: Terminal, container: HTMLElement, signal: AbortSignal): void {
+  const screen = container.querySelector('.xterm-screen');
   if (!screen) return;
   let outdated = false;
   const subscription = terminal.onRender(() => {
