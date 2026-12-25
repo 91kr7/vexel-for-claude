@@ -16,6 +16,7 @@ import { NewerVersionNotice } from './newer-version/NewerVersionNotice';
 import { type NewerVersion, useNewerVersion } from './newer-version/newer-version-loader';
 import { PlanUsagePopover } from './plan-usage/PlanUsagePopover';
 import { usePlanUsage } from './plan-usage/plan-usage-store';
+import { usePhoneLayout } from './phone-layout';
 import { logOut, useAccessKind } from './remote/access-kind';
 import { useWakeSignal } from './remote/wake-signal';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
@@ -31,6 +32,7 @@ import { useShortcutKeys } from './shortcut-keys';
 import type { ShortcutCommand } from './shortcut-map';
 import { pageThemeStore } from './theme/theme-store';
 import { TopBar } from './TopBar';
+import { useVisibleHeight } from './visible-height';
 import { ExitPresence, motionDurationMs } from './motion/ExitPresence';
 
 function subscribeToWindowResize(listener: () => void): () => void {
@@ -42,20 +44,22 @@ function useWindowWidth(): number {
   return useSyncExternalStore(subscribeToWindowResize, () => window.innerWidth, () => Number.POSITIVE_INFINITY);
 }
 
-function ListPanel({ panelRef, children }: { panelRef: RefObject<HTMLElement>; children: ReactNode }) {
+function ListPanel({ panelRef, phone, children }: { panelRef: RefObject<HTMLElement>; phone: boolean; children: ReactNode }) {
   const store = pageListWidthStore();
   const width = useListWidth(store);
   const windowWidth = useWindowWidth();
   const shownWidth = shownListWidth(width, windowWidth);
   return (
-    <section className="list-panel" aria-label="Session List" ref={panelRef} style={{ width: shownWidth }}>
+    <section className="list-panel" aria-label="Session List" ref={panelRef} style={phone ? undefined : { width: shownWidth }}>
       {children}
-      <ListPanelEdge
-        width={shownWidth}
-        maxWidth={listWidthLimit(windowWidth)}
-        onPreview={(next) => store.preview(next)}
-        onCommit={(next) => store.commit(next)}
-      />
+      {!phone && (
+        <ListPanelEdge
+          width={shownWidth}
+          maxWidth={listWidthLimit(windowWidth)}
+          onPreview={(next) => store.preview(next)}
+          onCommit={(next) => store.commit(next)}
+        />
+      )}
     </section>
   );
 }
@@ -101,6 +105,11 @@ function MainViewLayer({ state, children }: { state: 'shown' | 'entering' | 'lea
 export function AppLayout() {
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
   const [openIsExternal, setOpenIsExternal] = useState(false);
+  const phone = usePhoneLayout();
+  useVisibleHeight(phone);
+  // Phone layout only: the list covers the open session, which stays open.
+  const [listOverSession, setListOverSession] = useState(false);
+  const phoneView = openSessionId === null || listOverSession ? 'list' : 'session';
   const [choosingFolder, setChoosingFolder] = useState(false);
   const [namingProject, setNamingProject] = useState<Project | null>(null);
   const [resuming, setResuming] = useState(false);
@@ -142,10 +151,12 @@ export function AppLayout() {
     if (leftListId !== null) setOpenSessionId((current) => (current === leftListId ? null : current));
   }, [leftListId]);
   const openHosted = (sessionId: string) => {
+    setListOverSession(false);
     setOpenSessionId(sessionId);
     setOpenIsExternal(false);
   };
   const openFromList = (sessionId: string) => {
+    setListOverSession(false);
     setOpenSessionId(sessionId);
     setOpenIsExternal(sessions.find((session) => session.id === sessionId)?.external === true);
   };
@@ -170,11 +181,13 @@ export function AppLayout() {
   };
 
   const showSessions = () => {
+    setListOverSession(true);
     setSideView('sessions');
     setFocusRequest({ view: 'sessions' });
   };
 
   const showProjects = () => {
+    setListOverSession(true);
     setSideView('projects');
     setProjectsOpening((count) => count + 1);
     pageProjectListStore().load();
@@ -212,19 +225,35 @@ export function AppLayout() {
     }
   });
 
+  const onBackToList = phone ? () => setListOverSession(true) : undefined;
+
   const renderMainView = (view: MainView, current: boolean) => {
     if (view.kind === 'empty') return <EmptyState onNewSession={() => setChoosingFolder(true)} onResumeSession={() => setResuming(true)} />;
     const session = current ? openSummary : sessions.find((summary) => summary.id === view.sessionId);
     const focusRef = current ? mainViewRef : undefined;
     return view.kind === 'external' ? (
-      <ConversationView sessionId={view.sessionId} session={session} sessions={sessions} onResumed={openHosted} focusRef={focusRef} />
+      <ConversationView
+        sessionId={view.sessionId}
+        session={session}
+        sessions={sessions}
+        onResumed={openHosted}
+        onBackToList={onBackToList}
+        focusRef={focusRef}
+      />
     ) : (
-      <SessionView sessionId={view.sessionId} session={session} sessions={sessions} onLeaveTerminal={showSessions} focusRef={focusRef} />
+      <SessionView
+        sessionId={view.sessionId}
+        session={session}
+        sessions={sessions}
+        onLeaveTerminal={showSessions}
+        onBackToList={onBackToList}
+        focusRef={focusRef}
+      />
     );
   };
 
   return (
-    <div className="app">
+    <div className="app" data-phone-view={phone ? phoneView : undefined}>
       <TopBar
         planUsageOpen={showingPlanUsage}
         onTogglePlanUsage={() => setShowingPlanUsage((showing) => !showing)}
@@ -242,7 +271,7 @@ export function AppLayout() {
           newSessionRef={newSessionRef}
           shownView={sideView}
         />
-        <ListPanel panelRef={listPanelRef}>
+        <ListPanel panelRef={listPanelRef} phone={phone}>
           {sideView === 'projects' ? (
             <ProjectList key={projectsOpening} onChoose={setNamingProject} />
           ) : (

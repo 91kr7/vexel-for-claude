@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
-import { RefreshCwIcon } from '../icons/Icons';
+import { RefreshCwIcon, XIcon } from '../icons/Icons';
 import { useLeaving } from '../motion/ExitPresence';
 import type { SessionSummary } from '../sessions/live-session-store';
 import { ChangesTab } from './ChangesTab';
@@ -88,9 +88,11 @@ interface GitExplorerPanelProps {
   /** Asks the owner to read the repository again. */
   onRefresh?: () => void;
   sessions?: readonly SessionSummary[];
+  /** Given in the phone layout only: shows the close button. */
+  onClose?: () => void;
 }
 
-export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESSIONS }: GitExplorerPanelProps) {
+export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESSIONS, onClose }: GitExplorerPanelProps) {
   const repositories = lookup.status === 'repositories' ? lookup.repositories : NO_REPOSITORIES;
   const single = repositories.length === 1 ? repositories[0] : undefined;
   const errorMessage = lookup.status === 'error' ? lookup.message : single !== undefined && 'error' in single ? single.error : undefined;
@@ -156,6 +158,11 @@ export function GitExplorerPanel({ lookup, folder, onRefresh, sessions = NO_SESS
           <button type="button" className="session-search-button git-explorer-refresh" aria-label="Refresh" title="Refresh" onClick={refresh}>
             <RefreshCwIcon />
           </button>
+          {onClose && (
+            <button type="button" className="session-search-button" aria-label={`Close ${NAME}`} onClick={onClose}>
+              <XIcon />
+            </button>
+          )}
         </header>
       )}
       {showTabs && (

@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from 'react';
+import { ArrowLeftIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
 import type { SessionSummary } from './live-session-store';
 import { StateBadge } from './StateBadge';
@@ -36,14 +37,21 @@ interface SessionHeaderProps {
   leadingActions?: ReactNode;
   notice?: ReactNode;
   line?: string;
+  /** Given in the phone layout only. */
+  onBackToList?: () => void;
 }
 
-export function SessionHeader({ session, actions, leadingActions, notice, line }: SessionHeaderProps) {
+export function SessionHeader({ session, actions, leadingActions, notice, line, onBackToList }: SessionHeaderProps) {
   const name = session && folderNameOf(session.folder);
   const subtitle = session && (line ?? session.label);
   return (
     <header className="session-header">
       <div className="session-header-info">
+        {onBackToList && (
+          <button type="button" className="session-search-button session-header-back" aria-label="Back to the List" onClick={onBackToList}>
+            <ArrowLeftIcon />
+          </button>
+        )}
         {session && (
           <>
             <h2 className="session-header-name" title={name}>

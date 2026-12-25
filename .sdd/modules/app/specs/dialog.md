@@ -56,6 +56,11 @@ Focus:
 - a click on the backdrop does not move the focus out of the dialog.
 - on close, or when it starts to leave → the focus goes back to the element that had it before the dialog opened, if that element is still on the page.
 
+Phone layout (PhoneLayout):
+- the backdrop has the visible height (VisibleHeight) and a padding of 8, plus the safe areas. The frame takes its full width.
+- the body scrolls when the content does not fit. The header and the footer stay on screen, also with the on-screen keyboard open.
+- "[Esc]" and the footer buttons are 44 high.
+
 ## Rules and invariants
 
 - Mount → the dialog sits at the end of the page body, wherever the caller renders it. No text, spacing or layout style of the caller reaches it: the header, body and footer spacing above holds in every dialog, nested ones included (e.g. inside Settings), and the backdrop always covers the whole window. Long text wraps inside the body; no text or button crosses the frame border.
@@ -73,7 +78,7 @@ Focus:
 - IconSet (`TriangleAlertIcon`, `attn` warning)
 - ProgressIndicator (`Spinner`)
 - ThemeTokens, WebEntry (surface and button classes)
-- MotionTokens, ExitPresence (`useLeaving`)
+- MotionTokens, ExitPresence (`useLeaving`), PhoneLayout, VisibleHeight
 
 ## Requirements served
 
@@ -87,3 +92,4 @@ Focus:
 - `plan-ui_transitions/REQ-1`, `plan-ui_transitions/REQ-2`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-27`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-5`, `plan-popup_glass/REQ-8`, `plan-popup_glass/REQ-9`, `plan-popup_glass/REQ-10`, `plan-popup_glass/REQ-11`, `plan-popup_glass/REQ-12`, `plan-popup_glass/REQ-13`
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-11`
+- `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`

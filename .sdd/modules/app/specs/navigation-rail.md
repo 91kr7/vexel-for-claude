@@ -39,6 +39,11 @@ Actions:
 - click on "Settings" → `onOpenSettings()`.
 - click on "Log Out" → `onLogOut()`.
 
+Phone layout (PhoneLayout):
+- a bar at the bottom of the page, with a 1 px line above it, over the home bar of the iPhone. AppLayout hides it while a session is on screen.
+- the same buttons in one row, "Log Out" included, 44 × 44 px each with 20 px icons. No divider and no tooltip.
+- the accent bar of the active button is on the top edge of the bar.
+
 ## Rules and invariants
 
 - The icons are decorative. The accessible names are "New Claude Code Session", "Sessions", "Projects", "Resume" and "Settings".
@@ -46,7 +51,7 @@ Actions:
 
 ## Dependencies
 
-- IconSet (`PlusIcon`, `TerminalIcon`, `FolderIcon`, `HistoryIcon`, `LogOutIcon`), SettingsButton, ThemeTokens
+- IconSet (`PlusIcon`, `TerminalIcon`, `FolderIcon`, `HistoryIcon`, `LogOutIcon`), SettingsButton, ThemeTokens, PhoneLayout
 
 ## Requirements served
 
@@ -57,4 +62,4 @@ Actions:
 - `plan-settings_dialog/REQ-1`, `plan-settings_dialog/REQ-2`, `plan-settings_dialog/REQ-4`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-9`, `plan-dark_blue_theme/REQ-10`, `plan-dark_blue_theme/REQ-11`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-10`
-- `plan-remote_access/REQ-32`
+- `plan-remote_access/REQ-32`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-44`

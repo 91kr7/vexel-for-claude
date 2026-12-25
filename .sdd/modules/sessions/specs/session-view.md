@@ -22,6 +22,7 @@ Props:
   - a new `sessionId` closes the search box, with its text and its count.
 - `sessions` → optional, the session list of LiveSessionStore, passed to the GitExplorerPanel.
 - `onLeaveTerminal()` → called when the user presses the keys of the terminal row "Focus the list" (Ctrl+Shift+L by default) in the terminal.
+- `onBackToList()` → optional, given in the phone layout only. Passed to the SessionHeader. With it the view has its phone parts.
 - `focusRef` → optional. Gets `{ focus() }`: puts the keyboard focus in the terminal. Before the terminal opens it does nothing.
 - `session` → `{ folder, label, state, usage? }` of the session, optional. It goes to the SessionHeader and the SessionFooter, and its `state` and folder name to StopSessionButton. A change of `session` does not reconnect the terminal.
 
@@ -108,6 +109,15 @@ Actions:
 - the cell size changes while the panel keeps its size (a new device pixel ratio: another screen or a new system scale; a font load that ends after the terminal opened) → the terminal measures its cells again and fits the panel. It sends a `resize` only if its rows or columns changed.
 - during the cross-fade of a session switch (AppLayout) → both views keep the size of the main area, so the rows and columns of neither session change. The leaving view keeps its connection and sends no `resize`. The new view opens only its own connection and sends its `resize` when it connects, as on any open. A fit skipped during the fade runs once when it ends; it sends a `resize` only if its rows or columns changed. The focus rules of an open stay the same: the new terminal takes the focus when it opens.
 
+Phone layout (PhoneLayout):
+- the TerminalKeyBar between the terminal panel and the footer, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens.
+- the gap and the padding of the terminal panel are 4 px.
+- the terminal does not take the focus when it opens: a tap on it gives the focus and opens the on-screen keyboard.
+- the page gets lower when the keyboard opens (VisibleHeight) → the terminal fits the new box, and the cursor row stays on screen.
+- the field of the terminal has autocorrection, automatic capitals, spelling check and suggestions off. Each typed text reaches the session once.
+- a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
+- the GitExplorerPanel and the TurnPanel cover the terminal and the key bar, each with its close button. The terminal keeps its size.
+
 ## Rules and invariants
 
 - Human decision (`plan-claude_sessions_client-ui_redesign/REQ-4`): one key combination moves the focus from the terminal to the sidebar. Its on-screen hint was removed by human decision (2026-11-07). Claude Code needs Tab, Shift+Tab and Esc, so the terminal keeps them.
@@ -129,6 +139,8 @@ Actions:
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
+- TerminalKeyBar
+- PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, Avatar (`folderNameOf`)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
 - TurnPanelButton, TurnPanel (module activity)
@@ -157,4 +169,4 @@ Actions:
 - `plan-terminal_overflow/REQ-1` to `plan-terminal_overflow/REQ-10`
 - `plan-terminal_clip/REQ-1` to `plan-terminal_clip/REQ-12`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
-- `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`
+- `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-43`, `plan-remote_access/REQ-44`

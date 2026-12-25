@@ -19,10 +19,12 @@ interface ConversationViewProps {
   session?: SessionHeaderSummary;
   sessions?: readonly SessionSummary[];
   onResumed: (id: string) => void;
+  /** Given in the phone layout only. */
+  onBackToList?: () => void;
   focusRef?: Ref<{ focus(): void }>;
 }
 
-export function ConversationView({ sessionId, session, sessions, onResumed, focusRef }: ConversationViewProps) {
+export function ConversationView({ sessionId, session, sessions, onResumed, onBackToList, focusRef }: ConversationViewProps) {
   const apiPath = `/api/external-sessions/${encodeURIComponent(sessionId)}`;
   const [gitRevision, setGitRevision] = useState(0);
   const repository = useRepositoryLookup(session?.folder, gitRevision);
@@ -42,10 +44,13 @@ export function ConversationView({ sessionId, session, sessions, onResumed, focu
     setTurnOpen(!turnOpen);
   };
 
+  const phone = onBackToList !== undefined;
+
   return (
     <div className="conversation-view">
       <SessionHeader
         session={session}
+        onBackToList={onBackToList}
         actions={
           <>
             <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />
@@ -63,9 +68,17 @@ export function ConversationView({ sessionId, session, sessions, onResumed, focu
       <div className="session-workspace">
         <ConversationBody streamPath={`${apiPath}/conversation`} contentPath={`${apiPath}/items`} focusRef={focusRef} />
         <ExitPresence>
-          {gitShown && <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} />}
+          {gitShown && (
+            <GitExplorerPanel
+              lookup={repository}
+              folder={session?.folder}
+              onRefresh={refreshGit}
+              sessions={sessions}
+              onClose={phone ? toggleGit : undefined}
+            />
+          )}
         </ExitPresence>
-        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} />}</ExitPresence>
+        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={phone ? toggleTurn : undefined} />}</ExitPresence>
       </div>
       <SessionFooter session={session} lead="Open in Another Terminal · " />
     </div>

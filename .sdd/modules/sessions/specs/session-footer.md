@@ -22,6 +22,10 @@ Shows:
 - `end` at the right end of the row.
 - without `session` → no place, no lead and no figures. `end` still shows.
 
+Phone layout (PhoneLayout):
+- 36 px high, plus the safe area of the home bar below.
+- when the row is too narrow, the place shrinks first, down to 72 px. Then the figures scroll sideways inside themselves. `end` is always whole.
+
 ## Rules and invariants
 
 - The footer never wraps, never shrinks and is never higher than 32 px, so the area above it keeps its height.
@@ -30,9 +34,10 @@ Shows:
 ## Dependencies
 
 - SessionFigures
-- ThemeTokens, WebEntry (module app)
+- ThemeTokens, WebEntry, PhoneLayout (module app)
 
 ## Requirements served
 
 - `plan-session_list_width/REQ-19`, `plan-session_list_width/REQ-20`, `plan-session_list_width/REQ-21`, `plan-session_list_width/REQ-25`, `plan-session_list_width/REQ-28`, `plan-session_list_width/REQ-29`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-12`
+- `plan-remote_access/REQ-41`

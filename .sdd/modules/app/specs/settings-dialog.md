@@ -55,6 +55,10 @@ Motion (MotionTokens):
 - the effect blocks no input: arrows, Home, End and Tab move on at once while it plays; quick presses end on the last menu chosen, with its item focused.
 - reduced motion → no effect: the new panel shows at once.
 
+Phone layout (PhoneLayout):
+- the frame has the full height that Dialog allows.
+- the menu is one row above the panel, in the same order, with items 44 px high. It scrolls sideways inside itself. It has `aria-orientation="horizontal"`, and the Right and Left arrows take the place of Down and Up.
+
 ## Rules and invariants
 
 - the popup has `aria-modal="true"`, so useShortcutKeys runs no shortcut while it is open, Alt+S included.
@@ -64,7 +68,7 @@ Motion (MotionTokens):
 
 ## Dependencies
 
-- Dialog, MotionTokens, ThemeSection, LookSection, ShortcutsSection, UpdatesSection, ProcessesSection (module processes), RemoteAccessSection (module remote), SoundSection, RemoteNotificationSection, useDesktopBridge (`isDesktopWindow`), ThemeStore, LookStore, useShortcutKeys (reads `aria-modal`), ThemeTokens, Windows11Look, ListStyles
+- Dialog, MotionTokens, ThemeSection, LookSection, ShortcutsSection, UpdatesSection, ProcessesSection (module processes), RemoteAccessSection (module remote), SoundSection, RemoteNotificationSection, useDesktopBridge (`isDesktopWindow`), ThemeStore, LookStore, useShortcutKeys (reads `aria-modal`), ThemeTokens, Windows11Look, ListStyles, PhoneLayout
 
 ## Requirements served
 
@@ -76,3 +80,4 @@ Motion (MotionTokens):
 - `plan-ui_transitions/REQ-24`, `plan-ui_transitions/REQ-25`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-28`, `plan-ui_transitions/REQ-31`, `plan-ui_transitions/REQ-32`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-5`, `plan-popup_glass/REQ-9`
 - `plan-remote_access/REQ-1`, `plan-remote_access/REQ-13`
+- `plan-remote_access/REQ-44`

@@ -82,6 +82,17 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 - `open-shortcut-settings` (Alt+S) → opens the SettingsDialog on the "Shortcuts" menu. With the popup open, Alt+S does nothing (useShortcutKeys).
 - `session-command` (Alt+E, Alt+R, Alt+Shift+Q, Alt+Shift+W) → sent to ShortcutChannel. The component that owns the action runs it; with no owner on the page, nothing happens.
 
+Phone layout (PhoneLayout), in place of the frame above:
+- one view at a time: the list view or the session view. `data-phone-view` on the page root says which one (`list` or `session`). On the PC the attribute is absent.
+- the list view → the TopBar, the list panel at full width with no ListPanelEdge, and the NavigationRail as a bar at the bottom. It shows at page load and whenever no session is open. So the EmptyState never shows.
+- the session view → the SessionView or the ConversationView takes the page. The TopBar, the list panel and the rail are hidden.
+- a session that becomes the open one, from any place, or a tap on the entry of the open session → the session view.
+- "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
+- a change of view plays no cross-fade.
+- the snackbar → a row at the top of the page, above the view: it covers nothing. Its text is one line, cut with "…". While the on-screen keyboard is open it is hidden.
+- the toast → under the top bar. It takes no tap.
+- the page height follows VisibleHeight.
+
 ## Rules and invariants
 
 - the top bar, the rail and the head of the list panel stay in place. Only the SessionList, or the rows of the ProjectList, scroll when they do not fit.
@@ -98,7 +109,7 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 
 - TopBar, SettingsDialog, PlanUsagePopover, PlanUsageStore, NewerVersionNotice, useNewerVersion, NavigationRail, NeedsInputSnackbar, EmptyState, WebEntry, ExitPresence (`motionDurationMs`), MotionTokens, useDesktopBridge, useNeedsInputSound, ListWidthStore, ListPanelEdge
 - useShortcutKeys, ShortcutMap, ShortcutChannel, ShortMessageToast, ThemeStore
-- ExitPresence
+- ExitPresence, PhoneLayout, VisibleHeight
 - FolderChooser, ProjectList, ProjectListStore, SessionNameDialog (module folders)
 - ResumeDialog (module history)
 - SessionView, SessionList, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
@@ -127,4 +138,4 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 - `plan-settings_dialog/REQ-1`, `plan-settings_dialog/REQ-4`, `plan-settings_dialog/REQ-9`, `plan-settings_dialog/REQ-18`, `plan-settings_dialog/REQ-24`, `plan-settings_dialog/REQ-25`, `plan-settings_dialog/REQ-49`, `plan-settings_dialog/REQ-53`
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-16`
 - `plan-input_sound/REQ-1`
-- `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`
+- `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`

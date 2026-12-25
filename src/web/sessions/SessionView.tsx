@@ -14,6 +14,7 @@ import { GitExplorerButton } from '../git/GitExplorerButton';
 import { GitExplorerPanel } from '../git/GitExplorerPanel';
 import { ExitPresence } from '../motion/ExitPresence';
 import { useRepositoryLookup } from '../git/repository-lookup-store';
+import { isPhoneLayout } from '../phone-layout';
 import { onWake } from '../remote/wake-signal';
 import { CirclePauseIcon, SearchIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
@@ -25,6 +26,8 @@ import { SessionHeader, type SessionHeaderSummary } from './SessionHeader';
 import { StopSessionButton } from './StopSessionButton';
 import { pageTerminalFontSizeStore, useTerminalFontSize } from './terminal-font-size-store';
 import { pageThemeStore } from '../theme/theme-store';
+import { TerminalKeyBar } from './TerminalKeyBar';
+import { scrollOnSwipe } from './terminal-swipe';
 import { TerminalSearchBox, type TerminalSearchResults } from './TerminalSearchBox';
 import { TerminalZoomControls } from './TerminalZoomControls';
 import { loadWebAddressLinks } from './web-address-links';
@@ -48,6 +51,8 @@ interface SessionViewProps {
   session?: SessionHeaderSummary;
   sessions?: readonly SessionSummary[];
   onLeaveTerminal: () => void;
+  /** Given in the phone layout only. */
+  onBackToList?: () => void;
   focusRef?: Ref<{ focus(): void }>;
 }
 
@@ -217,7 +222,8 @@ function fittedSize(terminal: Terminal, panel: Element): { cols: number; rows: n
   };
 }
 
-export function SessionView({ sessionId, session, sessions, onLeaveTerminal, focusRef }: SessionViewProps) {
+export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onBackToList, focusRef }: SessionViewProps) {
+  const phone = onBackToList !== undefined;
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
@@ -312,6 +318,8 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
       setSearchResults({ index: resultIndex, total: resultCount }),
     );
     terminal.open(container);
+    // xterm.js turns the autocorrection and the automatic capitals off by itself.
+    if (isPhoneLayout()) terminal.textarea?.setAttribute('autocomplete', 'off');
     measureGlyphsExactly(terminal);
     fit();
     terminalRef.current = terminal;
@@ -319,6 +327,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
 
     const listeners = new AbortController();
     const { signal } = listeners;
+    scrollOnSwipe(terminal, container, signal);
     let socket: WebSocket;
     let connection: AbortController;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -460,7 +469,8 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
       terminal.options.minimumContrastRatio = minimumContrastRatio();
       if (searchRef.current) searchRef.current.options = searchOptions(container);
     });
-    terminal.focus();
+    // On a phone the focus belongs to a tap: it opens the on-screen keyboard.
+    if (!isPhoneLayout()) terminal.focus();
 
     return () => {
       listeners.abort();
@@ -559,6 +569,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
     <div className="session-view">
       <SessionHeader
         session={session}
+        onBackToList={onBackToList}
         leadingActions={
           <>
             <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />
@@ -613,10 +624,24 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, foc
             </div>
           )}
         </div>
+        {phone && session?.state !== 'ended' && (
+          <TerminalKeyBar
+            applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
+            onKey={(data) => terminalRef.current?.input(data)}
+          />
+        )}
         <ExitPresence>
-          {gitShown && <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} />}
+          {gitShown && (
+            <GitExplorerPanel
+              lookup={repository}
+              folder={session?.folder}
+              onRefresh={refreshGit}
+              sessions={sessions}
+              onClose={phone ? toggleGit : undefined}
+            />
+          )}
         </ExitPresence>
-        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} />}</ExitPresence>
+        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={phone ? toggleTurn : undefined} />}</ExitPresence>
       </div>
       {linkTooltip && (
         <div className="terminal-link-tooltip vx-popup-glass" role="tooltip" style={{ left: linkTooltip.left, top: linkTooltip.top }}>

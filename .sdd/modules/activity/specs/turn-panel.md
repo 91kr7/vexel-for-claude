@@ -15,9 +15,10 @@ Description:
 
 Props:
 - `sessionId` → the hosted or external session. The panel reads its tree with `useTurn(sessionId)`.
+- `onClose()` → optional, given in the phone layout only. It shows the button "Close Subagents" at the right end of the header.
 
 Shows:
-- a 40 px header → the title "Subagents" (12/16 px, weight 600), and nothing else: no status chip.
+- a 40 px header → the title "Subagents" (12/16 px, weight 600), and nothing else, except "Close Subagents" with `onClose`: no status chip.
 - below the header, filling the rest of the height:
   - `loading` → a compact AreaState `loading` "Loading…".
   - `unavailable` → a compact AreaState `error` "Subagents not available.".
@@ -35,6 +36,10 @@ Motion (MotionTokens), as the GitExplorerPanel:
 - leaving (`useLeaving()` of ExitPresence is `true`) → it slides out to the right edge. The leaving panel takes no pointer input and is hidden from assistive technologies (`aria-hidden`).
 - reduced motion → no slide.
 
+Phone layout (PhoneLayout), as the GitExplorerPanel:
+- the panel covers the whole session content, with no minimum width. It slides over the content, which keeps its size.
+- "Close Subagents" → `onClose()`. It is 44 × 44 px.
+
 ## Rules and invariants
 
 - Each mount opens a new socket: nothing is kept from a previous opening of the panel. A new mount shows the tree, with no conversation open.
@@ -44,10 +49,11 @@ Motion (MotionTokens), as the GitExplorerPanel:
 ## Dependencies
 
 - useTurn, TurnTreeView, SubagentConversation
-- AreaState, ExitPresence (`useLeaving`), MotionTokens, ThemeTokens (module app)
+- AreaState, ExitPresence (`useLeaving`), MotionTokens, ThemeTokens, PhoneLayout, IconSet (module app)
 
 ## Requirements served
 
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-47`, `plan-session_activity/REQ-48`
 - `plan-session_activity/REQ-49`, `plan-session_activity/REQ-53`, `plan-session_activity/REQ-54`, `plan-session_activity/REQ-55`
 - `plan-subagent_panel/REQ-15`, `plan-subagent_panel/REQ-19`, `plan-subagent_panel/REQ-20`, `plan-subagent_panel/REQ-21`, `plan-subagent_panel/REQ-22`
+- `plan-remote_access/REQ-44`

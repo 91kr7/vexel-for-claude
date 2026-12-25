@@ -18,6 +18,7 @@ Props:
 - `folder` → optional, the project folder of the session; the repository filter is kept per folder (useRepositoryFilter).
 - `onRefresh()` → optional. Called at each refresh, so the owner reads the repository again.
 - `sessions` → optional, the session list of LiveSessionStore (module sessions), for the turn-end refresh. Without it, no turn-end refresh.
+- `onClose()` → optional, given in the phone layout only. It shows the button "Close Git Explorer" after "Refresh".
 
 Shows:
 - with one repository → a 40 px header:
@@ -51,6 +52,10 @@ Motion (MotionTokens):
 - tab change → the tab panel that shows fades in with a 4 px rise (enter duration and easing); the hidden one goes at once, so two panels never show together. Each later change plays it again. No effect on the panel shown at open, nor on a click on the selected tab. The tabs and the new panel take clicks and keys during the effect.
 - reduced motion → no slide and no tab effect: everything appears and goes at once.
 
+Phone layout (PhoneLayout):
+- the panel covers the whole session content, with no minimum width. It slides over the content, which keeps its size.
+- "Close Git Explorer" → `onClose()`. It and "Refresh" are 44 × 44 px.
+
 During a refresh:
 - each tab keeps what it shows until its new answer arrives, then shows the new content in one step. "Load more" reads "Loading…" and is disabled until the first history page answers.
 - the open diff of "Changes" and the open commit of "History" follow the rules of ChangesTab and HistoryTab.
@@ -64,7 +69,7 @@ During a refresh:
 ## Dependencies
 
 - useRepositoryLookup, useRepositoryFilter, RepositoryList, repositoryColor, useChanges, ChangesTab, useHistory, HistoryTab, useTurnEndSignal
-- ErrorMessage, ProgressIndicator, IconSet, MotionTokens, ExitPresence (`useLeaving`) (module app)
+- ErrorMessage, ProgressIndicator, IconSet, MotionTokens, ExitPresence (`useLeaving`), PhoneLayout (module app)
 
 ## Requirements served
 
@@ -72,3 +77,4 @@ During a refresh:
 - `plan-multi_repo_workspace/REQ-7`, `plan-multi_repo_workspace/REQ-8`, `plan-multi_repo_workspace/REQ-11`, `plan-multi_repo_workspace/REQ-13`, `plan-multi_repo_workspace/REQ-14`, `plan-multi_repo_workspace/REQ-19`, `plan-multi_repo_workspace/REQ-20`, `plan-multi_repo_workspace/REQ-21`, `plan-multi_repo_workspace/REQ-22`, `plan-multi_repo_workspace/REQ-23`, `plan-multi_repo_workspace/REQ-26`, `plan-multi_repo_workspace/REQ-28`, `plan-multi_repo_workspace/REQ-29`, `plan-multi_repo_workspace/REQ-30`, `plan-multi_repo_workspace/REQ-31`
 - `plan-dark_blue_theme/REQ-3`
 - `plan-ui_transitions/REQ-5`, `plan-ui_transitions/REQ-6`, `plan-ui_transitions/REQ-23`, `plan-ui_transitions/REQ-25`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-27`, `plan-ui_transitions/REQ-28`, `plan-ui_transitions/REQ-31`, `plan-ui_transitions/REQ-32`
+- `plan-remote_access/REQ-44`
