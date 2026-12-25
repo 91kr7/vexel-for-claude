@@ -16,3 +16,5 @@
 | 2026-12-25 | dev | branch | human decision | `feat/android_install` opens from `feat/remote_access`, not from `main`: the human wants the app before the merge |
 | 2026-12-25 | dev | `README.md` "nothing but a login page" | decided | No longer exact: the developer of the next batch corrects the sentence |
 | 2026-12-25 | dev | G4 installation | pass | INT-1..6 done, diff and icons reviewed, four exact public `GET` entries, typecheck and page build re-run green |
+| 2026-12-25 | test | G5 installation | pass | Only test files changed, no disabled test; 395 unit and 26 e2e passed; the installation on a real phone is left to the human |
+| 2026-12-25 | test | try on the phone | human decision | The human allowed a rebuild of `dist/web` and a restart of their Vexel after these tests |

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Tests of plan-remote_access, batches remote-access-settings, certificate, remote-use and any-router-port: RemoteAccessSection spec. A fake backend answers the calls.
+// Tests of plan-remote_access and plan-android_install: RemoteAccessSection spec. A fake backend answers the calls.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RemoteAccessSection } from './RemoteAccessSection';
 import { mount, run, unmountAll } from './settings-test-support';
@@ -352,7 +352,7 @@ describe('RemoteAccessSection: the port and the router', () => {
 });
 
 describe('RemoteAccessSection: the certificate', () => {
-  const REPEAT = 'Create a new one, save it and repeat the steps below. The iPhone can connect again only after these steps.';
+  const REPEAT = 'Create a new one, save it and repeat the steps below. An iPhone or an Android phone can connect again only after these steps.';
   const NOTICES = [
     ['ending', 'The certificate ends in less than 30 days.', true],
     ['expired', 'The certificate has expired.', false],
@@ -377,20 +377,41 @@ describe('RemoteAccessSection: the certificate', () => {
     expect(section.create()).toBeUndefined();
   });
 
-  // plan-remote_access/REQ-22
-  it('always shows the four trust steps as a numbered list', async () => {
+  // plan-remote_access/REQ-22, plan-android_install/REQ-8, REQ-9
+  it('always shows the steps of each phone as a numbered list with its name', async () => {
     const section = start();
-    const steps = () => [...section.host.querySelectorAll('ol > li')].map((step) => step.textContent?.trim());
-    const expected = [
+    const steps = () =>
+      [...section.host.querySelectorAll('ol')].map((list) => [
+        section.host.querySelector(`[id="${list.getAttribute('aria-labelledby')}"]`)?.textContent?.trim(),
+        [...list.children].map((step) => step.textContent?.trim()),
+      ]);
+    const iPhone = [
       'Send the file to the iPhone, for example with AirDrop or by email.',
       'Open the file on the iPhone and allow the profile download.',
       'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
       'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
     ];
+    const android = [
+      'Send the file to the Android phone, for example by email.',
+      'Open the Android settings, search for "CA certificate", choose to install a CA certificate and select the file.',
+      'Open the address of Vexel in Chrome.',
+      'Open the menu of Chrome, choose "Install app" or "Add to Home screen", and confirm the installation.',
+    ];
+    const expected = [
+      ['iPhone', iPhone],
+      ['Android', android],
+    ];
     expect(steps()).toEqual(expected);
     await section.calls[0]!.answer(200, SAVED);
     expect(steps()).toEqual(expected);
-    expect([...section.host.querySelectorAll('h3, h4, h5')].map((heading) => heading.textContent?.trim())).toContain('Certificate for the iPhone');
+    expect([...section.host.querySelectorAll('h3, h4, h5')].map((heading) => heading.textContent?.trim())).toContain('Certificate for iPhone and Android');
+  });
+
+  // plan-android_install/REQ-10
+  it.each(['ending', 'expired', 'unreadable', undefined])('says nothing about port 443 with the certificate notice %s', async (certificateNotice) => {
+    const section = await show({ ...SAVED, certificateNotice });
+    expect(section.host.textContent).toContain('Install app');
+    expect(section.host.textContent).not.toMatch(/443(?<!8443)/);
   });
 
   // plan-remote_access/REQ-25

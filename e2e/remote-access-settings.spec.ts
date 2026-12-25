@@ -235,14 +235,20 @@ test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and "C
   await expect(panel(page).getByText('Save your changes before you turn on remote access.')).toBeVisible();
 });
 
-// Scenarios "The user saves the certificate and trusts it on the iPhone", "A new public address needs no new trust step"
+// Scenarios "The user saves the certificate and trusts it on the iPhone", "A new public address needs no new trust step", plan-android_install "The section explains both phones"
 test('REQ-20, REQ-21, REQ-22, REQ-24: the user saves the certificate once, and a client that trusts only it opens each address', async ({ page }) => {
   await openRemoteAccess(page);
-  await expect(panel(page).getByRole('listitem')).toHaveText([
+  await expect(panel(page).getByRole('list', { name: 'iPhone', exact: true }).getByRole('listitem')).toHaveText([
     'Send the file to the iPhone, for example with AirDrop or by email.',
     'Open the file on the iPhone and allow the profile download.',
     'Open Settings → General → VPN & Device Management, choose the Vexel for Claude profile and tap Install.',
     'Open Settings → General → About → Certificate Trust Settings and turn on Vexel for Claude.',
+  ]);
+  await expect(panel(page).getByRole('list', { name: 'Android', exact: true }).getByRole('listitem')).toHaveText([
+    'Send the file to the Android phone, for example by email.',
+    'Open the Android settings, search for "CA certificate", choose to install a CA certificate and select the file.',
+    'Open the address of Vexel in Chrome.',
+    'Open the menu of Chrome, choose "Install app" or "Add to Home screen", and confirm the installation.',
   ]);
   const file = await saveCertificate(page);
   expect(new X509Certificate(file).subject).toContain('CN=Vexel for Claude');

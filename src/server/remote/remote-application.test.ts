@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches login, disconnection and any-router-port: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
+// Tests of plan-remote_access and plan-android_install: RemoteGate, LoginRoute, InstallInformation, AccessKindRoute and RemoteApplication specs, from the outside on a
 // real RemoteListener on 127.0.0.1, with the real list of the application routes and a clock that the test sets.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
@@ -32,6 +32,7 @@ const LOCAL_CLAIMS = {
 };
 const { host: _localHost, ...LOCAL_CLAIMS_WITHOUT_HOST } = LOCAL_CLAIMS;
 const SECRET = 'session data of the PC';
+const PUBLIC_FILES = ['/manifest.webmanifest', '/app-icon-192.png', '/app-icon-512.png', '/app-icon-maskable-512.png'];
 
 let dataDir: string;
 let webRoot: string;
@@ -168,14 +169,14 @@ async function raw(bytes: string, quietMs = 1500): Promise<{ text: string; close
 }
 
 describe('every remote route needs a login', { timeout: 120_000 }, () => {
-  // plan-remote_access/REQ-27, REQ-12, REQ-31: fails for a new route that is open
+  // plan-remote_access/REQ-27, REQ-12, REQ-31, plan-android_install/REQ-6: fails for a new route that is open
   it('refuses each registered route with no login, with a wrong token and with an expired token', async () => {
     const expired = logins.create();
     time += LOGIN_MS;
     await open();
-    const open4 = new Set(['GET /login', 'GET /login.css', 'GET /login.js', 'POST /api/login']);
+    const openRequests = new Set(['GET /login', 'GET /login.css', 'GET /login.js', 'POST /api/login', ...PUBLIC_FILES.map((url) => `GET ${url}`)]);
     const listed = routes.map(({ method, url }) => `${method} ${url}`);
-    expect(listed).toEqual(expect.arrayContaining([...open4, 'GET /api/sessions', 'POST /api/sessions', 'GET /api/access-kind', 'POST /api/logout', 'GET /api/sessions/events']));
+    expect(listed).toEqual(expect.arrayContaining([...openRequests, 'GET /api/sessions', 'POST /api/sessions', 'GET /api/access-kind', 'POST /api/logout', 'GET /api/sessions/events']));
     expect(listed.length).toBeGreaterThan(35);
 
     const states: [string, Record<string, string>][] = [
@@ -184,7 +185,7 @@ describe('every remote route needs a login', { timeout: 120_000 }, () => {
       ['an expired token', { cookie: cookie(expired) }],
     ];
     for (const { method, url } of routes) {
-      if (open4.has(`${method} ${url}`)) continue;
+      if (openRequests.has(`${method} ${url}`)) continue;
       const target = url.replace(/:\w+/g, 'x').replace('*', 'index.html');
       for (const [state, headers] of states) {
         const label = `${method} ${target} with ${state}`;
@@ -862,7 +863,7 @@ describe('the answers', { timeout: 60_000 }, () => {
     expect(answers['404, asset'].status).toBe(404);
   });
 
-  // plan-remote_access/REQ-27: decision "Login page"
+  // plan-remote_access/REQ-27: decision "Login page"; plan-android_install/REQ-1: it declares the manifest
   it('the login page gives its own files only, and shows no version, folder or other site', async () => {
     await open();
     const page = await ask('GET', '/login', { headers: HTML });
@@ -875,7 +876,92 @@ describe('the answers', { timeout: 60_000 }, () => {
       expect(body).not.toMatch(/https?:\/\/|url\(|@import/);
     }
     const linked = [...page.body.matchAll(/(?:src|href|action)="([^"]*)"/g)].map((match) => match[1]!);
-    expect(linked.sort()).toEqual(['/api/login', '/login.css', '/login.js']);
+    expect(linked.sort()).toEqual(['/api/login', '/login.css', '/login.js', '/manifest.webmanifest']);
+    expect(page.body).toMatch(/<link rel="manifest" href="\/manifest\.webmanifest"/);
+  });
+
+  // plan-android_install decision "Login page policy"
+  it('the login page loads only its own script, style, manifest, images and requests', async () => {
+    await open();
+    const policy = String((await ask('GET', '/login')).headers['content-security-policy']);
+    const directives = Object.fromEntries(policy.split(';').map((part) => part.trim().split(/ (.*)/).slice(0, 2)) as [string, string][]);
+    const sources = Object.fromEntries(Object.entries(directives).filter(([name]) => name.endsWith('-src')));
+    expect(sources).toEqual({
+      'default-src': "'none'",
+      'script-src': "'self'",
+      'style-src': "'self'",
+      'connect-src': "'self'",
+      'manifest-src': "'self'",
+      'img-src': "'self'",
+    });
+  });
+});
+
+describe('InstallInformation', { timeout: 120_000 }, () => {
+  // plan-android_install/REQ-2, REQ-3, REQ-4, REQ-18: decisions "Manifest", "Names", "Start address", "Colours"
+  it('gives the manifest with no login', async () => {
+    await open();
+    const answer = await ask('GET', '/manifest.webmanifest');
+    expect([answer.status, answer.headers['content-type']]).toEqual([200, expect.stringMatching(/^application\/manifest\+json/)]);
+    const manifest = JSON.parse(answer.body) as { start_url: string; scope: string; icons: { src: string; sizes: string; type: string; purpose: string }[] };
+    expect(manifest).toMatchObject({
+      name: 'Vexel for Claude',
+      short_name: 'Vexel',
+      display: 'standalone',
+      background_color: '#12151e',
+      theme_color: '#12151e',
+    });
+    const icons = manifest.icons.map(({ src, ...icon }) => ({ ...icon, path: new URL(src, 'https://a.example:9443/manifest.webmanifest').pathname }));
+    expect(icons).toEqual([
+      { path: '/app-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { path: '/app-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { path: '/app-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ]);
+    const base = 'https://a.example:9443/manifest.webmanifest';
+    expect([new URL(manifest.start_url, base).href, new URL(manifest.scope, base).href]).toEqual(['https://a.example:9443/', 'https://a.example:9443/']);
+    for (const address of [manifest.start_url, manifest.scope, ...manifest.icons.map(({ src }) => src)]) expect(address, 'relative').not.toMatch(/^[a-z]+:|^\//i);
+  });
+
+  // plan-android_install/REQ-2: decision "Icons"
+  it.each([
+    ['/app-icon-192.png', 192],
+    ['/app-icon-512.png', 512],
+    ['/app-icon-maskable-512.png', 512],
+  ])('gives %s with no login, as a square PNG of %d px', async (url, side) => {
+    await open();
+    const response = await ask('GET', url);
+    expect([response.status, response.headers['content-type']]).toEqual([200, 'image/png']);
+    const png = await readFile(new URL(`./app-icons${url}`, import.meta.url));
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([side, side]);
+    expect(Number(response.headers['content-length'])).toBe(png.length);
+  });
+
+  // plan-android_install/REQ-6: only the exact method and address are open
+  it.each(PUBLIC_FILES)('opens nothing next to %s', async (url) => {
+    await open();
+    const near = [`${url}?`, `${url}?x=1`, `${url}/`, `/${url}`, url.toUpperCase(), url.replace(/[a-z]/, (letter) => `%${letter.charCodeAt(0).toString(16)}`), `/.${url}`, `${url}/../index.html`, `${url};x`, `/app-icons${url}`];
+    for (const address of near) {
+      const answer = await ask('GET', address);
+      expect([answer.status, answer.body], address).toEqual([401, '{"error":"login_required"}']);
+    }
+    for (const method of ['HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS']) expect((await ask(method, url)).status, method).toBe(401);
+    expect(handled).toEqual([]);
+  });
+
+  // plan-android_install/REQ-7
+  it('gives the same answer with and without a login, with no version, session, folder or cookie', async () => {
+    await open();
+    const token = tokenOf(await enter());
+    const { version } = JSON.parse(await readFile(new URL('../../../package.json', import.meta.url), 'utf8')) as { version: string };
+    for (const url of PUBLIC_FILES) {
+      const answer = await ask('GET', url);
+      expect((await ask('GET', url, { token })).body, url).toBe(answer.body);
+      const shown = answer.body + JSON.stringify(answer.headers);
+      for (const text of [version, process.cwd(), dataDir, 'anna', SECRET]) expect(shown, url).not.toContain(text);
+      expect(answer.headers['set-cookie'], url).toBeUndefined();
+    }
+    expect(serviceCalls).toEqual([]);
   });
 });
 
