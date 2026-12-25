@@ -1,0 +1,16 @@
+# Gates — android_install
+
+| Date | Phase | Gate | Verdict | Reason |
+|------|-------|------|---------|--------|
+| 2026-12-25 | analysis | question analyst type | decided | Evolution: `remote_access.md` does not cover the installation |
+| 2026-12-25 | analysis | question analyst kind of app | decided | Installed from the browser, own icon, no browser bars; no separate APK. It gives the benefit the request names, the larger screen |
+| 2026-12-25 | analysis | question analyst bars | decided | Only the browser bars; the clock, the battery and the Android gestures stay |
+| 2026-12-25 | analysis | question analyst browser | decided | Chrome on Android; the exact message is not known and does not block |
+| 2026-12-25 | analysis | G1 analysis | pass | ordinary, 110/200 lines; way back, reload and unreachable message trace back to the loss of the browser bars |
+| 2026-12-25 | analysis | branch | decided | The analysis and the plan stay uncommitted until `feat/remote_access` is merged; then `feat/android_install` opens from `main` |
+| 2026-12-25 | plan | questions planner PC off at the start, install button, installed app only | decided | Planner defaults kept: Chrome's own page when the app starts with the PC off, Chrome's own install action, new controls in the installed app only |
+| 2026-12-25 | plan | G2 requirements | pass | REQ-1..19 in 3 features cover the spec; REQ-15 is derived from the loss of the browser bars and accepted |
+| 2026-12-25 | plan | design constraints | decided | Public files in the exact open list of the gate, no service worker, relative addresses, nothing new on the local client |
+| 2026-12-25 | plan | planner choices: screens, landscape, check every 10 s, no pull to reload, 5 s request limit | decided | Accepted: each one serves REQ-5 or REQ-11..16, in the installed app only; the request limit also holds in a browser tab and changes no layout |
+| 2026-12-25 | plan | G3 coverage | pass | 2 batches, 16 INTs, REQ-1..19 all covered; no cycle, no departure |
+| 2026-12-25 | dev | branch | human decision | `feat/android_install` opens from `feat/remote_access`, not from `main`: the human wants the app before the merge |
