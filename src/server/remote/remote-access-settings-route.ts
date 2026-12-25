@@ -100,13 +100,24 @@ export function registerRemoteAccessSettingsRoutes(app: FastifyInstance, options
       if (change.enabled) {
         const checked = check(savedInput());
         if (!checked.ok) return reply.code(422).send({ error: 'invalid_values', reasons: checked.reasons });
+        control.turnOn();
+        await store.save({ enabled: true });
+      } else {
+        // Not awaited: a slow or failed write must not keep a client connected.
+        void control.turnOff();
+        try {
+          await store.save({ enabled: false });
+        } finally {
+          await control.apply();
+        }
+        return view();
       }
-      await store.save({ enabled: change.enabled });
     } else {
       const checked = check(change);
       if (!checked.ok) return reply.code(422).send({ error: 'invalid_values', reasons: checked.reasons });
       const { password, ...values } = checked.values;
-      await store.save(password === undefined ? values : { ...values, password: await hashPassword(password) });
+      const previous = await store.save(password === undefined ? values : { ...values, password: await hashPassword(password) });
+      if (password !== undefined || values.username !== previous.username) control.endLogins();
     }
     await control.apply();
     return view();

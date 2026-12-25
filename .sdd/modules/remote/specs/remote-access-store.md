@@ -12,7 +12,7 @@ type: backend service
 
 - `load(files) → RemoteAccessStore` → reads `settings.json` of PrivateFiles.
 - `get() → { enabled, port?, username, password?, publicAddress, publicPort? }` → the last saved settings. `password` is a PasswordHash. `publicPort` is absent when it is the same as `port`.
-- `save(change)` → replaces the given values and keeps the others. Parallel saves run one after the other, and no change is lost.
+- `save(change)` → replaces the given values and keeps the others. It gives the settings that it replaced. Parallel saves run one after the other, and no change is lost.
   - `publicPort: undefined` → clears the public port. A change without `publicPort` keeps it.
   - on a write error → rejects, and `get()` still gives the old settings.
 

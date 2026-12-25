@@ -28,7 +28,7 @@ function parseSettings(text: string): RemoteAccessSettings {
 export class RemoteAccessStore {
   readonly #files: PrivateFiles;
   #settings: RemoteAccessSettings;
-  #saving: Promise<void> = Promise.resolve();
+  #saving: Promise<unknown> = Promise.resolve();
 
   private constructor(files: PrivateFiles, settings: RemoteAccessSettings) {
     this.#files = files;
@@ -50,13 +50,17 @@ export class RemoteAccessStore {
     return this.#settings;
   }
 
-  save(change: Partial<RemoteAccessSettings>): Promise<void> {
+  /** Returns the settings that the change replaced. */
+  save(change: Partial<RemoteAccessSettings>): Promise<Readonly<RemoteAccessSettings>> {
     const write = async () => {
-      const next = { ...this.#settings, ...change };
+      const previous = this.#settings;
+      const next = { ...previous, ...change };
       await this.#files.write(SETTINGS_FILE, `${JSON.stringify(next, null, 2)}\n`);
       this.#settings = next;
+      return previous;
     };
-    this.#saving = this.#saving.catch(() => undefined).then(write);
-    return this.#saving;
+    const saved = this.#saving.catch(() => undefined).then(write);
+    this.#saving = saved;
+    return saved;
   }
 }

@@ -34,3 +34,6 @@
 | 2026-12-25 | test | G5 login | pass | Tester: 1181 unit, 85 e2e green, 452 on Linux; every route refused with no login, wrong or expired token; only test files changed, no disabled test |
 | 2026-12-25 | dev | G4 public-port | pass | Typecheck and page build re-run green; diff explained by INT-1..6 plus one style rule for the help texts; the listener also restarts when only "Port" changes behind a fixed public port |
 | 2026-12-25 | test | G5 public-port | pass | Tester: 464 unit, 18 e2e green, login and live update through a port forwarder; only test files changed, no disabled test; Linux run left to the closing pass |
+| 2026-12-25 | dev | switch off that cannot be saved | decided | Accepted: it closes first and saves after; remote access stays closed until the next switch on or a restart |
+| 2026-12-25 | dev | stale "Active" in the section after a failed switch off | decided | Fixed with batch remote-use: the section loads the settings again after a failed change |
+| 2026-12-25 | dev | G4 disconnection | pass | Typecheck re-run green, diff reviewed; LoginRoute and RemoteAccessStore touched too, explained by REQ-38 |

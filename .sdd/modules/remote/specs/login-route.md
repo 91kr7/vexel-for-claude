@@ -14,7 +14,7 @@ type: REST endpoint
 - `GET /login`, `/login.css`, `/login.js` → `200`, the login page and its own files.
 - `POST /api/login`, JSON `{ username, password }` →
   - `204` → right username and password. Sets the cookie `__Host-vexel-login` with `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` and `Max-Age=86400`, and clears the attempts of the address.
-  - `401` → `{ error: "wrong_credentials" }`, the same for a wrong username and a wrong password.
+  - `401` → `{ error: "wrong_credentials" }`, the same for a wrong username, a wrong password, and a login in progress when LoginRegister ended all the logins. The new values do not matter: the user logs in again.
   - `429` → `{ error: "too_many_attempts" }`, with no password check: the address is blocked, or the queue of the checks is full. A full queue does not count as an attempt.
   - `400` → `{ error: "invalid_body" }` for another body. `413` or `415` with the same error for a body over 4 KB or of another type. These are not attempts.
   - `500` → `{ error: "login_failed" }` when the check cannot run.
@@ -43,4 +43,4 @@ Login page:
 
 ## Requirements served
 
-- `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`, `plan-remote_access/REQ-28`, `plan-remote_access/REQ-29`, `plan-remote_access/REQ-32`
+- `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`, `plan-remote_access/REQ-28`, `plan-remote_access/REQ-29`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-38`, `plan-remote_access/REQ-39`

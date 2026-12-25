@@ -52,9 +52,11 @@ export function registerLoginRoutes(app: FastifyInstance, { logins, block, crede
     if (block.isBlocked(address) || credentials.full) return reply.code(429).send({ error: 'too_many_attempts' });
     // Counted before the check, so parallel attempts cannot pass the limit.
     block.count(address);
-    if (!(await credentials.check(attempt.username, attempt.password))) return reply.code(401).send({ error: 'wrong_credentials' });
+    const createLogin = logins.startLogin();
+    const token = (await credentials.check(attempt.username, attempt.password)) ? createLogin() : undefined;
+    if (token === undefined) return reply.code(401).send({ error: 'wrong_credentials' });
     block.clear(address);
-    return reply.code(204).header('Set-Cookie', `${LOGIN_COOKIE}=${logins.create()}; Max-Age=${LOGIN_MS / 1000}; ${COOKIE_ATTRIBUTES}`).send();
+    return reply.code(204).header('Set-Cookie', `${LOGIN_COOKIE}=${token}; Max-Age=${LOGIN_MS / 1000}; ${COOKIE_ATTRIBUTES}`).send();
   });
 
   app.post(LOGOUT_ROUTE, async (request, reply) => {

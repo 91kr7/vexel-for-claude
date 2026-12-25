@@ -20,6 +20,7 @@ export class LoginRegister {
   readonly #now: () => number;
   readonly #logins = new Map<string, RemoteLogin>();
   #expiryCheck: NodeJS.Timeout | undefined;
+  #timesEnded = 0;
 
   constructor({ now = Date.now }: { now?: () => number } = {}) {
     this.#now = now;
@@ -33,6 +34,12 @@ export class LoginRegister {
     // A single 24-hour timer would stop during a sleep of the PC.
     this.#expiryCheck ??= setInterval(() => this.#endExpired(), EXPIRY_CHECK_MS).unref();
     return token;
+  }
+
+  /** Called before a password check; the result creates the login, unless `endAll` ran in the meantime. */
+  startLogin(): () => string | undefined {
+    const timesEnded = this.#timesEnded;
+    return () => (timesEnded === this.#timesEnded ? this.create() : undefined);
   }
 
   find(token: string | undefined): RemoteLogin | undefined {
@@ -61,6 +68,11 @@ export class LoginRegister {
     }
     for (const { socket } of login.connections) if (socket !== keep) socket.destroy();
     login.connections.clear();
+  }
+
+  endAll(): void {
+    this.#timesEnded += 1;
+    for (const login of [...this.#logins.values()]) this.end(login);
   }
 
   #endExpired(): void {

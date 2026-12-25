@@ -1,6 +1,7 @@
 import { isIPv6 } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { type CertificateAuthority, type CertificateNotice, type ServerCredentials, UnusableAuthorityError } from './certificate-authority.js';
+import type { LoginRegister } from './login-register.js';
 import type { RemoteAccessStore } from './remote-access-store.js';
 import { openRemoteListener, type RemoteListener } from './remote-listener.js';
 import { checkRemoteSettings } from './remote-settings-check.js';
@@ -14,6 +15,7 @@ export interface RemoteAccessControlOptions {
   onFailure?: (reason: string, error?: unknown) => void;
   /** Registers the remote application on a new listener. `origin` is its full address. */
   serve?: (app: FastifyInstance, origin: string) => Promise<void>;
+  logins?: Pick<LoginRegister, 'endAll'>;
 }
 
 interface OpenListener extends RemoteListener {
@@ -24,6 +26,7 @@ interface OpenListener extends RemoteListener {
 }
 
 const DEFAULT_HTTPS_PORT = 443;
+const OFF_NOT_SAVED = 'The switch could not be saved as off, so remote access starts again with Vexel. Turn it off again.';
 const CERTIFICATE_CHECK_MS = 24 * 60 * 60 * 1000;
 
 function addressOf(publicAddress: string, port: number): string {
@@ -49,6 +52,7 @@ export class RemoteAccessControl {
   #listener: OpenListener | undefined;
   #status: RemoteAccessStatus = { status: 'off' };
   #stopped = false;
+  #turnedOff = false;
   #queue: Promise<void> = Promise.resolve();
 
   constructor(options: RemoteAccessControlOptions) {
@@ -58,6 +62,26 @@ export class RemoteAccessControl {
   /** Brings the listener in line with the saved settings. It never rejects. */
   apply(): Promise<void> {
     return this.#enqueue(() => this.#follow());
+  }
+
+  endLogins(): void {
+    this.#options.logins?.endAll();
+  }
+
+  /** Closes remote access at once, and keeps it closed until `turnOn`, whatever is saved. It never rejects. */
+  turnOff(): Promise<void> {
+    this.#turnedOff = true;
+    this.endLogins();
+    const closed = this.#close().catch((error: unknown) => this.#options.onFailure?.('The port could not be closed.', error));
+    return this.#enqueue(async () => {
+      await closed;
+      // An operation already running can have opened a listener.
+      await this.#switchOff();
+    });
+  }
+
+  turnOn(): void {
+    this.#turnedOff = false;
   }
 
   /** The status after the operations already asked for. */
@@ -96,9 +120,9 @@ export class RemoteAccessControl {
     if (this.#stopped) return;
     const { store, authority, localPort, serve } = this.#options;
     const { enabled, port, username, password, publicAddress, publicPort } = store.get();
-    if (!enabled) {
-      await this.#close();
-      this.#status = { status: 'off' };
+    if (!enabled || this.#turnedOff) {
+      await this.#switchOff();
+      if (enabled) this.#status = { status: 'not_active', reason: OFF_NOT_SAVED };
       return;
     }
     const checked = checkRemoteSettings(
@@ -131,6 +155,12 @@ export class RemoteAccessControl {
     } catch (error) {
       this.#fail(listenReason(error, target.port), error);
     }
+  }
+
+  async #switchOff(): Promise<void> {
+    this.endLogins();
+    await this.#close();
+    this.#status = { status: 'off' };
   }
 
   async #renewCertificate(): Promise<void> {

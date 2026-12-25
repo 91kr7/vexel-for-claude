@@ -77,6 +77,7 @@ const remoteAccess = new RemoteAccessControl({
   store: remoteAccessStore,
   authority: new CertificateAuthority({ files: remoteFiles }),
   localPort: port,
+  logins: remoteLogin.logins,
   onFailure: (reason, error) => app.log.warn({ err: error }, `Remote access is not active: ${reason}`),
   serve: (remoteApp, origin) =>
     registerRemoteApplication(remoteApp, {
