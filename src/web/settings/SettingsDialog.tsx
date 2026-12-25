@@ -6,6 +6,7 @@ import type { LookStore } from '../theme/look-store';
 import type { ThemeStore } from '../theme/theme-store';
 import { LookSection } from './LookSection';
 import { ProcessesSection } from './ProcessesSection';
+import { RemoteAccessSection } from './RemoteAccessSection';
 import { RemoteNotificationSection } from './RemoteNotificationSection';
 import { SettingsPane } from './SettingsPane';
 import { ShortcutsSection } from './ShortcutsSection';
@@ -13,12 +14,13 @@ import { SoundSection } from './SoundSection';
 import { ThemeSection } from './ThemeSection';
 import { UpdatesSection } from './UpdatesSection';
 
-export type SettingsTab = 'appearance' | 'shortcuts' | 'processes' | 'sound' | 'updates';
+export type SettingsTab = 'appearance' | 'shortcuts' | 'processes' | 'remote-access' | 'sound' | 'updates';
 
 const TABS: { tab: SettingsTab; title: string }[] = [
   { tab: 'appearance', title: 'Appearance' },
   { tab: 'shortcuts', title: 'Shortcuts' },
   { tab: 'processes', title: 'Processes' },
+  { tab: 'remote-access', title: 'Remote access' },
   { tab: 'updates', title: 'Updates' },
 ];
 
@@ -55,6 +57,13 @@ function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
     );
   }
   if (tab === 'processes') return <ProcessesSection />;
+  if (tab === 'remote-access') {
+    return (
+      <SettingsPane title="Remote access">
+        <RemoteAccessSection />
+      </SettingsPane>
+    );
+  }
   if (tab === 'sound') {
     return (
       <SettingsPane title="Notifications">

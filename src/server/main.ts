@@ -36,6 +36,11 @@ import { ProcessTerminator } from './processes/process-terminator.js';
 import { registerProcessesRoute } from './processes/processes-route.js';
 import { registerTerminateProcessRoute } from './processes/terminate-process-route.js';
 import { latestReleaseApiUrl } from './release-check.js';
+import { CertificateAuthority } from './remote/certificate-authority.js';
+import { PrivateFiles } from './remote/private-files.js';
+import { RemoteAccessControl } from './remote/remote-access-control.js';
+import { registerRemoteAccessSettingsRoutes } from './remote/remote-access-settings-route.js';
+import { RemoteAccessStore } from './remote/remote-access-store.js';
 import { registerAttachSessionRoute } from './sessions/attach-session-route.js';
 import { AttentionMonitor } from './sessions/attention-monitor.js';
 import { registerAttentionRoute } from './sessions/attention-route.js';
@@ -86,6 +91,14 @@ const registry = new SessionRegistry({ settingsPath });
 const names = await SessionNameStore.load(dataDirOf());
 const favorites = await SessionFavoriteStore.load(dataDirOf());
 const projectMarks = await ProjectMarkStore.load(dataDirOf());
+const remoteFiles = new PrivateFiles(dataDirOf());
+const remoteAccessStore = await RemoteAccessStore.load(remoteFiles);
+const remoteAccess = new RemoteAccessControl({
+  store: remoteAccessStore,
+  authority: new CertificateAuthority({ files: remoteFiles }),
+  localPort: port,
+  onFailure: (reason, error) => app.log.warn({ err: error }, `Remote access is not active: ${reason}`),
+});
 const tracker = new SessionStateTracker({ names, favorites });
 registry.onSessionStart((session) => tracker.track(session));
 const history = new SessionHistory();
@@ -151,6 +164,7 @@ registerTerminateProcessRoute(
   app,
   new ProcessTerminator({ reader: processReader, registry, ownPid: process.pid, appName: packageJson.name }),
 );
+registerRemoteAccessSettingsRoutes(app, { store: remoteAccessStore, control: remoteAccess, localPort: port });
 
 // In dev the page comes from Vite, so dist/web may not exist yet.
 if (existsSync(webRoot)) {
@@ -164,8 +178,10 @@ runningToolMonitor.start();
 usageMonitor.start();
 activityMonitor.start();
 await app.listen({ host: HOST, port });
+void remoteAccess.apply();
 
 async function stopServer(): Promise<void> {
+  await remoteAccess.stop();
   runningToolMonitor.stop();
   usageMonitor.stop();
   activityMonitor.stop();

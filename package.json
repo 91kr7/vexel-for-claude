@@ -46,6 +46,7 @@
     "@fastify/static": "^10.1.10",
     "@fastify/websocket": "^11.3.7",
     "@jellybrick/dbus-next": "^0.11.4",
+    "@peculiar/x509": "^3.1.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/addon-serialize": "^0.14.0",
@@ -60,6 +61,7 @@
     "react-aria-components": "^1.22.1",
     "react-diff-view": "^3.3.3",
     "react-dom": "^18.3.1",
+    "reflect-metadata": "^0.2.2",
     "tsx": "^4.23.15"
   },
   "devDependencies": {

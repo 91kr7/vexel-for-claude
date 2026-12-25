@@ -4482,6 +4482,33 @@ input {
   line-height: 18px;
 }
 
+.remote-access-status,
+.remote-access-hint,
+.remote-access-password-state {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.remote-access-status,
+.remote-access-hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remote-access-status {
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.remote-access-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .processes-rows {
   display: flex;
   flex-direction: column;

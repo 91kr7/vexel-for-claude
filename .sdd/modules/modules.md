@@ -11,3 +11,4 @@
 | git | Read-only git explorer of a session: git runner, repository lookup and detection of the covered repositories, explorer button and panel, uncommitted changes and diffs, commit history as a graph | `git/index.md` |
 | processes | The app's processes on the machine: read `/proc` (the system tools on macOS), kind and hanging rules, list route, "Processes" menu of the settings | `processes/index.md` |
 | activity | Live activity of a session's turn: turn and subagent state rules, turn model, activity monitor, latest text, stall signal, short durations and elapsed time, turn tree, turn route and turn panel, subagent conversation and its routes | `activity/index.md` |
+| remote | Remote access from another device: settings and their check, password hash, certificates, encrypted listener, its start and stop, "Remote access" menu of the settings | `remote/index.md` |

@@ -17,3 +17,7 @@
 | 2026-12-25 | plan | shared terminal size | decided | Accepted: needed by REQ-34 and REQ-41; the PC shows a session narrow while the phone uses it. To list in the final report |
 | 2026-12-25 | plan | G3 coverage | sent back | remote-use INT-8 and INT-9 are tests, which the developer cannot write; REQ-23 and REQ-37 need an INT that builds the behaviour |
 | 2026-12-25 | plan | G3 coverage | pass | Finding fixed: REQ-37 closes in login (INT-6), REQ-23 in remote-use (INT-2 to INT-4); 6 batches, REQ-1..45 covered |
+| 2026-12-25 | dev | extra package `reflect-metadata` | decided | Accepted: `@peculiar/x509` does not load without it; Apache-2.0, no dependencies |
+| 2026-12-25 | dev | `engines` stays `>=22` | decided | Only the creation of a certificate needs 22.12; noted in `.archi` |
+| 2026-12-25 | dev | `.archi` | decided | Corrected by the gatekeeper: listener line and dependency table |
+| 2026-12-25 | dev | G4 remote-access-settings | pass | Build re-run green; diff explained by INT-1..10; no test or plan file touched by the developer |

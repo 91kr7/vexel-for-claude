@@ -10,7 +10,7 @@ type: configuration
 
 ## Contract
 
-- listens on `127.0.0.1` only, port from `PORT` (default `3000`).
+- the local listener is on `127.0.0.1` only, port from `PORT` (default `3000`).
 - applies LocalAccessGuard to every request, for the port where it listens.
 - development signal → `AI_CLIENT_VITE_DEV_PORT`, a port number. When it holds a valid port (1–65535), the guard also allows the origins of that port. Missing or invalid → no other origin. `NODE_ENV` plays no part.
 - `GET /api/health` → `200`, body `{ status: "ok" }`.
@@ -40,13 +40,15 @@ type: configuration
 - registers UpdateCheckRoute with the same source address and installed version as the launch check. Its changelogs use the same list address.
 - one ProcessList on a ProcessReader, the registry, the tracker, the server's own PID and `name` of `package.json`. Registers ProcessesRoute with it.
 - one ProcessTerminator on the same ProcessReader, the registry, the server's own PID and `name` of `package.json`. Registers TerminateProcessRoute with it.
+- one PrivateFiles on the data folder, one RemoteAccessStore loaded from it at start, one CertificateAuthority and one RemoteAccessControl with the local port. Registers RemoteAccessSettingsRoute with them, on the local listener.
+- after the local listen it calls `apply()` of RemoteAccessControl and does not wait for it: remote access starts when its switch is on. A failed start is logged as a warning, and the server keeps working.
 - launcher marker → at start it removes `AI_CLIENT_LAUNCHER` from its own environment, so the sessions and their processes do not inherit it. ProcessReader still reads it from `/proc`.
 - serves the files of `dist/web` when the folder exists.
-- on `SIGTERM` or `SIGINT` → it stops every running session of the SessionRegistry and waits for their exit, then closes the server and exits with code `0`. A second signal during this stop changes nothing.
+- on `SIGTERM` or `SIGINT` → it stops RemoteAccessControl first, then every running session of the SessionRegistry and waits for their exit, then closes the server and exits with code `0`. A second signal during this stop changes nothing.
 
 ## Rules and invariants
 
-- Never reachable from another machine: no other bind address.
+- The application is never reachable from another machine: the local listener has no other bind address. Only RemoteListener accepts outside connections, and only while the access switch is on.
 - The launch check runs once per server start, and its changelog reading at most once. Only UpdateCheckRoute starts another check, on a user request.
 - LocalAccessGuard covers every route, ConversationStreamRoute, ItemContentRoute, TurnRoute, SubagentConversationRoute and SubagentItemContentRoute included.
 
@@ -62,6 +64,7 @@ type: configuration
 - ExternalSessionScanner, TranscriptReader, ConversationStreamRoute, ItemContentRoute (module external)
 - GitRunner, RepositoryRoute (module git)
 - ProcessReader, ProcessList, ProcessesRoute, ProcessTerminator, TerminateProcessRoute (module processes)
+- PrivateFiles, RemoteAccessStore, CertificateAuthority, RemoteAccessControl, RemoteAccessSettingsRoute (module remote)
 
 ## Requirements served
 
@@ -82,3 +85,4 @@ type: configuration
 - `plan-settings_dialog/REQ-45`, `plan-settings_dialog/REQ-52`
 - `plan-resume_favorites/REQ-8`
 - `plan-session_activity/REQ-2`, `plan-session_activity/REQ-27`, `plan-session_activity/REQ-49`
+- `plan-remote_access/REQ-9`, `plan-remote_access/REQ-10`, `plan-remote_access/REQ-11`, `plan-remote_access/REQ-15`

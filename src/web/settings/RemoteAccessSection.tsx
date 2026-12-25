@@ -1,0 +1,222 @@
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { ErrorMessage } from '../feedback/ErrorMessage';
+import { Spinner } from '../feedback/ProgressIndicator';
+import {
+  loadRemoteAccess,
+  type RemoteAccessField,
+  type RemoteAccessReasons,
+  type RemoteAccessSaveResult,
+  type RemoteAccessSettings,
+  type RemoteAccessValues,
+  saveRemoteAccess,
+  switchRemoteAccess,
+} from './remote-access-client';
+
+const FIELD_NAMES: Record<RemoteAccessField, string> = {
+  port: 'port',
+  username: 'username',
+  password: 'password',
+  publicAddress: 'public address',
+};
+const EMPTY: RemoteAccessValues = { port: '', username: '', password: '', publicAddress: '' };
+
+function savedValues(settings: RemoteAccessSettings): RemoteAccessValues {
+  return {
+    port: settings.port === null ? '' : String(settings.port),
+    username: settings.username,
+    password: '',
+    publicAddress: settings.publicAddress,
+  };
+}
+
+function isEdited(values: RemoteAccessValues, saved: RemoteAccessValues): boolean {
+  return (Object.keys(saved) as RemoteAccessField[]).some((field) => values[field] !== saved[field]);
+}
+
+function lockReason(settings: RemoteAccessSettings, edited: boolean): string | undefined {
+  if (settings.enabled) return undefined;
+  if (edited) return 'Save your changes before you turn on remote access.';
+  if (settings.missing.length === 0) return undefined;
+  return `Before you turn on remote access, save the missing values: ${settings.missing.map((field) => FIELD_NAMES[field]).join(', ')}.`;
+}
+
+function StatusLine({ settings }: { settings: RemoteAccessSettings }) {
+  return (
+    <p className="remote-access-status" role="status">
+      {settings.status === 'off' && 'Off'}
+      {settings.status === 'not_active' && `Not active: ${settings.reason}`}
+      {settings.status === 'active' && `Active: ${settings.address}`}
+    </p>
+  );
+}
+
+interface FieldProps {
+  label: string;
+  value: string;
+  reason?: string;
+  disabled: boolean;
+  readOnly: boolean;
+  onChange: (value: string) => void;
+  type?: 'text' | 'password';
+  autoComplete?: string;
+  inputMode?: 'numeric';
+  state?: ReactNode;
+}
+
+function Field({ label, value, reason, disabled, readOnly, onChange, type = 'text', autoComplete = 'off', inputMode, state }: FieldProps) {
+  const id = useId();
+  const describedBy = [state !== undefined && `${id}-state`, reason !== undefined && `${id}-reason`].filter(Boolean).join(' ');
+  return (
+    <>
+      <div className="field">
+        <div className="remote-access-label-row">
+          <label className="field-label" htmlFor={id}>
+            {label}
+          </label>
+          {state !== undefined && (
+            <span className="remote-access-password-state" id={`${id}-state`}>
+              {state}
+            </span>
+          )}
+        </div>
+        <input
+          id={id}
+          className="field-input"
+          type={type}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          spellCheck={false}
+          value={value}
+          disabled={disabled}
+          readOnly={readOnly}
+          aria-invalid={reason === undefined ? undefined : true}
+          aria-describedby={describedBy || undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </div>
+      {reason !== undefined && (
+        <div id={`${id}-reason`}>
+          <ErrorMessage>{reason}</ErrorMessage>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function RemoteAccessSection() {
+  const [settings, setSettings] = useState<RemoteAccessSettings | null>(null);
+  const [values, setValues] = useState<RemoteAccessValues>(EMPTY);
+  const [reasons, setReasons] = useState<RemoteAccessReasons>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'save' | 'switch' | null>(null);
+  const mounted = useRef(true);
+  const hintId = useId();
+
+  useEffect(() => {
+    mounted.current = true;
+    void loadRemoteAccess().then((result) => {
+      if (!mounted.current) return;
+      if (result.status === 'failed') {
+        setError('Could not load the remote access settings.');
+        return;
+      }
+      setSettings(result.settings);
+      setValues(savedValues(result.settings));
+    });
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const loading = settings === null;
+  const edited = settings !== null && isEdited(values, savedValues(settings));
+  const lock = settings === null ? undefined : lockReason(settings, edited);
+
+  const change = (field: RemoteAccessField) => (value: string) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setReasons((current) => ({ ...current, [field]: undefined }));
+  };
+
+  const send = (action: 'save' | 'switch', request: () => Promise<RemoteAccessSaveResult>, failure: string) => {
+    if (busy !== null) return;
+    setBusy(action);
+    setError(null);
+    void request().then((result) => {
+      if (!mounted.current) return;
+      setBusy(null);
+      if (result.status === 'failed') {
+        setError(failure);
+      } else if (result.status === 'refused') {
+        setReasons(result.reasons);
+      } else {
+        setSettings(result.settings);
+        if (action === 'save') {
+          setReasons({});
+          setValues(savedValues(result.settings));
+        }
+      }
+    });
+  };
+
+  const save = () => send('save', () => saveRemoteAccess(values), 'Could not save the settings. Try again.');
+  const flip = () => {
+    if (settings) send('switch', () => switchRemoteAccess(!settings.enabled), 'Could not change remote access. Try again.');
+  };
+
+  const fieldProps = (field: RemoteAccessField) => ({
+    value: values[field],
+    reason: reasons[field],
+    disabled: loading,
+    readOnly: busy === 'save',
+    onChange: change(field),
+  });
+
+  return (
+    <section className="sound-card">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={settings?.enabled ?? false}
+        aria-busy={busy === 'switch' || undefined}
+        aria-describedby={lock === undefined ? undefined : hintId}
+        className="sound-switch"
+        disabled={loading || lock !== undefined}
+        onClick={flip}
+      >
+        <span className="sound-switch-label">Allow remote access</span>
+        <span className="sound-switch-track" aria-hidden="true">
+          <span className="sound-switch-knob" />
+        </span>
+      </button>
+      <div className="remote-fields">
+        {lock !== undefined && (
+          <p className="remote-access-hint" id={hintId}>
+            {lock}
+          </p>
+        )}
+        {settings && <StatusLine settings={settings} />}
+        <Field label="Port" inputMode="numeric" {...fieldProps('port')} />
+        <Field label="Username" {...fieldProps('username')} />
+        <Field
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          state={settings === null ? undefined : settings.passwordSet ? 'Password set' : 'No password set'}
+          {...fieldProps('password')}
+        />
+        <Field label="Public address" {...fieldProps('publicAddress')} />
+        <button
+          type="button"
+          className="button-neutral remote-test-button"
+          disabled={loading}
+          aria-busy={busy === 'save' || undefined}
+          onClick={save}
+        >
+          {busy === 'save' && <Spinner />}
+          Save
+        </button>
+        {error !== null && <ErrorMessage>{error}</ErrorMessage>}
+      </div>
+    </section>
+  );
+}
