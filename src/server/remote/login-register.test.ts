@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batch login: LoginRegister spec, with a clock that the test sets.
+// Tests of plan-remote_access, batches login and disconnection: LoginRegister spec, with a clock that the test sets.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LOGIN_MS, LoginRegister, type RemoteLogin } from './login-register.js';
 
@@ -136,5 +136,58 @@ describe('LoginRegister', () => {
     logins.create();
     vi.advanceTimersByTime(LOGIN_MS + 1100);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // plan-remote_access/REQ-38, REQ-39
+  it('endAll() ends every login and closes all their connections at once, and a later login is valid', () => {
+    const tokens = [logins.create(), logins.create(), logins.create()];
+    const ended = tokens.map(found);
+    const held = [socket(), socket(), socket()];
+    logins.hold(ended[0]!, held[0]!);
+    logins.hold(ended[0]!, held[1]!);
+    logins.hold(ended[1]!, held[2]!);
+    logins.endAll();
+    for (const one of held) expect(one.destroy).toHaveBeenCalled();
+    for (const token of tokens) expect(logins.find(token)).toBeUndefined();
+    const late = socket();
+    logins.hold(ended[2]!, late);
+    expect(late.destroy).toHaveBeenCalled();
+
+    const next = logins.create();
+    const open = socket();
+    logins.hold(found(next), open);
+    vi.advanceTimersByTime(5000);
+    expect(logins.find(next)).toBeDefined();
+    expect(open.destroy).not.toHaveBeenCalled();
+  });
+
+  // spec LoginRegister: one timer, only while a login exists
+  it('endAll() with no login does nothing, and leaves no timer', () => {
+    logins.endAll();
+    logins.create();
+    logins.endAll();
+    vi.advanceTimersByTime(1100);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // decision "Login in progress"
+  it('startLogin() creates the login, except when endAll() ran in the meantime', () => {
+    const kept = logins.startLogin();
+    expect(logins.find(kept())).toBeDefined();
+
+    const refused = [logins.startLogin(), logins.startLogin()];
+    logins.endAll();
+    const later = logins.startLogin();
+    for (const finish of refused) expect(finish()).toBeUndefined();
+    expect(logins.find(later())).toBeDefined();
+    for (const finish of refused) expect(finish()).toBeUndefined();
+  });
+
+  // plan-remote_access/REQ-32: a logout of one client refuses no login of another one
+  it('end() of another login does not refuse a login in progress', () => {
+    const other = found(logins.create());
+    const finish = logins.startLogin();
+    logins.end(other);
+    expect(logins.find(finish())).toBeDefined();
   });
 });

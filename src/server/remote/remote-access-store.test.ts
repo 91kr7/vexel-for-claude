@@ -76,6 +76,15 @@ describe('RemoteAccessStore', () => {
     expect((await RemoteAccessStore.load(files)).get()).toEqual(expected);
   });
 
+  // spec RemoteAccessStore: `save` gives the settings that it replaced
+  it('gives to each of two parallel saves the settings that it replaced', async () => {
+    const store = await RemoteAccessStore.load(files);
+    const [first, second] = await Promise.all([store.save({ username: 'anna' }), store.save({ username: 'bruno' })]);
+    expect(first).toEqual(EMPTY);
+    expect(second).toEqual({ ...EMPTY, username: 'anna' });
+    expect(store.get()).toEqual({ ...EMPTY, username: 'bruno' });
+  });
+
   it('rejects on a write error, keeps the old settings and saves again later', async () => {
     const store = await RemoteAccessStore.load(files);
     await store.save({ username: 'anna' });

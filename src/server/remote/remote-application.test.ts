@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches login and public-port: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
+// Tests of plan-remote_access, batches login, public-port and disconnection: RemoteGate, LoginRoute, AccessKindRoute and RemoteApplication specs, from the outside on a
 // real RemoteListener on 127.0.0.1, with the real list of the application routes and a clock that the test sets.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
@@ -616,6 +616,52 @@ describe('the end of a login', { timeout: 60_000 }, () => {
     await closed(socket);
     expect(await stream).toMatchObject({ closed: true, text: expect.stringContaining('first') as string });
     expect(performance.now() - start).toBeLessThan(10_000);
+  });
+
+  // plan-remote_access/REQ-38, REQ-39
+  it('endAll() closes the WebSockets and the answers that still run of every client, and each one needs a new login', async () => {
+    await open();
+    const tokens = [tokenOf(await enter()), tokenOf(await enter())];
+    const webSockets = await Promise.all(tokens.map((token) => openSocket('/api/probe/socket', { cookie: cookie(token) })));
+    const ended = webSockets.map(closed);
+    const streams = [];
+    for (const token of tokens) {
+      const socket = tls.connect({ host: '127.0.0.1', port, rejectUnauthorized: false });
+      sockets.push(socket);
+      socket.on('error', () => undefined);
+      ended.push(closed(socket));
+      streams.push(new Promise((resolve) => socket.once('data', resolve)));
+      socket.write(`GET /api/probe/stream HTTP/1.1\r\nHost: a\r\nCookie: ${cookie(token)}\r\n\r\n`);
+    }
+    await Promise.all(streams);
+    logins.endAll();
+    await Promise.all(ended);
+    for (const token of tokens) {
+      expect((await ask('GET', '/api/probe', { token })).status).toBe(401);
+      expect(await openRemoteSocket(port, '/api/probe/socket', { cookie: cookie(token) })).toBe(401);
+    }
+    expect((await ask('GET', '/api/probe', { token: tokenOf(await enter()) })).status).toBe(200);
+  });
+
+  // decision "Login in progress"
+  it('refuses a login whose password check ends after endAll(), with the answer of a wrong password', async () => {
+    await open();
+    const check = credentials.check.bind(credentials);
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>((resolve) => (release = resolve));
+    const checking = vi.spyOn(credentials, 'check').mockImplementation(async (...values) => {
+      const right = await check(...values);
+      await blocked;
+      return right;
+    });
+    const waiting = enter();
+    await vi.waitFor(() => expect(checking).toHaveBeenCalled());
+    logins.endAll();
+    release();
+    const answer = await waiting;
+    expect([answer.status, answer.body]).toEqual([401, '{"error":"wrong_credentials"}']);
+    expect(answer.headers['set-cookie']).toBeUndefined();
+    expect((await enter()).status).toBe(204);
   });
 
   // spec RemoteGate: a normal connection is bound only until its answer ends

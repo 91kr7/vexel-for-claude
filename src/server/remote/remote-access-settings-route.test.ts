@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches remote-access-settings, certificate and public-port: RemoteAccessSettingsRoute spec, with a real store and listener on 127.0.0.1.
+// Tests of plan-remote_access, batches remote-access-settings, certificate, public-port and disconnection: RemoteAccessSettingsRoute spec, with a real store and listener on 127.0.0.1.
 import { X509Certificate, createPrivateKey } from 'node:crypto';
 import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -7,6 +7,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../test-support.js';
 import { CertificateAuthority } from './certificate-authority.js';
+import { LoginRegister } from './login-register.js';
 import { PrivateFiles } from './private-files.js';
 import { RemoteAccessControl } from './remote-access-control.js';
 import { registerRemoteAccessSettingsRoutes } from './remote-access-settings-route.js';
@@ -31,6 +32,7 @@ let time: number;
 let dataDir: string;
 let files: PrivateFiles;
 let store: RemoteAccessStore;
+let logins: LoginRegister;
 let control: RemoteAccessControl;
 let app: FastifyInstance;
 let log: string;
@@ -55,12 +57,14 @@ beforeEach(async () => {
     },
   });
   app = Fastify({ logger: { level: 'trace', stream } });
-  control = new RemoteAccessControl({ store, authority: new CertificateAuthority({ files, now: () => time }), localPort });
+  logins = new LoginRegister();
+  control = new RemoteAccessControl({ store, authority: new CertificateAuthority({ files, now: () => time }), localPort, logins });
   registerRemoteAccessSettingsRoutes(app, { store, control, localPort });
 });
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  logins.endAll();
   await control.stop();
   await app.close();
   vi.unstubAllEnvs();
@@ -260,6 +264,113 @@ describe('RemoteAccessSettingsRoute: the public port', () => {
     expect((await put(values({ publicPort: '443', password: '' }))).body).toEqual({ ...active, publicPort: 443, address: 'https://vexel.example.com' });
     expect((await put(values({ publicPort: '', password: '' }))).body).toEqual({ ...active, address: `https://vexel.example.com:${port}` });
     expect((await httpsRequest(port)).status).toBe(403);
+  });
+});
+
+describe('RemoteAccessSettingsRoute: the disconnection of the remote clients', () => {
+  /** A login with one open connection. */
+  function connect(onClose: () => void = () => undefined): { isOver: () => boolean; isOpen: () => boolean } {
+    const token = logins.create();
+    const connection = { destroy: vi.fn(onClose) };
+    logins.hold(logins.find(token)!, connection);
+    return {
+      isOver: () => logins.find(token) === undefined && connection.destroy.mock.calls.length > 0,
+      isOpen: () => logins.find(token) !== undefined && connection.destroy.mock.calls.length === 0,
+    };
+  }
+
+  beforeEach(async () => {
+    await put(values());
+    await put({ enabled: true });
+  });
+
+  // plan-remote_access/REQ-38; decision "What counts as a change"
+  it.each([
+    ['a new username', { username: 'bruno', password: '' }],
+    ['a username with another case', { username: 'Anna', password: '' }],
+    ['a new password', { password: 'another long password' }],
+    ['the same password typed again', { password: PASSWORD }],
+    ['a new username and password', { username: 'bruno', password: 'another long password' }],
+  ])('%s ends every login before the answer, and the listener stays active', async (_name, change) => {
+    const clients = [connect(), connect()];
+    expect(await put(values(change))).toMatchObject({ status: 200, body: { status: 'active' } });
+    for (const client of clients) expect(client.isOver()).toBe(true);
+    expect((await httpsRequest(port)).status).toBe(403);
+  });
+
+  // decision "What counts as a change"
+  it('ends no login for the same username with an empty password, also with a new port, public port or public address', async () => {
+    const client = connect();
+    const next = String(await freePort());
+    for (const change of [{}, { publicPort: '50443' }, { publicAddress: '203.0.113.7' }, { port: next }]) {
+      expect((await put(values({ password: '', ...change }))).status, JSON.stringify(change)).toBe(200);
+      expect(client.isOpen(), JSON.stringify(change)).toBe(true);
+    }
+  });
+
+  // plan-remote_access/REQ-38: nothing changed, so nobody is disconnected
+  it('ends no login when the save is refused or fails', async () => {
+    const client = connect();
+    expect((await put(values({ username: 'bruno', password: 'short' }))).status).toBe(422);
+    expect((await put(values({ port: 'x', password: 'another long password' }))).status).toBe(422);
+    vi.spyOn(files, 'write').mockRejectedValueOnce(new Error('disk full'));
+    expect(await put(values({ username: 'bruno', password: 'another long password' }))).toEqual({ status: 500, body: { error: 'save_failed' } });
+    expect(client.isOpen()).toBe(true);
+  });
+
+  // decision "Order"
+  it('saves the new values before it ends the logins', async () => {
+    const old = store.get().password;
+    let seen: ReturnType<typeof store.get> | undefined;
+    connect(() => (seen ??= store.get()));
+    await put(values({ username: 'bruno', password: 'another long password' }));
+    expect(seen?.username).toBe('bruno');
+    expect(seen?.password).not.toEqual(old);
+  });
+
+  // plan-remote_access/REQ-39
+  it('the switch off closes everything before it is saved, and the switch on again asks for a new login', async () => {
+    const client = connect();
+    const write = files.write.bind(files);
+    const atWrite: unknown[] = [];
+    vi.spyOn(files, 'write').mockImplementation(async (...args) => {
+      atWrite.push(client.isOver(), await connectState(port));
+      return write(...args);
+    });
+    expect(await put({ enabled: false })).toEqual({ status: 200, body: savedView() });
+    expect(atWrite).toEqual([true, 'ECONNREFUSED']);
+    expect(await put({ enabled: true })).toMatchObject({ status: 200, body: { status: 'active' } });
+    expect(client.isOver()).toBe(true);
+  });
+
+  // plan-remote_access/REQ-39; spec RemoteAccessSettingsRoute: `save_failed` of the switch off
+  it('stays closed when the switch off cannot be saved, until the switch on', async () => {
+    const client = connect();
+    const failed = {
+      ...savedView(),
+      enabled: true,
+      status: 'not_active',
+      reason: 'The switch could not be saved as off, so remote access starts again with Vexel. Turn it off again.',
+    };
+    vi.spyOn(files, 'write').mockRejectedValueOnce(new Error('disk full'));
+    expect(await put({ enabled: false })).toEqual({ status: 500, body: { error: 'save_failed' } });
+    expect(client.isOver()).toBe(true);
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+    expect(await view()).toEqual(failed);
+
+    expect(await put(values({ username: 'bruno', password: '' }))).toEqual({ status: 200, body: { ...failed, username: 'bruno' } });
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+
+    expect((await put({ enabled: true })).body).toMatchObject({ enabled: true, status: 'active' });
+    expect((await httpsRequest(port)).status).toBe(403);
+  });
+
+  // plan-remote_access/REQ-39
+  it('a second switch off after a failed one is saved', async () => {
+    vi.spyOn(files, 'write').mockRejectedValueOnce(new Error('disk full'));
+    await put({ enabled: false });
+    expect(await put({ enabled: false })).toEqual({ status: 200, body: savedView() });
+    expect((await RemoteAccessStore.load(files)).get().enabled).toBe(false);
   });
 });
 

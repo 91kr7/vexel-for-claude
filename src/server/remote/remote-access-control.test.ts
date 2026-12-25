@@ -1,4 +1,4 @@
-// Tests of plan-remote_access, batches remote-access-settings, certificate and public-port: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
+// Tests of plan-remote_access, batches remote-access-settings, certificate, public-port and disconnection: RemoteAccessControl spec, with real listeners on 127.0.0.1 only.
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
@@ -6,6 +6,7 @@ import tls from 'node:tls';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tempDir } from '../test-support.js';
 import { CertificateAuthority } from './certificate-authority.js';
+import { LoginRegister } from './login-register.js';
 import { hashPassword, type PasswordHash } from './password-hash.js';
 import { PrivateFiles } from './private-files.js';
 import { RemoteAccessControl } from './remote-access-control.js';
@@ -300,6 +301,136 @@ describe('RemoteAccessControl: the public port', () => {
       expect(await control.status()).toEqual({ status: 'not_active', reason: `Port ${port} is already in use.` });
     } finally {
       await closeServer(other);
+    }
+  });
+});
+
+describe('RemoteAccessControl: the disconnection', () => {
+  const NOT_SAVED = 'The switch could not be saved as off, so remote access starts again with Vexel. Turn it off again.';
+  let logins: LoginRegister;
+  let token: string;
+
+  beforeEach(async () => {
+    logins = new LoginRegister();
+    control = new RemoteAccessControl({ store, authority, localPort, onFailure, logins });
+    await saveOn();
+    await control.apply();
+    token = logins.create();
+  });
+
+  afterEach(() => {
+    logins.endAll();
+  });
+
+  // plan-remote_access/REQ-39
+  it('apply() with the switch off ends every login, closes every connection and frees the port', async () => {
+    const other = logins.create();
+    const held = [await hold(port), await hold(port)];
+    await store.save({ enabled: false });
+    await control.apply();
+    await Promise.all(held.map((one) => one.closed));
+    expect(logins.find(token)).toBeUndefined();
+    expect(logins.find(other)).toBeUndefined();
+    expect(await control.status()).toEqual({ status: 'off' });
+    await closeServer(await occupy(port));
+  });
+
+  // decision "Change of port, public port or public address"
+  it('ends no login when the listener opens again for a new port, public port or public address', async () => {
+    for (const change of [{ port: await freePort() }, { publicPort: 50443 }, { publicPort: undefined }, { publicAddress: '203.0.113.7' }]) {
+      await store.save(change);
+      await control.apply();
+      expect(await control.status(), JSON.stringify(change)).toMatchObject({ status: 'active' });
+      expect(logins.find(token), JSON.stringify(change)).toBeDefined();
+    }
+  });
+
+  // plan-remote_access/REQ-38
+  it('endLogins() ends every login, and the listener stays', async () => {
+    const connection = { destroy: vi.fn() };
+    logins.hold(logins.find(token)!, connection);
+    control.endLogins();
+    expect(connection.destroy).toHaveBeenCalled();
+    expect(logins.find(token)).toBeUndefined();
+    expect(await control.status()).toMatchObject({ status: 'active' });
+    expect((await httpsRequest(port)).status).toBe(403);
+  });
+
+  // plan-remote_access/REQ-39
+  it('turnOff() closes everything before the switch is saved, and each apply() keeps it closed until turnOn()', async () => {
+    const held = await hold(port);
+    await control.turnOff();
+    await held.closed;
+    expect(logins.find(token)).toBeUndefined();
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+
+    await store.save({ port: await freePort(), username: 'bruno' });
+    await control.apply();
+    expect(await connectState(store.get().port!)).toBe('ECONNREFUSED');
+    expect(await control.status()).toEqual({ status: 'not_active', reason: NOT_SAVED });
+
+    control.turnOn();
+    await control.apply();
+    expect(await control.status()).toMatchObject({ status: 'active' });
+    expect((await httpsRequest(store.get().port!)).status).toBe(403);
+  });
+
+  // plan-remote_access/REQ-39
+  it('turnOff() is off once the switch is saved', async () => {
+    await control.turnOff();
+    await store.save({ enabled: false });
+    await control.apply();
+    expect(await control.status()).toEqual({ status: 'off' });
+  });
+
+  // spec RemoteAccessControl: `turnOff` does not wait for the operations already asked for
+  it('turnOff() closes the connections while another operation still runs', async () => {
+    const held = await hold(port);
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>((resolve) => (release = resolve));
+    vi.spyOn(authority, 'replace').mockImplementation(() => blocked);
+    const replacing = control.replaceCertificate();
+    const off = control.turnOff();
+    try {
+      expect(logins.find(token)).toBeUndefined();
+      await held.closed;
+      expect(await connectState(port)).toBe('ECONNREFUSED');
+    } finally {
+      release();
+      await Promise.all([replacing, off]);
+    }
+    expect(await connectState(port), 'the operation does not open the port again').toBe('ECONNREFUSED');
+  });
+
+  // plan-remote_access/REQ-39
+  it('turnOff() during a start leaves no port open', async () => {
+    await control.stop();
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>((resolve) => (release = resolve));
+    const serve = vi.fn(() => blocked);
+    control = new RemoteAccessControl({ store, authority, localPort, onFailure, logins, serve });
+    const starting = control.apply();
+    await vi.waitFor(() => expect(serve).toHaveBeenCalled());
+    const off = control.turnOff();
+    release();
+    await Promise.all([starting, off]);
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+    await control.apply();
+    expect(await connectState(port)).toBe('ECONNREFUSED');
+    expect(await control.status()).toEqual({ status: 'not_active', reason: NOT_SAVED });
+  });
+
+  // decision "How a client is disconnected": it does not wait for the client
+  it('turnOff() frees the port with a client that never reads or answers', async () => {
+    const socket = net.connect({ host: '127.0.0.1', port, allowHalfOpen: true });
+    socket.on('error', () => undefined);
+    await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
+    socket.pause();
+    try {
+      await control.turnOff();
+      await closeServer(await occupy(port));
+    } finally {
+      socket.destroy();
     }
   });
 });
