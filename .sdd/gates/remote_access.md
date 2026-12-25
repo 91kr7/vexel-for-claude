@@ -44,3 +44,5 @@
 | 2026-12-25 | dev | public port field | human decision | The human withdraws the need: the page calls its own origin, so Vexel must work behind any router port with no setting for it |
 | 2026-12-25 | dev | how to do without the field | decided | Remove "Public port"; the Origin check compares with the `Host` of the request and with the public address, any port. Another site, or another port of the same address, stays refused. New batch after remote-use |
 | 2026-12-25 | plan | G2 and G3, any router port | pass | REQ-46..53 withdrawn, REQ-54..57 cover the new human decision; batch `any-router-port`, 9 INTs on existing paths; `400` of Node for a missing `Host` accepted |
+| 2026-12-25 | test | intermittent timeout of `session-registry.test.ts` | decided | Code and test not changed by the batch; the tester of the last batch finds the cause and compares with `main` |
+| 2026-12-25 | test | G5 remote-use | pass | Tester: 172 e2e green, 1096 unit green plus the intermittent one above; the tests fail when the features are turned off; only test files changed, no disabled test |
