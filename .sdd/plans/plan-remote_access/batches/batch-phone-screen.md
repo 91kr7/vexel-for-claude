@@ -2,7 +2,7 @@
 batch: phone-screen
 feature: Phone screen
 closed_req: REQ-41, REQ-42, REQ-43, REQ-44, REQ-45
-depends: remote-use
+depends: any-router-port
 ---
 
 # Batch — Phone screen

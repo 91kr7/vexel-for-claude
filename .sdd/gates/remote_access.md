@@ -41,3 +41,6 @@
 | 2026-12-25 | dev | wake signal in `useTurn` (Subagents panel), outside the INTs | decided | Accepted: the batch decision says each live connection opens again |
 | 2026-12-25 | dev | automatic terminal answers do not take the size | decided | Accepted: it avoids a loop between two open pages |
 | 2026-12-25 | dev | G4 remote-use | pass | Typecheck re-run green, diff reviewed; local client never fires the wake signal |
+| 2026-12-25 | dev | public port field | human decision | The human withdraws the need: the page calls its own origin, so Vexel must work behind any router port with no setting for it |
+| 2026-12-25 | dev | how to do without the field | decided | Remove "Public port"; the Origin check compares with the `Host` of the request and with the public address, any port. Another site, or another port of the same address, stays refused. New batch after remote-use |
+| 2026-12-25 | plan | G2 and G3, any router port | pass | REQ-46..53 withdrawn, REQ-54..57 cover the new human decision; batch `any-router-port`, 9 INTs on existing paths; `400` of Node for a missing `Host` accepted |

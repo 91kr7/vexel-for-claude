@@ -16,6 +16,10 @@ Added by the human on 2026-12-25:
 
 > Attenzione che forse la porta del backend devi parametrizzarla, perché potenzialmente io su internet espongo una porta diversa da quella effettivamente disponibile.
 
+Added by the human on 2026-12-25, replacing the previous addition:
+
+> Temo di averti detto una cavolata col configurare la porta esposta nell'applicazione, perché di fatto io presumo che le chiamate all'API vadano sulla porta, sull'origin praticamente, cioè su ciò che hai nella barra dell'URL, quindi di fatto dovrebbe funzionare tutto quanto anche senza avere in app una configurazione specifica per la porta. Poi è il router che renderizza nella porta del mio PC corretta.
+
 ## Reference
 
 [claude_sessions_client.md](claude_sessions_client.md) → the client that lists and drives the Claude Code sessions. It limits access to the local machine (line 100). It leaves remote access and authentication out of scope (lines 181-182).
@@ -44,12 +48,12 @@ Settings section
 - The section must have an on/off switch, off by default.
 - The section must have fields for the port, the username, the password and the public address.
 - The public address is the IP or the domain name that the user opens from outside.
-- The section must have an optional field for the public port, the one opened from outside. When it is empty, the public port is the same number as the port of the PC.
-- Remote access must work when the router forwards the public port to a different port of the PC.
+- Remote access must work when the router forwards any other port to the port of the PC, with no setting for it in Vexel.
 - The switch must not turn on while the port, the username, the password or the public address is missing or invalid, and the section must say why.
 - The section must reject a password shorter than 12 characters.
 - The section must show whether a password is set, and never show the password itself.
-- The section must show whether remote access is active, and the full address to open on the iPhone, with the public port.
+- The section must show whether remote access is active, and the full address to open on the iPhone, with the port of the PC.
+- The section must say to use the router's port in that address when it is different.
 - When remote access cannot start, the section must say so and give the reason, for example a port already in use.
 - When remote access cannot start, local use must keep working.
 - The settings must survive a restart of Vexel, the switch included.
@@ -108,10 +112,9 @@ Phone screen
 ## Assumptions
 
 Human decision of 2026-12-25:
-- The port exposed on the internet can differ from the port that Vexel opens on the PC.
+- The port exposed on the internet can differ from the port that Vexel opens on the PC. The router does the forwarding, and Vexel has no setting for the exposed port.
 
 Gatekeeper decisions:
-- The public port is optional, and empty means the same port as on the PC.
 - This is an evolution, because the reference excluded remote access.
 - The remote user has full use of the sessions after login. The request says "usare Vexel da remoto".
 - Vexel's own certificate, trusted once on the iPhone, is the only option. It needs no domain name and no other open port.
@@ -146,7 +149,7 @@ Defaults:
 ## Scope
 
 In scope:
-- The "Remote access" section: switch, port, username, password, public address, optional public port, status, certificate and trust steps.
+- The "Remote access" section: switch, port, username, password, public address, status, certificate and trust steps.
 - Encrypted access from outside, with login, expiry, logout and protection against repeated attempts.
 - Full use of the sessions from a remote client.
 - The main flow on an iPhone screen.
