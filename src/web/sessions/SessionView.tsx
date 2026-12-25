@@ -18,6 +18,7 @@ import { onWake } from '../remote/wake-signal';
 import { CirclePauseIcon, SearchIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
 import { droppedPathsText } from './dropped-paths-text';
+import { keepLinksFresh } from './fresh-links';
 import { openLink } from './link-opener';
 import { SessionFooter } from './SessionFooter';
 import type { SessionSummary } from './live-session-store';
@@ -346,6 +347,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     const listeners = new AbortController();
     const { signal } = listeners;
     scrollOnSwipe(terminal, container, signal);
+    keepLinksFresh(terminal, signal);
     let socket: WebSocket;
     let connection: AbortController;
     let retry: ReturnType<typeof setTimeout> | undefined;
