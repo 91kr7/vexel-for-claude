@@ -13,7 +13,7 @@ Requirements → `requirements.md`. Execution order: remote-access-settings → 
 | [remote-access-settings](batches/batch-remote-access-settings.md) | Remote access settings | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-15, REQ-16, REQ-17, REQ-18, REQ-19 | — | certified | The user turns on remote access on the PC |
 | [certificate](batches/batch-certificate.md) | Certificate | REQ-20, REQ-21, REQ-22, REQ-24, REQ-25 | remote-access-settings | certified | The user saves the certificate and trusts it on the iPhone |
 | [login](batches/batch-login.md) | Login | REQ-12, REQ-13, REQ-14, REQ-26, REQ-27, REQ-28, REQ-29, REQ-30, REQ-31, REQ-32, REQ-33, REQ-37 | certificate | certified | The user logs in from the iPhone |
-| [public-port](batches/batch-public-port.md) | Public port | REQ-46, REQ-47, REQ-48, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53 | login | implemented | The user opens a different port on the router |
+| [public-port](batches/batch-public-port.md) | Public port | REQ-46, REQ-47, REQ-48, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53 | login | certified | The user opens a different port on the router |
 | [disconnection](batches/batch-disconnection.md) | Disconnection of the remote clients | REQ-38, REQ-39, REQ-40 | public-port | todo | A new password disconnects the iPhone |
 | [remote-use](batches/batch-remote-use.md) | Remote use of the sessions | REQ-23, REQ-34, REQ-35, REQ-36 | disconnection | todo | The user drives a session from the iPhone |
 | [phone-screen](batches/batch-phone-screen.md) | Phone screen | REQ-41, REQ-42, REQ-43, REQ-44, REQ-45 | remote-use | todo | The user answers a permission from the iPhone in portrait |

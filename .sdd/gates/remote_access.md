@@ -33,3 +33,4 @@
 | 2026-12-25 | test | two spec differences found by the tester (long address with a login; `hold()` after the expiry) | decided | The code is safe, the specs of RemoteListener and LoginRegister are corrected in the next batch |
 | 2026-12-25 | test | G5 login | pass | Tester: 1181 unit, 85 e2e green, 452 on Linux; every route refused with no login, wrong or expired token; only test files changed, no disabled test |
 | 2026-12-25 | dev | G4 public-port | pass | Typecheck and page build re-run green; diff explained by INT-1..6 plus one style rule for the help texts; the listener also restarts when only "Port" changes behind a fixed public port |
+| 2026-12-25 | test | G5 public-port | pass | Tester: 464 unit, 18 e2e green, login and live update through a port forwarder; only test files changed, no disabled test; Linux run left to the closing pass |
