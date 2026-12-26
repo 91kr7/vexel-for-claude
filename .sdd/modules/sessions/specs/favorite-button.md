@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- a bare star: a 20 px button with no background and no border, star icon 13 px. It has the look of ProjectFavoriteButton (module folders), from the shared star classes (`star-button`, with `marked` and `pop`). SessionList places it right after the folder name of the entry, beside the entry button, not inside it. ResumeDialog (module history) places it right after the label of each past session row. An error shows under the entry.
+- a bare star: a 20 px button with no background and no border, star icon 13 px; in the session list 32 px with a 15 px icon, 44 px in the phone layout. It has the look of ProjectFavoriteButton (module folders), from the shared star classes (`star-button`, with `marked` and `pop`). SessionList places it at the right end of the name row of the entry, beside the entry button, not inside it. ResumeDialog (module history) places it right after the label of each past session row. An error shows under the entry.
 
 Props:
 - `sessionId` → the id of the hosted or external session, or the Claude Code session id of a past session when `pastSession`.
@@ -51,3 +51,4 @@ Actions:
 - `plan-favorite_session/REQ-1`, `plan-favorite_session/REQ-5`, `plan-favorite_session/REQ-12`, `plan-favorite_session/REQ-13`
 - `plan-ui_restyle/REQ-30`, `plan-ui_restyle/REQ-33`
 - `plan-resume_favorites/REQ-5`, `plan-resume_favorites/REQ-7`
+- `plan-unified_ui/REQ-32`, `plan-unified_ui/REQ-89`

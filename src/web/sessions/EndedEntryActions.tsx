@@ -12,6 +12,8 @@ interface EndedEntryActionsProps {
   sessionId: string;
   resumable: boolean;
   open?: boolean;
+  /** `false` when no card shows the session: only the shortcuts, the error and the warning are left. */
+  buttons?: boolean;
   onResumed?: (sessionId: string) => void;
 }
 
@@ -19,7 +21,7 @@ type Action = 'dismiss' | 'resume';
 
 const DISMISS_FAILED = 'Could not dismiss the session.';
 
-export function EndedEntryActions({ sessionId, resumable, open = false, onResumed }: EndedEntryActionsProps) {
+export function EndedEntryActions({ sessionId, resumable, open = false, buttons = true, onResumed }: EndedEntryActionsProps) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,32 +53,34 @@ export function EndedEntryActions({ sessionId, resumable, open = false, onResume
 
   return (
     <>
-      <div className={busy || warning ? 'ended-entry-actions shown' : 'ended-entry-actions'}>
-        {resumable && (
+      {buttons && (
+        <div className={busy || warning ? 'ended-entry-actions shown' : 'ended-entry-actions'}>
+          {resumable && (
+            <button
+              type="button"
+              className="ended-entry-action"
+              aria-label="Resume"
+              title="Resume"
+              aria-disabled={busy !== null || undefined}
+              aria-busy={busy === 'resume' || undefined}
+              onClick={() => void resume(false)}
+            >
+              {busy === 'resume' ? <Spinner /> : <HistoryIcon />}
+            </button>
+          )}
           <button
             type="button"
             className="ended-entry-action"
-            aria-label="Resume"
-            title="Resume"
+            aria-label="Dismiss"
+            title="Dismiss"
             aria-disabled={busy !== null || undefined}
-            aria-busy={busy === 'resume' || undefined}
-            onClick={() => void resume(false)}
+            aria-busy={busy === 'dismiss' || undefined}
+            onClick={() => void dismiss()}
           >
-            {busy === 'resume' ? <Spinner /> : <HistoryIcon />}
+            {busy === 'dismiss' ? <Spinner /> : <XIcon />}
           </button>
-        )}
-        <button
-          type="button"
-          className="ended-entry-action"
-          aria-label="Dismiss"
-          title="Dismiss"
-          aria-disabled={busy !== null || undefined}
-          aria-busy={busy === 'dismiss' || undefined}
-          onClick={() => void dismiss()}
-        >
-          {busy === 'dismiss' ? <Spinner /> : <XIcon />}
-        </button>
-      </div>
+        </div>
+      )}
       {error && <ErrorMessage className="ended-entry-error">{error}</ErrorMessage>}
       <ExitPresence>
         {warning &&

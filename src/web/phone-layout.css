@@ -95,16 +95,85 @@
   }
 
   /* The top bar holds the title of the list. */
-  .list-panel-heading {
+  .list-panel-title {
     display: none;
   }
 
-  .list-panel-title {
-    padding: 0;
+  /* One row that a swipe moves; its padding holds the 44 px touch areas and the focus ring. */
+  .filter-chips {
+    flex-wrap: nowrap;
+    margin: -4px -14px;
+    padding: 4px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  .list-panel-title:not(:has(.needs-input-chip)) {
-    margin-bottom: -10px;
+  .filter-chip {
+    position: relative;
+    min-width: var(--touch-size);
+    height: 36px;
+    padding: 0 clamp(9px, calc(9px + (100vw - 320px) * 0.1), 14px);
+  }
+
+  .filter-chip::after {
+    content: '';
+    position: absolute;
+    inset: calc((36px - var(--touch-size)) / 2 - 1px) 0;
+  }
+
+  /* The touch areas of a card are one under the other and never overlap: star, "Rename", then the last row. */
+  .session-entry-heading {
+    min-height: 24px;
+  }
+
+  .session-list :is(.entry-favorite, .entry-rename, .ended-entry-action) {
+    width: var(--touch-size);
+    height: var(--touch-size);
+    border-radius: var(--radius-row);
+  }
+
+  .session-list .entry-favorite {
+    top: -4px;
+    right: 3px;
+    padding-top: 12px;
+  }
+
+  .session-list .entry-favorite .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .entry-rename {
+    right: 3px;
+    padding-bottom: 20px;
+  }
+
+  .entry-rename .icon,
+  .ended-entry-action .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .ended-entry-actions {
+    top: calc(anchor(center) - var(--touch-size) / 2);
+    right: 3px;
+    gap: 0;
+  }
+
+  .session-entry.ended .session-entry-metrics {
+    min-height: var(--touch-size);
+    margin: 16px 0 -11px;
+    padding-right: 80px;
+    align-content: center;
+  }
+
+  /* The buttons always show here, and the time keeps its place beside them. */
+  .session-entry.ended .session-entry-time {
+    opacity: 1 !important;
+  }
+
+  .session-card-reply {
+    height: var(--touch-size);
   }
 
   .session-area {

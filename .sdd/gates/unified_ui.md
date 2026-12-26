@@ -67,3 +67,6 @@
 | 2026-12-26 | dev | G4 git-and-subagents | pass | Vite build green; the type check has two errors in `SessionMenu.test.tsx` only, on a removed menu entry: first task of the tester. Pictures compared with the mock |
 | 2026-12-26 | dev | question tester, diff after the list in windows up to 420px high | decided | Accepted: one shared scroll leaves both usable; the user scrolls to the diff |
 | 2026-12-26 | dev | G5 git-and-subagents | pass | No defect. Unit 726, e2e 187 and 74 passed after the edits by design; type check green again; 2 tests on the look removed |
+| 2026-12-26 | dev | question developer, capital letters of states and groups | decided | "Needs Input" and "In Other Terminals" stay as today: the text of the app, not its look |
+| 2026-12-26 | dev | divergences of session-list | decided | Accepted: hidden status element, card kept while its name is edited, error of a hidden action at the top of the list, state under the name on narrow cards |
+| 2026-12-26 | dev | G4 session-list | pass | Build green, pictures compared with the mock, today's content on the cards |

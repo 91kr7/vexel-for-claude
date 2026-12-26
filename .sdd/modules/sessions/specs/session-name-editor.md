@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- one line text field, as wide as the label it replaces, 11/16 px, `--bg-canvas`, 1 px `--accent-border` border, 4 px radius. An error shows under the field.
+- one line text field, as wide as the label row, 24 px high, 12.5 px text, `--field-bg`, 1 px accent border. An error shows under the field.
 
 Props:
 - `sessionId` → the hosted or external session id.

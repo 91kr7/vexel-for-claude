@@ -3,6 +3,7 @@ import { ElapsedTime, useNow } from '../activity/ElapsedTime';
 import { stallText } from '../activity/stall-text';
 import { AreaState } from '../feedback/AreaState';
 import { ClockIcon, PencilIcon } from '../icons/Icons';
+import { ExitPresence } from '../motion/ExitPresence';
 import { useListCascade } from '../motion/list-cascade';
 import { useListPresence } from '../motion/list-presence';
 import { useSessionCommand } from '../shortcut-channel';
@@ -12,13 +13,16 @@ import { FavoriteButton } from './FavoriteButton';
 import type { ContextOccupancy, LatestText, LiveActivity, LoadStatus, RunningTool, SessionSummary, SessionUsage, WaitingFor } from './live-session-store';
 import { ProgressBar } from './ProgressBar';
 import { RelativeTime } from './RelativeTime';
+import { RenameSessionDialog } from './RenameSessionDialog';
 import { type NameEditorEnd, SessionNameEditor } from './SessionNameEditor';
+import { matchesFilter, type SessionFilter } from './session-filter';
 import { groupSessions, type SessionGroupId, type SessionOrder } from './session-order';
 import { StateBadge } from './StateBadge';
 import { costText, INCOMPLETE_COST_TEXT, percentOf, usageLevelOf } from './usage-format';
 
 function entryClass(session: SessionSummary): string {
   const classes = ['session-entry'];
+  if (session.state === 'working') classes.push('working');
   if (session.state === 'needs_input') classes.push('needs-input');
   if (session.state === 'ended') classes.push('ended');
   if (session.external) classes.push('external');
@@ -44,10 +48,15 @@ function EntryTitle({ session }: { session: SessionSummary }) {
 
 function EntryHeading({ session }: { session: SessionSummary }) {
   return (
-    <>
+    <span className="session-entry-line session-entry-heading">
+      <StateBadge state={session.state} variant="dot" />
       <EntryTitle session={session} />
+      <span className="session-entry-badges">
+        <StateBadge state={session.state} />
+        {session.external && session.state === 'needs_input' && <span className="mono-chip session-external">External</span>}
+      </span>
       <span className="session-entry-star-slot" aria-hidden="true" />
-    </>
+    </span>
   );
 }
 
@@ -115,14 +124,21 @@ function EntryFigures({ usage }: { usage?: SessionUsage }) {
 function ContextPercent({ context }: { context?: ContextOccupancy }) {
   if (!context) return null;
   const percent = percentOf(context);
-  return <span className={`session-entry-context usage-${usageLevelOf(percent)}`}>{`${percent}%`}</span>;
+  const level = usageLevelOf(percent);
+  return (
+    <>
+      <span className="session-figure-bar" aria-hidden="true">
+        <span className={`session-figure-bar-fill usage-${level}`} style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+      </span>
+      <span className={`session-entry-context usage-${level}`}>{`${percent}%`}</span>
+    </>
+  );
 }
 
 function EntryCost({ usage }: { usage?: SessionUsage }) {
   if (!usage?.cost) return null;
   return (
     <span className="session-entry-cost">
-      {usage.context && <span aria-hidden="true">· </span>}
       <span title="Estimated cost at API list prices">{costText(usage.cost.usd)}</span>
       {usage.cost.incomplete && (
         <span className="usage-incomplete" role="img" aria-label={INCOMPLETE_COST_TEXT} title={INCOMPLETE_COST_TEXT}>
@@ -147,12 +163,7 @@ function EntryRow({ session, open, onOpen, editor, star }: EntryProps) {
   const latestText = activity?.latestText;
   const content = (
     <>
-      <span className="session-entry-line">
-        <StateBadge state={session.state} variant="dot" />
-        <EntryHeading session={session} />
-        {externalNeedsInput && <span className="mono-chip vx-surface-2 session-external">External</span>}
-        <StateBadge state={session.state} />
-      </span>
+      <EntryHeading session={session} />
       <span className="session-entry-line session-entry-detail">
         {editor ?? (
           <span className={externalNeedsInput ? 'session-entry-label session-entry-permission' : 'session-entry-label'} title={session.label}>
@@ -161,8 +172,8 @@ function EntryRow({ session, open, onOpen, editor, star }: EntryProps) {
         )}
         {!editor && <RenameSlot />}
       </span>
-      {session.state === 'working' && session.runningTool && <ToolLine tool={session.runningTool} />}
       {latestText && <LatestTextLine latest={latestText} />}
+      {session.state === 'working' && session.runningTool && <ToolLine tool={session.runningTool} />}
       {activity?.lastEventAt !== undefined && <StallLine lastEventAt={activity.lastEventAt} waitingFor={activity.waitingFor} />}
       {session.state === 'working' && !session.external && <ProgressBar />}
       <span className="session-entry-line session-entry-metrics">
@@ -191,11 +202,8 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
   const lineId = useId();
   const content = (
     <>
-      <span className="session-entry-line">
-        <span className="perm-tag">Needs Input</span>
-        <EntryHeading session={session} />
-      </span>
-      <span className="session-entry-line">
+      <EntryHeading session={session} />
+      <span className="session-entry-line session-entry-detail">
         {editor ?? (
           <span className="session-entry-label" title={session.label}>
             {session.label}
@@ -203,15 +211,10 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
         )}
         {!editor && <RenameSlot />}
       </span>
-      {(session.usage?.context || session.usage?.cost) && (
-        <span className="session-entry-line session-entry-metrics">
-          <EntryFigures usage={session.usage} />
-        </span>
-      )}
     </>
   );
   return (
-    <div className={open ? 'session-card vx-surface-2 open' : 'session-card vx-surface-2'}>
+    <div className={open ? 'session-card open' : 'session-card'}>
       {editor ? (
         <div className={entryClass(session)} aria-current={open ? 'true' : undefined} aria-describedby={lineId}>
           {content}
@@ -232,6 +235,11 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
         <PermissionText session={session} /> · <RelativeTime iso={session.lastActivity} />
       </span>
       <div className="session-card-actions">
+        {(session.usage?.context || session.usage?.cost) && (
+          <span className="session-entry-metrics">
+            <EntryFigures usage={session.usage} />
+          </span>
+        )}
         <button type="button" className="button-primary session-card-reply" onClick={() => onOpen(session.id)}>
           Reply
         </button>
@@ -245,6 +253,7 @@ interface SessionListProps {
   openSessionId: string | null;
   onOpen: (sessionId: string) => void;
   status?: LoadStatus;
+  filter?: SessionFilter;
   order?: SessionOrder;
   onReorder?: (sessionId: string, groupId: SessionGroupId, index: number) => void;
   onResumed?: (sessionId: string) => void;
@@ -258,17 +267,21 @@ interface DragState {
   slot: number | null;
 }
 
-export function SessionList({ sessions, openSessionId, onOpen, status = 'ready', order, onReorder, onResumed }: SessionListProps) {
+export function SessionList({ sessions, openSessionId, onOpen, status = 'ready', filter = 'all', order, onReorder, onResumed }: SessionListProps) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renamingInWindowId, setRenamingInWindowId] = useState<string | null>(null);
   const renameButtons = useRef(new Map<string, HTMLButtonElement>());
   const focusAfterRename = useRef<string | null>(null);
   const scrollToEditor = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const present = useListPresence(status === 'loading' ? undefined : sessions, sessionKey);
   const phases = new Map(present.map((entry) => [entry.key, entry.phase]));
+  // A card in edit stays until the edit ends, so a change of state does not lose the typed name.
+  const isShown = (session: SessionSummary) => matchesFilter(session, filter) || session.id === renamingId;
+  // The filter comes after the presence: a change of filter plays no effect.
   const groups = groupSessions(
-    present.map((entry) => entry.item),
+    present.map((entry) => entry.item).filter(isShown),
     order,
   );
   const { cascadeOf, endCascade } = useListCascade(status === 'loading' ? undefined : groups.flatMap((group) => group.sessions.map(sessionKey)));
@@ -287,8 +300,9 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
     staying.forEach((session, index) => stayingIndex.set(session.id, index));
     stayingCount.set(group.id, staying.length);
   }
+  const reorderable = filter === 'all';
   const draggedGroup =
-    drag && groups.find((group) => group.id === drag.groupId && group.sessions.some((session) => session.id === drag.sessionId && isStaying(session)));
+    reorderable && drag && groups.find((group) => group.id === drag.groupId && group.sessions.some((session) => session.id === drag.sessionId && isStaying(session)));
 
   useEffect(() => {
     if (drag && !draggedGroup) setDrag(null);
@@ -306,15 +320,21 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
     listRef.current?.querySelector('.session-name-editor')?.scrollIntoView({ block: 'nearest' });
   }, [renamingId]);
 
-  const openListed = openSessionId !== null && sessions.some((session) => session.id === openSessionId);
+  const openSession = sessions.find((session) => session.id === openSessionId);
+  const openHidden = openSession !== undefined && !isShown(openSession);
+  const renamedInWindow = sessions.find((session) => session.id === renamingInWindowId);
   useSessionCommand(
     'rename',
     () => {
       if (openSessionId === null || renamingId === openSessionId) return;
+      if (openHidden) {
+        setRenamingInWindowId(openSessionId);
+        return;
+      }
       scrollToEditor.current = true;
       setRenamingId(openSessionId);
     },
-    openListed,
+    openSession !== undefined,
   );
 
   const endRename = (sessionId: string, end: NameEditorEnd) => {
@@ -352,10 +372,20 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
       onDragEnd={endDrag}
     >
       {status === 'error' && <AreaState kind="error" size="compact" title="Connection to the server lost. Reload the page." />}
+      {openHidden && openSession.state === 'ended' && (
+        <EndedEntryActions key={openSession.id} sessionId={openSession.id} resumable={openSession.resumable === true} open buttons={false} onResumed={onResumed} />
+      )}
+      <ExitPresence>
+        {renamedInWindow && (
+          <RenameSessionDialog sessionId={renamedInWindow.id} label={renamedInWindow.label} onClose={() => setRenamingInWindowId(null)} />
+        )}
+      </ExitPresence>
       {status === 'loading' ? (
         <AreaState kind="loading" size="compact" title="Loading…" />
       ) : present.length === 0 ? (
         status === 'ready' && <AreaState kind="empty" size="compact" title="No sessions." />
+      ) : groups.length === 0 ? (
+        <AreaState kind="empty" size="compact" title="No sessions here." />
       ) : (
         groups.map((group) => (
           <div
@@ -395,7 +425,7 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
                     className={classes.join(' ')}
                     style={cascade?.style}
                     aria-hidden={leaving || undefined}
-                    draggable={!renaming && !leaving}
+                    draggable={reorderable && !renaming && !leaving}
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = 'move';
                       event.dataTransfer.setData('text/plain', session.id);

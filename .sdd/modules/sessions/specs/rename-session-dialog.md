@@ -32,4 +32,4 @@ Actions:
 
 ## Requirements served
 
-- `plan-unified_ui/REQ-48`
+- `plan-unified_ui/REQ-35`, `plan-unified_ui/REQ-48`

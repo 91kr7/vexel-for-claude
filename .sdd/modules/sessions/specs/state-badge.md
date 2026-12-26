@@ -6,7 +6,7 @@ type: UI component
 
 # StateBadge
 
-**Purpose** → the state of one session as a coloured dot, a mono name or a tinted pill (`.dot` and `.pill` of `.sdd/mockups/unified_ui/mock.html`).
+**Purpose** → the state of one session as a coloured dot, a pill with the name alone or a pill with a dot (`.dot` and `.pill` of `.sdd/mockups/unified_ui/mock.html`).
 
 ## Contract
 
@@ -25,7 +25,7 @@ Props:
 
 Shows:
 - `dot` → a decorative round 7 px dot (`aria-hidden`) in the colour. When the table says so it pulses: a ring of the colour grows around it and fades out, again and again.
-- `inline` → the name alone, mono 10/15 px, in the colour. No dot: the caller shows the dot apart.
+- `inline` → the `.status-pill` with the name in the colour. No dot: the caller shows the dot apart.
 - `chip` → an inline pill: the `.status-pill` of WebEntry (module app), no border, the name in the colour, after a 6 px dot.
 - `StateDot({ state })` → the dot alone, exported.
 

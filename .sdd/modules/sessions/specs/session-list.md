@@ -6,18 +6,19 @@ type: UI component
 
 # SessionList
 
-**Purpose** → the grouped entries of every hosted and external session, as the session cards of `#sessionList` in `.sdd/mockups/dark_blue_theme/mock.html` (built by `renderSessionList()`).
+**Purpose** → the grouped entries of every hosted and external session, in the look of `.rows` and `.card` of `.sdd/mockups/unified_ui/mock.html`. A filter can narrow them.
 
 ## Contract
 
 Description:
-- a vertical, scrolling column inside the list panel of AppLayout, 10 px between its blocks. It is not a landmark: the list panel carries the label "Session List".
+- a vertical, scrolling column inside the list panel of AppLayout, 8 px between its blocks. It is not a landmark: the list panel carries the label "Session List".
 
 Props:
 - `sessions` → the list from LiveSessionStore.
 - `openSessionId` → the session shown in the open-session area, or `null`.
 - `onOpen(id)` → opens a session.
 - `status` → the load status from LiveSessionStore: `loading`, `ready` or `error`. Default `ready`.
+- `filter` → the SessionFilter of the page. Default `all`.
 - `order` → the order of the sessions inside each group, from SessionOrderStore. Default: no order, so each group is in latest-activity order.
 - `onReorder(sessionId, groupId, index)` → moves a session to place `index` (0-based) of its group, as SessionOrderStore `move`. Optional.
 - `onResumed(id)` → a session was resumed from an ended entry; `id` is the new hosted session. Optional.
@@ -26,73 +27,68 @@ Shows:
 - `loading` → a compact AreaState `loading` "Loading…" in place of the entries.
 - `error` → a compact AreaState `error` "Connection to the server lost. Reload the page." (rose tile) above the entries. The entries already received stay.
 - `ready`, no session → a compact AreaState `empty` "No sessions.". With `error` and no session, only the error block shows.
-- the groups of `groupSessions` with `order`, in its order. Each group is a level-2 heading with the group title in `.section-label` (all muted, padding 0 × 6 px), 4 px above a list with one item per session. Cards are 8 px apart.
+- sessions, but none in the filter → a compact AreaState `empty` "No sessions here.".
+- a filter → only its sessions (`matchesFilter`), in their groups and in the same order. A group with none goes. A card whose name is in edit stays until the edit ends.
+- the groups of `groupSessions` with `order`, in its order. Each group is a level-2 heading with the group title (12 px, weight 600, `--text-muted`), 8 px above a list with one item per session. Cards are 8 px apart.
 
-Card (every entry): `--radius-card` corners, a 1 px border, the "card" role surface (`--role-card`), padding 10 × 12 px plus the room of the 3.5 px accent bar on the left.
-- inactive → `--role-border-subtle` border. Hover → the hover surface (`--role-hover`) and the `--role-border-strong` border.
-- open (`aria-current="true"`) → `--role-accent` border, a 3.5 px `--role-accent` bar on the left edge, the "active card" surface, the active card shadow (`--shadow-card-active`). Hover changes nothing.
+Card (every entry): `--radius-card` corners, 1 px border, `--role-card` surface, padding 11 × 12 px (15 px on the left), 7 px between its rows.
+- a 3 px bar on the left edge → emerald when working, amber when it needs input, both with a soft glow, neutral otherwise.
+- hover → `--role-row-hover`. Open → `--role-card-active` and an accent border; the bar keeps the colour of the state.
 
-Entry row (every entry but the hosted needs-input card): a button with the class `session-entry`, 12/18 px text in `--text-secondary`, `--text-primary` on hover and when open.
-- line 1, 8 px gaps → the StateBadge `dot`, the folder name (13 px, weight 600, `folderNameOf`, tooltip: the full folder path), the star place, then on the right the StateBadge `inline` name (11 px, weight 500, in the state colour).
-- line 2, 4 px below and 16 px in from the left → the label (11.5/16 px, `--text-muted`, `--text-secondary` when open, tooltip: the full label).
-- a working entry → its tool line and its progress bar between line 2 and line 3. An entry at work → its latest-text line and its stall signal, in this order, between the tool line (or line 2) and the progress bar.
-- line 3, 15 px below line 2 (or the tool line, the latest-text line, the stall signal, or the progress bar), 16 px in, with no top border → on the left the context percentage and the estimated cost, 6 px apart; on the right the RelativeTime of the last activity (`--text-muted`, `--text-secondary` when open). It is there also with no usage: then only the time shows.
-- percentage and cost → mono 10 px with tabular figures; time → mono 10.5 px with tabular figures. All on a 15 px line.
-- context percentage → only when the summary has `usage.context`: "<percent>%" by `percentOf`. Colour by `usageLevelOf`: `normal` in `--text-secondary` (`--accent-text`, weight 600, when open), `warning` in amber-400, `error` in rose-400. No `usage.context` → nothing, never "0%". Every state shows it, ended included.
-- estimated cost → only when the summary has `usage.cost`: the text of `costText(usage.cost.usd)`, e.g. "$1.27", "<$0.01", or "—" when there is no `usd`. In `--text-secondary`.
-  - with the percentage it reads "23% · $1.27": the "·" is hidden from assistive technology. Without the percentage, only "$1.27".
-  - tooltip of the amount: "Estimated cost at API list prices".
-  - `usage.cost.incomplete` → an amber-400 "*" right after the amount, with the tooltip and the accessible name "Incomplete: the price of a model is unknown".
-  - no `usage.cost` → nothing, never "$0.00". Every state shows it, ended included.
-- tool line, only for a `working` entry whose summary has `runningTool` → 2 px below line 2 and 16 px in: "<name>: <argument>", or "<name>" when there is no argument, then "+<others>" when `others` > 0. Mono 10/15 px, weight 400, `--text-muted` (`--text-secondary` when open). The text is cut with an ellipsis; "+<others>" always stays visible. Tooltip: the whole line. No tool line in any other state.
-- latest-text line, only for an entry whose summary has `liveActivity.atWork` true and a `liveActivity.latestText`, in a state other than `needs_input` and `ended` → 2 px below the tool line, or below line 2 when there is no tool line, 16 px in:
-  - "<subagentType>: " in weight 600 when `latestText.subagentType` is present, then `latestText.text`. 11.5/16 px, `--text-secondary`.
-  - then " · " and the ElapsedTime since `latestText.at`, when `at` is present. Mono 10 px with tabular figures, `--text-muted`.
-  - the text wraps on two lines at most, cut with an ellipsis at the end of the second line. The time sits after the text, on its last line, and is never cut.
-  - no `subagentType` → no prefix. No `at` → no " · " and no time.
-  - tooltip: the prefix and the text.
-- stall signal, only for an entry whose summary has `liveActivity.atWork` true and a valid `liveActivity.lastEventAt`, in a state other than `needs_input` and `ended`, from 5 minutes after `lastEventAt` → 2 px below the latest-text line (or the tool line, or line 2), 16 px in:
-  - the 12 px ClockIcon, 4 px before the text `stallText(now - lastEventAt, liveActivity.waitingFor)`.
-  - mono 10/15 px in amber-400, also on hover and when open. One line, cut with an ellipsis. Tooltip: the whole text.
-  - `now` comes from the shared timer of ElapsedTime (`useNow`): the signal shows at 5 minutes and its time counts up. A new `lastEventAt` less than 5 minutes old hides it at once.
-  - the latest-text line and the stall signal can show together.
-- a hosted working entry → a ProgressBar 6 px below line 2, the tool line, the latest-text line or the stall signal, 16 px in. An external entry never shows it.
-- folder name and label longer than the card are cut on one line with an ellipsis.
-- at every list panel width from 180 to 480 px, each line stays on one row inside the card, except the latest-text line (two rows at most). The context percentage and the cost are never cut. When they still do not fit:
-  - line 3 → after the percentage and the cost, the time is cut with an ellipsis.
-  - line 1 → after the folder name, the state name is cut with an ellipsis.
+Rows of a card, from the top. A card is a button with the class `session-entry`:
+
+| Row | Content | Shows |
+|-----|---------|-------|
+| name | StateBadge `dot`, folder name (14 px, weight 600, tooltip: the full path), StateBadge `inline`, the chip "External", the star at the right end | the chip only on an external session that needs input |
+| label | the label (12.5 px, tooltip: the full label), "Rename" at the right end | always |
+| latest text | "<subagentType>: " in weight 600 when present, the text, " · " and the ElapsedTime since `at` when present. Tooltip: prefix and text | `liveActivity.atWork` with a `latestText`, in a state other than `needs_input` and `ended` |
+| tool | "<name>: <argument>", or "<name>", then "+<others>" when `others` > 0. Tooltip: the whole line | state `working` with a `runningTool` |
+| no activity | ClockIcon and `stallText(now - lastEventAt, waitingFor)`, in amber. Tooltip: the whole text | `liveActivity.atWork`, from 5 minutes after a valid `lastEventAt`, in a state other than `needs_input` and `ended` |
+| moving bar | ProgressBar | hosted and `working` |
+| figures | context bar, context percentage, estimated cost, and at the right end the RelativeTime of the last activity | always; with no usage, only the time |
+
+- latest text → mono 12 px, two lines at most, cut with an ellipsis. Its time is never cut.
+- tool, no activity and figures → mono 11.5 px. The two texts stay on one line, cut with an ellipsis. "+<others>" is never cut.
+- the no-activity row uses the shared timer of ElapsedTime (`useNow`): it shows at 5 minutes and its time counts up. A new `lastEventAt` less than 5 minutes old hides it at once.
+- context → only when the summary has `usage.context`: "<percent>%" by `percentOf`, after a 52 px bar (decorative) filled by the same percentage. Colours by `usageLevelOf`: `normal` → muted text and accent fill, `warning` → amber, `error` → rose. No `usage.context` → neither, never "0%". Every state shows it, ended included.
+- estimated cost → only when the summary has `usage.cost`: `costText(usage.cost.usd)`, e.g. "$1.27", "<$0.01", or "—" with no `usd`. Tooltip: "Estimated cost at API list prices". Every state shows it, ended included.
+  - `usage.cost.incomplete` → an amber "*" right after, with the tooltip and the accessible name "Incomplete: the price of a model is unknown".
 
 Entry variants:
 
-| Entry | Classes | Look |
-|-------|---------|------|
-| open (`aria-current="true"`) | — | the open card above; label, tool line and line-3 time in `--text-secondary` |
-| ended | `ended` | text in `--text-muted` also on hover; zinc dot. Open → `--text-secondary` |
-| external | `external` | the solid 1 px card border of every other card, in every state: inactive, hover, open, ended, needing input. No dashed border |
-| ended, hosted or external | `ended` (plus `external`) | plus EndedEntryActions beside the entry button: "Dismiss" always, "Resume" only when the summary has `resumable: true`. An ended external card keeps the solid card border |
-| external, `needs_input` | `external needs-input` | card with the amber dot; the chip "External" (`.mono-chip` on surface 2) after the folder name; "Permission for **<tool>**" in mono amber-300 in place of the label when `waitingTool` is known; no "Reply" |
+| Entry | Classes | Differences |
+|-------|---------|-------------|
+| open | — | `aria-current="true"` |
+| ended | `ended` | quieter name and label; EndedEntryActions in the last row |
+| external | `external` | no moving bar, the same border as every other card |
+| external, `needs_input` | `external needs-input` | the request box in place of the label: "Permission for **<tool>**", or the label when `waitingTool` is not known; no "Reply" |
 
-Hosted needs-input card (look of `#permission-banner`): a block with the class `session-card`.
-- a card as above, with its amber border kept: 1 px amber-500 border at 40 %, amber-400 on hover. No shadow while closed. Items 4 px apart.
-- top → a button with the classes `session-entry needs-input`: the tag "Needs Input" (mono 10 px uppercase, weight 500, amber-300 on amber-500 at 20 %, amber-500 border at 40 %, 4 px radius), the folder name (13 px weight 600, `--text-primary`) and the star place; below, the label as in a row; below, only when the summary has `usage.context` or `usage.cost`, the metrics line with the context percentage and the estimated cost of a row (no top border, no indent, no time).
-- then the needs-input line → "Permission for **<tool>** · <time>", with the tool in bold. With no `waitingTool`, the label takes the place of "Permission for <tool>". `<time>` is the RelativeTime of the last activity. Look of `#perm-cmd`: mono 12/16 px, amber-300, `--bg-canvas`, `--border-subtle` border, 4 px radius, padding 6 × 10 px, one line cut with an ellipsis.
-- then, 12 px below and on the right, "Reply" → `.button-primary`, 30 px high, scaled to 95 % while pressed.
-- the card button is described by the needs-input line (`aria-describedby`).
-- the open card has `aria-current="true"` on its button, the "active card" surface, the full 3.5 px accent bar inside its 1 px amber border on the left edge, and the card shadow. Its border stays amber.
+Hosted needs-input card: a block with the class `session-card`. It holds the button (`session-entry needs-input`, with the name and label rows), then:
+- the request box → "Permission for **<tool>** · <time>". With no `waitingTool`, the label takes the place of "Permission for <tool>". `<time>` is the RelativeTime of the last activity. The box describes the card button (`aria-describedby`).
+- the last row → the figures with no time, only when the summary has `usage.context` or `usage.cost`, and "Reply" at the right end (`.button-primary`, 30 px high, scaled to 95 % while pressed).
+- a click anywhere on the card opens the session.
+
+The request box is mono 12 px, amber on `--amber-500-15`, 8 px radius. It wraps on three lines at most.
+
+Width, at every list panel width from 180 to 480 px:
+- the folder name is cut with an ellipsis before the state name. The state name, the percentage, the cost and the time are never cut.
+- a narrow card puts the state name (and the "External" chip) under the folder name, and "Reply" under the figures. An external card that needs input does the first at 316 px too.
+- figures and time that do not fit on one row → the time goes under the figures.
+
+In the phone layout, the star, "Rename", "Resume", "Dismiss" and "Reply" have a touch area 44 px high, and no two areas overlap.
 
 Session star (every entry, rows and the needs-input card, in every group):
-- FavoriteButton, "Remove Favorite" when the entry has `favorite: true`. It sits right after the folder name on line 1 of a row, and right after the folder name in the needs-input card. It is a sibling of the entry button, never inside it.
-- the star place never shrinks, so the folder name is cut first. A row of an external session needing input keeps the "External" chip after it.
-- the star stays on line 1 and never meets "Rename", which is on the label row.
+- FavoriteButton, "Remove Favorite" when the entry has `favorite: true`. It sits at the right end of the name row, in its own room, in a row and in the needs-input card. It is a sibling of the entry button, never inside it.
+- the star never meets "Rename", which is under it on the label row.
 - a marked entry shows the filled star always; an unmarked entry shows the outline star only on hover or visible keyboard focus (FavoriteButton). The entry keeps its place and its group.
 - Tab order of a row: entry, FavoriteButton, EndedEntryActions, "Rename". Of the needs-input card: entry, FavoriteButton, "Reply", "Rename".
 - it is hidden with "Rename" during a rename. Its error shows under the entry; in the needs-input card, at the bottom of the card.
 
 "Rename" (every entry, rows and the needs-input card):
-- a 20 px square icon button (pencil icon, 14 px, `--text-muted` on `--bg-surface-2`, 4 px radius), with the accessible name and the tooltip "Rename". It sits beside the entry button, not inside it, after the EndedEntryActions in the tab order.
-- place → the right end of the label row (line 2 of the entry), level with the label, in a row and in the needs-input card; never on line 1. The label row always keeps room for it on its right: a longer label is cut with an ellipsis before it. During the edit that room goes to the editor. On an ended row, EndedEntryActions keep the top right corner of line 1, with no gap beside them.
-- hidden (opacity 0) until the pointer is over the entry or the focus inside the entry is visible from the keyboard. Hover → `--bg-surface-3` and `--text-primary`. The focused button shows the focus ring.
-- pressed → the entry shows SessionNameEditor in place of its label (row line 2, or the card label). Only one entry edits at a time. The other parts of the entry stay.
+- a 24 px square icon button (pencil icon, 14 px), with the accessible name and the tooltip "Rename". It sits beside the entry button, not inside it, after the EndedEntryActions in the tab order.
+- place → the right end of the label row, under the star. The label row always keeps room for it: a longer label is cut before it. During the edit that room goes to the editor.
+- hidden (opacity 0) until the pointer is over the entry or the focus inside the entry is visible from the keyboard. Hover → `--role-track` and `--text-primary`. The focused button shows the focus ring.
+- pressed → the entry shows SessionNameEditor in place of its label on the label row. Only one entry edits at a time. The other parts of the entry stay.
 - during the edit → the entry is no longer a button: a click on it opens nothing and it cannot be dragged. "Rename" is hidden.
 - the edit ends with Enter or Esc → the label comes back and the focus goes to "Rename". It ends with a blur → the label comes back and the focus stays where the user put it.
 
@@ -104,8 +100,10 @@ Actions:
 - "Mark as Favorite" and "Remove Favorite" → FavoriteButton. They do not call `onOpen` or `onReorder`.
 - "Rename" → opens the name editor of the entry (above). It does not call `onOpen` or `onReorder`.
 - shortcut command `rename` (ShortcutChannel), only when the list has the entry of `openSessionId` → opens the name editor of that entry, as "Rename" does. The entry scrolls into view and the focus is in the "Session Name" field. When that entry already edits, nothing changes. Another entry that was editing ends its edit.
+  - the filter hides that entry → the RenameSessionDialog opens instead.
+- shortcut commands `resume` and `dismiss` when the filter hides the ended open entry → an EndedEntryActions with no buttons runs them, with the same warning. Its error shows at the top of the list.
 - EndedEntryActions of an ended entry get `open` → `true` only for the entry of `openSessionId`.
-- every entry, row or card, is draggable with the mouse. A click with no drag still opens the session.
+- with the filter `all`, every entry, row or card, is draggable with the mouse. With another filter none is. A click with no drag still opens the session.
 - drag over an entry of the dragged session's own group → the upper half of the entry means "before it", the lower half means "after it".
 - drop on an entry of the own group → `onReorder(id, group, index)` once. `index` is the place the session takes in the group without it:
 
@@ -124,7 +122,7 @@ Motion (ListCascade, ListPresence, module app):
 - first appearance of the entries (the first render after `loading`, or each mount, e.g. when the Sessions view shows) → the entries enter in cascade, in display order, through ListCascade. Focus, clicks and keys work during the cascade.
 - after the first appearance, a new entry, hosted or external → slides in from the left (class `is-entering`, `--motion-duration-enter`).
 - a removed entry (e.g. "Dismiss") → stays in its place and fades out (class `is-leaving`, `--motion-duration-exit`), then is gone. While it leaves it is inert and hidden from assistive technology: it takes no click, no focus and cannot be dragged. The other entries keep their keys and focus.
-- live refreshes, group moves and drag reorders play nothing.
+- live refreshes, group moves, drag reorders and a change of filter play nothing.
 - a dragged entry plays no list effect: its drag dimming shows at once, also during the cascade.
 - during the cascade, any change of the shown order or groups (new, removed, moved or reordered entry) ends the cascade at once: every entry shows in full, and a moved entry never plays the cascade again.
 - a leaving entry counts for no drag rule: it is not a drop target, it takes no slot or line, and the slot, `index` and the "own group" are computed on the other entries only. A drop during a fade lands where it would land with no effect.
@@ -138,8 +136,8 @@ Drag feedback (the mock has no drag state):
 
 ## Rules and invariants
 
-- No entry text wraps, except the text of the latest-text line.
-- No card shows a horizontal divider above line 3.
+- No entry text wraps, except the latest text and the request box.
+- A filter never changes the saved order, and never closes the open session.
 - The list scrolls with ListStyles `.list-scroll` (module app): a shown scrollbar is as far from the right edge of the cards as the panel edge is from their left edge. The scrollbar stays clear of the resize handle of the panel.
 - Only `working` entries show a tool line.
 - The stall signal changes nothing that `groupSessions` or `orderSessions` read: the entry keeps its state, its group and its place.
@@ -157,12 +155,11 @@ Drag feedback (the mock has no drag state):
 ## Assumptions
 
 - Progress bar on hosted entries only (gatekeeper decision of the previous plan).
-- The state name sits on line 1 and the time on line 3, so the folder name keeps more width in a narrow panel.
-- The open needs-input card keeps its amber border instead of the accent border: the needs-input entries stay the most visible.
+- The state names and the group titles keep their capital letters ("Needs Input", "In Other Terminals"), as in the header of the open session. The mock writes them in sentence case.
 
 ## Dependencies
 
-- groupSessions, SessionOrderStore (`SessionOrder`), usage format (`percentOf`, `usageLevelOf`, `costText`, `INCOMPLETE_COST_TEXT`), StateBadge, RelativeTime, ProgressBar, Avatar (`folderNameOf`), EndedEntryActions, SessionNameEditor, FavoriteButton
+- groupSessions, SessionOrderStore (`SessionOrder`), usage format (`percentOf`, `usageLevelOf`, `costText`, `INCOMPLETE_COST_TEXT`), StateBadge, RelativeTime, ProgressBar, Avatar (`folderNameOf`), EndedEntryActions, SessionNameEditor, RenameSessionDialog, FavoriteButton, SessionFilter
 - AreaState, ListStyles, IconSet, ShortcutChannel, ThemeTokens, WebEntry, ListCascade, ListPresence (module app)
 - ElapsedTime (`useNow` included), stallText (module activity)
 
@@ -187,3 +184,4 @@ Drag feedback (the mock has no drag state):
 - `plan-ui_transitions/REQ-16`, `plan-ui_transitions/REQ-18`, `plan-ui_transitions/REQ-19`, `plan-ui_transitions/REQ-20`, `plan-ui_transitions/REQ-21`, `plan-ui_transitions/REQ-26`
 - `plan-session_activity/REQ-2`, `plan-session_activity/REQ-4`, `plan-session_activity/REQ-7`, `plan-session_activity/REQ-8`, `plan-session_activity/REQ-9`, `plan-session_activity/REQ-11`, `plan-session_activity/REQ-13`
 - `plan-session_activity/REQ-16`, `plan-session_activity/REQ-21`, `plan-session_activity/REQ-22`, `plan-session_activity/REQ-23`, `plan-session_activity/REQ-24`, `plan-session_activity/REQ-25`
+- `plan-unified_ui/REQ-24`, `plan-unified_ui/REQ-25`, `plan-unified_ui/REQ-28`, `plan-unified_ui/REQ-30` to `plan-unified_ui/REQ-35`, `plan-unified_ui/REQ-89`

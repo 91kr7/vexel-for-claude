@@ -21,5 +21,5 @@ export function StateBadge({ state, variant = 'inline' }: { state: SessionState;
       </span>
     );
   }
-  return <span className={`state-badge state-${state}`}>{STATE_NAMES[state]}</span>;
+  return <span className={`status-pill state-badge state-${state}`}>{STATE_NAMES[state]}</span>;
 }

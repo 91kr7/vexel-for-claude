@@ -951,8 +951,42 @@ input {
   letter-spacing: -0.02em;
 }
 
-.needs-input-counter {
+.filter-chips {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: -12px;
+}
+
+.filter-chip {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--role-border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--role-card);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.filter-chip:hover {
+  color: var(--text-primary);
+}
+
+.filter-chip[aria-pressed='true'] {
+  border-color: var(--role-accent);
+  background-color: var(--role-card-active);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.filter-chip .icon {
+  width: 12px;
+  height: 12px;
 }
 
 .session-area {
@@ -1188,15 +1222,6 @@ input {
   }
 }
 
-.state-badge {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  color: var(--state-solid);
-  white-space: nowrap;
-}
-
 .status-pill {
   flex: none;
   display: inline-flex;
@@ -1228,7 +1253,9 @@ input {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  padding-top: 2px;
+  container-type: inline-size;
 }
 
 .session-list > * {
@@ -1452,11 +1479,21 @@ input {
 .session-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .session-group-heading {
-  padding: 0 6px;
+  padding: 8px 2px 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.session-group:first-child > .session-group-heading {
+  padding-top: 0;
 }
 
 .session-list ul {
@@ -1470,7 +1507,7 @@ input {
 
 .session-list li {
   position: relative;
-  anchor-scope: --session-star, --session-rename;
+  anchor-scope: --session-rename, --session-metrics;
 }
 
 .session-list li.dragging {
@@ -1497,43 +1534,92 @@ input {
   bottom: -5px;
 }
 
-/* The left padding keeps the room of the 3.5 px accent bar of the open card. */
-.session-entry {
+/* A card: the entry button, or the block around it and "Reply". */
+.session-entry,
+.session-card {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0;
-  padding: 10px 12px 10px 14.5px;
+  gap: 7px;
+  padding: 11px 12px 11px 15px;
   border: 1px solid var(--role-border-subtle);
   border-radius: var(--radius-card);
   background-color: var(--role-card);
-  font-size: 12px;
-  line-height: 18px;
   color: var(--text-secondary);
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.session-entry:hover:not([aria-current='true']) {
-  background-color: var(--role-hover);
-  border-color: var(--role-border-strong);
-  color: var(--text-primary);
+.session-entry::before,
+.session-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius-card) - 1px);
+  background: linear-gradient(
+    to right,
+    var(--card-bar, var(--role-track)) 3px,
+    color-mix(in srgb, var(--card-glow, transparent) 30%, transparent) 3px,
+    transparent 13px
+  );
+  pointer-events: none;
 }
 
-.session-entry[aria-current='true'] {
+.session-entry.working {
+  --card-bar: var(--emerald-400);
+  --card-glow: var(--emerald-500);
+}
+
+.session-entry.needs-input,
+.session-card {
+  --card-bar: var(--amber-400);
+  --card-glow: var(--amber-500);
+}
+
+.session-entry:hover,
+.session-card:hover {
+  background-color: var(--role-row-hover);
+}
+
+.session-entry[aria-current='true'],
+.session-card.open {
   background-color: var(--role-card-active);
   border-color: var(--role-accent);
-  box-shadow: inset 2.5px 0 0 0 var(--role-accent), var(--shadow-card-active);
-  color: var(--text-primary);
 }
-
-.session-entry.ended {
-  color: var(--text-muted);
-}
-
 
 .session-entry:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/* The block around it is the card. */
+.session-card > .session-entry {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.session-card > .session-entry::before {
+  content: none;
+}
+
+/* The whole card opens the session. */
+.session-card > button.session-entry::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius-card) - 1px);
+}
+
+.session-card > .session-entry:focus-visible {
+  outline: none;
+}
+
+.session-card > .session-entry:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
@@ -1544,78 +1630,141 @@ input {
   gap: 8px;
 }
 
-.session-entry-detail {
-  margin-top: 4px;
-  padding-left: 16px;
+.session-entry-heading {
+  min-height: 32px;
 }
 
-.session-entry-metrics {
-  justify-content: space-between;
-  margin-top: 8px;
-  padding: 7px 0 0 16px;
+.session-entry-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
-.session-entry-figures {
+.session-entry.ended .session-entry-title {
+  color: var(--text-secondary);
+}
+
+.session-entry-badges {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
-.session-entry-context,
-.session-entry-cost,
-.session-entry-time {
-  font-variant-numeric: tabular-nums;
-}
-
-.session-entry-title,
-.session-entry-label {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.session-entry-label {
-  font-size: 11.5px;
-  line-height: 16px;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.session-entry-tool {
-  gap: 4px;
-  margin-top: 2px;
-  padding-left: 16px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.session-entry-tool-text {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.session-entry-tool-others {
+/* Room of the star, which sits beside the entry button. */
+.session-entry-star-slot {
   flex: none;
+  width: 32px;
+  height: 20px;
+  margin-left: auto;
 }
 
-/* The only entry text that wraps: two lines at most, with the time kept visible at the end. */
+/* A narrow card: the state goes under the name, so the name keeps its room. */
+@container (max-width: 240px) {
+  .session-entry-heading {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .session-entry-title {
+    flex: 1;
+  }
+
+  .session-entry-badges {
+    order: 1;
+    flex-basis: 100%;
+    padding-left: 15px;
+  }
+
+  /* "Reply" goes under the figures. */
+  .session-card-actions {
+    flex-wrap: wrap;
+  }
+
+  .session-card-actions > .session-entry-metrics {
+    flex-basis: 100%;
+  }
+}
+
+@container (max-width: 350px) {
+  .session-entry.external.needs-input .session-entry-heading {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .session-entry.external.needs-input .session-entry-title {
+    flex: 1;
+  }
+
+  .session-entry.external.needs-input .session-entry-badges {
+    order: 1;
+    flex-basis: 100%;
+    padding-left: 15px;
+  }
+}
+
+.session-entry-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.session-entry.ended .session-entry-label {
+  color: var(--text-muted);
+}
+
+/* Room of "Rename", which sits beside the entry button. */
+.session-entry-rename-slot {
+  flex: none;
+  width: 28px;
+  height: 18px;
+  margin-left: -4px;
+  anchor-name: --session-rename;
+}
+
+.session-entry .session-entry-permission,
+.session-card-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 0 9px;
+  /* Not a padding: a cut fourth line would show in it. */
+  border: solid transparent;
+  border-width: 6px 0;
+  border-radius: 8px;
+  background-color: var(--amber-500-15);
+  color: var(--amber-400);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.session-entry-permission b,
+.session-card-line b {
+  font-weight: 500;
+}
+
+/* The time stays visible at the end of the last line. */
 .session-entry-latest {
   align-items: flex-end;
   gap: 0;
-  margin-top: 2px;
-  padding-left: 16px;
-  font-size: 11.5px;
-  line-height: 16px;
-  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 17px;
 }
 
 .session-entry-latest-text {
@@ -1635,21 +1784,37 @@ input {
 
 .session-entry-latest-time {
   flex: none;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 16px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   white-space: pre;
 }
 
-.session-entry-stall {
-  gap: 4px;
-  margin-top: 2px;
-  padding-left: 16px;
+.session-entry-tool,
+.session-entry-stall,
+.session-entry-metrics {
   font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
+  font-size: 11.5px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.session-entry-tool-text,
+.session-entry-stall-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-entry-tool-others {
+  flex: none;
+}
+
+.session-entry-stall {
+  gap: 6px;
   color: var(--amber-400);
 }
 
@@ -1658,76 +1823,39 @@ input {
   height: 12px;
 }
 
-.session-entry-stall-text {
-  flex: 0 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* No room for the time beside the figures: it takes a row of its own. */
+.session-entry-metrics {
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
-.session-entry-permission b,
-.session-card-line b {
-  font-weight: 500;
+.session-entry.ended .session-entry-metrics {
+  anchor-name: --session-metrics;
+}
+
+.session-entry-figures {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.session-entry-figures .session-figure-bar {
+  flex: 0 1 52px;
+  min-width: 16px;
+}
+
+.session-entry-context,
+.session-entry-cost {
+  flex: none;
 }
 
 .session-entry-time {
-  flex: 0 1 auto;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 15px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.session-entry-line > .state-badge {
-  flex-shrink: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 500;
-}
-
-.session-entry-context {
   flex: none;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  color: var(--text-secondary);
+  margin-left: auto;
   white-space: nowrap;
-}
-
-.session-entry.ended[aria-current='true'],
-.session-entry[aria-current='true'] .session-entry-label,
-.session-entry[aria-current='true'] .session-entry-tool,
-.session-entry[aria-current='true'] .session-entry-time {
-  color: var(--text-secondary);
-}
-
-.session-entry-cost {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.usage-incomplete {
-  color: var(--amber-400);
-  cursor: help;
-}
-
-.session-entry[aria-current='true'] .session-entry-context.usage-normal,
-.session-card.open .session-entry-context.usage-normal {
-  color: var(--accent-text);
-  font-weight: 600;
 }
 
 .session-entry-context.usage-warning,
@@ -1740,72 +1868,87 @@ input {
   color: var(--rose-400);
 }
 
-.session-entry .session-entry-label.session-entry-permission {
-  font-family: var(--font-mono);
-  color: var(--amber-300);
+.usage-incomplete {
+  color: var(--amber-400);
+  cursor: help;
 }
 
-.session-entry .progress-bar {
-  margin: 6px 0 0 16px;
-}
-
-.ended-entry-actions {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+.session-card-actions {
   display: flex;
-  gap: 2px;
-  border-radius: 4px;
-  background-color: var(--role-hover);
-  opacity: 0;
-  transition: opacity 0.12s ease;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.session-list li:hover .ended-entry-actions,
-.session-list li:has(:focus-visible) .ended-entry-actions,
-.ended-entry-actions.shown {
-  opacity: 1;
+.session-card-actions > .session-entry-metrics {
+  min-width: 0;
+  margin-right: auto;
 }
 
-.ended-entry-action {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  color: var(--text-muted);
+.session-card-reply {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 30px;
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ended-entry-action:hover {
-  background-image: linear-gradient(var(--role-border-strong), var(--role-border-strong));
-  color: var(--text-primary);
+.session-card-reply:active {
+  transform: scale(0.95);
 }
 
-.ended-entry-action[aria-disabled='true'] {
-  cursor: default;
+.session-list .entry-favorite {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-icon-button);
 }
 
-.ended-entry-action[aria-disabled='true']:not([aria-busy]) {
-  opacity: 0.55;
+/* Placed on the inner edge of the card border. */
+.session-card > .entry-favorite {
+  translate: 1px -1px;
 }
 
-.ended-entry-action .icon {
-  width: 14px;
-  height: 14px;
+.session-list .entry-favorite .icon {
+  width: 15px;
+  height: 15px;
 }
 
+.entry-favorite-error,
 .ended-entry-error {
-  padding: 2px 8px 0 24px;
+  padding: 4px 8px 0 16px;
 }
 
+.session-card > .entry-favorite-error {
+  order: 1;
+  padding: 0;
+}
+
+/* The error of an action on a session whose card the filter hides. */
+.session-list > .ended-entry-error {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 2px;
+  background-color: var(--role-list);
+}
+
+.entry-rename,
+.ended-entry-action {
+  border-radius: 7px;
+  color: var(--text-secondary);
+}
+
+/* Its icon is under the star. */
 .entry-rename {
   position: absolute;
   position-anchor: --session-rename;
-  top: anchor(top);
-  right: 10px;
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  color: var(--text-muted);
-  background-color: var(--role-hover);
+  top: calc(anchor(center) - 12px);
+  right: 17px;
+  width: 24px;
+  height: 24px;
   opacity: 0;
   transition: opacity 0.12s ease;
 }
@@ -1819,53 +1962,51 @@ input {
   opacity: 1;
 }
 
-.entry-rename:hover {
-  background-image: linear-gradient(var(--role-border-strong), var(--role-border-strong));
+.ended-entry-actions {
+  position: absolute;
+  position-anchor: --session-metrics;
+  top: calc(anchor(center) - 13px);
+  right: 16px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.session-list li:hover .ended-entry-actions,
+.session-list li:has(:focus-visible) .ended-entry-actions,
+.ended-entry-actions.shown {
+  opacity: 1;
+}
+
+/* The buttons take the place of the time. */
+.session-list li:is(:hover, :has(:focus-visible), :has(.ended-entry-actions.shown)) .session-entry.ended .session-entry-time {
+  opacity: 0;
+}
+
+.ended-entry-action {
+  width: 26px;
+  height: 26px;
+}
+
+.entry-rename:hover,
+.ended-entry-action:hover {
+  background-color: var(--role-track);
   color: var(--text-primary);
 }
 
-.entry-rename .icon {
+.ended-entry-action[aria-disabled='true'] {
+  cursor: default;
+}
+
+.ended-entry-action[aria-disabled='true']:not([aria-busy]) {
+  opacity: 0.55;
+}
+
+.entry-rename .icon,
+.ended-entry-action .icon {
   width: 14px;
   height: 14px;
-}
-
-.session-entry-star-slot {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: -1px auto -1px -4px;
-  anchor-name: --session-star;
-}
-
-.session-entry-rename-slot {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: -2px 0;
-  anchor-name: --session-rename;
-}
-
-.entry-favorite {
-  position: absolute;
-  position-anchor: --session-star;
-  top: anchor(top);
-  left: anchor(left);
-}
-
-.entry-favorite-error {
-  padding: 2px 8px 0 24px;
-}
-
-.session-card > .entry-favorite-error {
-  order: 1;
-  padding: 0;
-}
-
-.session-entry-title {
-  max-width: max-content;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .favorite-indicator {
@@ -1900,7 +2041,10 @@ input {
 }
 
 .past-session-row > .entry-favorite {
+  position: absolute;
   position-anchor: --past-session-star;
+  top: anchor(top);
+  left: anchor(left);
 }
 
 .past-session-row > .entry-favorite-error {
@@ -1912,23 +2056,24 @@ input {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
 .session-name-input {
   width: 100%;
-  padding: 0 4px;
-  border: 1px solid var(--accent-border);
-  border-radius: 4px;
-  background-color: var(--bg-canvas);
+  height: 24px;
+  margin: -3px 0;
+  padding: 0 7px;
+  border: 1px solid var(--role-accent);
+  border-radius: 7px;
+  background-color: var(--field-bg);
   color: var(--text-primary);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 400;
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
-.session-card > div.session-entry::after {
-  content: none;
+.session-name-input:focus-visible {
+  outline-offset: -1px;
 }
 
 .progress-bar {
@@ -1955,69 +2100,6 @@ input {
   to {
     transform: translateX(223%);
   }
-}
-
-.session-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px 10px 14.5px;
-  border-radius: var(--radius-card);
-  border-color: var(--amber-500-40);
-  background-color: var(--role-card);
-  box-shadow: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.session-card:not(.open):hover {
-  background-color: var(--role-hover);
-  border-color: var(--amber-400);
-}
-
-.session-card.open {
-  background-color: var(--role-card-active);
-  box-shadow: inset 3.5px 0 0 0 var(--role-accent), var(--shadow-card-active);
-}
-
-.session-card > .session-entry,
-.session-card > .session-entry:hover,
-.session-card > .session-entry[aria-current='true'] {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  gap: 4px;
-}
-
-.session-card .session-entry-metrics {
-  margin-top: 2px;
-  padding-left: 0;
-}
-
-.session-card > .session-entry::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-card);
-}
-
-.session-card > .session-entry:focus-visible {
-  outline: none;
-}
-
-.session-card > .session-entry:focus-visible::after {
-  outline: var(--focus-ring-width) solid var(--color-focus-ring);
-  outline-offset: calc(-1 * var(--focus-ring-width));
-}
-
-.session-card .session-entry-title {
-  color: var(--text-primary);
-}
-
-.session-card.open .session-entry-label {
-  color: var(--text-secondary);
 }
 
 /* Shared list look: a card of a list, and a dense row that is a card only on hover and when active. */
@@ -2066,54 +2148,6 @@ input {
 .list-number {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.perm-tag {
-  flex: none;
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--amber-500-40);
-  background-color: var(--amber-500-20);
-  color: var(--amber-300);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  font-weight: 500;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.session-card-line {
-  display: block;
-  padding: 6px 10px;
-  border-radius: 4px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-canvas);
-  color: var(--amber-300);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.session-card-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.session-card-reply {
-  position: relative;
-  z-index: 1;
-  height: 30px;
-  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.session-card-reply:active {
-  transform: scale(0.95);
 }
 
 .session-view,
@@ -5025,6 +5059,15 @@ button.dialog-row {
 
 /* A low window: tighter spacing leaves room for the scrolling part of a window. */
 @media (max-height: 420px) {
+  /* One row that scrolls; the padding holds the focus ring. */
+  .filter-chips {
+    flex-wrap: nowrap;
+    margin: -4px -12px -4px -4px;
+    padding: 4px 12px 4px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
   .session-area {
     margin-block: 8px;
   }
