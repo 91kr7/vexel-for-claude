@@ -53,3 +53,10 @@
 | 2026-12-26 | dev | G5 open-session | sent back | The terminal search lost its current match at a resize |
 | 2026-12-26 | dev | G4 open-session, fix | pass | Current match kept at every resize, build green |
 | 2026-12-26 | dev | G5 open-session | pass | Search at a resize: 20 of 20; the wrong selection left in a rare case is fixed, 11 of 11 unit. Batch: unit 702, e2e of the 38 specs green after the edits |
+| 2026-12-26 | dev | question developer, trust question of Claude Code | decided | Not accepted: it would write in the human's configuration. Trials in an empty subfolder of this repository, already trusted |
+| 2026-12-26 | dev | question developer, tap on 1, 2, 3 as they appear | decided | Taps ignored for 500 ms: a tap aimed at another key must not accept a permission |
+| 2026-12-26 | dev | G4 phone-writing | sent back | The rules are not proven on the real Claude Code |
+| 2026-12-26 | dev | trials with the real Claude Code | pass | Six points run, two in part. In one trial a digit was pressed without reading the list: it chose "switch to auto mode", the harmless command ran, the session was ended, nothing was saved |
+| 2026-12-26 | dev | question developer, "No" is not always 3 | decided | One key for each option on the screen (REQ-67, REQ-68 corrected). To be told to the human: with four options, 3 switches to auto mode |
+| 2026-12-26 | dev | behaviours of the numbered keys | decided | Accepted: keys 1, 2, 3 without the screen check when no option could be read; a refused tap shows nothing; 500 ms also after an answer |
+| 2026-12-26 | dev | G4 phone-writing | pass | Build green; options read right on the 16 recorded permissions; 20 requests opened and closed in the replay |

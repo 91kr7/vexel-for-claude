@@ -333,22 +333,101 @@
     height: var(--touch-size);
   }
 
-  .terminal-key-bar {
+  .phone-writing {
     flex: none;
+    border-top: 1px solid var(--role-border-subtle);
+  }
+
+  .terminal-key-bar {
     display: flex;
-    gap: 4px;
-    padding: 4px;
+    gap: 6px;
+    padding: 7px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding: 10px;
   }
 
   .terminal-key {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: none;
+    min-width: 46px;
     height: var(--touch-size);
-    padding: 0 2px;
-    font-size: 14px;
-    white-space: nowrap;
+    padding: 0 12px;
+    border-radius: var(--radius-field);
+    font-family: var(--font-mono);
+    font-size: 13px;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  .terminal-key:active {
+    background-color: var(--role-accent-glow);
+    border-color: var(--role-accent);
+    color: var(--accent-text);
+  }
+
+  .terminal-answer-key {
+    border-color: var(--amber-400);
+  }
+
+  .message-form {
+    padding: 4px 10px 14px;
+  }
+
+  .message-problem {
+    padding: 0 4px 8px;
+  }
+
+  .message-held {
+    color: var(--amber-400);
+  }
+
+  .message-problem .icon {
+    flex: none;
+  }
+
+  .message-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .message-input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-pill);
+    outline: none;
+    background-color: var(--field-bg);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+  }
+
+  .message-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  .message-input:focus {
+    border-color: var(--role-accent);
+    box-shadow: 0 0 0 1px var(--field-focus-ring);
+  }
+
+  .message-send {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .message-send .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .message-send[aria-disabled='true'] {
+    opacity: 0.6;
   }
 
   .terminal-zoom .terminal-zoom-button,

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { closeSync, fstatSync, readdirSync } from 'node:fs';
 import * as pty from 'node-pty';
+import { type AnswerList, readAnswerList, showsAnswerList } from './answer-list.js';
 import { TerminalMirror } from './terminal-mirror.js';
 
 const DEFAULT_COMMAND = 'claude';
@@ -129,6 +130,25 @@ export class Session {
 
   write(data: string): void {
     if (!this.#exited) this.#pty.write(data);
+  }
+
+  /** As a terminal does: inside the paste marks when the CLI turned them on, with a carriage return for each line end. */
+  paste(text: string): void {
+    const data = text.replace(/\r?\n/g, '\r');
+    this.write(this.#mirror.bracketedPaste ? `\x1b[200~${data}\x1b[201~` : data);
+  }
+
+  /** Resolves once the mirror holds all the output received so far. */
+  outputRead(): Promise<void> {
+    return this.#mirror.parsed();
+  }
+
+  showsAnswerList(): boolean {
+    return showsAnswerList(this.#mirror.screen());
+  }
+
+  answerList(): AnswerList | undefined {
+    return readAnswerList(this.#mirror.screen());
   }
 
   stop(): void {

@@ -118,8 +118,8 @@ status: validated
 | ID | Requirement |
 |----|-------------|
 | REQ-66 | On the phone interface, an open hosted session has a key row with Esc, Tab, Enter, the four arrows and Ctrl+C. |
-| REQ-67 | While a permission request is open, the row starts with the keys 1, 2 and 3, and they go when the request is no longer open. |
-| REQ-68 | Each of the keys 1, 2 and 3 sends its number to the session. |
+| REQ-67 | While a permission request is open, the row starts with one numbered key for each option of the request on the screen (1 to 3, or 1 to 4), and they go when the request is no longer open. |
+| REQ-68 | Each numbered key sends its number to the session, only while that option is on the screen. |
 | REQ-69 | Under the keys, a "Message Claude" field with a send button sends its text to the session as one message, slash commands included. |
 | REQ-70 | An empty message sends nothing. |
 | REQ-71 | While a request is open, a message from the field never answers it: nothing goes to the session, the text stays in the field, and the client says why. Once the request has an answer, given in any way and on any device, the field sends again. |

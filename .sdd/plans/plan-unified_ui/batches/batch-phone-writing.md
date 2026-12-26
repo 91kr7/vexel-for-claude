@@ -53,6 +53,8 @@ Before writing the rules, try the points below and write the results in the comp
 - **Terminal size.** A message counts as use of the phone's terminal, as typed input does today.
 - **Where the text lives.** The page keeps one draft per session, outside the phone view. A rotation, the list and another session do not lose or move it. It is not saved after a reload.
 
+- **Numbered keys** (gatekeeper, after the trials). One key for each option on the screen. With four options, 3 is "switch to auto mode" and 4 is "No": keys 1, 2, 3 alone would hide the refusal. Where this file says "the keys 1, 2, 3", read "the numbered keys".
+
 ## Interventions
 
 | ID | Type | Where | What | REQ | Depends |
@@ -94,8 +96,8 @@ Tests of the states and of the notifications must pass unchanged.
 
 - REQ → REQ-67, REQ-68, REQ-72
 - Given → Claude asks for a permission, and the row on the phone starts with 1, 2 and 3
-- When → the user taps "3", writes what to do instead and sends it
-- Then → the keys 1, 2 and 3 disappear, and Claude receives the message
+- When → the user taps the key of "No", writes what to do instead and sends it
+- Then → the numbered keys disappear, and Claude receives the message
 
 ### Scenario: the user sends a message
 

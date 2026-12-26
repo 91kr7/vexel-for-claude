@@ -36,6 +36,7 @@ type: frontend service
 - `stop()` does not change the status: a socket closed by `stop()` is not an error.
 - Frames that are not `{ type: "session" }` or `{ type: "session-removed" }` are ignored.
 - Entries keep the `external: true` marker the server gives to external sessions, the `resumable: true` marker of hosted sessions, and the `favorite: true` marker the server gives to a marked session. A later event without `favorite` clears it.
+- Entries keep the `openRequest` of a hosted session (`{ kind, list, options }`). A later event without it clears it.
 
 ## Dependencies
 
@@ -43,6 +44,7 @@ type: frontend service
 
 ## Requirements served
 
+- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-71`
 - `plan-claude_sessions_client/REQ-11`, `plan-claude_sessions_client/REQ-15`, `plan-claude_sessions_client/REQ-20`, `plan-claude_sessions_client/REQ-29`, `plan-claude_sessions_client/REQ-32`
 - `plan-claude_sessions_client-ui_redesign/REQ-29`, `plan-claude_sessions_client-ui_redesign/REQ-30`
 - `plan-claude_sessions_client/REQ-46`, `plan-claude_sessions_client/REQ-47`, `plan-claude_sessions_client/REQ-48`, `plan-claude_sessions_client/REQ-52`, `plan-claude_sessions_client/REQ-53`

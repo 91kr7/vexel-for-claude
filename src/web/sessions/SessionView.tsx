@@ -23,6 +23,7 @@ import { resizeWithSelection } from './kept-selection';
 import { openLink } from './link-opener';
 import { SessionFooter } from './SessionFooter';
 import type { SessionSummary } from './live-session-store';
+import { MessageField } from './MessageField';
 import { SessionHeader, type SessionHeaderSummary } from './SessionHeader';
 import { ResumeSessionButton, useSessionResume } from './ResumeSessionButton';
 import { SessionMenu } from './SessionMenu';
@@ -54,7 +55,7 @@ const GLYPH_MEASURE_REPEAT = 256;
 
 interface SessionViewProps {
   sessionId: string;
-  session?: SessionHeaderSummary;
+  session?: SessionHeaderSummary & Pick<SessionSummary, 'openRequest'>;
   sessions?: readonly SessionSummary[];
   onLeaveTerminal: () => void;
   onResumed?: (sessionId: string) => void;
@@ -252,6 +253,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const sendSizeRef = useRef<(() => void) | null>(null);
   const searchRef = useRef<TerminalSearch | null>(null);
   const searchFieldRef = useRef<HTMLInputElement>(null);
   const onLeaveTerminalRef = useRef(onLeaveTerminal);
@@ -376,6 +378,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
     };
     const sendSize = () => send({ type: 'resize', cols: terminal.cols, rows: terminal.rows });
+    sendSizeRef.current = sendSize;
     // Input typed while the connection opens goes out, in order, once it is open.
     let pendingInput: string[] = [];
     const sendInput = (data: string) => {
@@ -535,9 +538,26 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
       setLinkTooltip(null);
       terminalRef.current = null;
       socketRef.current = null;
+      sendSizeRef.current = null;
       searchRef.current = null;
     };
   }
+
+  // The server sends the digit only when this list is still on the screen.
+  const sendAnswer = async (list: number, option: number) => {
+    const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/answer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ list, option }),
+    }).catch(() => undefined);
+    if (response?.ok) inputSent();
+  };
+
+  // A message or an answer counts as use of this terminal, as typed input does: the session takes its size.
+  const inputSent = () => {
+    sendSizeRef.current?.();
+    terminalRef.current?.scrollToBottom();
+  };
 
   const interrupt = () => {
     const socket = socketRef.current;
@@ -708,10 +728,15 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
           )}
         </div>
         {phone && session?.state !== 'ended' && (
-          <TerminalKeyBar
-            applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
-            onKey={(data) => terminalRef.current?.input(data)}
-          />
+          <div className="phone-writing">
+            <TerminalKeyBar
+              applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
+              answers={session?.openRequest?.kind === 'permission' ? session.openRequest : undefined}
+              onAnswer={(list, option) => void sendAnswer(list, option)}
+              onKey={(data) => terminalRef.current?.input(data)}
+            />
+            <MessageField key={sessionId} sessionId={sessionId} openRequest={session?.openRequest} onSent={inputSent} />
+          </div>
         )}
         {phone && resumable && (
           <div className="session-bottom">

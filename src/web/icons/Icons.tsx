@@ -263,6 +263,15 @@ export function ArrowDownIcon() {
   );
 }
 
+export function ArrowUpIcon() {
+  return (
+    <LucideIcon>
+      <path d="M12 19V5" />
+      <path d="m5 12 7-7 7 7" />
+    </LucideIcon>
+  );
+}
+
 export function ArrowLeftIcon() {
   return (
     <LucideIcon>

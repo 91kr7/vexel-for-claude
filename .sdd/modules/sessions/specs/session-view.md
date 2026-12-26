@@ -119,7 +119,9 @@ Actions:
 Phone layout (PhoneLayout):
 - no footer. Its figures and the text size control are in the SessionMenu, with Git and Subagents.
 - an `ended` session with `resumable` → the ResumeSessionButton at the bottom, 50 px high and full width.
-- the TerminalKeyBar under the terminal panel, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens.
+- the TerminalKeyBar under the terminal panel, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
+- the MessageField under the TerminalKeyBar, in the same states. The terminal fits the room they leave, also when a problem shows above the field.
+- after a sent message or answer the view sends its `resize`, so the session takes the size of this phone, as after typed input. The terminal scrolls to its last row.
 - the padding of the terminal panel is 12 px above and below, 14 px at the left; at the right only the scrollbar.
 - the terminal does not take the focus when it opens: a tap on it gives the focus and opens the on-screen keyboard.
 - the page gets lower when the keyboard opens (VisibleHeight) → the terminal fits the new box, and the cursor row stays on screen.
@@ -158,7 +160,7 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText, SnapshotReplay, KeptSelection
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
-- TerminalKeyBar, TouchTerminal
+- TerminalKeyBar, AnswerRoute, MessageField, TouchTerminal
 - UnfinishedLayout (module app)
 - PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, SessionMenu, ResumeSessionButton, Avatar (`folderNameOf`)
@@ -191,4 +193,4 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
 - `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-43`, `plan-remote_access/REQ-44`
 - `plan-android_install/REQ-5`
-- `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-47`, `plan-unified_ui/REQ-51`, `plan-unified_ui/REQ-52`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-92`, `plan-unified_ui/REQ-93`
+- `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-47`, `plan-unified_ui/REQ-51`, `plan-unified_ui/REQ-52`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-66`, `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-76`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`, `plan-unified_ui/REQ-93`

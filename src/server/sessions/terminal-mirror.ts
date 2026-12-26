@@ -26,10 +26,22 @@ export class TerminalMirror {
     this.#terminal.resize(cols, rows);
   }
 
-  snapshot(): Promise<string> {
-    // Parsing is asynchronous: an empty write resolves once all earlier data is parsed.
-    return new Promise((resolve) => {
-      this.#terminal.write('', () => resolve(this.#serializer.serialize()));
-    });
+  /** Parsing is asynchronous: an empty write resolves once all earlier data is parsed. */
+  parsed(): Promise<void> {
+    return new Promise((resolve) => this.#terminal.write('', resolve));
+  }
+
+  async snapshot(): Promise<string> {
+    await this.parsed();
+    return this.#serializer.serialize();
+  }
+
+  screen(): string[] {
+    const { active } = this.#terminal.buffer;
+    return Array.from({ length: this.#terminal.rows }, (_, row) => active.getLine(active.baseY + row)?.translateToString(true) ?? '');
+  }
+
+  get bracketedPaste(): boolean {
+    return this.#terminal.modes.bracketedPasteMode;
   }
 }

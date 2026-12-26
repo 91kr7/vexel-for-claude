@@ -25,6 +25,7 @@ Components and where the client uses them today:
 - `TerminalIcon` → "Sessions" in the rail, the pill "Running in a terminal" of the ResumeDialog
 - `LockIcon` → the "Read-only" chip of the external view
 - `ArrowDownIcon` → the "N new messages" button
+- `ArrowUpIcon` (Lucide "arrow-up") → "Send" of the MessageField (module sessions)
 - `ArrowLeftIcon` (Lucide "arrow-left") → "Back" of the SubagentConversation (module activity)
 - `TriangleAlertIcon` → the amber banner of a WarningDialog (RunningElsewhereWarning)
 - `FolderIcon` → the "Folders" rows of the FolderChooser

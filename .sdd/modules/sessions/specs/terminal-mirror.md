@@ -16,6 +16,9 @@ type: backend service
 - `snapshot() → Promise<string>` → the serialized screen and scrollback (escape sequences included).
   - the result contains all the data passed to `write` before the call, even data the terminal has not parsed yet
   - writing the result into an empty terminal of the same size reproduces the same screen
+- `parsed() → Promise<void>` → resolves once the terminal holds all the data passed to `write` before the call.
+- `screen() → string[]` → the visible rows as plain text, scrollback excluded.
+- `bracketedPaste` → whether the CLI turned bracketed paste on.
 
 ## Rules and invariants
 
@@ -24,3 +27,4 @@ type: backend service
 ## Requirements served
 
 - `plan-claude_sessions_client/REQ-1`, `plan-claude_sessions_client/REQ-4`
+- `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-71`
