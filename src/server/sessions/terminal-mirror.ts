@@ -31,9 +31,11 @@ export class TerminalMirror {
     return new Promise((resolve) => this.#terminal.write('', resolve));
   }
 
-  async snapshot(): Promise<string> {
-    await this.parsed();
-    return this.#serializer.serialize();
+  snapshot(): Promise<string> {
+    // Serialized inside the callback: after an `await`, xterm has already parsed the data written after this call too.
+    return new Promise((resolve) => {
+      this.#terminal.write('', () => resolve(this.#serializer.serialize()));
+    });
   }
 
   screen(): string[] {

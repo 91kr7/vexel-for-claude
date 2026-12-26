@@ -85,3 +85,4 @@
 | 2026-12-26 | dev | G5 projects-and-start | sent back | `ActionMenu`: Esc, X and a click outside do not give the focus back when the tap did not focus the button (Safari, iOS). All else green: unit 6531 |
 | 2026-12-26 | dev | G4 projects-and-start, menu focus | pass | `ActionMenu` gives the focus back on every way to close. Build green |
 | 2026-12-26 | dev | G5 projects-and-start | pass | Complete e2e run 1053 of 1054; the failure is a fault of the test (it read the scroll place before the click), proved and corrected, not a second complete run. Unit 6531, then 907 after the menu fix. Removed tests reviewed by title |
+| 2026-12-26 | closing | CI of the pull request 65 | sent back | Regression of the branch: `TerminalMirror.snapshot()` serializes after an `await`, so output that comes in between shows twice. The local runs passed because the case depends on timing |
