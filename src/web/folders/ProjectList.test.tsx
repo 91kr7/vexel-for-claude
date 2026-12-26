@@ -59,11 +59,10 @@ const pathOf = (row: Element) => [...row.querySelectorAll('*')].find((el) => el.
 const pathTextOf = (row: Element) => pathOf(row)?.textContent;
 
 describe('ProjectList', () => {
-  // ProjectList "Shows": the title row with the h1 "Projects" in .section-label
-  it('shows the title "Projects" as an h1 in .section-label inside .list-panel-title', () => {
+  // ProjectList "Shows": the h1 "Projects"
+  it('shows the title "Projects" as an h1', () => {
     const host = mount(controlledStore().store);
-    const title = host.querySelector('.list-panel-title h1.section-label');
-    expect(text(title)).toBe('Projects');
+    expect([...host.querySelectorAll('h1')].map(text)).toEqual(['Projects']);
   });
 
   it('starts no load when it is shown', async () => {

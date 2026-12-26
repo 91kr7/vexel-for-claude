@@ -12,7 +12,8 @@ import { currentView } from './motion';
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', import.meta.url));
 const PASSWORD = 'correct horse battery';
-const PHONE = { width: 390, height: 844 };
+// In landscape a phone has the PC interface (plan-unified_ui/REQ-17): the list and the session show together.
+const PHONE = { width: 844, height: 390 };
 const LOST = 'Connection to the session lost.';
 const RECOVERY = { timeout: 30_000 };
 

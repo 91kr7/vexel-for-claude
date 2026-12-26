@@ -29,9 +29,9 @@ const throwing = () => {
 };
 
 describe('ListWidthStore limits', () => {
-  // plan-dark_blue_theme/REQ-16: the default is 260 px
-  it('uses 180, 480 and 260 px for the list panel and 700 px for the main area', () => {
-    expect([MIN_LIST_WIDTH, MAX_LIST_WIDTH, DEFAULT_LIST_WIDTH, MIN_MAIN_AREA_WIDTH]).toEqual([180, 480, 260, 700]);
+  // plan-unified_ui/REQ-12: the default is 316 px
+  it('uses 180, 480 and 316 px for the list panel and 700 px for the main area', () => {
+    expect([MIN_LIST_WIDTH, MAX_LIST_WIDTH, DEFAULT_LIST_WIDTH, MIN_MAIN_AREA_WIDTH]).toEqual([180, 480, 316, 700]);
     expect(LIST_WIDTH_KEY).toBe('ai-client.list-width');
   });
 });
@@ -50,7 +50,7 @@ describe('ListWidthStore at creation', () => {
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
-  // plan-session_list_width/REQ-7, plan-dark_blue_theme/REQ-16
+  // plan-session_list_width/REQ-7, plan-unified_ui/REQ-12
   it.each([
     ['no saved value', undefined],
     ['text that is not a number', 'wide'],
@@ -58,16 +58,16 @@ describe('ListWidthStore at creation', () => {
     ['a value under 180', '179'],
     ['a value over 480', '481'],
     ['a value that is not whole', '250.5'],
-  ])('starts at 260 px with %s', (_case, saved) => {
-    expect(new ListWidthStore(memoryStorage(saved)).getSnapshot()).toBe(260);
+  ])('starts at 316 px with %s', (_case, saved) => {
+    expect(new ListWidthStore(memoryStorage(saved)).getSnapshot()).toBe(316);
   });
 
-  it('starts at 260 px with no storage', () => {
-    expect(new ListWidthStore().getSnapshot()).toBe(260);
+  it('starts at 316 px with no storage', () => {
+    expect(new ListWidthStore().getSnapshot()).toBe(316);
   });
 
-  it('starts at 260 px when reading the storage throws', () => {
-    expect(new ListWidthStore({ getItem: throwing, setItem: vi.fn() }).getSnapshot()).toBe(260);
+  it('starts at 316 px when reading the storage throws', () => {
+    expect(new ListWidthStore({ getItem: throwing, setItem: vi.fn() }).getSnapshot()).toBe(316);
   });
 
   // plan-session_list_width/REQ-6: creating the store saves nothing
@@ -187,14 +187,14 @@ describe('ListWidthStore.subscribe', () => {
 });
 
 describe('listWidthLimit', () => {
-  // plan-session_list_width/REQ-3, REQ-4: window - 52 px rail - 700 px main area, kept from 180 to 480
+  // plan-session_list_width/REQ-3, REQ-4: window - 84 px rail and its margin - 24 px margins - 700 px main area, kept from 180 to 480
   it.each([
     [1440, 480],
-    [1232, 480],
-    [1231, 479],
-    [1100, 348],
-    [1000, 248],
-    [932, 180],
+    [1288, 480],
+    [1287, 479],
+    [1100, 292],
+    [1000, 192],
+    [988, 180],
     [900, 180],
     [400, 180],
   ])('at a %d px window is %d px', (windowWidth, expected) => {
@@ -206,10 +206,10 @@ describe('shownListWidth', () => {
   // plan-session_list_width/REQ-4, REQ-5
   it.each([
     [480, 1440, 480],
-    [480, 1100, 348],
+    [480, 1100, 292],
     [480, 900, 180],
     [224, 1100, 224],
-    [300, 1000, 248],
+    [300, 1000, 192],
   ])('width %d in a %d px window shows %d px', (width, windowWidth, expected) => {
     expect(shownListWidth(width, windowWidth)).toBe(expected);
   });
@@ -237,7 +237,7 @@ describe('pageListWidthStore', () => {
   it('is one store for the page, which works without localStorage', () => {
     const store = pageListWidthStore();
     expect(pageListWidthStore()).toBe(store);
-    expect(store.getSnapshot()).toBe(260);
+    expect(store.getSnapshot()).toBe(316);
     expect(() => store.commit(304)).not.toThrow();
     expect(store.getSnapshot()).toBe(304);
   });

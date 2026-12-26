@@ -276,18 +276,31 @@ for (const width of [375, 320]) {
   });
 }
 
-// plan-remote_access/REQ-41: decision "One view at a time", "Rail" and "Session header"
-test('REQ-41: the phone shows the list with a bottom bar, or the open session with a header of two rows', async ({ page }) => {
+const BAR = ['Sessions', 'Projects', 'New Claude Code Session', 'Resume', 'Settings'];
+const topTitle = (page: Page) => page.getByRole('banner').getByRole('heading', { level: 1 });
+
+// plan-remote_access/REQ-41: decision "One view at a time", "Rail" and "Session header"; plan-unified_ui/REQ-13, REQ-14, REQ-15
+test('REQ-41: the phone shows the list with a bottom bar of five entries, or the open session with a header of two rows', async ({ page }) => {
   await startOnPc();
   await logIn(page);
-  const bar = await box(rail(page));
-  expect(Math.abs(bar.y + bar.height - PHONE.height)).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs((await box(list(page))).width - PHONE.width)).toBeLessThanOrEqual(TOLERANCE);
-  for (const name of ['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Log Out', 'Settings']) {
-    const { width, height } = await box(railButton(page, name));
-    expect(Math.min(width, height), `${name} is a touch target`).toBeGreaterThanOrEqual(44);
+  await expect(rail(page).getByRole('button')).toHaveCount(BAR.length);
+  for (const screen of [320, PHONE.width]) {
+    await page.setViewportSize({ width: screen, height: PHONE.height });
+    let edge = 0;
+    for (const name of BAR) {
+      await expect(railButton(page, name)).toBeInViewport({ ratio: 1 });
+      const { x, y, width, height } = await box(railButton(page, name));
+      expect(Math.min(width, height), `${screen} px: ${name} is a touch target`).toBeGreaterThanOrEqual(44);
+      expect(x, `${screen} px: ${name} comes after the one before`).toBeGreaterThanOrEqual(edge - TOLERANCE);
+      expect(y, `${screen} px: ${name} is at the bottom`).toBeGreaterThan(PHONE.height / 2);
+      edge = x + width;
+    }
   }
+  await expect(topTitle(page)).toHaveText('Sessions');
+  await railButton(page, 'Projects').tap();
+  await expect(topTitle(page)).toHaveText('Projects');
   await railButton(page, 'Sessions').tap();
+  await expect(topTitle(page)).toHaveText('Sessions');
   await expect(page.getByRole('tooltip').filter({ visible: true })).toHaveCount(0);
 
   await open(page);
@@ -303,6 +316,98 @@ test('REQ-41: the phone shows the list with a bottom bar, or the open session wi
     expect(target.y, `${action} is in the second row`).toBeGreaterThanOrEqual(back.y + back.height - TOLERANCE);
   }
   for (const control of ['Smaller text', 'Larger text']) await expect(button(footer(page), control)).toBeInViewport({ ratio: 1 });
+});
+
+// plan-unified_ui/REQ-91, AppLayout "Phone layout"
+test('plan-unified_ui/REQ-91: the last row of a long list scrolls free of the bottom bar, and a focused row is never under it', async ({ page }) => {
+  for (let count = 0; count < 9; count++) await startOnPc();
+  await logIn(page);
+  const rows = list(page).locator('.session-entry');
+  await expect(rows).toHaveCount(9);
+  const barTop = (await box(rail(page))).y;
+  expect((await box(rows.last())).y, 'the list is longer than the screen').toBeGreaterThan(barTop);
+  const bottomOf = async (index: number) => {
+    const { y, height } = await box(rows.nth(index));
+    return y + height;
+  };
+  await swipe(page, 450, 60);
+  await expect(async () => {
+    await swipe(page, 450, 60);
+    expect(await bottomOf(8)).toBeLessThanOrEqual(barTop + TOLERANCE);
+  }).toPass({ timeout: 20_000 });
+
+  await railButton(page, 'Sessions').focus();
+  for (let index = 0; index < 9; index++) {
+    await rows.nth(index).focus();
+    await expect.poll(() => bottomOf(index), { message: `row ${index}` }).toBeLessThanOrEqual(barTop + TOLERANCE);
+  }
+});
+
+// plan-unified_ui/REQ-86 — scenario "The user logs out from the phone"
+test('plan-unified_ui/REQ-86: "Log Out" is in Appearance on the phone, says when it fails, and shows the login page', async ({ page }) => {
+  await logIn(page);
+  await railButton(page, 'Settings').tap();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await expect(settings.getByRole('tab', { name: 'Appearance', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const logOut = button(settings, 'Log Out');
+  await logOut.scrollIntoViewIfNeeded();
+  expect((await box(logOut)).height).toBeGreaterThanOrEqual(44);
+
+  await page.route('**/api/logout', (route) => route.fulfill({ status: 500, json: {} }));
+  await logOut.tap();
+  const failure = page.getByText('Could not log out. Try again.', { exact: true });
+  await expect(failure).toBeVisible();
+  // The toast takes no tap, so it is not hit: it is made a target here to see what is drawn over it.
+  const onTop = await failure.evaluate((el) => {
+    (el as HTMLElement).style.pointerEvents = 'auto';
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+  expect(onTop, 'the message is above the sheet').toBe(true);
+  await expect(settings).toBeVisible();
+
+  await page.unroute('**/api/logout');
+  await logOut.tap();
+  await expect(button(page, 'Log In')).toBeVisible();
+  await expect(page).toHaveURL(`${remote}/login`);
+});
+
+// plan-unified_ui/REQ-86: a remote client only
+test('plan-unified_ui/REQ-86: the local client has no "Log Out" in Appearance', async ({ page }) => {
+  await page.goto(local);
+  await railButton(page, 'Settings').tap();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await expect(settings.getByRole('radio', { name: 'Dark Blue', exact: true })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Log Out' })).toHaveCount(0);
+});
+
+// plan-unified_ui/REQ-17, REQ-86, REQ-92 — scenario "The user turns the phone"
+test('plan-unified_ui/REQ-17: a turned phone shows the PC interface with the same session and "Log Out" in the column, and back', async ({ page }) => {
+  const session = await openSession(page);
+  const portrait = await sizeNow(session, 'aa');
+  await currentView(page).locator('.xterm').evaluate((el) => el.setAttribute('data-same-terminal', ''));
+  const sameTerminal = currentView(page).locator('.xterm[data-same-terminal]');
+
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expect(list(page)).toBeVisible();
+  await expect(sameTerminal).toBeVisible();
+  await expect(terminal(page)).toContainText('RULER-DONE aa');
+  await expect(rail(page).getByRole('button')).toHaveText(['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Log Out', /^Settings/]);
+  for (const entryButton of await rail(page).getByRole('button').all()) await expect(entryButton).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Back to the List')).toHaveCount(0);
+  await expect(keyBar(page)).toHaveCount(0);
+  await expect.poll(() => session.sizes().at(-1)?.rows ?? portrait.rows).toBeLessThan(portrait.rows);
+  await railButton(page, 'Settings').tap();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await expect(settings).toBeVisible();
+  await expect(button(settings, 'Log Out')).toHaveCount(0);
+  await button(settings, 'Close (Esc)').tap();
+  await expect(settings).toHaveCount(0);
+
+  await page.setViewportSize(PHONE);
+  await expect(rail(page)).toBeHidden();
+  await expect(sameTerminal).toBeVisible();
+  await expect.poll(() => session.sizes().at(-1)).toEqual(portrait);
 });
 
 // plan-remote_access/REQ-41: decision "One view at a time"
@@ -753,15 +858,14 @@ for (const { name, use } of PC_LAYOUTS) {
       await startOnPc();
       await page.goto(local);
       await entry(page).getByTitle(project, { exact: true }).click();
-      await expect(terminal(page)).toContainText('READY');
+      // Not "READY": a terminal of 10 rows loses the last row of the replayed output.
+      await expect(terminal(page)).toContainText('WINCH:');
       await pageSettled(page);
       await expect(keyBar(page)).toHaveCount(0);
       await expect(button(page, 'Back to the List')).toHaveCount(0);
       await expect(list(page)).toBeVisible();
       const bar = await box(rail(page));
-      expect(bar.x).toBe(0);
-      expect(bar.width).toBe(52);
-      expect((await box(list(page))).x).toBeGreaterThanOrEqual(bar.width);
+      expect((await box(list(page))).x).toBeGreaterThanOrEqual(bar.x + bar.width - TOLERANCE);
       await expect(page.getByRole('separator')).toHaveCount(1);
       const marks = await page.evaluate(() => {
         const root = document.documentElement;

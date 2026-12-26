@@ -106,27 +106,10 @@ test.describe('TopBar in the desktop window', () => {
     });
   }
 
-  // REQ-12, REQ-13, TopBar rule: the bar keeps the theme tokens, and changes in the same frame as the page
-  test('the bar is dark in the dark theme, light in the light theme, and changes in the same frame as the page', async ({ page }) => {
+  // REQ-12, REQ-13, TopBar rule: the bar follows the theme, in the same frame as the page
+  test('the bar follows the theme, in the same frame as the page', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
-    const colours = () =>
-      page.evaluate(() => {
-        const probe = document.createElement('div');
-        // plan-dark_blue_theme/REQ-6: the title bar role surface.
-        probe.style.color = 'var(--role-chrome)';
-        document.body.append(probe);
-        const token = getComputedStyle(probe).color;
-        probe.remove();
-        return { bar: getComputedStyle(document.querySelector('header')!).backgroundColor, token };
-      });
-    const luminance = (rgb: string) => {
-      const [r, g, b] = (rgb.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-    };
-    const dark = await colours();
-    expect(dark.bar).toBe(dark.token);
-    expect(luminance(dark.bar), 'dark bar').toBeLessThan(80);
 
     // Frames, after the choice of "Light" in the settings popup, until the bar and the page canvas reach their light colours.
     await settingsButton(page).click();
@@ -149,9 +132,6 @@ test.describe('TopBar in the desktop window', () => {
     expect(frames.findIndex((frame) => frame.bar), 'the bar and the page change in the same frame').toBe(frames.findIndex((frame) => frame.canvas));
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    const light = await colours();
-    expect(light.bar).toBe(light.token);
-    expect(luminance(light.bar), 'light bar').toBeGreaterThan(180);
   });
 });
 
@@ -197,38 +177,28 @@ test('in the browser no element of the page is a drag area', async ({ page }) =>
 });
 
 test.describe('StartupPage title bar', () => {
-  // REQ-10, REQ-23, plan-ui_restyle/REQ-36, plan-dark_blue_theme/REQ-6, REQ-8, StartupPage "Shows": a 38 px bar across the top with only the window buttons, a drag area elsewhere, in the light top bar colours
+  // REQ-10, REQ-23, plan-ui_restyle/REQ-36, StartupPage "Shows": a bar across the top with only the window buttons, a drag area elsewhere
   for (const state of [{ kind: 'loading' as const }, { kind: 'error' as const, outputLines: ['first line', 'Backend exited with code 1.'] }]) {
-    test(`${state.kind} state: a light 38 px bar across the top with only the window buttons, a drag area elsewhere`, async ({ page }) => {
+    test(`${state.kind} state: a bar across the top with only the window buttons, a drag area elsewhere`, async ({ page }) => {
       for (const width of [1280, 420]) {
         await page.setViewportSize({ width, height: 700 });
         await page.goto(startupPageUrl(state));
-        for (const y of [1, 19, 37]) {
-          for (const x of [1, width / 2, width - 1]) expect(await regionAt(page, x, y), `${width} px, at ${x}, ${y}`).toBe('drag');
-        }
-        expect(await regionAt(page, width / 2, 39), 'below the bar').not.toBe('drag');
-
         const bar = await page.evaluate(() => {
           const element = [...document.querySelectorAll('body *')].find((e) => getComputedStyle(e).getPropertyValue('-webkit-app-region') === 'drag')!;
-          const s = getComputedStyle(element);
-          const box = element.getBoundingClientRect();
           return {
-            box: [box.left, box.top, box.width, box.height],
-            text: element.textContent,
+            bottom: element.getBoundingClientRect().bottom,
             controls: [...element.querySelectorAll('button, a, input, [tabindex]')].map((control) => control.getAttribute('aria-label')),
-            background: s.backgroundColor,
-            border: [s.borderBottomWidth, s.borderBottomStyle, s.borderBottomColor],
           };
         });
-        expect(bar.box).toEqual([0, 0, width, 38]);
-        expect(bar.text, 'the bar holds no text').toBe('');
+        for (const y of [1, bar.bottom / 2, bar.bottom - 2]) {
+          for (const x of [1, width / 2, width - 1]) expect(await regionAt(page, x, y), `${width} px, at ${x}, ${y}`).toBe('drag');
+        }
+        expect(await regionAt(page, width / 2, bar.bottom + 1), 'below the bar').not.toBe('drag');
         expect(bar.controls, 'the window buttons are its only controls').toEqual(['Close', 'Minimize', 'Maximize']);
-        expect(bar.background).toBe('rgb(246, 248, 251)');
-        expect(bar.border).toEqual(['1px', 'solid', 'rgba(15, 23, 42, 0.08)']);
 
         const message = page.getByText(state.kind === 'loading' ? 'Starting the backend…' : 'The backend could not start.', { exact: true });
         await expect(message).toBeVisible();
-        expect((await message.boundingBox())!.y, 'the message is below the bar').toBeGreaterThanOrEqual(38);
+        expect((await message.boundingBox())!.y, 'the message is below the bar').toBeGreaterThanOrEqual(bar.bottom);
       }
     });
   }

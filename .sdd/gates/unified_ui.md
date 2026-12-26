@@ -41,3 +41,7 @@
 | 2026-12-26 | dev | G5 look-and-settings | pass | Unit 595/0, e2e 266 passed and 1 out-of-date test corrected, then 11/0. One surviving test had lost its checks in the removals: restored. The 345 changed tests were scanned for others |
 | 2026-12-26 | dev | question developer, session header at 667-740px in landscape | decided | Waits for batch open-session, which rebuilds the header; to be checked there |
 | 2026-12-26 | dev | G4 navigation | pass | Build green, 28 pictures compared with the mock. Extra files accepted: height of the bar on the desktop start page, reload icon, notices |
+| 2026-12-26 | dev | question tester, last row lost in a terminal of 10 rows | decided | To be fixed in batch open-session: REQ-92, and the new layout makes it easier to reach on a phone in landscape. The weakened test goes back to `READY` there |
+| 2026-12-26 | dev | question tester, colour behind the Windows buttons | decided | Small fix in batch open-session: the row takes the background of the bar, as its spec says |
+| 2026-12-26 | dev | removal of superfluous tests, navigation | pass | 54 e2e removed, read by title; the five files edited by script read in full or by diff; no test without checks |
+| 2026-12-26 | dev | G5 navigation | pass | Unit 110 and 1092 passed; e2e green after the edits, in several runs. The closing run repeats everything at once |

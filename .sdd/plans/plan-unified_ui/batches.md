@@ -11,7 +11,7 @@ Requirements → `requirements.md`. Execution order: look-and-settings → navig
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
 | [look-and-settings](batches/batch-look-and-settings.md) | Themes, shared style, windows and Settings (foundation) | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-7, REQ-20, REQ-21, REQ-82, REQ-83, REQ-85 | — | certified | The user changes theme in the new Settings window |
-| [navigation](batches/batch-navigation.md) | Structure and navigation | REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15, REQ-17, REQ-86 | look-and-settings | implemented | The user moves between the lists with a session open |
+| [navigation](batches/batch-navigation.md) | Structure and navigation | REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15, REQ-17, REQ-86 | look-and-settings | certified | The user moves between the lists with a session open |
 | [open-session](batches/batch-open-session.md) | Open session | REQ-16, REQ-45, REQ-46, REQ-47, REQ-48, REQ-49, REQ-50, REQ-51, REQ-52, REQ-53, REQ-54, REQ-55, REQ-56 | navigation | todo | The user terminates a session from the "⋯" menu |
 | [phone-writing](batches/batch-phone-writing.md) | Writing from the phone | REQ-66, REQ-67, REQ-68, REQ-69, REQ-70, REQ-71, REQ-72, REQ-73, REQ-74, REQ-75, REQ-76 | open-session | todo | The user refuses a permission and tells Claude what to do |
 | [git-and-subagents](batches/batch-git-and-subagents.md) | Git and Subagents | REQ-57, REQ-58, REQ-59, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65 | open-session, phone-writing | todo | The user reads the Git changes beside the terminal |

@@ -104,9 +104,6 @@ async function box(locator: Locator): Promise<Box> {
   return b!;
 }
 
-const style = (target: Locator, property: string, pseudo?: string) =>
-  target.evaluate((el, [p, ps]) => getComputedStyle(el, ps ?? null).getPropertyValue(p!), [property, pseudo] as const);
-
 // ---------------------------------------------------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -132,17 +129,20 @@ test.describe('page frame', () => {
     await expect(panel(page).getByRole('button', { name: 'New Session' })).toHaveCount(0);
   });
 
-  // REQ-18 — scenario "The user sees the client in the dark Studio look": tooltip on hover, no label under the buttons
-  test('a rail button shows its name in a tooltip on hover', async ({ page }) => {
+  // REQ-18, plan-unified_ui/REQ-8: a tooltip where no visible text gives the name, and none that repeats a visible name
+  test('"New Claude Code Session" shows its name in a tooltip on hover, and "Resume" under its icon', async ({ page }) => {
     await page.goto('/');
-    const resume = railButton(page, 'Resume');
-    const tooltip = resume.getByText('Resume', { exact: true });
-    expect(Number(await style(tooltip, 'opacity')), 'hidden before hover').toBe(0);
-    await resume.hover();
-    await expect.poll(async () => Number(await style(tooltip, 'opacity'))).toBe(1);
+    const newSession = railButton(page, 'New Claude Code Session');
+    const tooltip = newSession.getByText('New Claude Code Session', { exact: true });
+    const opacity = () => tooltip.evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(await opacity(), 'hidden before hover').toBe(0);
+    await newSession.hover();
+    await expect.poll(opacity).toBe(1);
     const tip = await box(tooltip);
-    const btn = await box(resume);
-    expect(tip.x, 'the tooltip sits on the right of the button').toBeGreaterThan(btn.x + btn.width - TOLERANCE);
+    const btn = await box(newSession);
+    expect(tip.x, 'the tooltip does not cover the button').toBeGreaterThan(btn.x + btn.width - TOLERANCE);
+    await expect(railButton(page, 'Resume').getByText('Resume', { exact: true })).toHaveCount(1);
+    await expect(railButton(page, 'Resume').getByText('Resume', { exact: true })).toBeVisible();
   });
 
   // REQ-20, REQ-21: the badge and the counter

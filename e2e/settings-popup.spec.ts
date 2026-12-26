@@ -118,6 +118,8 @@ test.describe('settings button', () => {
   // plan-settings_dialog/REQ-2: visible at the narrowest and widest list panel
   for (const width of [180, 480]) {
     test(`stays visible with a list panel ${width} px wide`, async ({ page }) => {
+      // Wide enough for the widest list panel.
+      await page.setViewportSize({ width: 1440, height: 720 });
       await loadPage(page, width);
       expect((await box(listPanel(page))).width).toBeCloseTo(width, 0);
       await expect(settingsButton(page)).toBeInViewport({ ratio: 1 });

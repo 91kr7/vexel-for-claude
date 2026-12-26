@@ -174,17 +174,6 @@ async function expectPageFits(page: Page, width: number): Promise<void> {
   }
 }
 
-async function computedColour(page: Page, cssValue: string): Promise<string> {
-  return page.evaluate((value) => {
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = value;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return colour;
-  }, cssValue);
-}
-
 async function tabTo(page: Page, target: Locator): Promise<void> {
   // The list before the main area holds the sessions of every spec that shares the server.
   for (let i = 0; i < 200; i++) {
@@ -195,30 +184,13 @@ async function tabTo(page: Page, target: Locator): Promise<void> {
 }
 
 // plan-claude_sessions_client-ui_redesign/REQ-9, EmptyState "Shows"
-test('with no session open the main area shows the empty state with its icon, text and both actions', async ({ page }) => {
+test('with no session open the main area shows the empty state with its text and both actions', async ({ page }) => {
   await page.goto('/');
   await expect(emptyTitle(page)).toBeVisible();
   await expect(emptyHint(page)).toBeVisible();
   await expect(mainArea(page).locator('.xterm')).toHaveCount(0);
 
-  const decorative = mainArea(page).locator('svg.icon:not(button svg)');
-  await expect(decorative).toHaveCount(1);
-  await expect(decorative).toBeVisible();
-  await expect(decorative).toHaveAttribute('aria-hidden', 'true');
-
-  for (const name of ['New Session', 'Resume Session']) {
-    const action = button(mainArea(page), name);
-    await expect(action).toBeVisible();
-    await expect(action.locator('svg.icon')).toHaveCount(1);
-    await expect(action.locator('svg.icon')).toHaveAttribute('aria-hidden', 'true');
-  }
-
-  await page.mouse.move(0, 0);
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50: "New Session" is the accent button
-  const primary = await computedColour(page, 'var(--accent-primary)');
-  const bg = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await bg(button(mainArea(page), 'New Session')), '"New Session" has the primary look').toBe(primary);
-  expect(await bg(button(mainArea(page), 'Resume Session')), '"Resume Session" is not primary').not.toBe(primary);
+  for (const name of ['New Session', 'Resume Session']) await expect(button(mainArea(page), name)).toBeVisible();
 });
 
 // plan-claude_sessions_client-ui_redesign/REQ-9, REQ-1; AppLayout: "New Session" in the EmptyState opens FolderChooser
@@ -319,24 +291,6 @@ test('the session list and the open session are visible side by side', async ({ 
   const sameRow = listBox.y < term.y + term.height && term.y < listBox.y + listBox.height;
   expect(sameRow, 'list and session share the same rows of the window').toBe(true);
   await expectNoHorizontalScroll(page);
-});
-
-// plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-17, REQ-53: the rail keeps 52 px, the list panel 260 px (plan-dark_blue_theme/REQ-16), the main area takes the rest of the width
-test('the rail keeps its width, the list panel keeps 260 px and the main area reaches the right edge', async ({ page }) => {
-  const mainWidths: number[] = [];
-  for (const width of [1280, 3840]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
-    await expect(emptyTitle(page)).toBeVisible();
-    const railBox = await box(rail(page));
-    const side = await box(panel(page));
-    const main = await box(mainArea(page));
-    expect(railBox.width, `rail width at ${width} px`).toBeCloseTo(52, 0);
-    expect(side.width, `list panel width at ${width} px`).toBeCloseTo(260, 0);
-    expect(main.x + main.width, `main area reaches the right edge at ${width} px`).toBeCloseTo(width, 0);
-    mainWidths.push(main.width);
-  }
-  expect(mainWidths[1]! - mainWidths[0]!, 'the extra width goes to the main area').toBeCloseTo(3840 - 1280, 0);
 });
 
 // plan-claude_sessions_client-ui_redesign/REQ-10

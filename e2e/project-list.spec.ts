@@ -125,31 +125,6 @@ test('"Projects" shows every project folder, the most recent first, with path an
   for (const folder of [newest, middle, terminalOnly]) await expect(recent.getByText(folder, { exact: true })).toHaveCount(1);
 });
 
-// plan-recent_projects/REQ-1: same tooltip behaviour as the other rail buttons
-test('"Projects" sits between "Sessions" and "Resume" and shows its name in a tooltip on hover', async ({ page }) => {
-  await page.goto('/');
-  const names = await rail(page).getByRole('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim()));
-  // plan-settings_dialog/REQ-1: "Settings" closes the rail, at its bottom.
-  expect(names).toEqual(['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Settings']);
-  const projects = railButton(page, 'Projects');
-  const tooltip = projects.getByText('Projects', { exact: true });
-  await projects.hover();
-  await expect.poll(async () => Number(await tooltip.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
-
-  // The active style moves to "Projects" and is the one "Sessions" had.
-  const look = (name: string) =>
-    railButton(page, name).evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { size: [el.getBoundingClientRect().width, el.getBoundingClientRect().height], background: s.backgroundColor, border: s.borderTopColor, color: s.color, shadow: s.boxShadow };
-    });
-  await page.mouse.move(600, 600);
-  const sessionsActive = await look('Sessions');
-  await openProjects(page);
-  await page.mouse.move(600, 600);
-  await expect.poll(() => look('Projects')).toEqual(sessionsActive);
-  await expect.poll(async () => look('Sessions')).toEqual(await look('Resume'));
-});
-
 // plan-recent_projects/REQ-5, REQ-8 — scenario "the list is still there after a restart and shows new projects"
 test('after a reload the list shows its folders again, and a new folder appears at the next opening', async ({ page }) => {
   const first = await project('first', hoursAgo(5));

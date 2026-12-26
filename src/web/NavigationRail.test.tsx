@@ -69,17 +69,17 @@ describe('NavigationRail', () => {
     for (const view of ['sessions', 'projects'] as const) {
       const settings = byName(renderRail(2, view), 'Settings');
       expect(settings).toHaveLength(1);
-      expect(settings[0]?.attributes).toMatch(/class="vx-rail-btn"/);
       expect(settings[0]?.attributes).toMatch(/aria-haspopup="dialog"/);
       expect(settings[0]?.attributes).not.toMatch(/aria-current/);
     }
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-17: a divider between "New Claude Code Session" and "Sessions"
-  it('places an element between "New Claude Code Session" and "Sessions"', () => {
-    const html = renderRail(0);
-    const between = html.slice(html.indexOf('</button>') + '</button>'.length, html.indexOf('<button', html.indexOf('</button>')));
-    expect(between).toMatch(/^<\w+\b[^>]*>/);
+  // plan-unified_ui/REQ-13, REQ-88: the Tab order is the order on screen, "+" in the middle
+  it('puts "New Claude Code Session" third of the five entries in the phone layout', () => {
+    const html = renderToStaticMarkup(
+      <NavigationRail needsInputCount={0} onNewSession={noop} onShowSessions={noop} onShowProjects={noop} onResume={noop} phone />,
+    );
+    expect(buttons(html).map(nameOf)).toEqual(['Sessions', 'Projects', 'New Claude Code Session', 'Resume', 'Settings']);
   });
 
   // NavigationRail rules: the icons are decorative
@@ -182,19 +182,8 @@ describe('NavigationRail', () => {
     expect(textOf(html)).not.toMatch(/\d/);
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-18: no visible label; the tooltip holds the name, hidden from assistive technology
-  it.each(['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Settings'])('"%s" has no visible label and its name in a hidden tooltip', (name) => {
-    const button = byName(renderRail(0), name)[0];
-    expect(button, name).toBeDefined();
-    let visible = button?.html ?? '';
-    for (let previous = ''; previous !== visible; ) {
-      previous = visible;
-      visible = visible.replace(/<(\w+)\b[^>]*aria-hidden="true"[^>]*>(?:(?!<\1\b)[\s\S])*?<\/\1>/, '');
-    }
-    expect(textOf(visible)).toBe('');
-    // plan-settings_dialog/REQ-3: the "Settings" tooltip also shows the settings shortcut
-    const tooltip = name === 'Settings' ? 'Settings (Alt+S)' : name;
-    expect(textOf(button?.html ?? '')).toBe(tooltip);
-    expect(button?.html).toMatch(new RegExp(`<\\w+\\b[^>]*aria-hidden="true"[^>]*>${tooltip.replace(/[()+]/g, '\\$&')}</`));
+  // plan-unified_ui/REQ-8, NavigationRail "Shows": the name shows once, with no tooltip that repeats it
+  it.each(['Sessions', 'Projects', 'Resume'])('"%s" shows its name once, as visible text', (name) => {
+    expect(textOf(byName(renderRail(0), name)[0]?.html ?? '')).toBe(name);
   });
 });

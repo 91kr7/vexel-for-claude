@@ -436,6 +436,8 @@ test.describe('in the installed app', () => {
     const start = path.join(updated, 'dist', 'web', 'index.html');
     await writeFile(start, (await readFile(start, 'utf8')).replace('</head>', '<meta name="new-page" /></head>'));
 
+    // The top bar shows the version on the PC interface only.
+    await page.setViewportSize(LANDSCAPE);
     await logIn(page);
     await expect(topBar(page)).toContainText(`v${description.version}`);
     await stopServer();
