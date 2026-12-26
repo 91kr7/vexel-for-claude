@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- two small icon buttons at the right end of the last row of the entry. When they show, the time of that row is hidden; in the phone layout both show. They sit beside the entry button, not inside it. An error shows under the entry.
+- two small icon buttons at the right end of the last row of the entry. They take the place of the time, which is hidden while they show, and never cover the figures. In the phone layout the time and the buttons both show. They sit beside the entry button, not inside it. An error shows under the entry.
 
 Props:
 - `sessionId` → the id of the ended session, hosted or external.

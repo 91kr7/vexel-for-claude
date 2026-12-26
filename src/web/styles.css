@@ -1507,7 +1507,7 @@ input {
 
 .session-list li {
   position: relative;
-  anchor-scope: --session-rename, --session-metrics;
+  anchor-scope: --session-rename, --session-ended-actions;
 }
 
 .session-list li.dragging {
@@ -1733,7 +1733,7 @@ input {
 }
 
 .session-entry .session-entry-permission,
-.session-card-line {
+.session-card-line-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -1741,6 +1741,10 @@ input {
   overflow: hidden;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+.session-entry .session-entry-permission,
+.session-card-line {
   padding: 0 9px;
   /* Not a padding: a cut fourth line would show in it. */
   border: solid transparent;
@@ -1756,6 +1760,22 @@ input {
 .session-entry-permission b,
 .session-card-line b {
   font-weight: 500;
+}
+
+/* No room for the time after the text: it takes a line of its own. */
+.session-card-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
+}
+
+.session-card-line-text {
+  min-width: 0;
+}
+
+.session-card-line-time {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* The time stays visible at the end of the last line. */
@@ -1829,8 +1849,9 @@ input {
   row-gap: 0;
 }
 
+/* Room for the buttons in a time row of its own. */
 .session-entry.ended .session-entry-metrics {
-  anchor-name: --session-metrics;
+  row-gap: 5px;
 }
 
 .session-entry-figures {
@@ -1856,6 +1877,13 @@ input {
   flex: none;
   margin-left: auto;
   white-space: nowrap;
+}
+
+/* As wide as "Resume" and "Dismiss", which take its place. */
+.session-entry.ended .session-entry-time {
+  anchor-name: --session-ended-actions;
+  min-width: 60px;
+  text-align: right;
 }
 
 .session-entry-context.usage-warning,
@@ -1964,7 +1992,7 @@ input {
 
 .ended-entry-actions {
   position: absolute;
-  position-anchor: --session-metrics;
+  position-anchor: --session-ended-actions;
   top: calc(anchor(center) - 13px);
   right: 16px;
   display: flex;

@@ -161,6 +161,8 @@
   }
 
   .session-entry.ended .session-entry-metrics {
+    anchor-name: --session-ended-actions;
+    row-gap: 0;
     min-height: var(--touch-size);
     margin: 16px 0 -11px;
     padding-right: 80px;
@@ -169,6 +171,8 @@
 
   /* The buttons always show here, and the time keeps its place beside them. */
   .session-entry.ended .session-entry-time {
+    anchor-name: none;
+    min-width: 0;
     opacity: 1 !important;
   }
 

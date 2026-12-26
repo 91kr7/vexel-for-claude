@@ -231,9 +231,15 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
         </button>
       )}
       {star}
-      <span className="session-card-line" id={lineId}>
-        <PermissionText session={session} /> · <RelativeTime iso={session.lastActivity} />
-      </span>
+      <div className="session-card-line" id={lineId}>
+        <span className="session-card-line-text">
+          <PermissionText session={session} />
+        </span>
+        <span className="session-card-line-time">
+          {' · '}
+          <RelativeTime iso={session.lastActivity} />
+        </span>
+      </div>
       <div className="session-card-actions">
         {(session.usage?.context || session.usage?.cost) && (
           <span className="session-entry-metrics">

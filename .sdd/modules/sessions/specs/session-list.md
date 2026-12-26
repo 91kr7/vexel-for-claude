@@ -68,12 +68,15 @@ Hosted needs-input card: a block with the class `session-card`. It holds the but
 - the last row → the figures with no time, only when the summary has `usage.context` or `usage.cost`, and "Reply" at the right end (`.button-primary`, 30 px high, scaled to 95 % while pressed).
 - a click anywhere on the card opens the session.
 
-The request box is mono 12 px, amber on `--amber-500-15`, 8 px radius. It wraps on three lines at most.
+The request box is mono 12 px, amber on `--amber-500-15`, 8 px radius.
+- its text wraps on three lines at most, then is cut with an ellipsis.
+- the time follows a text that leaves it room on the same line. Otherwise it has a line of its own, under the text. It is never cut.
 
 Width, at every list panel width from 180 to 480 px:
 - the folder name is cut with an ellipsis before the state name. The state name, the percentage, the cost and the time are never cut.
 - a narrow card puts the state name (and the "External" chip) under the folder name, and "Reply" under the figures. An external card that needs input does the first at 316 px too.
 - figures and time that do not fit on one row → the time goes under the figures.
+- the "Resume" and "Dismiss" of an ended card never cover a figure, and the card keeps its height when they show.
 
 In the phone layout, the star, "Rename", "Resume", "Dismiss" and "Reply" have a touch area 44 px high, and no two areas overlap.
 

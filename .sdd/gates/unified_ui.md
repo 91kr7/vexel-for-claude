@@ -70,3 +70,5 @@
 | 2026-12-26 | dev | question developer, capital letters of states and groups | decided | "Needs Input" and "In Other Terminals" stay as today: the text of the app, not its look |
 | 2026-12-26 | dev | divergences of session-list | decided | Accepted: hidden status element, card kept while its name is edited, error of a hidden action at the top of the list, state under the name on narrow cards |
 | 2026-12-26 | dev | G4 session-list | pass | Build green, pictures compared with the mock, today's content on the cards |
+| 2026-12-26 | dev | G5 session-list | sent back | On narrow cards the request box loses its time, and "Resume" and "Dismiss" cover the cost on hover |
+| 2026-12-26 | dev | G4 session-list, fixes | pass | The time has its own part in the request box; the buttons take the place of the time only. Build green |
