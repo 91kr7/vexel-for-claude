@@ -17,14 +17,14 @@ Description:
 
 Size:
 - the dialog has the size and the place of ResumeDialog (module history), in the same window and at every window size, also after a resize while it is open: width, height rule (cap, minimum, backdrop limit) and centred place.
-- at the cap → the header, the field and the footer stay in view. Only the scrolling area scrolls, and it keeps at least 56 px.
+- at the cap → the header, the field and the footer stay in view. Only the scrolling area scrolls, and it keeps at least 56 px. The last row always scrolls fully into view, above the footer.
 
 Props:
 - `onStarted(sessionId)` → called after the session started.
 - `onCancel()` → called when the user closes the dialog.
 
 Shows:
-- the field → `.field`: the label "Working Directory Path" above (mono 11 px, `--text-secondary`), then the mono input on the canvas with the subtle border, and the accent border on focus. No icon. The label is the accessible name of the input. The input holds the current folder as a full absolute path.
+- the field → `.field`: the label "Working Directory Path" above, then the mono input, with the look of WebEntry (module app). No icon. The label is the accessible name of the input. The input holds the current folder as a full absolute path.
 - the scrolling area → under the field, 10 px between its parts. When the content is taller than the dialog allows, only this area scrolls. A shown scrollbar is as far from the right edge of the rows as the dialog edge is from their left edge (ListStyles `.list-scroll`, module app).
 - "Recent" → the heading in `.section-label`, then a `radiogroup` named "Recent Projects", rows 6 px apart. One row per folder of PastSessionListRoute, in the order of the route, each folder once, no maximum.
   - a row → a card of ListStyles (`.list-card`): padding 6 × 10 px, 8 px gaps, `--text-secondary`: the Avatar (24 px neutral square), then the folder name (12/18 px) above its full path (mono 11 px, `--text-muted`), then a 14 px radio in `--accent-primary`.
@@ -32,7 +32,7 @@ Shows:
   - checked row → the active card of ListStyles (`.list-active`), weight 600; the path in `--text-secondary`, mono 500. A row is checked when its folder is the text of the field (trimmed).
   - the route answers with no folder, fails or is not loaded yet → no "Recent" heading and no group. The dialog works without it.
 - "Folders" → the same heading, then the list of the current folder: ".." first unless the current folder is `/`, then the subfolders. Each entry is a button, a card of ListStyles (`.list-card`) like a "Recent" row: same fill, border, radius, padding 6 × 10 px, 6 px apart, same hover. Gatekeeper decision, 2026-11-20, on the human's request: the two lists look alike in every theme. It is laid out as a "Recent" row, with `FolderIcon` (14 px, `--text-secondary`) in a 24 px `.vx-surface-3` square with 6 px radius in place of the Avatar, and no radio. It shows the name (`..` for the parent) and the full path it opens. The button is named by the name and described by the path.
-- an unchecked row or entry under the pointer → the hover of ListStyles: `--role-hover`, `--role-border-strong` border, `--text-primary`.
+- an unchecked row or entry under the pointer → the hover of ListStyles: `--role-row-hover`, `--text-primary`.
 - long names and paths wrap. They are never cut.
 - while a folder lists → a ProgressIndicator "Loading…" under the "Folders" list.
 - while the start runs → "Start Session" is busy (Dialog `primaryBusy`): Spinner, disabled, same name.

@@ -29,7 +29,7 @@ Shows:
     - the name line, 8 px gap → `userName` or "Claude" (12/16 px, weight 600); for a user item with a valid `timestamp`, the time (mono 10 px, `--text-muted`).
     - the text, 14 px, line height 1.625, `--text-primary`. A user text sits in a `.vx-surface-2` box with a `--role-border-strong` border, `--radius-card` and 12 px padding, 4 px under the name line. A Claude text is 10 px under the name line, with no box.
   - user avatar → the neutral square of Avatar with `userAvatar`. Claude avatar → a 24 px square, 6 px radius, `--accent-primary` fill, "✦" in mono 11 px and `--on-accent`. Both decorative.
-  - in Claude text, text between single backticks on one line shows without the backticks as a mono chip: 12 px, padding 2 × 6 px, the pill shape (`--radius-pill`, `--role-raised`, `--border-pill`).
+  - in Claude text, text between single backticks on one line shows without the backticks as a mono chip: 12 px, padding 2 × 6 px, `--radius-key`, `--role-raised`, `--border-pill`.
   - tool card → see "Tool cards".
 - user and Claude text keeps its line breaks.
 
@@ -45,7 +45,7 @@ Tool cards (look of the tool card built by `selectSession()`):
 - a `tool_call` and the first later `tool_result` whose `toolUseId` equals its `id` form one card, at the place of the call. A `tool_result` with no such call is a card of its own, named "Result".
 - the card (`aria-label` "Tool: <name>"): 36 px from the left, so it lines up with the message text. surface-1 fill through `--role-chrome`, so it stays apart from the surface-2 user box, 1 px `--role-border-subtle` border, `--radius-card`; the row turns `--role-hover` on hover. Two cards in a row are 8 px apart.
 - its row is one button (`aria-expanded`), padding 6 × 12 px, 8 px gaps, mono 11 px; surface 2 on hover:
-  - the name chip → padding 0 × 6 px, `--radius-pill`, `--role-card-active`, `--role-accent`, weight 500.
+  - the name chip → padding 0 × 6 px, `--radius-key`, `--role-card-active`, `--accent-text`, weight 500.
   - the summary → `--text-primary`, one line cut with an ellipsis, full text as tooltip.
   - the outcome, 8 px after, mono 10 px: no result yet → "▾" alone in `--text-muted`; result with `isError` → "Error ▾" in rose-400; any other result → "Completed ▾" in emerald-400. "▾" is decorative.
 - no tool icon.
@@ -76,7 +76,7 @@ Scrolling:
 - the first frame always shows the last entry.
 - new entries arrive while the body is at the end → the content scrolls to the last entry.
 - new entries arrive while the user has scrolled up → the body does not move, and N grows by the number of new entries. A result that joins an existing card adds nothing.
-- N > 0 → a `.vx-glass` button at the bottom centre of the message area, 20 px from its bottom, floating over the content: `--radius-frame`, `--shadow-frame`, padding 8 × 14 px, mono 12 px, arrow-down icon at 14 px. Text "N new messages", or "1 new message".
+- N > 0 → a `.vx-glass` button at the bottom centre of the message area, 20 px from its bottom, floating over the content: `--radius-pill`, `--shadow-frame`, padding 8 × 14 px, mono 12 px, arrow-down icon at 14 px. Text "N new messages", or "1 new message".
 - click on the button → the content scrolls to the end, the button disappears and N goes back to 0.
 - the user scrolls to the end → the button disappears and N goes back to 0.
 

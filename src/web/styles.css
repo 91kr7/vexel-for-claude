@@ -3829,6 +3829,8 @@ input {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
+  /* Last resort of a very low window: an inner scroll area keeps its own scroll. */
+  overflow-y: auto;
   --list-scroll-gap: 12px;
   --list-scroll-reach: 12px;
   font-size: 14px;
@@ -3914,6 +3916,7 @@ input {
 
 .settings-dialog .dialog-body {
   padding: 0;
+  overflow: hidden;
 }
 
 .settings-layout {
@@ -4778,6 +4781,26 @@ button.dialog-row {
   }
 }
 
+/* A low window: tighter spacing leaves room for the scrolling part of a window. */
+@media (max-height: 420px) {
+  .modal-backdrop {
+    padding: 8px 16px;
+  }
+
+  .dialog-body {
+    gap: 8px;
+    padding-block: 8px;
+  }
+
+  .dialog-description {
+    padding-block: 0;
+  }
+
+  .modal-actions {
+    padding-block: 8px;
+  }
+}
+
 /* The installed app at the other widths, e.g. a phone in landscape. `phone-layout.css` has the phone layout. */
 @media (width > 600px) {
   :root[data-installed-app] {
@@ -4852,13 +4875,5 @@ button.dialog-row {
 
   :root[data-installed-app][data-keyboard] :is(.dialog-header, .modal-actions) {
     padding-block: 4px;
-  }
-
-  :root[data-installed-app] .dialog-body {
-    overflow-y: auto;
-  }
-
-  :root[data-installed-app] .settings-dialog .dialog-body {
-    overflow: hidden;
   }
 }

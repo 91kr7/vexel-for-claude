@@ -32,3 +32,9 @@
 | 2026-12-26 | dev | G4 look-and-settings | sent back | REQ-87: the Light accent as text is under 4.5:1 on the hover surface and on the window glass |
 | 2026-12-26 | dev | question developer, contrast over a solid black block | decided | Accepted: no Vexel surface in Light is that dark; the alternatives break REQ-4 or the colours of the mock |
 | 2026-12-26 | dev | G4 look-and-settings | pass | Build green, result compared with the mock on screenshots |
+| 2026-12-26 | dev | question tester, the e2e suite writes `dist/web` | decided | Tests run in a temporary copy of the repository: the human's Vexel serves the real `dist/web` |
+| 2026-12-26 | dev | tests on details of the look | human decision | Superfluous tests are removed, not rewritten. Rule: `tests-worth-writing` in the knowledge base |
+| 2026-12-26 | dev | question tester, primary button on hover | decided | The hover colour gets darker; the 4.5:1 rule stays (REQ-87) |
+| 2026-12-26 | dev | removal of superfluous tests, look-and-settings | pass | 177 removed. Checked by title: saved theme, dialogs, empty and lost-server states, search, focus and contrast are still covered. Added back: contrast of the desktop start page |
+| 2026-12-26 | dev | G5 look-and-settings | sent back | 3 defects in the code: focus lost in Settings, last folder hidden in a low New Session window, hover contrast |
+| 2026-12-26 | dev | G4 look-and-settings, fixes | pass | Three defects fixed, build green |

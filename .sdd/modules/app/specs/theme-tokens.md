@@ -49,7 +49,7 @@ type: configuration
 - `--color-backdrop` → black at 60 %; in Light `#0f172a` at 25 %.
 - Fills with white text, the same in every set:
   - `--brand-fill` → 135° gradient from `#2563eb` to `#38bdf8`, for the logo mark.
-  - `--primary-fill` → 135° gradient from `#2563eb` to `#147cba` (the mock's `#1583c4`, adjusted). `--primary-fill-hover` starts at `#3770ed`.
+  - `--primary-fill` → 135° gradient from `#2563eb` to `#147cba` (the mock's `#1583c4`, adjusted). `--primary-fill-hover` starts at `#366fed`.
   - `--on-primary` → `#ffffff`.
 
 ### Terminal

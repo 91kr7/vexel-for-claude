@@ -28,17 +28,17 @@ Shows:
 - `ready`, no session → a compact AreaState `empty` "No sessions.". With `error` and no session, only the error block shows.
 - the groups of `groupSessions` with `order`, in its order. Each group is a level-2 heading with the group title in `.section-label` (all muted, padding 0 × 6 px), 4 px above a list with one item per session. Cards are 8 px apart.
 
-Card (every entry): 7 px corners (`--radius-card`), a 1 px border, the "card" role surface (`--role-card`), padding 10 × 12 px plus the room of the 3.5 px accent bar on the left.
+Card (every entry): `--radius-card` corners, a 1 px border, the "card" role surface (`--role-card`), padding 10 × 12 px plus the room of the 3.5 px accent bar on the left.
 - inactive → `--role-border-subtle` border. Hover → the hover surface (`--role-hover`) and the `--role-border-strong` border.
 - open (`aria-current="true"`) → `--role-accent` border, a 3.5 px `--role-accent` bar on the left edge, the "active card" surface, the active card shadow (`--shadow-card-active`). Hover changes nothing.
 
 Entry row (every entry but the hosted needs-input card): a button with the class `session-entry`, 12/18 px text in `--text-secondary`, `--text-primary` on hover and when open.
-- line 1, 8 px gaps → the StateBadge `dot` (8 px), the folder name (13 px, weight 600, `folderNameOf`, tooltip: the full folder path), the star place, then on the right the StateBadge `inline` name (11 px, weight 500, in the state colour).
+- line 1, 8 px gaps → the StateBadge `dot`, the folder name (13 px, weight 600, `folderNameOf`, tooltip: the full folder path), the star place, then on the right the StateBadge `inline` name (11 px, weight 500, in the state colour).
 - line 2, 4 px below and 16 px in from the left → the label (11.5/16 px, `--text-muted`, `--text-secondary` when open, tooltip: the full label).
 - a working entry → its tool line and its progress bar between line 2 and line 3. An entry at work → its latest-text line and its stall signal, in this order, between the tool line (or line 2) and the progress bar.
 - line 3, 15 px below line 2 (or the tool line, the latest-text line, the stall signal, or the progress bar), 16 px in, with no top border → on the left the context percentage and the estimated cost, 6 px apart; on the right the RelativeTime of the last activity (`--text-muted`, `--text-secondary` when open). It is there also with no usage: then only the time shows.
 - percentage and cost → mono 10 px with tabular figures; time → mono 10.5 px with tabular figures. All on a 15 px line.
-- context percentage → only when the summary has `usage.context`: "<percent>%" by `percentOf`. Colour by `usageLevelOf`: `normal` in `--text-secondary` (`--role-accent`, weight 600, when open), `warning` in amber-400, `error` in rose-400. No `usage.context` → nothing, never "0%". Every state shows it, ended included.
+- context percentage → only when the summary has `usage.context`: "<percent>%" by `percentOf`. Colour by `usageLevelOf`: `normal` in `--text-secondary` (`--accent-text`, weight 600, when open), `warning` in amber-400, `error` in rose-400. No `usage.context` → nothing, never "0%". Every state shows it, ended included.
 - estimated cost → only when the summary has `usage.cost`: the text of `costText(usage.cost.usd)`, e.g. "$1.27", "<$0.01", or "—" when there is no `usd`. In `--text-secondary`.
   - with the percentage it reads "23% · $1.27": the "·" is hidden from assistive technology. Without the percentage, only "$1.27".
   - tooltip of the amount: "Estimated cost at API list prices".
@@ -76,7 +76,7 @@ Hosted needs-input card (look of `#permission-banner`): a block with the class `
 - a card as above, with its amber border kept: 1 px amber-500 border at 40 %, amber-400 on hover. No shadow while closed. Items 4 px apart.
 - top → a button with the classes `session-entry needs-input`: the tag "Needs Input" (mono 10 px uppercase, weight 500, amber-300 on amber-500 at 20 %, amber-500 border at 40 %, 4 px radius), the folder name (13 px weight 600, `--text-primary`) and the star place; below, the label as in a row; below, only when the summary has `usage.context` or `usage.cost`, the metrics line with the context percentage and the estimated cost of a row (no top border, no indent, no time).
 - then the needs-input line → "Permission for **<tool>** · <time>", with the tool in bold. With no `waitingTool`, the label takes the place of "Permission for <tool>". `<time>` is the RelativeTime of the last activity. Look of `#perm-cmd`: mono 12/16 px, amber-300, `--bg-canvas`, `--border-subtle` border, 4 px radius, padding 6 × 10 px, one line cut with an ellipsis.
-- then, 12 px below and on the right, "Reply" → `.button-primary` in mono weight 500, padding 6 × 14 px, scaled to 95 % while pressed.
+- then, 12 px below and on the right, "Reply" → `.button-primary`, 30 px high, scaled to 95 % while pressed.
 - the card button is described by the needs-input line (`aria-describedby`).
 - the open card has `aria-current="true"` on its button, the "active card" surface, the full 3.5 px accent bar inside its 1 px amber border on the left edge, and the card shadow. Its border stays amber.
 

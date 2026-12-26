@@ -27,7 +27,7 @@
   --brand-fill: linear-gradient(135deg, #2563eb, #38bdf8);
   /* Mock end colour #1583c4, darkened to reach 4.5:1 under white text. */
   --primary-fill: linear-gradient(135deg, #2563eb, #147cba);
-  --primary-fill-hover: linear-gradient(135deg, #3770ed, #147cba);
+  --primary-fill-hover: linear-gradient(135deg, #366fed, #147cba);
   --on-primary: #ffffff;
 
   --emerald-400: #22c55e;

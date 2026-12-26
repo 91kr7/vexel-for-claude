@@ -46,7 +46,7 @@ Keyboard:
 - Esc → `onCancel()`. Nothing else happens.
 - Enter, focus on a button → that button acts. The dialog adds nothing.
 - Enter, focus anywhere else in the dialog → `onPrimary()`, unless the primary action is disabled or busy. No primary action → Enter adds nothing. A content element that handles Enter itself (prevents its default) keeps it.
-- Tab and Shift+Tab → move among the dialog elements only, the close button included, and wrap from the last to the first and back. A radio group counts as one stop: its checked radio, or any of its radios when none is checked.
+- Tab and Shift+Tab → move among the dialog elements only, the close button included, and wrap from the last to the first and back. Only what Tab can reach counts: controls that show, are enabled and have no negative `tabindex`. A control in a hidden section never counts. A radio group counts as one stop: its checked radio, or any of its radios when none is checked.
 
 Actions:
 - the close button, named "Close (Esc)" → `onCancel()`, as "Cancel".
@@ -70,7 +70,8 @@ Phone layout (PhoneLayout):
 - The frame blur always reaches the page behind the backdrop, during the open and leave effects too: the backdrop fades its dim, never its opacity.
 - A backdrop blur inside the frame (the sticky folder headings of ResumeDialog) also sees the page behind the frame, once the open effect ends. So a transparent element with a blur looks like the frame at rest and blurs only what scrolls under it. Gatekeeper decision, 2026-11-20, on the human's request: the glass and the border are one layer behind the content, with the same look as before.
 - Text, icons, borders, accent buttons and banners inside the frame stay fully opaque. In Light, cards, rows, fields and neutral buttons take the soft tint `--popup-inner-fill` (white at 50 %) in place of solid white (Gatekeeper decision, 2026-11-20, on the human's request; for these elements in Light it supersedes `plan-popup_glass/REQ-5`).
-- A frame taller than the backdrop allows does not grow past it. The caller's content decides what scrolls.
+- A frame taller than the backdrop allows does not grow past it. The caller's content decides what scrolls; when that is not enough, the body scrolls. So no content ends under the footer, at any window height.
+- A window at most 420 px high → tighter spacing around the frame, in the body and in the footer.
 - Desktop window: the frame is never a drag area (`-webkit-app-region: no-drag`), also over the TopBar. The backdrop sets no drag value, so the TopBar drag area outside the frame still moves the window.
 - Desktop window: the WindowButtons stay above the backdrop, visible and clickable. They are outside the dialog: Tab never reaches them, and a click on them leaves the focus in the dialog.
 

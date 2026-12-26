@@ -22,6 +22,12 @@ export interface DialogProps {
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
+// jsdom has no layout and no checkVisibility: there `hidden` alone tells a control that does not show.
+function takesTab(element: HTMLElement): boolean {
+  if (element.tabIndex < 0 || element.closest('[hidden], [inert]')) return false;
+  return element.checkVisibility?.({ visibilityProperty: true }) ?? true;
+}
+
 function primaryClass(warning: boolean, accent: 'error' | 'attn'): string {
   if (!warning) return 'button-primary';
   return accent === 'attn' ? 'button-attn' : 'button-danger';
@@ -87,7 +93,7 @@ export function Dialog({
     const isTabStop = (element: HTMLElement) =>
       !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked) ||
       frame.querySelector(`input[type="radio"][name="${CSS.escape(element.name)}"]:checked`) === null;
-    const focusable = [...frame.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isTabStop);
+    const focusable = [...frame.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => takesTab(element) && isTabStop(element));
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (!first || !last) {
