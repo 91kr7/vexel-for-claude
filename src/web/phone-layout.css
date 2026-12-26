@@ -560,39 +560,6 @@
     padding: 12px;
   }
 
-  .subagents-strip {
-    flex: none;
-    width: 100%;
-    min-height: var(--touch-size);
-    padding: 0 14px;
-    justify-content: flex-start;
-    gap: 8px;
-    border-top: 1px solid var(--role-border-subtle);
-    background-color: var(--role-raised);
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .subagents-strip .icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .subagents-strip-hint {
-    margin-left: auto;
-    color: var(--text-muted);
-  }
-
-  /* The few rows above the keyboard belong to the terminal. */
-  :root[data-keyboard] .session-view .subagents-strip {
-    display: none;
-  }
-
-  .subagents-strip:focus-visible {
-    outline-offset: calc(-1 * var(--focus-ring-width));
-  }
-
   /* Git and Subagents are sheets over the session, which keeps its size. */
   .side-panel-backdrop {
     position: fixed;

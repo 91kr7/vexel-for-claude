@@ -2,7 +2,6 @@ import { type DragEvent, type Ref, useEffect, useImperativeHandle, useRef, useSt
 import { type IBufferRange, type ITheme, Terminal } from '@xterm/xterm';
 import { type ISearchOptions, SearchAddon } from '@xterm/addon-search';
 import '@xterm/xterm/css/xterm.css';
-import { SubagentsStrip } from '../activity/SubagentsStrip';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { desktopFilePathLookup } from '../desktop-bridge';
@@ -696,6 +695,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
                     onInterrupt: session?.state === 'ended' ? undefined : interrupt,
                     onSearch: openSearch,
                     onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined,
+                    onOpenSubagents: toggleTurn,
                     textSize: zoomControls,
                   }
                 : undefined
@@ -739,7 +739,6 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
             </div>
           )}
         </div>
-        {phone && <SubagentsStrip open={turnOpen} onOpen={toggleTurn} />}
         {phone && session?.state !== 'ended' && (
           <div className="phone-writing">
             <TerminalKeyBar

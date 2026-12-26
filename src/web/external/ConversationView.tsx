@@ -1,5 +1,4 @@
 import { type Ref, useState } from 'react';
-import { SubagentsStrip } from '../activity/SubagentsStrip';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { GitExplorerButton, hasGitExplorer } from '../git/GitExplorerButton';
@@ -67,7 +66,7 @@ export function ConversationView({ sessionId, session, sessions, onResumed, onBa
           <SessionMenu
             sessionId={sessionId}
             session={session}
-            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined } : undefined}
+            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, onOpenSubagents: toggleTurn } : undefined}
           />
         }
         notice={
@@ -80,7 +79,6 @@ export function ConversationView({ sessionId, session, sessions, onResumed, onBa
       {resumeError && <ErrorMessage className="session-alert">{resumeError}</ErrorMessage>}
       <div className="session-workspace">
         <ConversationBody streamPath={`${apiPath}/conversation`} contentPath={`${apiPath}/items`} focusRef={focusRef} />
-        {phone && <SubagentsStrip open={turnOpen} onOpen={toggleTurn} />}
         {phone && (
           <div className="session-bottom">
             <span className="session-bottom-text">Open in Another Terminal</span>

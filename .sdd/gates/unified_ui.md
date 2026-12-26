@@ -100,3 +100,4 @@
 | 2026-12-26 | phone-app | two more points | human decision | "Subagents" goes into the "⋯" menu; the key row gets the key that sends the queued messages now |
 | 2026-12-26 | phone-app | sequence of the new key | decided | Ctrl+X then Ctrl+S, the default keys of `chat:sendNow`; source: Claude Code docs, interactive mode and keybindings (since 2.1.275). Label "Send now", after "Enter" |
 | 2026-12-26 | phone-app | G1, G2, G3 for the two added points | pass | REQ-63 changed, REQ-104 new, INT-12 to INT-15 |
+| 2026-12-26 | phone-app | G4 development, INT-12 to INT-15 | pass | Build green; screenshots seen; "Send now" tried on the real Claude Code 2.1.358: it never answers an open request |

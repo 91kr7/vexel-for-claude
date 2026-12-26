@@ -11,6 +11,8 @@ const KEYS: { label: string; data?: string; arrow?: ArrowCode }[] = [
   { label: 'Esc', data: '\x1b' },
   { label: 'Tab', data: '\t' },
   { label: 'Enter', data: '\r' },
+  // Ctrl+X, then Ctrl+S.
+  { label: 'Send now', data: '\x18\x13' },
   { label: '↑', arrow: 'A' },
   { label: '↓', arrow: 'B' },
   { label: '←', arrow: 'D' },

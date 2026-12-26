@@ -1,6 +1,6 @@
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { Spinner } from '../feedback/ProgressIndicator';
-import { CircleStopIcon, EllipsisIcon, GitBranchIcon, RotateCwIcon, SearchIcon, StopIcon } from '../icons/Icons';
+import { CircleStopIcon, EllipsisIcon, GitBranchIcon, NetworkIcon, RotateCwIcon, SearchIcon, StopIcon } from '../icons/Icons';
 import { ActionMenu, MenuItem, MenuRow } from '../menu/ActionMenu';
 import { ExitPresence } from '../motion/ExitPresence';
 import { useInstalledApp } from '../remote/installed-app';
@@ -18,6 +18,7 @@ export interface PhoneMenuParts {
   onSearch?: () => void;
   /** Absent when the session has no Git button. */
   onToggleGit?: (() => void) | undefined;
+  onOpenSubagents?: () => void;
   textSize?: ReactNode;
 }
 
@@ -86,6 +87,11 @@ export function SessionMenu({ sessionId, session, stopping, phoneParts, buttonRe
             {phoneParts?.onToggleGit && (
               <MenuItem icon={<GitBranchIcon />} onChoose={phoneParts.onToggleGit}>
                 Git changes
+              </MenuItem>
+            )}
+            {phoneParts?.onOpenSubagents && (
+              <MenuItem icon={<NetworkIcon />} onChoose={phoneParts.onOpenSubagents}>
+                Subagents
               </MenuItem>
             )}
             {phoneParts?.textSize && <MenuRow label="Text size">{phoneParts.textSize}</MenuRow>}

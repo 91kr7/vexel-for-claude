@@ -38,8 +38,8 @@ Shows:
 
 Phone layout (PhoneLayout):
 - the header has "Back to the List", and no Git, Subagents or "Resume Here" button. Git is in the SessionMenu, and "Reload" too in the installed app. The chip "Read-only" stays, with its text.
-- the SubagentsStrip under the conversation opens the TurnPanel.
-- no footer. Under the strip, the text "Open in Another Terminal" above "Resume Here", 50 px high and full width.
+- the entry "Subagents" of the SessionMenu opens the TurnPanel. When its sheet closes, the focus is on the "More actions" button.
+- no footer. Under the conversation, the text "Open in Another Terminal" above "Resume Here", 50 px high and full width.
 - the messages have 12 px of padding. Long text breaks inside the width.
 - the GitExplorerPanel and the TurnPanel are sheets over the session (SidePanel), one at a time.
 
@@ -54,7 +54,7 @@ Phone layout (PhoneLayout):
 - ConversationBody, ConversationStreamRoute, ItemContentRoute, ResumeHereButton
 - SessionHeader, SessionFooter, SessionMenu (module sessions)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
-- TurnPanelButton, SubagentsStrip, TurnPanel (module activity)
+- TurnPanelButton, TurnPanel (module activity)
 - ExitPresence, PhoneLayout (module app)
 - IconSet, ThemeTokens, WebEntry (module app)
 

@@ -123,8 +123,8 @@ Phone layout (PhoneLayout):
 - "Search" → the search box opens with the focus in its field, in the same tap, so the on-screen keyboard opens.
 - after "Interrupt" and after the search closes, the focus is on the "More actions" button, never in the terminal.
 - an `ended` session with `resumable` → the ResumeSessionButton at the bottom, 50 px high and full width.
-- the SubagentsStrip under the terminal panel, in every state. It opens the TurnPanel. It hides while the on-screen keyboard is open. The terminal fits once for the keyboard and the strip together.
-- the TerminalKeyBar under the strip, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
+- the entry "Subagents" of the SessionMenu opens the TurnPanel, in every state. When its sheet closes, the focus is on the "More actions" button.
+- the TerminalKeyBar under the terminal panel, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
 - the MessageField under the TerminalKeyBar, in the same states. The terminal fits the room they leave, also when a problem shows above the field.
 - after a sent message or answer the view sends its `resize`, so the session takes the size of this phone, as after typed input. The terminal scrolls to its last row.
 - the padding of the terminal panel is 12 px above and below, 14 px at the left; at the right only the scrollbar.
@@ -170,7 +170,7 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, SessionMenu, ResumeSessionButton, Avatar (`folderNameOf`)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
-- TurnPanelButton, SubagentsStrip, TurnPanel (module activity)
+- TurnPanelButton, TurnPanel (module activity)
 - ExitPresence (module app)
 - ProgressIndicator, ErrorMessage, IconSet, ThemeTokens, ThemeStore, WebEntry, BundledFont (module app)
 
@@ -201,3 +201,4 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-47`, `plan-unified_ui/REQ-51`, `plan-unified_ui/REQ-52`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-66`, `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-76`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`, `plan-unified_ui/REQ-93`
 - `plan-unified_ui/REQ-57`, `plan-unified_ui/REQ-58`, `plan-unified_ui/REQ-59`, `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-92`
 - `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-97`, `plan-unified_ui/REQ-98`, `plan-unified_ui/REQ-99`
+- `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-104`
