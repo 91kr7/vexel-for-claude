@@ -208,6 +208,18 @@ describe('LiveSessionStore', () => {
     expect(store.getSnapshot()[0]?.favorite).toBeUndefined();
   });
 
+  // plan-unified_ui/REQ-67, REQ-71: the open request comes with the load and the events, and a later event without it ends it
+  it('keeps the open request of a session until an event has none', async () => {
+    const request = (list: number) => ({ kind: 'permission' as const, list, options: ['Yes', 'No'] });
+    const store = newStore();
+    await loaded(store, [{ ...summary('a', 'needs_input'), openRequest: request(1) }]);
+    expect(store.getSnapshot()[0]?.openRequest).toEqual(request(1));
+    lastSocket().receive(event({ ...summary('a', 'needs_input'), openRequest: request(2) }));
+    expect(store.getSnapshot()[0]?.openRequest).toEqual(request(2));
+    lastSocket().receive(event(summary('a', 'needs_input')));
+    expect(store.getSnapshot()[0]?.openRequest).toBeUndefined();
+  });
+
   // plan-claude_sessions_client/REQ-15: listeners are called after each change and can unsubscribe
   it('calls listeners after each change until they unsubscribe', async () => {
     const store = newStore();

@@ -15,7 +15,9 @@ const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', impo
 const PASSWORD = 'correct horse battery';
 const PHONE = { width: 375, height: 667 };
 const KEYBOARD_OPEN = 360;
-const KEYS = ['Esc', '←', '↑', '↓', '→', 'Ctrl+C'];
+const KEYS = ['Esc', 'Tab', 'Enter', '↑', '↓', '←', '→', 'Ctrl+C'];
+// Longer than the time in which a new answer key takes no tap (spec TerminalKeyBar).
+const ANSWER_KEYS_READY_MS = 700;
 // Rounding of fractional layout sizes.
 const TOLERANCE = 1;
 
@@ -37,6 +39,9 @@ const header = (page: Page) => currentView(page).locator('.session-header');
 const footer = (page: Page) => currentView(page).locator('.session-footer');
 const keyBar = (page: Page) => page.getByRole('group', { name: 'Terminal Keys' });
 const tapKey = (page: Page, name: string) => button(keyBar(page), name).tap();
+const messageField = (page: Page) => page.getByRole('textbox', { name: 'Message Claude', exact: true });
+const messageProblem = (page: Page) => currentView(page).getByRole('alert');
+const tapSend = (page: Page) => button(currentView(page), 'Send').tap();
 const hexOf = (text: string) => Buffer.from(text).toString('hex');
 
 async function freePort(): Promise<number> {
@@ -67,7 +72,9 @@ function watch(id: string) {
     text: () => text,
     inputs,
     sizes: () => [...text.matchAll(/WINCH:(\d+)x(\d+)/g)].map((match) => ({ columns: Number(match[1]), rows: Number(match[2]) })),
+    type: (data: string) => socket.send(JSON.stringify({ type: 'input', data })),
     send: (line: string) => socket.send(JSON.stringify({ type: 'input', data: `${line}\r` })),
+    resize: (cols: number, rows: number) => socket.send(JSON.stringify({ type: 'resize', cols, rows })),
   };
 }
 type Watched = ReturnType<typeof watch>;
@@ -110,10 +117,10 @@ async function box(target: Locator) {
   return found!;
 }
 
-/** plan-remote_access/REQ-41: no zoom, no sideways scroll, and no control past the edges, unless its own row scrolls sideways. */
+/** plan-remote_access/REQ-41: no zoom, no sideways scroll, and no control past the edges, unless its own row scrolls sideways. The terminal fits a frame after its panel. */
 async function expectFits(page: Page, step: string, width = PHONE.width): Promise<void> {
   await pageSettled(page);
-  const found = await page.evaluate(() => {
+  const measure = () => page.evaluate(() => {
     const right = document.documentElement.clientWidth;
     const scrollsInside = (el: Element) => {
       for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
@@ -136,7 +143,7 @@ async function expectFits(page: Page, step: string, width = PHONE.width): Promis
       past: past.map((el) => el.getAttribute('aria-label') ?? el.textContent?.slice(0, 40) ?? el.className),
     };
   });
-  expect(found, step).toEqual({ scrolled: 0, pageWidth: width, windowWidth: width, zoom: 1, past: [] });
+  await expect.poll(measure, { message: step }).toEqual({ scrolled: 0, pageWidth: width, windowWidth: width, zoom: 1, past: [] });
 }
 
 /** iOS zooms the page on the focus of a field under 16 px. */
@@ -748,7 +755,7 @@ test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen 
   for (const key of KEYS) expect((await box(button(keyBar(page), key))).height, key).toBeGreaterThanOrEqual(44);
   expect(await terminalFocused(page), 'opening a session opens no keyboard').toBe(false);
 
-  const normal = ['\x1b', '\x1b[D', '\x1b[A', '\x1b[B', '\x1b[C', '\x03'].map(hexOf);
+  const normal = ['\x1b', '\t', '\r', '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x03'].map(hexOf);
   for (const [index, key] of KEYS.entries()) {
     await tapKey(page, key);
     await expect.poll(session.inputs).toEqual(normal.slice(0, index + 1));
@@ -761,12 +768,12 @@ test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen 
   await expect(terminal(page)).toContainText('MODE-ON 1');
   const before = session.inputs().length;
   for (const key of KEYS) await tapKey(page, key);
-  await expect.poll(() => session.inputs().slice(before).join('')).toBe(['\x1b', '\x1bOD', '\x1bOA', '\x1bOB', '\x1bOC', '\x03'].map(hexOf).join(''));
+  await expect.poll(() => session.inputs().slice(before).join('')).toBe(['\x1b', '\t', '\r', '\x1bOA', '\x1bOB', '\x1bOD', '\x1bOC', '\x03'].map(hexOf).join(''));
   expect(await terminalFocused(page), 'an open keyboard stays open').toBe(true);
 });
 
-// Scenario "The phone sends the keys its keyboard does not have"
-test('REQ-43: "Esc" stops the turn, and the key bar goes when the session ends', async ({ page }) => {
+// plan-remote_access/REQ-43 and plan-unified_ui/REQ-76: scenario "The phone sends the keys its keyboard does not have"
+test('REQ-43, REQ-76: "Esc" stops the turn, and the key bar and the message field go when the session ends', async ({ page }) => {
   await openSession(page);
   await typeLine(page, 'WORK');
   await expect(terminal(page)).toContainText('TICK1');
@@ -776,6 +783,224 @@ test('REQ-43: "Esc" stops the turn, and the key bar goes when the session ends',
   await typeLine(page, '/exit');
   await expect(header(page)).toContainText('Ended');
   await expect(keyBar(page)).toHaveCount(0);
+  await expect(messageField(page)).toHaveCount(0);
+});
+
+const HELD = 'Claude is waiting for an answer. Answer first, then send your message.';
+
+/** An answer key takes no tap right after a new list. */
+async function tapAnswer(page: Page, name: string | RegExp): Promise<void> {
+  const target = keyBar(page).getByRole('button', { name, exact: true });
+  await expect(target).toBeVisible();
+  await page.waitForTimeout(ANSWER_KEYS_READY_MS);
+  await target.tap();
+}
+
+const answersOf = (session: Watched) => [...session.text().matchAll(/ANSWERED:(\w+)/g)].map((match) => match[1]);
+
+// plan-unified_ui/REQ-67, REQ-68, REQ-71, REQ-72, REQ-89, REQ-90: scenarios "the user refuses a permission and tells Claude what to do" and "a message does not answer a permission"
+test('plan-unified_ui/REQ-67, REQ-71, REQ-72: a message is held while a permission is open, its "No" key answers it, and the message then reaches Claude', async ({ page }) => {
+  const session = await openSession(page);
+  await messageField(page).fill('ALLOW 4');
+  await tapSend(page);
+  const texts = ['1, Yes', '2, Yes, and always allow access to this folder', '3, Yes, and switch to auto mode', '4, No'];
+  for (const [index, name] of texts.entries()) await expect(keyBar(page).getByRole('button').nth(index)).toHaveAccessibleName(name);
+  await expect(keyBar(page).getByRole('button')).toHaveText(['1', '2', '3', '4', ...KEYS]);
+  await expect(button(keyBar(page), texts[0]!)).toBeInViewport({ ratio: 1 });
+  for (const target of await keyBar(page).getByRole('button').all()) {
+    const { width, height } = await box(target);
+    expect(Math.min(width, height), `${await target.textContent()} is a touch target`).toBeGreaterThanOrEqual(44);
+  }
+
+  await messageField(page).fill('1 file is missing');
+  await tapSend(page);
+  await expect(messageProblem(page)).toHaveText(HELD);
+  await expect(messageField(page)).toHaveValue('1 file is missing');
+  await expectFits(page, 'held message');
+  const panel = await box(terminalPanel(page));
+  expect(panel.y + panel.height, 'the reason covers no row of the terminal').toBeLessThanOrEqual((await box(messageProblem(page))).y + TOLERANCE);
+  expect(answersOf(session)).toEqual([]);
+
+  await tapAnswer(page, '4, No');
+  await expect.poll(() => answersOf(session)).toEqual(['4']);
+  await expect(keyBar(page).getByRole('button')).toHaveText(KEYS);
+  await expect(messageProblem(page)).toHaveCount(0);
+  await expect(messageField(page)).toHaveValue('1 file is missing');
+  expect(session.text(), 'nothing goes out by itself').not.toContain('LINE:1 file');
+  await tapSend(page);
+  await expect(terminal(page)).toContainText('LINE:1 file is missing');
+  await expect(messageField(page)).toHaveValue('');
+});
+
+// plan-unified_ui/REQ-67, REQ-71: scenario "an answer on the PC frees the field", and two requests in a row
+test('plan-unified_ui/REQ-67, REQ-71: the keys follow a second permission at once, and an answer on the PC frees the field', async ({ page }) => {
+  const session = await openSession(page);
+  session.send('ALLOW 3 2');
+  await tapAnswer(page, '1, Yes');
+  await expect.poll(() => answersOf(session)).toEqual(['1']);
+  await expect(keyBar(page).getByRole('button')).toHaveText(['1', '2', ...KEYS]);
+  await messageField(page).fill('go on');
+  await tapSend(page);
+  await expect(messageProblem(page)).toHaveText(HELD);
+  session.type('2');
+  await expect(messageProblem(page)).toHaveCount(0);
+  await expect(keyBar(page).getByRole('button')).toHaveText(KEYS);
+  await tapSend(page);
+  await expect(terminal(page)).toContainText('LINE:go on');
+  expect(answersOf(session)).toEqual(['1', '2']);
+});
+
+// plan-unified_ui/REQ-66, REQ-67, REQ-71: scenario "the user uses the keys and the terminal"
+test('plan-unified_ui/REQ-66, REQ-67: a question has no numbered keys, holds a message, and takes "↓" and "Enter"', async ({ page }) => {
+  const session = await openSession(page);
+  session.send('QUESTION');
+  await expect(terminal(page)).toContainText('Which colour do you want?');
+  await expect(header(page)).toContainText('Needs Input');
+  await expect(keyBar(page).getByRole('button')).toHaveText(KEYS);
+  await messageField(page).fill('blue');
+  await messageField(page).press('Enter');
+  await expect(messageProblem(page)).toHaveText(HELD);
+  await tapKey(page, '↓');
+  await expect(terminal(page)).toContainText('❯ 2. Blue');
+  await tapKey(page, 'Enter');
+  await expect.poll(() => answersOf(session)).toEqual(['2']);
+  await expect(messageProblem(page)).toHaveCount(0);
+  await messageField(page).press('Enter');
+  await expect(terminal(page)).toContainText('LINE:blue');
+});
+
+// plan-unified_ui/REQ-69, REQ-70, REQ-73: scenarios "the user sends a message" and "the PC cannot be reached"
+test('plan-unified_ui/REQ-69, REQ-70, REQ-73: "/help" runs, an empty field sends nothing, and a message that fails stays', async ({ page }) => {
+  const session = await openSession(page);
+  const requests: string[] = [];
+  page.on('request', (request) => request.url().endsWith('/message') && requests.push(request.url()));
+  await tapSend(page);
+  await messageField(page).fill('   ');
+  await tapSend(page);
+  await messageField(page).fill('/help');
+  await tapSend(page);
+  await expect(terminal(page)).toContainText('LINE:/help');
+  await expect(messageField(page)).toHaveValue('');
+  expect(requests, 'only the message with a text was sent').toHaveLength(1);
+
+  await page.route('**/api/sessions/*/message', (route) => route.abort());
+  await messageField(page).fill('one more thing');
+  await tapSend(page);
+  await expect(messageProblem(page)).toHaveText('Cannot reach the PC. Your message is still here.');
+  await expect(messageField(page)).toHaveValue('one more thing');
+  await page.unroute('**/api/sessions/*/message');
+  await tapSend(page);
+  await expect(terminal(page)).toContainText('LINE:one more thing');
+  await expect(messageProblem(page)).toHaveCount(0);
+  await expect(messageField(page)).toHaveValue('');
+  expect(session.text().split('LINE:one more thing')).toHaveLength(2);
+});
+
+// plan-unified_ui/REQ-74, REQ-76: scenario "the user turns the phone while writing"
+test('plan-unified_ui/REQ-74, REQ-76: a text stays with its session through a rotation, the list and another session', async ({ page }) => {
+  const other = path.join(home, 'web-shop');
+  await mkdir(other);
+  await startOnPc(other);
+  const session = await openSession(page);
+  session.send('ALLOW 2');
+  await expect(keyBar(page).getByRole('button')).toHaveText(['1', '2', ...KEYS]);
+  await messageField(page).fill('not sent yet');
+
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expect(list(page)).toBeVisible();
+  await expect(keyBar(page)).toHaveCount(0);
+  await expect(messageField(page)).toHaveCount(0);
+  await page.setViewportSize(PHONE);
+  await expect(messageField(page)).toHaveValue('not sent yet');
+
+  await button(header(page), 'Back to the List').tap();
+  await open(page, other);
+  await expect(messageField(page)).toHaveValue('');
+  await messageField(page).fill('for the shop');
+  await button(header(page), 'Back to the List').tap();
+  await entry(page).getByTitle(project, { exact: true }).tap();
+  await expect(messageField(page)).toHaveValue('not sent yet');
+});
+
+// plan-unified_ui/REQ-75, REQ-91, REQ-92
+test('plan-unified_ui/REQ-75, REQ-91: with the keyboard open the field and the keys stay above it, a tap on them keeps the focus, and the terminal still takes typed text once', async ({ page }) => {
+  const session = await openSession(page);
+  const full = await sizeNow(session, 'aa');
+  await messageField(page).tap();
+  await setKeyboard(page, KEYBOARD_OPEN);
+  await expect.poll(() => session.sizes().at(-1)?.rows ?? full.rows).toBeLessThan(full.rows);
+  for (const target of [keyBar(page), messageField(page), button(currentView(page), 'Send')]) {
+    const { y, height } = await box(target);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y + height).toBeLessThanOrEqual(KEYBOARD_OPEN + TOLERANCE);
+  }
+  expect((await box(button(currentView(page), 'Send'))).height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.type('from the field');
+  await tapKey(page, 'Tab');
+  await expect(messageField(page), 'a key keeps the keyboard on the field').toBeFocused();
+  await tapSend(page);
+  await expect(terminal(page)).toContainText('LINE:from the field');
+  await expect(messageField(page), 'the send button too').toBeFocused();
+
+  await terminalPanel(page).tap();
+  expect(await terminalFocused(page)).toBe(true);
+  await page.keyboard.type('from the terminal');
+  await page.keyboard.press('Enter');
+  await expect.poll(session.text).toContain('LINE:from the terminal\r');
+  await expect(messageField(page)).toHaveValue('');
+  await setKeyboard(page, null);
+  await expect.poll(() => session.sizes().at(-1)).toEqual(full);
+});
+
+// plan-unified_ui/REQ-92, decision "Terminal size": a sent message is a use of the phone
+test('plan-unified_ui/REQ-92: a sent message gives the session the size of the phone again', async ({ page }) => {
+  const session = await openSession(page);
+  const phoneSize = await sizeNow(session, 'aa');
+  session.resize(150, 45);
+  session.send('used on the PC');
+  await expect.poll(() => session.sizes().at(-1)).toEqual({ columns: 150, rows: 45 });
+  await messageField(page).fill('used on the phone');
+  await tapSend(page);
+  await expect.poll(() => session.sizes().at(-1)).toEqual(phoneSize);
+});
+
+/** The contrast of a text colour on what is painted under the element. */
+const contrastOf = (target: Locator, pseudo?: string) =>
+  target.evaluate((el, name) => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const layers = [getComputedStyle(el, name).color];
+    for (let node: Element | null = el; node; node = node.parentElement) layers.push(getComputedStyle(node).backgroundColor);
+    const luminanceOf = (colours: string[]) => {
+      for (const colour of [...colours].reverse()) {
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+      }
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [low, high] = [luminanceOf(layers), luminanceOf(layers.slice(1))].sort((a, b) => a - b);
+    return (high! + 0.05) / (low! + 0.05);
+  }, pseudo);
+
+// plan-unified_ui/REQ-87
+test('plan-unified_ui/REQ-87: the answer keys, the field and its reason are readable in the three themes', async ({ page }) => {
+  const session = await openSession(page);
+  session.send('ALLOW 2');
+  await expect(keyBar(page).getByRole('button')).toHaveText(['1', '2', ...KEYS]);
+  for (const theme of ['light', 'dark', 'dark-blue']) {
+    await page.evaluate((value) => localStorage.setItem('ai-client.theme', value), theme);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await entry(page).getByTitle(project, { exact: true }).tap();
+    await pageSettled(page);
+    expect(await contrastOf(messageField(page), '::placeholder'), `${theme}: placeholder`).toBeGreaterThanOrEqual(4.5);
+    await messageField(page).fill('hello');
+    await tapSend(page);
+    await expect(messageProblem(page)).toHaveText(HELD);
+    for (const [name, target] of [['answer key', button(keyBar(page), '1, Yes')], ['key', button(keyBar(page), 'Esc')], ['typed text', messageField(page)], ['reason', messageProblem(page)]] as const) {
+      expect(await contrastOf(target), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
 });
 
 // plan-remote_access/REQ-41: decision "Text typed on iOS"
@@ -951,6 +1176,7 @@ test('REQ-44: an external session fits the phone, with "Back to the List" and "R
   await expectFits(page, 'conversation');
   await expect(button(page, 'Resume Here')).toBeInViewport({ ratio: 1 });
   await expect(keyBar(page)).toHaveCount(0);
+  await expect(messageField(page)).toHaveCount(0);
   // plan-unified_ui/REQ-54, REQ-48, REQ-49
   await expect(currentView(page)).toContainText('Read-only');
   await expect(currentView(page)).toContainText('Open in Another Terminal');
@@ -985,6 +1211,7 @@ for (const { name, use } of PC_LAYOUTS) {
       await page.mouse.wheel(0, -2000);
       await expect(terminal(page)).toContainText('CWD:');
       await expect(keyBar(page)).toHaveCount(0);
+      await expect(messageField(page)).toHaveCount(0);
       await expect(button(page, 'Back to the List')).toHaveCount(0);
       await expect(list(page)).toBeVisible();
       const bar = await box(rail(page));

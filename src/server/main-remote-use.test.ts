@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { LOGIN_COOKIE, PASSWORD, VALID, askRemote, freePort, httpsRequest, logIn, tokenOf, trusting } from './remote/remote-test-support.js';
-import { FAKE_CLI, type WsClient, connectWs, delay, tempDir, userEntry, waitFor, writeHistorySession } from './test-support.js';
+import { FAKE_CLI, type WsClient, connectWs, delay, hex, tempDir, userEntry, waitFor, writeHistorySession } from './test-support.js';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const TIMEOUT_MS = 20_000;
@@ -26,6 +26,7 @@ interface Summary {
   id: string;
   folder: string;
   state: string;
+  openRequest?: { kind: string; list: number; options: string[] };
 }
 
 const local = (route: string, init?: RequestInit) => fetch(`http://127.0.0.1:${localPort}${route}`, init);
@@ -58,12 +59,13 @@ async function remote<T>(method: string, route: string, status: number, body?: u
   return (answer.body === '' ? undefined : JSON.parse(answer.body)) as T;
 }
 
-/** The last state of a session in the live events of a client. */
-const liveState = (events: WsClient, id: string) =>
+/** A session as the last live event of a client gives it. */
+const liveSession = (events: WsClient, id: string) =>
   events.frames
     .map((frame) => JSON.parse(frame) as { type: string; session?: Summary })
     .filter((event) => event.type === 'session' && event.session?.id === id)
-    .at(-1)?.session?.state;
+    .at(-1)?.session;
+const liveState = (events: WsClient, id: string) => liveSession(events, id)?.state;
 
 beforeAll(async () => {
   home = await realpath(await tempDir('ai-client-main-remote-use-'));
@@ -163,6 +165,37 @@ describe('remote use of the sessions', { timeout: 120_000 }, () => {
     await waitFor(() => again.text().includes('"--resume","past-one"'), 'the resumed session', TIMEOUT_MS);
     await waitFor(() => liveState(events, resumed.id) !== undefined, 'the resumed session in the live list', TIMEOUT_MS);
     await remote('POST', `/api/sessions/${resumed.id}/stop`, 202);
+  });
+
+  // plan-unified_ui/REQ-67, REQ-68, REQ-69, REQ-71, REQ-72, with the real hook events
+  it('refuses a permission and sends a message, only with a login and from the page of the client', async () => {
+    const events = await openStream('/api/sessions/events');
+    const { id } = await remote<{ id: string }>('POST', '/api/sessions', 201, { path: project });
+    const phone = await openStream(`/api/sessions/${id}/attach`);
+    const sees = (text: string) => waitFor(() => phone.text().includes(text), text, TIMEOUT_MS);
+    const request = () => liveSession(events, id)?.openRequest;
+    await sees('READY');
+
+    const foreign = { origin: 'https://evil.example' };
+    const refusals = async (route: string, body: object) =>
+      (await Promise.all([askRemote(port, 'POST', route, { body }), askRemote(port, 'POST', route, { body, token, headers: foreign })])).map(({ status }) => status);
+    expect(await refusals(`/api/sessions/${id}/message`, { text: 'not from the user' })).toEqual([401, 403]);
+
+    await remote('POST', `/api/sessions/${id}/message`, 204, { text: 'ALLOW 3' });
+    await waitFor(() => request()?.options.length === 3, 'the options of the permission', TIMEOUT_MS);
+    const { list } = request()!;
+    expect(await refusals(`/api/sessions/${id}/answer`, { list, option: 1 })).toEqual([401, 403]);
+    await remote('POST', `/api/sessions/${id}/message`, 409, { text: '1 file is missing' });
+    expect(phone.text()).not.toContain('ANSWERED:');
+
+    await remote('POST', `/api/sessions/${id}/answer`, 204, { list, option: 3 });
+    await sees('ANSWERED:3');
+    await waitFor(() => request() === undefined, 'the end of the request', TIMEOUT_MS);
+    expect(liveState(events, id)).toBe('needs_input');
+    await remote('POST', `/api/sessions/${id}/message`, 204, { text: 'do this instead' });
+    await sees('LINE:do this instead');
+    expect(phone.text()).not.toContain(hex('not from the user'));
+    await remote('POST', `/api/sessions/${id}/stop`, 202);
   });
 
   // plan-remote_access/REQ-34: decision "Terminal size", on the two real listeners

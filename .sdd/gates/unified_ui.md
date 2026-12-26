@@ -60,3 +60,4 @@
 | 2026-12-26 | dev | question developer, "No" is not always 3 | decided | One key for each option on the screen (REQ-67, REQ-68 corrected). To be told to the human: with four options, 3 switches to auto mode |
 | 2026-12-26 | dev | behaviours of the numbered keys | decided | Accepted: keys 1, 2, 3 without the screen check when no option could be read; a refused tap shows nothing; 500 ms also after an answer |
 | 2026-12-26 | dev | G4 phone-writing | pass | Build green; options read right on the 16 recorded permissions; 20 requests opened and closed in the replay |
+| 2026-12-26 | dev | G5 phone-writing | pass | 120 new tests, no defect. Accidental acceptance proven impossible on both routes in the tests; two test faults corrected |

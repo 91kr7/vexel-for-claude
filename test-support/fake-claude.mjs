@@ -10,6 +10,8 @@
 // prints CHOICE:<n> and fires Stop),
 // PROMPT (an input box that is drawn again at each key, see drawPrompt; Enter prints LINE:<text> and ends it),
 // ROW (an empty row that the keys 1, 2 and 3 write over in place, see writeRow; Enter ends it),
+// ALLOW <n> [<m> ...] (permissions with n options, one after the other, see openList), QUESTION (the same with a question of Claude),
+// TRAP (a permission opens at the next paste), PANEL (a panel that Esc closes),
 // RULER <tag> (rows as wide as the pty, see printRuler), /exit (exits with code 0), /crash <code> (exits with that code), /pid (prints PID:<pid>).
 // With `--settings <file>` it runs the file's hooks like Claude Code: UserPromptSubmit for every line
 // not starting with `/` or `HOOK `, plus TURN (Stop after 1.5 s), WORK (tool use, TICK<n> every 250 ms
@@ -35,6 +37,7 @@ out('READY');
 
 process.on('SIGWINCH', () => {
   if (rowOpen) return;
+  if (list) return drawList(`WINCH:${process.stdout.columns}x${process.stdout.rows}`);
   const reportSize = () => out(`WINCH:${process.stdout.columns}x${process.stdout.rows}`);
   if (prompt === undefined) return reportSize();
   erasePrompt();
@@ -151,6 +154,71 @@ function writeRow(chunk) {
   }
 }
 
+const OPTIONS = {
+  2: ['Yes', 'No'],
+  3: ['Yes', 'Yes, and switch to auto mode · auto mode handles these prompts for you', 'No'],
+  4: ['Yes', 'Yes, and always allow access to this folder', 'Yes, and switch to auto mode', 'No'],
+};
+
+let list;
+let trap = false;
+let panelOpen = false;
+
+const clearScreen = () => process.stdout.write('\x1b[2J\x1b[H');
+
+/** An option in the shape of Claude Code: the text goes on under itself when the pty is narrow. */
+function optionRows(text, index) {
+  const width = process.stdout.columns - 7;
+  const rows = [''];
+  for (const word of text.split(' ')) {
+    if (`${rows.at(-1)} ${word}`.trim().length > width) rows.push('');
+    rows.push(`${rows.pop()} ${word}`.trim());
+  }
+  return rows.map((row, n) => (n === 0 ? ` ${index + 1 === list.chosen ? '❯' : ' '} ${index + 1}. ${row}` : `      ${row}`));
+}
+
+// `note` goes above the list, so it is no part of it.
+function drawList(note) {
+  clearScreen();
+  if (note) out(note);
+  const rows = [
+    '─'.repeat(process.stdout.columns),
+    list.question ? '  Ask · Colour' : ' Bash command',
+    '',
+    list.question ? '  Which colour do you want?' : ' Do you want to proceed?',
+    ...list.options.flatMap(optionRows),
+    '',
+    list.question ? '  enter to select · esc to cancel' : ' tab to amend · esc to cancel',
+  ];
+  process.stdout.write(rows.join('\r\n'));
+}
+
+// The list shows before its hook event, as in Claude Code. The answer prints ANSWERED:<n>, or ANSWERED:esc. "No" and Esc fire no event.
+function openList(counts, question = false) {
+  const [count, ...next] = counts;
+  list = { options: question ? ['Red', 'Blue', 'Type something else'] : OPTIONS[count], chosen: 1, question, next };
+  drawList();
+  fireHook(question ? { hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion' } : { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
+}
+
+function answerList(chunk) {
+  const { options, next, question } = list;
+  if (/^\x1b[[O]A$/.test(chunk)) list.chosen = Math.max(1, list.chosen - 1);
+  if (/^\x1b[[O]B$/.test(chunk)) list.chosen = Math.min(options.length, list.chosen + 1);
+  const digit = Number(/^\d/.exec(chunk)?.[0] ?? 0);
+  const answer = chunk === '\x1b' ? 'esc' : digit >= 1 && digit <= options.length ? digit : chunk.includes('\r') ? list.chosen : undefined;
+  drawList(`IN:${Buffer.from(chunk, 'utf8').toString('hex')}`);
+  if (answer === undefined) return;
+  list = undefined;
+  clearScreen();
+  out(`ANSWERED:${answer}`);
+  if (answer !== 'esc' && (question || answer < options.length)) {
+    fireHook({ hook_event_name: 'PostToolUse', tool_name: question ? 'AskUserQuestion' : 'Bash' });
+    if (next.length === 0) fireHook({ hook_event_name: 'Stop' });
+  }
+  if (next.length > 0) setTimeout(() => openList(next), 200);
+}
+
 let line = '';
 let onAnswer;
 let menuChoice;
@@ -226,6 +294,17 @@ function runLine(text) {
   } else if (text.startsWith('MODE ')) {
     process.stdout.write(`\x1b[?${text.slice('MODE '.length)}h`);
     out(`MODE-ON ${text.slice('MODE '.length)}`);
+  } else if (text.startsWith('ALLOW ')) {
+    openList(text.slice('ALLOW '.length).split(' ').map(Number));
+  } else if (text === 'QUESTION') {
+    openList([3], true);
+  } else if (text === 'TRAP') {
+    trap = true;
+    process.stdout.write('\x1b[?2004h');
+    out('TRAP-ON');
+  } else if (text === 'PANEL') {
+    panelOpen = true;
+    process.stdout.write(`${'▔'.repeat(process.stdout.columns)}\r\n  Help\r\n\r\n  esc to close`);
   } else if (text === 'MENU') {
     fireHook({ hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
     menuChoice = 1;
@@ -241,7 +320,19 @@ process.stdin.setEncoding('utf8');
 process.stdin.on('data', (chunk) => {
   if (prompt !== undefined) return editPrompt(chunk);
   if (rowOpen) return writeRow(chunk);
+  if (list) return answerList(chunk);
+  if (panelOpen) {
+    if (chunk !== '\x1b') return;
+    panelOpen = false;
+    clearScreen();
+    out('PANEL-CLOSED');
+    return;
+  }
   out(`IN:${Buffer.from(chunk, 'utf8').toString('hex')}`);
+  if (trap && chunk.includes('\x1b[200~')) {
+    trap = false;
+    return openList([3]);
+  }
   if (onAnswer) {
     const answered = onAnswer;
     onAnswer = undefined;
