@@ -28,7 +28,7 @@ Pictures in the same folder:
 
 Changes:
 - Desktop and phone share one style and one structure. The phone layout covers every screen, not only the main flow of [remote_access.md](remote_access.md) (lines 95-100, 121). The layout on the PC changes too.
-- New: the "Message Claude" field and the keys 1, 2, 3 on the phone, the session filters, the "Favorites" filter on projects.
+- New: the "Message Claude" field and the keys 1, 2, 3, Tab and Enter on the phone, the session filters, the "Favorites" filter on projects.
 - Moved: "Terminate" and the project actions go into "⋯" menus.
 
 ## Summary
@@ -41,7 +41,8 @@ The user works with the same sessions from the PC and from the phone. With one s
 
 ## Human decisions
 
-On 2026-12-26, where the mock differs from an earlier choice:
+On 2026-12-26:
+- **Behaviour** → if the mock changes the behaviour of a function that the app has, ignore the change. It is there only because the mock was drawn from screenshots. So the mock gives look and layout only. A new entry or button that runs an existing function exactly as today is layout. The only new functions are the ones listed as "New" in Reference.
 - **Plan usage** → a button only, as today. No percentage in the top bar.
 - **Windows and menus** → today's glass, on the shapes and positions of the mock.
 - **Click on a project** → asks for the session name first, as today.
@@ -55,7 +56,14 @@ On 2026-12-26, where the mock differs from an earlier choice:
 | Solid windows and menus | 60% opaque surface with an 8px blur ([popup_glass.md](popup_glass.md)) |
 | Blurred page behind a window | A dark layer with no blur |
 | A project starts a session at once | The name prompt comes first |
-| "Press again to terminate" | Today's confirmation dialog |
+| "Press again to terminate", and the return to the list after it | Today's confirmation rule and today's result |
+| Latest text of Claude on idle cards | The content that each card shows today |
+| Steps and content of the New session and Resume windows | Today's steps and content, in the new look |
+| When the Git and Subagents buttons and panels show, close or exclude each other | Today's rules |
+| Number of running subagents on the button and on the phone's strip | "Subagents" with no number, as today |
+| Number of changed files in the phone's "⋯" menu | The "Git changes" entry only |
+| Sections and fields of Settings | Today's, except the place of "Log out" on the phone |
+| When the reload action shows | Where it shows today |
 | No pencil on the cards | The pencil stays |
 | No clickable star on the project row | The star stays clickable |
 | No "Enter" key on the phone | "Enter" is in the key row |
@@ -89,7 +97,7 @@ Structure on the phone, in portrait
 - The list and the open session must be two separate views. A tap on a session must open it, and a back button must return to the list.
 - The bottom bar must not show inside an open session.
 - Every window and menu must rise from the bottom as a sheet.
-- The top bar must offer the reload action.
+- The reload action must show where it shows today, with the look of the mock.
 - In landscape, the phone must show the PC interface, as today.
 
 Session list
@@ -99,9 +107,8 @@ Session list
 - With no session to show, the list must say so.
 - A filter must never close the open session.
 - A new or resumed session must bring the filter back to "All".
-- Each card must show the items of the mock: state, name, star, label, latest text or request, context bar, cost and last activity.
-- An idle card must also show the latest text of Claude. Today only a session at work shows it ([session_activity.md](session_activity.md), line 57).
-- A card that needs input must show what Claude asks. A hosted one must have the "Reply" button, which opens the session.
+- Each card must show the content it shows today in each state, in the layout of the mock. An idle card must show no latest text of Claude.
+- A card that needs input must show the request detail of today, and "Reply" where it shows today.
 - The cards must keep the pencil, "Dismiss" and "Resume" on ended sessions, the running tool, the no-activity signal, and drag and drop.
 
 Project list
@@ -110,17 +117,16 @@ Project list
 - Each row must have a "⋯" menu with "New session", "Resume a session", the favourite action and "Remove from the list".
 - The remove action must be only in that menu. The star must also stay on the row.
 - A click on the row, or "New session" in its menu, must ask for the session name before the start.
-- "Resume a session" must open the Resume window with the search already set to that project.
+- "Resume a session" must open the Resume window as it opens today, with no search set.
 
 Open session
 - The desktop header must show, in this order: name, state, label, Git, Subagents, search, "Interrupt", "⋯".
 - The phone header must show: back, state dot, name, context percentage, search, "Interrupt", "⋯".
 - "Interrupt" must be available in the same states as today.
 - The "⋯" menu must offer "Rename session", and "Terminate session" on a hosted session that has not ended.
-- "Terminate session" must open today's confirmation dialog.
-- On the phone, the "⋯" menu must also show the label, the folder path, the Git changes with the number of files, the text size, the tokens and the cost.
-- After a terminate on the phone, the client must return to the list.
-- An open ended session that can be resumed must show a "Resume session" button.
+- "Terminate session" must follow today's confirmation rule, and must have today's result, on the desktop and on the phone.
+- On the phone, the "⋯" menu must also show the label, the folder path, "Git changes", the text size, the tokens and the cost.
+- An open ended session must show a "Resume session" button when its card offers "Resume" today. The button must do the same as that action.
 - The desktop footer must show the path, the context, the tokens, the cost and the text size.
 - An external session must keep its read-only conversation, its "open in another terminal" text and "Resume here", on the desktop and on the phone.
 - The terminal search must keep the next, previous and count controls.
@@ -128,13 +134,11 @@ Open session
 
 Git and Subagents
 - On the desktop, Git and Subagents must open in a panel beside the terminal, and must not cover it.
-- Only one of the two must be open at a time.
 - On the phone, each must open as a sheet.
-- The client must offer Git only for a folder with a repository, as today.
+- Their buttons and panels must show, close and exclude each other by today's rules.
 - The Git view must keep the history graph, staged apart from unstaged, several repositories with their filter, and refresh.
-- The Subagents button must show the number of running subagents, and must show only when at least one runs.
-- On the phone, a strip above the keys must show that number and open the list.
-- When the last subagent ends, an open Subagents view must show its empty message, not close by itself.
+- The Subagents button must show as today, in the new look, with no number.
+- On the phone, the Subagents button must be the strip above the keys. It must read "Subagents" and open the list, with no number.
 - A click on a subagent must open its conversation, as today.
 
 Writing from the phone, in portrait
@@ -150,11 +154,10 @@ Writing from the phone, in portrait
 
 Other windows
 - The top bar must have a plan usage button, and its view must keep the rules of [usage_limits.md](usage_limits.md).
-- The New session window must show the optional name and the list of projects. It must also keep the choice of any other folder.
-- In the Resume window, the user must select a session and then press "Resume".
-- The Resume window must keep the search, the favourites filter, the star on each row, and the project path visible during the scroll.
-- Settings must show the sections Appearance, Shortcuts, Processes, Remote access, Notifications and Updates, in this order. Each section must keep every field and rule of today.
-- On the phone, Settings must not show Remote access, Notifications and the window look. Appearance must show "Log out".
+- The New session window must keep today's content and steps, the choice of any folder included.
+- The Resume window must keep today's content and steps: the search, the favourites filter, the star on each row, and the project path visible during the scroll.
+- Settings must show the sections and fields it shows today, on the desktop and on the phone, with Updates last.
+- "Log out" must be in Appearance on the phone interface only. On the PC interface it must stay in the navigation column.
 
 ### Non-functional
 
@@ -171,17 +174,15 @@ Other windows
 ## Assumptions
 
 Gatekeeper decisions:
-- The mock gives the look and the layout. Where it contradicts a behaviour that the human chose before, today's behaviour stays.
 - A function that Vexel has today and the mock does not show stays, in the new style.
 - Values saved by the user stay: list width, text size, theme. The new defaults apply only without a saved value.
-- The keyboard shortcuts do not change. The one that terminates a session keeps today's confirmation.
-- The star stays on the project row, by the first rule: the human asked for it in [ui_restyle.md](ui_restyle.md).
+- The keyboard shortcuts work as today, whatever filter is on.
+- The star stays on the project row, because the human asked for it in [ui_restyle.md](ui_restyle.md).
 - The phone interface keeps today's condition: a width of at most 600px and touch as the main pointer. A narrow window on a PC keeps the PC interface.
 
 Analyst defaults:
 - The session filter is not saved. It is "All" after a reload.
 - Reordering by drag and drop is available only with the filter "All", because a filtered list hides some positions.
-- Shortcuts that move between sessions follow the visible list. "Next session that needs input" ignores the filter.
 
 ## Risks
 
@@ -198,7 +199,7 @@ Analyst defaults:
 
 In scope:
 - The look and the layout of the mock on every screen, for the desktop and the phone in portrait, in the three themes.
-- The new functions: message field, keys 1, 2, 3 and Enter, session filters, "Favorites" filter on projects.
+- The new functions: message field, keys 1, 2, 3, Tab and Enter, session filters, "Favorites" filter on projects.
 - The "⋯" menus, and the side panel for Git and Subagents.
 - The update of the tests that these changes affect.
 

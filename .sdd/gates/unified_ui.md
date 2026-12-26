@@ -14,3 +14,16 @@
 | 2026-12-26 | analysis | "Enter" in the phone key row | decided | Added: a menu reached with the arrows needs a confirmation |
 | 2026-12-26 | analysis | G1 analysis | sent back | The phone interface must need touch too, as in `plan-remote_access` |
 | 2026-12-26 | analysis | G1 analysis | pass | 211 lines, class broad |
+| 2026-12-26 | plan | question planner, terminate | decided | The menu always confirms, as the human was told; the shortcut keeps today's rule |
+| 2026-12-26 | plan | question planner, message during a request | decided | Held in the field while a request is open; any answer ends the hold; waiting for a message is not a request |
+| 2026-12-26 | plan | assumptions of `requirements.md` | decided | Accepted: "Log out" in Appearance, Reload in the "⋯" menu, no needs-input pill, small rename window |
+| 2026-12-26 | plan | G2 requirements | pass | 93 REQs, each traced to the analysis; REQ-36 is needed by the filters |
+| 2026-12-26 | plan | behaviour in the mock | human decision | A change of behaviour of an existing function in the mock is ignored: the mock was drawn from screenshots |
+| 2026-12-26 | plan | G2 requirements | sent back | REQ-16, 28 to 30, 35, 36, 43, 49, 51, 58, 62, 64, 77, 78, 85, 86 changed today's behaviour. The earlier answer on terminate is withdrawn. New functions stay: phone field and keys, filters |
+| 2026-12-26 | plan | new functions | human decision | Only two groups stay: writing from the phone (field, keys 1, 2, 3, Tab, Enter) and the filters (sessions, "Favorites" on projects). Everything else is graphics only |
+| 2026-12-26 | plan | G2 requirements, corrected | pass | Aligned with the two human decisions |
+| 2026-12-26 | plan | question planner, Windows 11 look | decided | It takes the colours of the mock and keeps its font, corners and window buttons, as the analysis says |
+| 2026-12-26 | plan | question planner, number of running subagents | decided | Dropped: not among the two groups of new functions that the human kept |
+| 2026-12-26 | plan | rename window, "Resume session" button | decided | Accepted: another place for an existing function, with the same rules |
+| 2026-12-26 | plan | G3 coverage | sent back | Only for the number of subagents: REQ-62, REQ-63, INT-1 of git-and-subagents |
+| 2026-12-26 | plan | G3 coverage | pass | 7 batches, 90 REQs |
