@@ -25,6 +25,8 @@ const shownLegends = (dialog: HTMLElement) => [...(visiblePanels(dialog)[0]?.que
 const shownList = (dialog: HTMLElement) => visiblePanels(dialog)[0]?.querySelector<HTMLElement>('[role="region"][aria-label="Shortcut List"]') ?? null;
 const buttonNamed = (dialog: HTMLElement, text: string) =>
   [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === text) as HTMLButtonElement;
+const closeButtons = (dialog: HTMLElement) =>
+  [...dialog.querySelectorAll<HTMLButtonElement>('button')].filter((button) => /^close/i.test(button.getAttribute('aria-label') ?? button.textContent?.trim() ?? ''));
 
 describe('SettingsDialog', () => {
   // plan-settings_dialog/REQ-5, REQ-19: a modal dialog titled "Settings", class settings-dialog, never shortcuts-panel
@@ -37,14 +39,15 @@ describe('SettingsDialog', () => {
     expect(dialog.classList.contains('shortcuts-panel')).toBe(false);
   });
 
-  // spec SettingsDialog: no primary action, the footer has "Close" only
-  it('has no "Save" or "Cancel" button, and a "Close" button', () => {
+  // plan-unified_ui/REQ-82, spec SettingsDialog: no primary action, so no footer
+  it('has no "Save", "Cancel" or "Close" text button and no footer, only the close button of the header', () => {
     const { dialog } = open();
     const texts = [...dialog.querySelectorAll('button')].map((button) => button.textContent?.trim());
-    expect(texts).toContain('Close');
+    expect(texts).not.toContain('Close');
     expect(texts).not.toContain('Save');
     expect(texts).not.toContain('Cancel');
-    expect(dialog.querySelector('.modal-actions')?.querySelectorAll('button')).toHaveLength(1);
+    expect(dialog.querySelector('.modal-actions')).toBeNull();
+    expect(closeButtons(dialog)).toHaveLength(1);
   });
 
   // plan-settings_dialog/REQ-53, REQ-54, plan-app_processes/REQ-1, plan-remote_access/REQ-1; plan-remote_notifications/REQ-3: "Updates" is last
@@ -93,14 +96,14 @@ describe('SettingsDialog', () => {
   });
 
   // plan-settings_dialog/REQ-21: a click on "Shortcuts" shows the shortcuts section, which has no frame, title or "Close" of its own
-  it('a click on "Shortcuts" shows the shortcuts section inside the popup, with one "Close" only', () => {
+  it('a click on "Shortcuts" shows the shortcuts section inside the popup, with one close button only', () => {
     const { dialog } = open();
     run(() => tab(dialog, 'Shortcuts').click());
     expect(tab(dialog, 'Shortcuts').getAttribute('aria-selected')).toBe('true');
     expect(shownList(dialog)).not.toBeNull();
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
     expect(document.querySelector('.shortcuts-panel')).toBeNull();
-    expect([...dialog.querySelectorAll('button')].filter((button) => button.textContent?.trim() === 'Close')).toHaveLength(1);
+    expect(closeButtons(dialog)).toHaveLength(1);
   });
 
   // spec SettingsDialog, Actions: a click on a menu item shows its menu
@@ -144,16 +147,17 @@ describe('SettingsDialog', () => {
     expect(visiblePanels(dialog).map((panel) => panel.getAttribute('aria-labelledby'))).toEqual([tab(dialog, expected).id]);
   });
 
-  // plan-settings_dialog/REQ-7: Esc, "[Esc]" and "Close" call onClose
+  // plan-settings_dialog/REQ-7: Esc and the close button call onClose
   it('Esc calls onClose', () => {
     const { onClose } = open();
     keydown(document.activeElement as Element, 'Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['Close', '[Esc]'])('the "%s" button calls onClose', (text) => {
+  it('the close button "Close (Esc)" calls onClose', () => {
     const { dialog, onClose } = open();
-    run(() => buttonNamed(dialog, text).click());
+    expect(closeButtons(dialog)[0]?.getAttribute('aria-label')).toBe('Close (Esc)');
+    run(() => closeButtons(dialog)[0]?.click());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -166,18 +170,19 @@ describe('SettingsDialog', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  // plan-settings_dialog/REQ-11: Tab cycles "[Esc]", shown tab, checked radio, "Close", inside the dialog
-  it('Tab from "Close" goes back to "[Esc]" and Shift+Tab from "[Esc]" goes to "Close"', () => {
+  // plan-settings_dialog/REQ-11, spec SettingsDialog: Tab cycles the close button, the shown tab, the checked radios, inside the dialog
+  it('Tab from the last control goes back to the close button, and Shift+Tab from the close button goes to the last control', () => {
     const { dialog } = open();
-    const close = buttonNamed(dialog, 'Close');
-    const esc = buttonNamed(dialog, '[Esc]');
-    close.focus();
-    const forward = keydown(close, 'Tab');
+    const close = closeButtons(dialog)[0] as HTMLButtonElement;
+    const last = radios(dialog).filter((radio) => radio.checked).at(-1) as HTMLInputElement;
+    expect(labelOf(last)).toBe('macOS');
+    last.focus();
+    const forward = keydown(last, 'Tab');
     expect(forward.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(esc);
-    const back = keydown(esc, 'Tab', { shiftKey: true });
-    expect(back.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(close);
+    const back = keydown(close, 'Tab', { shiftKey: true });
+    expect(back.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
   });
 
   // plan-settings_dialog/REQ-15: a change in a section applies at once, the popup stays open

@@ -106,7 +106,7 @@ async function openRemoteAccess(pc: Page): Promise<void> {
 const lastTick = async (page: Page) => Math.max(0, ...[...((await terminal(page).textContent()) ?? '').matchAll(/TICK(\d+)/g)].map((match) => Number(match[1])));
 
 async function expectSessionGoesOn(pc: Page): Promise<void> {
-  await settingsPopup(pc).getByRole('button', { name: 'Close', exact: true }).click();
+  await settingsPopup(pc).getByRole('button', { name: 'Close (Esc)', exact: true }).click();
   await expect(settingsPopup(pc)).toHaveCount(0);
   await session(pc).click();
   await expect.poll(() => lastTick(pc)).toBeGreaterThan(0);

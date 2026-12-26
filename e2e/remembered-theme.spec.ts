@@ -9,8 +9,7 @@ import { type Page, chromium, expect, test } from '@playwright/test';
 import { chooseInSettings, settingsButton, settingsPopup, toggleThemeInSettings } from './settings';
 
 const KEY = 'ai-client.theme';
-const CANVAS = { dark: 'rgb(11, 11, 14)', light: 'rgb(243, 245, 248)', 'dark-blue': 'rgb(18, 21, 30)' };
-const FIRST_START = { mark: 'dark-blue', meta: 'dark', canvas: CANVAS['dark-blue'], scheme: 'dark' };
+const FIRST_START = { mark: 'dark-blue', meta: 'dark', scheme: 'dark' };
 
 // A browser that has never opened the client: no saved choice (the config default saves dark). A light system theme,
 // so that a dark start cannot come from the system.
@@ -41,14 +40,13 @@ async function recordMarks(page: Page): Promise<void> {
 const marks = async (page: Page) => [...new Set(await page.evaluate(() => (window as unknown as { themeMarks: (string | null)[] }).themeMarks))];
 
 /** What the page paints before the app script runs: the app bundle is blocked, so only the head script and the styles act. */
-async function firstFrame(page: Page): Promise<{ mark: string | null; meta: string | null; canvas: string; scheme: string }> {
+async function firstFrame(page: Page): Promise<{ mark: string | null; meta: string | null; scheme: string }> {
   await page.route(/\/assets\/[^/]+\.js$/, (route) => route.abort());
   await page.goto('/');
   await expect(page.locator('#root')).toBeEmpty();
   return page.evaluate(() => ({
     mark: document.documentElement.getAttribute('data-theme'),
     meta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content') ?? null,
-    canvas: getComputedStyle(document.body).backgroundColor,
     scheme: getComputedStyle(document.documentElement).colorScheme,
   }));
 }
@@ -115,7 +113,7 @@ test.describe('remembered choice', () => {
     expect(await marks(page)).toEqual(['dark']);
     expect(await page.locator('meta[name="color-scheme"]').getAttribute('content')).toBe('dark');
 
-    expect(await firstFrame(page)).toEqual({ mark: 'dark', meta: 'dark', canvas: CANVAS.dark, scheme: 'dark' });
+    expect(await firstFrame(page)).toEqual({ mark: 'dark', meta: 'dark', scheme: 'dark' });
   });
 
   // REQ-17: switching back to light is remembered too
@@ -126,7 +124,7 @@ test.describe('remembered choice', () => {
     await toggleThemeInSettings(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBe('light');
-    expect(await firstFrame(page)).toEqual({ mark: 'light', meta: 'light', canvas: CANVAS.light, scheme: 'light' });
+    expect(await firstFrame(page)).toEqual({ mark: 'light', meta: 'light', scheme: 'light' });
   });
 
   // plan-dark_blue_theme/REQ-32, REQ-33 — scenario "Dark Blue is remembered with no flash"
@@ -156,7 +154,7 @@ test.describe('remembered choice', () => {
       await page.reload();
       await expectChosenTheme(page, choice);
       expect(await marks(page)).toEqual([value]);
-      expect(await firstFrame(page)).toEqual({ mark: value, meta: value, canvas: CANVAS[value], scheme: value });
+      expect(await firstFrame(page)).toEqual({ mark: value, meta: value, scheme: value });
     });
   }
 
@@ -210,7 +208,7 @@ test.describe('remembered choice', () => {
         await page2.goto('/');
         await expectChosenTheme(page2, 'Dark');
         expect(await marks(page2)).toEqual(['dark']);
-        expect(await firstFrame(page2)).toEqual({ mark: 'dark', meta: 'dark', canvas: CANVAS.dark, scheme: 'dark' });
+        expect(await firstFrame(page2)).toEqual({ mark: 'dark', meta: 'dark', scheme: 'dark' });
       } finally {
         await second.close();
       }

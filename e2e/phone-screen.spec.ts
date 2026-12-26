@@ -665,7 +665,7 @@ test('REQ-44: "Projects", "Resume" and "Settings" open, scroll and close on the 
   await tabs.first().focus();
   await page.keyboard.press('ArrowRight');
   await expect(tabs.nth(1)).toBeFocused();
-  await button(settings, 'Close').tap();
+  await button(settings, 'Close (Esc)').tap();
   await expect(settings).toHaveCount(0);
 });
 

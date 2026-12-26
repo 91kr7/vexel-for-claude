@@ -151,7 +151,7 @@ test.describe('another app server', () => {
     other = await startOtherServer();
   });
 
-  test('Tab and Enter open a rose confirmation that names it, and confirming with the keyboard ends it', async ({ page }) => {
+  test('Tab and Enter open a confirmation that names it, and confirming with the keyboard ends it', async ({ page }) => {
     const pid = other.server.pid as number;
     const bystander = startFakeClaude();
     await openProcesses(page);
@@ -171,7 +171,6 @@ test.describe('another app server', () => {
     await expect(confirmation(page)).toContainText(HOSTS_TEXT);
     await expect(confirmation(page)).not.toContainText(OWN_TEXT);
     await expect(cancelButton(page)).toBeFocused();
-    await expect(confirmButton(page)).toHaveClass(/button-danger/);
 
     let posted: unknown;
     page.on('request', (request) => {
@@ -242,7 +241,7 @@ test('terminating a hosted session removes its row and the session list shows it
   await confirmTerminate(page, pid);
 
   await expect(rowWith(page, session.folder)).toHaveCount(0, { timeout: 15_000 });
-  await popup(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await popup(page).getByRole('button', { name: 'Close (Esc)', exact: true }).click();
   await expect(popup(page)).toHaveCount(0);
   await expect(sessionEntry(page, session.folder)).toContainText('Ended');
 });

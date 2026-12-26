@@ -321,7 +321,7 @@ async function openSoundMenu(page: Page): Promise<void> {
 }
 
 async function closeSettings(page: Page): Promise<void> {
-  await settingsPopup(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await settingsPopup(page).getByRole('button', { name: 'Close (Esc)', exact: true }).click();
   await expect(page.locator('.modal-backdrop')).toHaveCount(0);
 }
 

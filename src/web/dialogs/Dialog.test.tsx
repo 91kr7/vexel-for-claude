@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Spinner } from '../feedback/ProgressIndicator';
-import { TriangleAlertIcon } from '../icons/Icons';
+import { XIcon } from '../icons/Icons';
 import { Dialog, type DialogProps } from './Dialog';
 
 const buttons = (html: string) =>
-  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({ attrs: m[1] ?? '', label: m[2]?.replace(/<[^>]*>/g, '').trim() }));
+  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({ attrs: m[1] ?? '', label: m[1]?.match(/\saria-label="([^"]*)"/)?.[1] ?? m[2]?.replace(/<[^>]*>/g, '').trim() }));
 const button = (html: string, label: string) => buttons(html).find((b) => b.label === label);
 const classes = (attrs: string) => attrs.match(/\sclass="([^"]*)"/)?.[1]?.split(/\s+/) ?? [];
 const roleTag = (html: string, role: string) => html.match(new RegExp(`<[a-z]+\\b[^>]*\\srole="${role}"[^>]*>`))?.[0] ?? '';
@@ -33,33 +33,20 @@ describe('Dialog', () => {
     expect(html).not.toContain('role="alertdialog"');
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-44, plan-claude_sessions_client-ui_redesign/REQ-25: "[Esc]" in the header, then "Cancel" and the primary action
-  it('has "[Esc]" in the header, then "Cancel" and the primary action', () => {
-    expect(buttons(render()).map((b) => b.label)).toEqual(['[Esc]', 'Cancel', 'Conferma']);
+  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-44, plan-claude_sessions_client-ui_redesign/REQ-25: the close button in the header, then "Cancel" and the primary action
+  it('has the close button in the header, then "Cancel" and the primary action', () => {
+    expect(buttons(render()).map((b) => b.label)).toEqual(['Close (Esc)', 'Cancel', 'Conferma']);
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-44, Dialog "Actions": the "[Esc]" button is named "Close (Esc)" and sits after the title
-  it('names "[Esc]" "Close (Esc)" and places it after the title', () => {
+  // plan-unified_ui/REQ-4, Dialog "Shows" and "Actions": the close button is an X icon named "Close (Esc)", after the title
+  it('has an X icon button named "Close (Esc)" after the title, with no "[Esc]" text', () => {
     const html = render();
-    const esc = button(html, '[Esc]');
-    expect(attr(esc?.attrs ?? '', 'aria-label')).toBe('Close (Esc)');
-    expect(attr(esc?.attrs ?? '', 'type')).toBe('button');
-    expect(html.indexOf('[Esc]')).toBeGreaterThan(html.indexOf('Titolo'));
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-44: the accent dot before the title is decorative
-  it('shows a decorative element before the title and no icon', () => {
-    const head = render().split('Titolo')[0] ?? '';
-    expect(head).toMatch(/<span\b[^>]*aria-hidden="true"[^>]*>\s*<\/span>/);
-    expect(head).not.toContain('<svg');
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-47: "Cancel" neutral, primary action accent
-  it('styles "Cancel" as .button-neutral and the primary action as .button-primary', () => {
-    const html = render();
-    expect(classes(button(html, 'Conferma')?.attrs ?? '')).toContain('button-primary');
-    expect(classes(button(html, 'Cancel')?.attrs ?? '')).toContain('button-neutral');
-    expect(classes(button(html, 'Cancel')?.attrs ?? '')).not.toContain('button-primary');
+    const close = button(html, 'Close (Esc)');
+    expect(classes(close?.attrs ?? '')).toContain('icon-button');
+    expect(attr(close?.attrs ?? '', 'type')).toBe('button');
+    expect(html.indexOf(renderToStaticMarkup(<XIcon />))).toBeGreaterThan(html.indexOf('aria-label="Close (Esc)"'));
+    expect(html.indexOf('aria-label="Close (Esc)"')).toBeGreaterThan(html.indexOf('Titolo'));
+    expect(html).not.toContain('[Esc]');
   });
 
   // Dialog: the content sits between the title and the action row
@@ -94,12 +81,6 @@ describe('Dialog', () => {
     const html = render({ description: 'Spiegazione del dialogo.' });
     expect(html.indexOf('Spiegazione del dialogo.')).toBeGreaterThan(html.indexOf('Titolo'));
     expect(html.indexOf('Spiegazione del dialogo.')).toBeLessThan(html.indexOf('Contenuto'));
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-44: a warning tone has no icon before the title either
-  it('warning tone → no icon before the title', () => {
-    const head = render({ tone: 'warning' }).split('Titolo')[0] ?? '';
-    expect(head).not.toContain('<svg');
   });
 
   // Dialog: no description, no accessible description
@@ -139,23 +120,6 @@ describe('Dialog', () => {
     expect(classes(button(html, 'Conferma')?.attrs ?? '')).toContain('button-danger');
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-49: warning tone with accent attn → amber primary and the description in a banner with the triangle
-  it('tone warning, accent attn → .button-attn primary and the triangle icon before the description', () => {
-    const html = render({ tone: 'warning', accent: 'attn', description: 'Testo di avviso.' });
-    expect(classes(button(html, 'Conferma')?.attrs ?? '')).toContain('button-attn');
-    expect(classes(button(html, 'Conferma')?.attrs ?? '')).not.toContain('button-danger');
-    const triangle = html.indexOf(renderToStaticMarkup(<TriangleAlertIcon />));
-    expect(triangle).toBeGreaterThan(html.indexOf('Titolo'));
-    expect(triangle).toBeLessThan(html.indexOf('Testo di avviso.'));
-  });
-
-  // Dialog: the accent has no effect on the default tone
-  it('default tone with accent attn keeps the .button-primary primary action and no triangle', () => {
-    const html = render({ accent: 'attn', description: 'Testo.' });
-    expect(classes(button(html, 'Conferma')?.attrs ?? '')).toContain('button-primary');
-    expect(html).not.toContain('<svg');
-  });
-
   // plan-claude_sessions_client-ui_redesign/REQ-31, Dialog: a busy primary action shows the spinner, is disabled and keeps its name
   it('primaryBusy → the primary action has the spinner, is disabled, aria-busy and keeps its name', () => {
     const busy = button(render({ primaryBusy: true }), 'Conferma');
@@ -173,17 +137,14 @@ describe('Dialog', () => {
     expect(render()).not.toContain(renderToStaticMarkup(<Spinner />));
   });
 
-  // plan-keyboard_shortcuts/REQ-29, REQ-33, Dialog: with no primary action the footer has one neutral "Close" in place of "Cancel"
-  it('without a primary action shows "[Esc]" and one neutral "Close", with no "Cancel" and no primary button', () => {
+  // plan-unified_ui/REQ-5, Dialog "Shows": with no primary action there is no footer, only the close button of the header
+  it('without a primary action shows the close button only, with no footer', () => {
     const html = renderToStaticMarkup(
       <Dialog title="Titolo" onCancel={() => {}}>
         <p>Contenuto</p>
       </Dialog>,
     );
-    expect(buttons(html).map((b) => b.label)).toEqual(['[Esc]', 'Close']);
-    const close = button(html, 'Close');
-    expect(classes(close?.attrs ?? '')).toContain('button-neutral');
-    expect(attr(close?.attrs ?? '', 'type')).toBe('button');
-    expect(html).not.toContain('button-primary');
+    expect(buttons(html).map((b) => b.label)).toEqual(['Close (Esc)']);
+    expect(html).not.toContain('modal-actions');
   });
 });

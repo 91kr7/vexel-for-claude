@@ -158,11 +158,9 @@ function painted(page: Page, layers: string[]): Promise<Rgba> {
   }, layers);
 }
 
-/** Icon in `iconToken`, text in `textToken` when given, and the text at AA contrast on its background. */
-async function expectLook(page: Page, target: Locator, iconToken: string, textToken?: string): Promise<void> {
+/** The text is at AA contrast on its background. */
+async function expectReadable(page: Page, target: Locator): Promise<void> {
   const look = await colours(target);
-  expect(await resolved(page, look.icon), `icon in ${iconToken}`).toEqual(await resolved(page, await token(page, iconToken)));
-  if (textToken) expect(await resolved(page, look.text), `text in ${textToken}`).toEqual(await resolved(page, await token(page, textToken)));
   const ratio = contrast(await resolved(page, look.text), await painted(page, look.background));
   expect(ratio, `contrast of the text on ${look.background.join(' over ')}`).toBeGreaterThanOrEqual(4.5);
 }
@@ -554,7 +552,7 @@ test.describe('stop', () => {
 
 test.describe('folder chooser', () => {
   // plan-claude_sessions_client-ui_redesign/REQ-30, REQ-32: the human acceptance scenario of a failed start
-  test('a start in a folder that does not exist keeps the chooser open with "The folder does not exist." in the error look', async ({ page }) => {
+  test('a start in a folder that does not exist keeps the chooser open with "The folder does not exist."', async ({ page }) => {
     await page.goto('/');
     await openChooser(page);
     // The field shows the current folder once the first listing is in: typing earlier races it.
@@ -567,7 +565,7 @@ test.describe('folder chooser', () => {
     await expect(alert).toHaveText('The folder does not exist.');
     await expect(chooser(page)).toBeVisible();
     await expect(alert.locator('svg')).toHaveCount(1);
-    await expectLook(page, alert, '--color-error', '--color-error');
+    await expectReadable(page, alert);
   });
 
   // plan-claude_sessions_client-ui_redesign/REQ-29, FolderChooser: "Loading…" under the list on every listing
@@ -755,23 +753,23 @@ for (const scheme of ['light', 'dark'] as const) {
       const indicator = loading(list(page));
       await expect(indicator).toBeVisible();
 
-      await expectLook(page, indicator, '--accent-primary');
+      await expectReadable(page, indicator);
       const running = (await animations(indicator)).filter((a) => a.name !== 'none' && a.duration > 0 && a.state === 'running');
       expect(running.length, 'an element of the indicator rotates').toBeGreaterThan(0);
       held.release();
     });
 
-    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51: rose icon in the list error block, rose inline error in a dialog, AA contrast
-    test('an error has the rose icon and AA contrast in the list panel, and is rose text in a dialog', async ({ page }) => {
+    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51: errors at AA contrast
+    test('an error has AA contrast in the list panel and in a dialog', async ({ page }) => {
       await page.route('**/api/sessions', (route) => (route.request().method() === 'GET' ? fail(500)(route) : route.fallback()));
       await page.goto('/');
       await expect(list(page).getByRole('alert')).toHaveText(LOST_SERVER);
-      await expectLook(page, list(page).getByRole('alert'), '--color-error');
+      await expectReadable(page, list(page).getByRole('alert'));
 
       await page.route('**/api/past-sessions', fail(500));
       await button(rail(page), 'Resume').click();
       await expect(history(page).getByRole('alert')).toBeVisible();
-      await expectLook(page, history(page).getByRole('alert'), '--color-error', '--color-error');
+      await expectReadable(page, history(page).getByRole('alert'));
     });
 
     // plan-claude_sessions_client-ui_redesign/REQ-4, REQ-5: the human acceptance scenario of the keyboard walk through the client

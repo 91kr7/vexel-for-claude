@@ -75,7 +75,7 @@ async function watchDialogs(page: Page): Promise<void> {
           ? [{ name: 'frame', fadesIn: fades(frame, null, 0), fadesOut: fades(frame, null, 1) }]
           : [
               ...(getComputedStyle(frame, '::before').content !== 'none' ? [{ name: '::before', fadesIn: fades(frame, '::before', 0), fadesOut: fades(frame, '::before', 1) }] : []),
-              ...[...frame.children].map((child) => ({ name: child.className.toString(), fadesIn: fades(child, null, 0), fadesOut: fades(child, null, 1) })),
+              ...[...frame.children].filter((child) => getComputedStyle(child).display !== 'none').map((child) => ({ name: child.className.toString(), fadesIn: fades(child, null, 0), fadesOut: fades(child, null, 1) })),
             ];
       store.__motion.push({
         phase,

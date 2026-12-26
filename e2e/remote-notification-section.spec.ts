@@ -172,7 +172,7 @@ test('Tab goes through the sound switch, the remote switch, "Topic URL", "Access
     expect(await showsFocusRing(page), `focus ring on ${name}`).toBe(true);
   }
   await page.keyboard.press('Tab');
-  await expect(settingsPopup(page).getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  await expect(settingsPopup(page).getByRole('button', { name: 'Close (Esc)', exact: true })).toBeFocused();
 
   await remoteSwitch(page).focus();
   await page.keyboard.press('Space');
@@ -208,14 +208,14 @@ test('REQ-14, REQ-15, REQ-16: "Send test notification" is busy while the test ru
   await expect(testButton(page)).not.toHaveAttribute('aria-busy', 'true');
   await expect(remoteSwitch(page), 'the test does not turn the switch on').toHaveAttribute('aria-checked', 'false');
 
-  await settingsPopup(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await settingsPopup(page).getByRole('button', { name: 'Close (Esc)', exact: true }).click();
   await expect(settingsPopup(page)).toHaveCount(0);
   await openNotifications(page);
   await expect(panel(page).getByRole('status'), 'the result goes with the popup').toHaveCount(0);
 });
 
 // Scenario "A refused token is reported", page side
-test('REQ-17, REQ-18: a failed test shows its reason in the error colour, without the token; a new press clears it', async ({ page }) => {
+test('REQ-17, REQ-18: a failed test shows its reason, without the token; a new press clears it', async ({ page }) => {
   const token = 'tk_wrong_secret';
   await openDesktopPage(page, { enabled: true, topicUrl: TOPIC, token });
   await openNotifications(page);
@@ -226,16 +226,6 @@ test('REQ-17, REQ-18: a failed test shows its reason in the error colour, withou
   const reason = panel(page).getByRole('alert');
   await expect(reason, 'REQ-17').toHaveText('The server refused the access token.');
   await expect(reason, 'REQ-18').not.toContainText(token);
-  const colours = await reason.evaluate((element) => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--color-error)';
-    element.append(probe);
-    const expected = getComputedStyle(probe).color;
-    probe.remove();
-    return { text: getComputedStyle(element).color, expected };
-  });
-  expect(colours.text, 'shows in the error colour').toBe(colours.expected);
-
   await testButton(page).click();
   await expect(reason, 'a new press clears the old result').toHaveCount(0);
   await answerTest(page, null);

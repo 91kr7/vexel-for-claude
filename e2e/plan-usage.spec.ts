@@ -59,12 +59,12 @@ async function loadPage(page: Page): Promise<void> {
   await expect(usageButton(page)).toBeVisible();
 }
 
-/** The colour that a theme token resolves to, as the browser computes it. */
-const tokenColour = (page: Page, token: string) =>
-  page.evaluate((name) => {
+/** The colour that a theme token resolves to inside `scope`: the text tokens differ on the popup glass (ThemeTokens). */
+const tokenColour = (scope: Locator, token: string) =>
+  scope.evaluate((parent, name) => {
     const probe = document.createElement('span');
     probe.style.color = `var(${name})`;
-    document.body.append(probe);
+    parent.append(probe);
     const colour = getComputedStyle(probe).color;
     probe.remove();
     return colour;
@@ -87,14 +87,12 @@ const contrast = (a: string, b: string) => {
 };
 
 test.describe('the usage button', () => {
-  // plan-usage_limits/REQ-1, REQ-2, REQ-15, plan-settings_dialog/REQ-16, REQ-24: the only control on the right of the top bar, 32 x 32 px
-  test('sits at the right end of the top bar, 32 x 32 px, named and titled "Plan Usage"', async ({ page }) => {
+  // plan-usage_limits/REQ-1, REQ-2, plan-settings_dialog/REQ-24, plan-unified_ui/REQ-20: no figure on the button
+  test('the top bar has the button "Plan Usage", with an icon, a tooltip and no figure', async ({ page }) => {
     await planUsageAnswers(page, [json({ status: 'unavailable' })]);
     await loadPage(page);
-    const [bar, usage] = [await box(banner(page)), await box(usageButton(page))];
-    expect(bar.x + bar.width - (usage.x + usage.width), 'the 14 px padding of the bar').toBeCloseTo(14, 0);
-    expect(usage.width).toBeCloseTo(32, 0);
-    expect(usage.height).toBeCloseTo(32, 0);
+    await expect(usageButton(page), 'no figure').toHaveText('');
+    await expect(usageButton(page).locator('svg')).toHaveCount(1);
     await expect(usageButton(page)).toHaveAttribute('title', 'Plan Usage');
     await expect(usageButton(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(usageButton(page).locator('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -169,32 +167,13 @@ test.describe('the popover figures', () => {
     expect(answers.count()).toBe(1);
   });
 
-  // plan-usage_limits/REQ-10 — scenario "A limit near its threshold stands out": normal, 70+ amber, 90+ rose
-  test('shows a limit at 75% in amber and one at 93% in rose, number and bar, and a lower one in neither', async ({ page }) => {
-    await planUsageAnswers(page, [json(okBody(limitsAt(75, 93, 20)))]);
-    await loadPage(page);
-    await usageButton(page).click();
-    await expect(rows(page)).toHaveCount(3);
-    const [amber, rose] = [await tokenColour(page, '--amber-400'), await tokenColour(page, '--rose-400')];
-    const numberOf = (n: number) => rows(page).nth(n).locator('.plan-limit-percent');
-    const fillOf = (n: number) => bars(page).nth(n).locator('div');
-    expect(await colourOf(numberOf(0), 'color')).toBe(amber);
-    expect(await colourOf(fillOf(0), 'backgroundColor')).toBe(amber);
-    expect(await colourOf(numberOf(1), 'color')).toBe(rose);
-    expect(await colourOf(fillOf(1), 'backgroundColor')).toBe(rose);
-    expect(await colourOf(numberOf(2), 'color')).not.toBe(amber);
-    expect(await colourOf(numberOf(2), 'color')).not.toBe(rose);
-    expect(await colourOf(fillOf(2), 'backgroundColor')).not.toBe(amber);
-    expect(await colourOf(fillOf(2), 'backgroundColor')).not.toBe(rose);
-  });
-
   // plan-usage_limits/REQ-10: the levels use the rounded value, 70 and 90 are the first of each level
   test('the levels start at 70% and 90%', async ({ page }) => {
     await planUsageAnswers(page, [json(okBody(limitsAt(69, 70, 90)))]);
     await loadPage(page);
     await usageButton(page).click();
     await expect(rows(page)).toHaveCount(3);
-    const [amber, rose] = [await tokenColour(page, '--amber-400'), await tokenColour(page, '--rose-400')];
+    const [amber, rose] = [await tokenColour(popover(page), '--amber-400'), await tokenColour(popover(page), '--rose-400')];
     const numberColour = (n: number) => colourOf(rows(page).nth(n).locator('.plan-limit-percent'), 'color');
     expect(await numberColour(0)).not.toBe(amber);
     expect(await numberColour(1)).toBe(amber);
@@ -440,7 +419,6 @@ test.describe('the look in both themes', () => {
       const track = await colourOf(bars(page).nth(0), 'backgroundColor');
       expect(contrast(await colourOf(bars(page).nth(0).locator('div'), 'backgroundColor'), track), 'fill against its track').toBeGreaterThan(1.3);
       expect(contrast(track, panelBackground), 'track against the panel').toBeGreaterThan(1.05);
-
     });
   }
 

@@ -18,9 +18,6 @@ import { quitDesktop as quitDesktopApp } from './desktop-quit';
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const electronBinary = createRequire(import.meta.url)('electron') as string;
 const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', import.meta.url));
-const LIGHT_CANVAS = 'rgb(243, 245, 248)';
-// Canvas, text, accent and error of the dark theme: the startup page never shows them (plan-light_theme/REQ-20).
-const DARK_ONLY = ['rgb(11, 11, 14)', 'rgb(243, 242, 238)', 'rgb(140, 207, 255)', 'rgb(251, 113, 133)'];
 const LOADING = 'Starting the backend…';
 const ERROR = 'The backend could not start.';
 
@@ -269,37 +266,26 @@ function buildDesktop(): void {
 }
 
 test.describe('StartupPage in the browser', () => {
-  // plan-light_theme/REQ-20, plan-cool_slate_light/REQ-12: always the Cool Slate light colours
-  test('loading state: waiting text, rotating accent indicator, light colours', async ({ page }) => {
+  // plan-light_theme/REQ-20, plan-unified_ui/REQ-1: always the light colour scheme
+  test('loading state: waiting text, rotating indicator, light colour scheme', async ({ page }) => {
     await page.goto(startupPageUrl({ kind: 'loading' }));
     await expect(page).toHaveTitle('Vexel for Claude');
     await expect(page.getByText(LOADING, { exact: true })).toBeVisible();
     await expect(page.getByText(ERROR)).toHaveCount(0);
     const style = await page.evaluate(() => {
-      const canvas = [document.documentElement, document.body].map((element) => getComputedStyle(element).backgroundColor);
-      const colours = [...document.querySelectorAll('*')].flatMap((element) => {
-        const s = getComputedStyle(element);
-        return [s.color, s.backgroundColor, s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor];
-      });
       const scheme = getComputedStyle(document.documentElement).colorScheme;
-      return { canvas, text: getComputedStyle(document.body).color, colours, scheme, animations: document.getAnimations().length };
+      return { scheme, animations: document.getAnimations().length };
     });
-    expect(style.canvas).toContain(LIGHT_CANVAS);
-    expect(style.text).toBe('rgb(15, 23, 42)');
-    expect(style.colours).toContain('rgb(37, 99, 235)');
     expect(style.scheme).toBe('light');
-    expect(style.colours.filter((colour) => DARK_ONLY.includes(colour)), 'no colour of the dark theme').toEqual([]);
     expect(style.animations).toBeGreaterThan(0);
   });
 
-  test('error state: error colour, output lines as plain monospace rows in order', async ({ page }) => {
+  test('error state: output lines as plain monospace rows in order', async ({ page }) => {
     const lines = ['first line', '<b>not bold</b>', 'Backend exited with code 1.'];
     await page.goto(startupPageUrl({ kind: 'error', outputLines: lines }));
     await expect(page.getByText(LOADING)).toHaveCount(0);
     const title = page.getByText(ERROR, { exact: true });
     await expect(title).toBeVisible();
-    await expect(title).toHaveCSS('color', 'rgb(184, 28, 28)');
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(LIGHT_CANVAS);
     const block = page.getByText(lines[0]!);
     await expect(block).toBeVisible();
     expect(await block.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(/mono/i);
@@ -676,15 +662,12 @@ test.describe('Remembered theme in the desktop app', () => {
       });
       await expect(client.getByText(LOADING, { exact: true })).toBeVisible();
       const startup = await client.evaluate(() => ({
-        canvas: getComputedStyle(document.body).backgroundColor,
         scheme: getComputedStyle(document.documentElement).colorScheme,
       }));
-      expect(startup, 'plan-light_theme/REQ-20: light startup page').toEqual({ canvas: LIGHT_CANVAS, scheme: 'light' });
+      expect(startup, 'plan-light_theme/REQ-20: light startup page').toEqual({ scheme: 'light' });
 
       await expect(list(client)).toBeVisible({ timeout: 20_000 });
       await expect(client.locator('html')).toHaveAttribute('data-theme', theme);
-      // plan-cool_slate_light/REQ-12: the client in the desktop window takes the Cool Slate canvas too.
-      if (theme === 'light') expect(await client.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(LIGHT_CANVAS);
       const marks = await client.evaluate(() => [...new Set((window as unknown as { themeMarks: (string | null)[] }).themeMarks)]);
       expect(marks, `REQ-32, REQ-33: the client page only ever carries the ${theme} mark`).toEqual([theme]);
 

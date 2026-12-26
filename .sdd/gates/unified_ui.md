@@ -38,3 +38,4 @@
 | 2026-12-26 | dev | removal of superfluous tests, look-and-settings | pass | 177 removed. Checked by title: saved theme, dialogs, empty and lost-server states, search, focus and contrast are still covered. Added back: contrast of the desktop start page |
 | 2026-12-26 | dev | G5 look-and-settings | sent back | 3 defects in the code: focus lost in Settings, last folder hidden in a low New Session window, hover contrast |
 | 2026-12-26 | dev | G4 look-and-settings, fixes | pass | Three defects fixed, build green |
+| 2026-12-26 | dev | G5 look-and-settings | pass | Unit 595/0, e2e 266 passed and 1 out-of-date test corrected, then 11/0. One surviving test had lost its checks in the removals: restored. The 345 changed tests were scanned for others |

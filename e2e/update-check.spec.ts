@@ -174,7 +174,7 @@ test.describe('a newer release exists', () => {
     expect(source.latestCalls).toBe(callsBefore + 1);
     await expect(popup).toBeVisible();
 
-    await popup.getByRole('button', { name: 'Close', exact: true }).click();
+    await popup.getByRole('button', { name: 'Close (Esc)', exact: true }).click();
     await expect(popup).toHaveCount(0);
     await expect(notice(page)).toBeVisible();
     await expect(notice(page)).toContainText(`Version ${next} is available. You have ${installed}.`);
