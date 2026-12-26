@@ -90,3 +90,6 @@
 | 2026-12-26 | fix | type of the request | human decision | "Come bugfix!!": the analysis and the plan of `unified_ui` are corrected in place, on the branch `fix/unified_ui` |
 | 2026-12-26 | fix | one place to write on the phone | decided | A tap on the terminal writes in the field; only while a request or a panel is open, typing goes to the terminal. The human asked for an improvement, and was told of the choice |
 | 2026-12-26 | fix | G1 analysis | pass | Both raw requests kept; every point covered; web findings in Constraints |
+| 2026-12-26 | fix | zoom of a phone in landscape in the browser | decided | Off there too: the spec says "on the phone, in the installed application and in the browser" |
+| 2026-12-26 | fix | G2 requirements | pass | REQ-13, 16, 17, 46, 74, 75 changed; REQ-94 to REQ-103 new; the planner defaults hold |
+| 2026-12-26 | fix | G3 coverage | pass | Two batches, phone-app and one-place-to-write; the colour of the status bar follows the view too; a tablet loses the zoom gesture as a phone does |
