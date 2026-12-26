@@ -120,6 +120,8 @@ async function sessionWithErrors(page: Page, request: APIRequestContext): Promis
   await typeLine(page, 'COUNT');
   await expect(terminal(page)).toContainText('COUNT-DONE');
   await typeLine(page, 'ERROR three');
+  // The end of the first COUNT must leave the last row, or the wait below ends before the second one prints.
+  await expect(terminal(page)).toContainText('LINE:ERROR three');
   await typeLine(page, 'COUNT');
   await expect.poll(async () => (await rows(page)).join('\n')).toMatch(/L00400\nCOUNT-DONE$/);
   await expect(terminal(page)).not.toContainText('ERROR three');
@@ -147,11 +149,8 @@ async function showsRing(page: Page, target: Locator): Promise<boolean> {
   }, ring);
 }
 
-/** The focus ring of the terminal frame: a box-shadow ring of `--role-accent` at 22 % (plan-dark_blue_theme/REQ-27). */
-async function frameShowsRing(page: Page): Promise<boolean> {
-  const ring = await computedColour(page, 'color-mix(in srgb, var(--role-accent) 22%, transparent)');
-  return panel(page).evaluate((element, ringColour) => getComputedStyle(element).boxShadow.includes(ringColour), ring);
-}
+/** The border of the frame around the search field. */
+const fieldFrame = (page: Page) => field(page).evaluate((element) => getComputedStyle(element.parentElement!).borderTopColor);
 
 function luminance(colour: string): number {
   const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
@@ -168,18 +167,17 @@ function contrast(a: string, b: string): number {
 
 // Scenario "The user finds a word in the terminal scrollback"
 test('REQ-14, REQ-17, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-26, REQ-28: Ctrl+Shift+F opens the box, typing finds every match in the scrollback and nothing reaches the CLI', async ({ page, request }) => {
-  const folder = await sessionWithErrors(page, request);
+  await sessionWithErrors(page, request);
 
   await page.keyboard.press(clientKey('Control+Shift+F'));
   await expect(searchBox(page)).toBeVisible();
   await expect(field(page)).toBeFocused();
   await expect(count(page)).toHaveText('');
 
-  // TerminalSearchBox: top right of the panel, 8 px from its top and right edges.
+  // plan-unified_ui/REQ-55: a row above the terminal, which covers none of its text.
   const panelBox = (await panel(page).boundingBox())!;
   const box = (await searchBox(page).boundingBox())!;
-  expect(Math.abs(panelBox.x + panelBox.width - (box.x + box.width) - 8)).toBeLessThanOrEqual(1);
-  expect(Math.abs(box.y - panelBox.y - 8)).toBeLessThanOrEqual(1);
+  expect(box.y + box.height).toBeLessThanOrEqual(panelBox.y + 1);
 
   // The count follows each key. "error tw" matches only the second word of the first row, which stays current for "error".
   await page.keyboard.type('error tw');
@@ -245,6 +243,38 @@ test('REQ-20, REQ-26: the search ignores case and treats its text as plain text'
   await expect(count(page)).toHaveText('No results');
 });
 
+// plan-unified_ui/REQ-55, REQ-92, SessionView "Actions": the size of the terminal changes while the search has a text
+test('the current match and its count stay when the window changes size, and Enter continues from that match', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await sessionWithErrors(page, request);
+  await page.keyboard.press(clientKey('Control+Shift+F'));
+  await page.keyboard.type('error');
+  await expect(count(page)).toHaveText('1 of 3');
+  await page.keyboard.press('Enter');
+  await expect(count(page)).toHaveText('2 of 3');
+
+  const rowCount = () => terminal(page).evaluate((element) => element.children.length);
+  for (const size of [{ width: 1280, height: 600 }, { width: 640, height: 600 }, { width: 1280, height: 800 }]) {
+    const what = `${size.width}x${size.height}`;
+    const before = await panel(page).boundingBox();
+    const rowsBefore = await rowCount();
+    await page.setViewportSize(size);
+    await expect.poll(() => panel(page).boundingBox(), `${what}: the panel changes size`).not.toEqual(before);
+    if (size.width !== 640) await expect.poll(rowCount, `${what}: the rows change`).not.toBe(rowsBefore);
+    // Longer than the 200 ms after which the search looks for the matches again.
+    await page.waitForTimeout(600);
+    await expect(count(page), what).toHaveText('2 of 3');
+    await expect(terminal(page), what).toContainText('LINE:Error one');
+    const [first, second] = await highlights(page);
+    expect([first?.text, second?.text], what).toEqual(['Error', 'error']);
+    expect(second!.background, `${what}: the second match looks current`).not.toBe(first!.background);
+  }
+
+  await page.keyboard.press('Enter');
+  await expect(count(page)).toHaveText('3 of 3');
+  await expect(terminal(page)).toContainText('LINE:ERROR three');
+});
+
 // Scenario "The user moves between the matches"
 test('REQ-23, REQ-24, REQ-25, REQ-30: Enter, Shift+Enter and the controls move between the matches, wrap and scroll to each', async ({ page, request }) => {
   await sessionWithErrors(page, request);
@@ -289,12 +319,12 @@ test('REQ-23, REQ-24, REQ-25, REQ-30: Enter, Shift+Enter and the controls move b
   await page.keyboard.press('Tab');
   await expect(control(page, 'Close search')).toBeFocused();
   await expect.poll(() => showsRing(page, control(page, 'Close search'))).toBe(true);
+  const unfocusedFrame = await fieldFrame(page);
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(field(page)).toBeFocused();
-  await expect.poll(() => showsRing(page, field(page))).toBe(true);
-  await expect.poll(() => frameShowsRing(page)).toBe(true);
+  await expect.poll(() => fieldFrame(page), 'the field shows its focus').not.toBe(unfocusedFrame);
 
   // Esc on a control closes the box too.
   await control(page, 'Next match').focus();

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { chooseInSessionMenu } from './session-menu';
 
 let projectsRoot: string;
 const startedIds: string[] = [];
@@ -386,7 +387,7 @@ test.describe('stop confirmation', () => {
     await page.keyboard.press('Escape');
     await expect(chooser(page)).toBeHidden();
 
-    await page.getByRole('button', { name: 'Terminate', exact: true }).first().click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
     await expect(confirmation(page)).toBeVisible();
     await expect(confirmation(page)).toContainText(
@@ -410,7 +411,7 @@ test.describe('stop confirmation', () => {
   test('Esc closes the confirmation with no stop request', async ({ page, request }) => {
     const { id, folder } = await openWorkingSession(page, request, 'stop-esc');
     const stops = record(page, (url, method) => new URL(url).pathname === `/api/sessions/${id}/stop` && method === 'POST');
-    await page.getByRole('button', { name: 'Terminate', exact: true }).first().click();
+    await chooseInSessionMenu(page, 'Terminate session');
     await expect(confirmation(page)).toBeVisible();
 
     await page.keyboard.press('Escape');
@@ -425,7 +426,7 @@ test.describe('stop confirmation', () => {
   test('Tab to "Terminate" and Enter stop the session', async ({ page, request }) => {
     const { id, folder } = await openWorkingSession(page, request, 'stop-tab-enter');
     const stops = record(page, (url, method) => new URL(url).pathname === `/api/sessions/${id}/stop` && method === 'POST');
-    await page.getByRole('button', { name: 'Terminate', exact: true }).first().click();
+    await chooseInSessionMenu(page, 'Terminate session');
     await expect(action(confirmation(page), 'Cancel')).toBeFocused();
 
     await page.keyboard.press('Tab');

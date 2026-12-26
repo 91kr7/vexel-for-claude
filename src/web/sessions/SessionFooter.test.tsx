@@ -19,13 +19,13 @@ describe('SessionFooter', () => {
   it('shows a footer with the path, then the context, the tokens and the cost', () => {
     const html = renderToStaticMarkup(<SessionFooter session={{ folder, usage }} />);
     expect(html).toMatch(/^<footer\b/);
-    expect(text(html)).toBe(`${folder} Context 45.2k / 200k · 23% 1.3M tokens $1.27`);
+    expect(text(html)).toBe(`${folder} Context 23% of 200k 1.3M tokens $1.27`);
   });
 
   // plan-session_list_width/REQ-21: the lead text before the path
   it('shows the lead text before the path', () => {
     const html = renderToStaticMarkup(<SessionFooter session={{ folder, usage }} lead="Open in Another Terminal · " />);
-    expect(text(html)).toBe(`Open in Another Terminal · ${folder} Context 45.2k / 200k · 23% 1.3M tokens $1.27`);
+    expect(text(html)).toBe(`Open in Another Terminal · ${folder} Context 23% of 200k 1.3M tokens $1.27`);
   });
 
   // plan-session_list_width/REQ-25: the full path is the tooltip of the place
@@ -38,7 +38,7 @@ describe('SessionFooter', () => {
   // plan-session_list_width/REQ-29, SessionFooter "Shows": `end` at the right end, after the figures
   it('shows the end items after the path and the figures', () => {
     const html = renderToStaticMarkup(<SessionFooter session={{ folder, usage }} end={end} />);
-    expect(text(html)).toBe(`${folder} Context 45.2k / 200k · 23% 1.3M tokens $1.27 Fine`);
+    expect(text(html)).toBe(`${folder} Context 23% of 200k 1.3M tokens $1.27 Fine`);
   });
 
   // plan-session_list_width/REQ-26: no usage → the path and no figures
@@ -48,7 +48,6 @@ describe('SessionFooter', () => {
   ])('shows only the path with %s', (_name, figures) => {
     const html = renderToStaticMarkup(<SessionFooter session={{ folder, ...(figures ? { usage: figures } : {}) }} end={end} />);
     expect(text(html)).toBe(`${folder} Fine`);
-    expect(html).not.toMatch(/class="[^"]*\bmono-chip\b/);
   });
 
   // SessionFooter "Shows": without `session`, no place, lead or figures; `end` still shows

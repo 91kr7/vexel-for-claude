@@ -31,9 +31,6 @@ const header = (page: Page) => currentView(page).locator('.session-header');
 const panel = (page: Page) => mainArea(page).getByRole('region', { name: /^Terminal/ });
 const terminalBox = (page: Page) => panel(page).locator('.session-terminal');
 const footer = (page: Page) => currentView(page).locator('.session-footer');
-// SessionView: the panel sits 12 px from every side (plan-dark_blue_theme/REQ-26); the footer under it is 32 px high (plan-dark_blue_theme/REQ-12).
-const GAP = 12;
-const FOOTER_HEIGHT = 32;
 const terminal = (page: Page) => currentView(page).locator('.xterm-rows');
 
 async function makeFolder(name: string): Promise<string> {
@@ -66,21 +63,20 @@ async function contentBox(locator: Locator): Promise<Box> {
   return { x: b.x + left, y: b.y + top, width: b.width - left - right, height: b.height - top - bottom };
 }
 
-/** The panel (12 px gap on every side, plan-dark_blue_theme/REQ-26) and the footer fill the main area below the header, and the terminal fills the panel inside its padding. */
+/** plan-unified_ui/REQ-92: header, terminal panel and footer fill the main area edge to edge, and the terminal fills the panel inside its padding. */
 async function expectPanelAndFooterFillMainBelowHeader(page: Page): Promise<void> {
   const main = await contentBox(mainArea(page));
   const head = await box(header(page));
   const term = await box(panel(page));
   const foot = await box(footer(page));
   expect(Math.abs(head.y - main.y)).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(term.y - (head.y + head.height + GAP))).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(term.x - (main.x + GAP))).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(term.width - (main.width - 2 * GAP))).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(foot.y - (term.y + term.height + GAP))).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(foot.height - FOOTER_HEIGHT)).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(foot.x - main.x)).toBeLessThanOrEqual(TOLERANCE);
-  expect(Math.abs(foot.width - main.width)).toBeLessThanOrEqual(TOLERANCE);
+  expect(Math.abs(term.y - (head.y + head.height))).toBeLessThanOrEqual(TOLERANCE);
+  expect(Math.abs(foot.y - (term.y + term.height))).toBeLessThanOrEqual(TOLERANCE);
   expect(Math.abs(foot.y + foot.height - (main.y + main.height))).toBeLessThanOrEqual(TOLERANCE);
+  for (const part of [term, foot]) {
+    expect(Math.abs(part.x - main.x)).toBeLessThanOrEqual(TOLERANCE);
+    expect(Math.abs(part.width - main.width)).toBeLessThanOrEqual(TOLERANCE);
+  }
   const inside = await contentBox(panel(page));
   const xterm = await box(terminalBox(page));
   for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(xterm[key] - inside[key]), key).toBeLessThanOrEqual(TOLERANCE);
@@ -94,7 +90,7 @@ async function expectHeaderOf(page: Page, folder: string, label: string, state: 
   await expect(footer(page).getByText(folder, { exact: true })).toBeVisible(PROMPTLY);
   await expect(header(page).getByText(label, { exact: true }).last()).toBeVisible(PROMPTLY);
   await expect(header(page).getByRole('button', { name: 'Interrupt' })).toBeVisible(PROMPTLY);
-  await expect(header(page).getByRole('button', { name: 'Terminate' })).toBeVisible(PROMPTLY);
+  await expect(header(page).getByRole('button', { name: 'More actions' })).toBeVisible(PROMPTLY);
 }
 
 // plan-claude_sessions_client-ui_redesign/REQ-17, REQ-18, REQ-24 — scenario "The user works in a hosted session under its header".
@@ -119,7 +115,7 @@ test('with 10 sessions, opening and switching a hosted session shows its header 
   await expect(terminal(page)).not.toContainText(`CWD:${first}`);
 });
 
-// plan-claude_sessions_client-ui_redesign/REQ-18, plan-session_list_width/REQ-28, plan-dark_blue_theme/REQ-12: the panel and the 32 px footer fill the area
+// plan-claude_sessions_client-ui_redesign/REQ-18, plan-session_list_width/REQ-28: the panel and the footer fill the area
 test('the terminal panel and the footer fill the main area below the header after the window changes size', async ({ page, request }) => {
   const folder = await makeFolder('ridimensiona');
   await startViaApi(request, folder);
@@ -149,7 +145,7 @@ test('a long path is cut with an ellipsis and its full text as tooltip, and the 
   await expect(folderText).toHaveCSS('text-overflow', 'ellipsis');
   expect(await folderText.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   const head = await box(header(page));
-  for (const name of ['Interrupt', 'Terminate']) {
+  for (const name of ['Interrupt', 'More actions']) {
     const action = await box(header(page).getByRole('button', { name }));
     expect(action.x).toBeGreaterThanOrEqual(head.x);
     expect(action.x + action.width).toBeLessThanOrEqual(head.x + head.width + TOLERANCE);

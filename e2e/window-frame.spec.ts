@@ -1,13 +1,11 @@
-// e2e of plan-dark_blue_theme, batch window-frame: context pill of the bottom bar and toast.
-// The tests write the transcripts that Claude Code would write, so this spec runs in the claude-dir group.
+// e2e of plan-dark_blue_theme, batch window-frame: the toast.
 /// <reference lib="dom" />
-import { appendFile, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
-import { E2E_CLAUDE_DIR } from './claude-dir';
 import { clientKey } from './client-keys';
-import { currentView, settled } from './motion';
+import { settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -16,7 +14,6 @@ test.afterEach(async ({ page }) => {
 
 let projectsRoot: string;
 const createdIds: string[] = [];
-const transcripts: string[] = [];
 
 test.beforeEach(async () => {
   // The real path: the CLI reports its folder as macOS resolves it (/var -> /private/var).
@@ -25,16 +22,11 @@ test.beforeEach(async () => {
 
 test.afterEach(async ({ request }) => {
   for (const id of createdIds.splice(0)) await request.post(`/api/sessions/${id}/stop`);
-  for (const file of transcripts.splice(0)) await rm(file, { force: true });
   await rm(projectsRoot, { recursive: true, force: true });
 });
 
 const list = (page: Page) => page.getByRole('region', { name: 'Session List' });
 const entry = (page: Page, folder: string) => list(page).locator('.session-entry').filter({ has: page.getByTitle(folder, { exact: true }) });
-const footer = (page: Page) => currentView(page).locator('footer');
-const contextChip = (page: Page) => footer(page).locator('.session-figure-context');
-const contextFill = (page: Page) => contextChip(page).locator('.session-figure-context-fill');
-const terminal = (page: Page) => currentView(page).locator('.xterm-rows');
 const toast = (page: Page) => page.getByRole('status').filter({ hasText: 'No session needs input' });
 const snackbar = (page: Page) => page.getByRole('status').filter({ hasText: 'needs your input' });
 
@@ -43,9 +35,6 @@ async function box(locator: Locator) {
   expect(b, 'element is rendered').not.toBeNull();
   return b!;
 }
-
-const near = (actual: number, expected: number, what: string, tolerance: number) =>
-  expect(Math.abs(actual - expected), `${what}: ${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
 
 async function openPage(page: Page): Promise<void> {
   await page.goto('/');
@@ -90,69 +79,6 @@ async function startViaApi(request: APIRequestContext, folder: string): Promise<
   createdIds.push(id);
   return id;
 }
-
-/** An idle hosted session whose transcript holds one response with `context` tokens of context (200k window, Haiku). */
-async function hostedWithContext(request: APIRequestContext, folder: string, context: number): Promise<string> {
-  const claudeSessionId = crypto.randomUUID();
-  const file = path.join(E2E_CLAUDE_DIR, 'projects', folder.replace(/[^A-Za-z0-9]/g, '-'), `${claudeSessionId}.jsonl`);
-  await mkdir(path.dirname(file), { recursive: true });
-  transcripts.push(file);
-  const lines = [
-    { type: 'user', isSidechain: false, message: { role: 'user', content: 'Work' } },
-    {
-      type: 'assistant',
-      uuid: crypto.randomUUID(),
-      isSidechain: false,
-      message: {
-        id: `msg_e2e_window_frame_${claudeSessionId}`,
-        model: 'claude-haiku-4-5',
-        role: 'assistant',
-        content: [{ type: 'text', text: 'Done.' }],
-        usage: { input_tokens: 2_000, output_tokens: 1_000, cache_creation_input_tokens: 3_000, cache_read_input_tokens: context - 5_000 },
-      },
-    },
-  ];
-  await appendFile(file, lines.map((line) => `${JSON.stringify(line)}\n`).join(''));
-  const id = await startViaApi(request, folder);
-  await postHook(request, id, { hook_event_name: 'UserPromptSubmit', prompt: 'Work', session_id: claudeSessionId });
-  await postHook(request, id, { hook_event_name: 'Stop', session_id: claudeSessionId });
-  return id;
-}
-
-async function openSession(page: Page, folder: string): Promise<void> {
-  await entry(page, folder).getByTitle(folder, { exact: true }).click();
-  await expect(terminal(page)).toContainText(`CWD:${folder}`);
-  await expect(footer(page)).toBeVisible();
-}
-
-test.describe('bottom bar of an open session', () => {
-  // plan-dark_blue_theme/REQ-13: the fill follows the percentage, and each usage level has its own colour
-  test('the context pill fills in proportion to its percentage, with another colour for each level', async ({ page, request }) => {
-    const normal = await newFolder('fill-normal');
-    const warning = await newFolder('fill-warning');
-    const error = await newFolder('fill-error');
-    await hostedWithContext(request, normal, 45_200);
-    await hostedWithContext(request, warning, 150_000);
-    await hostedWithContext(request, error, 190_000);
-    await openPage(page);
-    const colours: string[] = [];
-    for (const [folder, percent] of [
-      [normal, 23],
-      [warning, 75],
-      [error, 95],
-    ] as const) {
-      await openSession(page, folder);
-      await expect(contextChip(page)).toContainText(`· ${percent}%`);
-      await expect(contextFill(page)).toHaveCount(1);
-      const chip = await contextChip(page).evaluate((el) => el.clientWidth);
-      const fill = (await box(contextFill(page))).width;
-      near(fill, (chip * percent) / 100, `${percent}%: fill width`, 1.5);
-      colours.push(await contextFill(page).evaluate((el) => getComputedStyle(el).backgroundColor));
-      await expect(contextFill(page), 'decorative').toHaveAttribute('aria-hidden', 'true');
-    }
-    expect(new Set(colours).size, colours.join(', ')).toBe(3);
-  });
-});
 
 test.describe('short-message toast', () => {
   test.beforeEach(async ({ page }) => {

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
 import { currentView, pageSettled } from './motion';
+import { sessionMenu } from './session-menu';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', import.meta.url));
@@ -280,7 +281,7 @@ const BAR = ['Sessions', 'Projects', 'New Claude Code Session', 'Resume', 'Setti
 const topTitle = (page: Page) => page.getByRole('banner').getByRole('heading', { level: 1 });
 
 // plan-remote_access/REQ-41: decision "One view at a time", "Rail" and "Session header"; plan-unified_ui/REQ-13, REQ-14, REQ-15
-test('REQ-41: the phone shows the list with a bottom bar of five entries, or the open session with a header of two rows', async ({ page }) => {
+test('REQ-41: the phone shows the list with a bottom bar of five entries, or the open session without them', async ({ page }) => {
   await startOnPc();
   await logIn(page);
   await expect(rail(page).getByRole('button')).toHaveCount(BAR.length);
@@ -306,16 +307,126 @@ test('REQ-41: the phone shows the list with a bottom bar of five entries, or the
   await open(page);
   await expect(rail(page)).toBeHidden();
   await expect(list(page)).toBeHidden();
-  const back = await box(button(header(page), 'Back to the List'));
-  const name = await box(header(page).getByRole('heading', { name: path.basename(project) }));
-  expect(back.width).toBeGreaterThanOrEqual(44);
-  expect(back.x + back.width).toBeLessThanOrEqual(name.x + TOLERANCE);
-  await expect(header(page)).toContainText('Idle');
-  for (const action of ['Subagents', 'Search', 'Interrupt', 'Terminate']) {
-    const target = await box(button(header(page), action));
-    expect(target.y, `${action} is in the second row`).toBeGreaterThanOrEqual(back.y + back.height - TOLERANCE);
+  await button(header(page), 'Back to the List').tap();
+  await expect(list(page)).toBeVisible();
+});
+
+// plan-unified_ui/REQ-46, REQ-50, REQ-89, REQ-90
+test('plan-unified_ui/REQ-46, REQ-50: the header is one row of touch targets, and "More actions" holds the rest of the session', async ({ page }) => {
+  git('init', '-q', '-b', 'main');
+  const id = await startOnPc();
+  const label = 'Write the summary of the release and send it to the team before noon';
+  for (const event of [{ hook_event_name: 'UserPromptSubmit', prompt: label }, { hook_event_name: 'Stop' }]) {
+    expect((await send(`/api/sessions/${id}/hook-events`, 'POST', event)).status).toBe(204);
   }
-  for (const control of ['Smaller text', 'Larger text']) await expect(button(footer(page), control)).toBeInViewport({ ratio: 1 });
+  await logIn(page);
+  await open(page);
+  for (const width of [320, PHONE.width]) {
+    await page.setViewportSize({ width, height: PHONE.height });
+    await expectFits(page, 'open session', width);
+    await expect(header(page).getByText('Idle', { exact: true })).toBeAttached();
+    await expect(header(page).getByRole('button')).toHaveCount(4);
+    let edge = 0;
+    const middles: number[] = [];
+    for (const part of [
+      button(header(page), 'Back to the List'),
+      header(page).getByRole('heading', { name: path.basename(project) }),
+      button(header(page), 'Search'),
+      button(header(page), 'Interrupt'),
+      button(header(page), 'More actions'),
+    ]) {
+      const { x, y, width: wide, height } = await box(part);
+      expect(x, `${width} px: left to right with no overlap`).toBeGreaterThanOrEqual(edge - TOLERANCE);
+      edge = x + wide;
+      middles.push(y + height / 2);
+    }
+    expect(Math.max(...middles) - Math.min(...middles), `${width} px: one row`).toBeLessThanOrEqual(4);
+    for (const target of await header(page).getByRole('button').all()) {
+      const { width: wide, height } = await box(target);
+      expect(Math.min(wide, height), `${width} px: ${await target.getAttribute('aria-label')} is a touch target`).toBeGreaterThanOrEqual(44);
+    }
+    await expect(footer(page)).toHaveCount(0);
+
+    await button(header(page), 'More actions').tap();
+    const menu = sessionMenu(page);
+    await expect(menu).toContainText(label);
+    await expect(menu).toContainText(project);
+    await expectFits(page, 'session menu', width);
+    for (const name of ['Git changes', 'Subagents', 'Smaller text', 'Larger text', 'Rename session', 'Terminate session']) {
+      await expect(button(menu, name)).toBeInViewport({ ratio: 1 });
+      expect((await box(button(menu, name))).height, `${width} px: ${name} is a touch target`).toBeGreaterThanOrEqual(44);
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+  }
+});
+
+const confirmation = (page: Page) => page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: 'Terminate the Session?' });
+
+async function expectOpenAsEnded(page: Page): Promise<void> {
+  await expect(header(page).getByText('Ended', { exact: true })).toBeAttached();
+  await expect(list(page)).toBeHidden();
+  await expect(terminalPanel(page)).toBeVisible();
+  await expect(button(header(page), 'Interrupt')).toHaveCount(0);
+  await button(header(page), 'More actions').tap();
+  await expect(button(sessionMenu(page), 'Rename session')).toBeVisible();
+  await expect(button(sessionMenu(page), 'Terminate session')).toHaveCount(0);
+}
+
+test('plan-unified_ui/REQ-49, REQ-51: "Terminate session" stops an idle session at once, and the session stays open as ended', async ({ page }) => {
+  await openSession(page);
+  await button(header(page), 'More actions').tap();
+  await button(sessionMenu(page), 'Terminate session').tap();
+  await expectOpenAsEnded(page);
+  await expect(confirmation(page)).toHaveCount(0);
+});
+
+test('plan-unified_ui/REQ-49, REQ-51: "Terminate session" asks first while Claude is working', async ({ page }) => {
+  await openSession(page);
+  await typeLine(page, 'WORK');
+  await expect(header(page).getByText('Running', { exact: true })).toBeAttached();
+  await button(header(page), 'More actions').tap();
+  await button(sessionMenu(page), 'Terminate session').tap();
+  await expect(confirmation(page)).toBeVisible();
+  await expectFits(page, 'confirmation');
+  await expect(header(page).getByText('Running', { exact: true })).toBeAttached();
+  await button(confirmation(page), 'Terminate').tap();
+  await expectOpenAsEnded(page);
+});
+
+test('plan-unified_ui/REQ-52: "Resume session" shows in an open ended session, and resumes it', async ({ page }) => {
+  const id = await startOnPc();
+  for (const event of [{ hook_event_name: 'UserPromptSubmit', prompt: 'Old message 1', session_id: 'past-1' }, { hook_event_name: 'Stop', session_id: 'past-1' }]) {
+    expect((await send(`/api/sessions/${id}/hook-events`, 'POST', event)).status).toBe(204);
+  }
+  await logIn(page);
+  await open(page);
+  const resume = button(currentView(page), 'Resume session');
+  await expect(resume).toHaveCount(0);
+  await button(header(page), 'More actions').tap();
+  await button(sessionMenu(page), 'Terminate session').tap();
+  await expect(resume).toBeInViewport({ ratio: 1 });
+  expect((await box(resume)).height).toBeGreaterThanOrEqual(44);
+  await expectFits(page, 'ended session');
+  await resume.tap();
+  await expect(terminal(page)).toContainText('"--resume","past-1"');
+  await expect(resume).toHaveCount(0);
+});
+
+test('plan-unified_ui/REQ-48: "Rename session" on the phone opens a window, and the list shows the new name', async ({ page }) => {
+  await openSession(page);
+  await button(header(page), 'More actions').tap();
+  await button(sessionMenu(page), 'Rename session').tap();
+  const dialog = page.getByRole('dialog', { name: 'Rename session' });
+  const field = dialog.getByRole('textbox', { name: 'Session Name' });
+  await expect(field).toBeFocused();
+  await expectFits(page, 'rename window');
+  await expectNoZoomFields(page, 'rename window');
+  await field.fill('Release notes');
+  await button(dialog, 'Rename').tap();
+  await expect(dialog).toHaveCount(0);
+  await button(header(page), 'Back to the List').tap();
+  await expect(entry(page)).toContainText('Release notes');
 });
 
 // plan-unified_ui/REQ-91, AppLayout "Phone layout"
@@ -633,7 +744,7 @@ test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen 
   const panel = await box(terminalPanel(page));
   const bar = await box(keyBar(page));
   expect(bar.y).toBeGreaterThanOrEqual(panel.y + panel.height - TOLERANCE);
-  expect(bar.y + bar.height).toBeLessThanOrEqual((await box(footer(page))).y + TOLERANCE);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(PHONE.height + TOLERANCE);
   for (const key of KEYS) expect((await box(button(keyBar(page), key))).height, key).toBeGreaterThanOrEqual(44);
   expect(await terminalFocused(page), 'opening a session opens no keyboard').toBe(false);
 
@@ -801,7 +912,8 @@ test('REQ-44: the git explorer and the Subagents panel cover the session, close,
   for (const name of ['Git Explorer', 'Subagents']) {
     const content = await box(terminalPanel(page));
     const bar = await box(keyBar(page));
-    await button(header(page), name).tap();
+    await button(header(page), 'More actions').tap();
+    await button(sessionMenu(page), name === 'Git Explorer' ? 'Git changes' : name).tap();
     const panel = currentView(page).getByRole('region', { name, exact: true });
     await expect(panel).toBeVisible();
     await expectFits(page, name);
@@ -839,6 +951,14 @@ test('REQ-44: an external session fits the phone, with "Back to the List" and "R
   await expectFits(page, 'conversation');
   await expect(button(page, 'Resume Here')).toBeInViewport({ ratio: 1 });
   await expect(keyBar(page)).toHaveCount(0);
+  // plan-unified_ui/REQ-54, REQ-48, REQ-49
+  await expect(currentView(page)).toContainText('Read-only');
+  await expect(currentView(page)).toContainText('Open in Another Terminal');
+  await button(header(page), 'More actions').tap();
+  await expect(button(sessionMenu(page), 'Rename session')).toBeVisible();
+  await expect(button(sessionMenu(page), 'Terminate session')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sessionMenu(page)).toHaveCount(0);
   await button(header(page), 'Back to the List').tap();
   await expect(list(page)).toBeVisible();
   await expect(rail(page)).toBeVisible();
@@ -858,9 +978,12 @@ for (const { name, use } of PC_LAYOUTS) {
       await startOnPc();
       await page.goto(local);
       await entry(page).getByTitle(project, { exact: true }).click();
-      // Not "READY": a terminal of 10 rows loses the last row of the replayed output.
-      await expect(terminal(page)).toContainText('WINCH:');
+      await expect(terminal(page)).toContainText('READY');
       await pageSettled(page);
+      // The first line of the output is still in the scrollback of a short terminal.
+      await terminalPanel(page).hover();
+      await page.mouse.wheel(0, -2000);
+      await expect(terminal(page)).toContainText('CWD:');
       await expect(keyBar(page)).toHaveCount(0);
       await expect(button(page, 'Back to the List')).toHaveCount(0);
       await expect(list(page)).toBeVisible();

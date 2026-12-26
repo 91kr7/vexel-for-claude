@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { chooseInSessionMenu } from './session-menu';
 import { settingsButton, settingsPopup } from './settings';
 
 let projectsRoot: string;
@@ -76,7 +77,7 @@ async function openWorkingSession(page: Page, request: APIRequestContext, name: 
 }
 
 async function openSessionConfirmation(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: 'Terminate', exact: true }).first().click();
+  await chooseInSessionMenu(page, 'Terminate session');
   const dialog = sessionConfirmation(page);
   await expect(dialog).toBeVisible();
   await expect(page.locator('.modal-backdrop.is-leaving')).toHaveCount(0);

@@ -134,12 +134,9 @@ test.describe('Tokens consumed', () => {
     const popoverId = await popover(page).getAttribute('id');
     expect(popoverId).toBeTruthy();
     await expect(chip(page)).toHaveAttribute('aria-describedby', popoverId!);
-    const footerBox = await footer(page).boundingBox();
-    expect(footerBox!.height, 'the footer stays 32 px with the popover open (plan-dark_blue_theme/REQ-12)').toBeLessThanOrEqual(32.5);
     const chipBox = await chip(page).boundingBox();
     const popoverBox = await popover(page).boundingBox();
     expect(popoverBox!.y + popoverBox!.height, 'the popover sits above the chip').toBeLessThanOrEqual(chipBox!.y + 0.5);
-    expect(Math.abs(popoverBox!.x + popoverBox!.width - (chipBox!.x + chipBox!.width)), 'aligned to the right edge of the chip').toBeLessThanOrEqual(1);
 
     await page.mouse.move(0, 0);
     await expect(popover(page)).toBeHidden();

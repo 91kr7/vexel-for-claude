@@ -3,6 +3,7 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Page, type Request, expect, test } from '@playwright/test';
+import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
 
 let projectsRoot: string;
 const createdIds: string[] = [];
@@ -18,7 +19,17 @@ test.afterEach(async ({ request }) => {
 const list = (page: Page) => page.getByRole('region', { name: 'Session List' });
 const entry = (page: Page, folder: string) => list(page).getByRole('button').filter({ has: page.getByTitle(folder, { exact: true }) });
 const terminal = (page: Page) => page.locator('.xterm-rows');
-const stopButton = (page: Page) => page.getByRole('button', { name: 'Terminate', exact: true }).first();
+const terminate = (page: Page) => chooseInSessionMenu(page, 'Terminate session');
+/** plan-unified_ui/REQ-51: the session stays open, as an ended one, with nothing left to terminate or interrupt. */
+async function expectOpenAsEnded(page: Page, folder: string): Promise<void> {
+  await expect(entry(page, folder)).toContainText('Ended');
+  await expect(entry(page, folder)).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('region', { name: `Terminal: ${path.basename(folder)}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Interrupt' })).toHaveCount(0);
+  await openSessionMenu(page);
+  await expect(sessionMenu(page).getByRole('button', { name: 'Rename session' })).toBeVisible();
+  await expect(sessionMenu(page).getByRole('button', { name: 'Terminate session' })).toHaveCount(0);
+}
 const confirmation = (page: Page) =>
   page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: 'Terminate the Session?' });
 
@@ -70,14 +81,11 @@ test('the user stops an idle session', async ({ page, request }) => {
   await expect(entry(page, folder)).toContainText('Idle');
   const stops = recordStopRequests(page, id);
 
-  await stopButton(page).click();
+  await terminate(page);
 
   await expect(confirmation(page)).toHaveCount(0);
-  await expect(entry(page, folder)).toContainText('Ended');
+  await expectOpenAsEnded(page, folder);
   expect(stops.map((r) => [r.method(), r.postData()])).toEqual([['POST', null]]);
-  await expect(page.getByRole('button', { name: 'Terminate', exact: true })).toHaveCount(0);
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-31
-  await expect(page.getByRole('button', { name: 'Interrupt' })).toHaveCount(0);
 });
 
 // plan-claude_sessions_client/REQ-23
@@ -87,7 +95,7 @@ test('a session that needs input stops at once', async ({ page, request }) => {
   await expect(entry(page, folder)).toContainText('Needs Input');
   const stops = recordStopRequests(page, id);
 
-  await stopButton(page).click();
+  await terminate(page);
 
   await expect(confirmation(page)).toHaveCount(0);
   await expect(entry(page, folder)).toContainText('Ended');
@@ -101,7 +109,7 @@ test('stopping a working session asks for confirmation; "Cancel" keeps it workin
   await expect(entry(page, folder)).toContainText('Running');
   const stops = recordStopRequests(page, id);
 
-  await stopButton(page).click();
+  await terminate(page);
 
   await expect(confirmation(page)).toBeVisible();
   await expect(confirmation(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -116,7 +124,7 @@ test('stopping a working session asks for confirmation; "Cancel" keeps it workin
   await expect.poll(() => lastTick(page)).toBeGreaterThan(tick + 2);
   await expect(entry(page, folder)).toContainText('Running');
   expect(stops, 'no stop request after "Cancel"').toHaveLength(0);
-  await expect(stopButton(page)).toBeVisible();
+  await expect(moreActions(page)).not.toHaveAttribute('aria-busy', 'true');
 });
 
 // plan-claude_sessions_client/REQ-23, REQ-24
@@ -126,28 +134,26 @@ test('confirming the stop of a working session ends it', async ({ page, request 
   await expect(entry(page, folder)).toContainText('Running');
   const stops = recordStopRequests(page, id);
 
-  await stopButton(page).click();
+  await terminate(page);
   await confirmation(page).getByRole('button', { name: 'Terminate', exact: true }).click();
 
   await expect(confirmation(page)).toHaveCount(0);
-  await expect(entry(page, folder)).toContainText('Ended');
+  await expectOpenAsEnded(page, folder);
   expect(stops.map((r) => [r.method(), r.postData()])).toEqual([['POST', null]]);
-  await expect(page.getByRole('button', { name: 'Terminate', exact: true })).toHaveCount(0);
 });
 
-// plan-claude_sessions_client/REQ-24, StopSessionButton: the button disappears also while the confirmation is open
+// plan-claude_sessions_client/REQ-24, StopSessionButton: an open confirmation closes when the session ends
 test('the confirmation disappears when the session ends meanwhile', async ({ page, request }) => {
   const { id, folder } = await openSession(page, request, 'ends-while-confirming');
   await typeLine(page, 'WORK');
   await expect(entry(page, folder)).toContainText('Running');
-  await stopButton(page).click();
+  await terminate(page);
   await expect(confirmation(page)).toBeVisible();
 
   expect((await request.post(`/api/sessions/${id}/stop`)).status()).toBe(202);
 
   await expect(entry(page, folder)).toContainText('Ended');
   await expect(confirmation(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Terminate', exact: true })).toHaveCount(0);
 });
 
 // plan-claude_sessions_client/REQ-23, plan-claude_sessions_client-ui_redesign/REQ-30: a failed stop only shows its error
@@ -157,14 +163,13 @@ test('a failed stop request shows its error and changes nothing else', async ({ 
   await page.route(`**/api/sessions/${id}/stop`, (route) => route.fulfill({ status: 500, body: '' }));
   const entryBefore = await entry(page, folder).innerText();
 
-  await stopButton(page).click();
+  await terminate(page);
   expect((await failed).status()).toBe(500);
   await page.waitForTimeout(800);
 
-  await expect(stopButton(page)).toBeVisible();
   await expect(confirmation(page)).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveText(['Could not terminate the session.']);
-  await expect(stopButton(page)).toBeEnabled();
+  await expect(moreActions(page)).not.toHaveAttribute('aria-busy', 'true');
   expect(await entry(page, folder).innerText()).toBe(entryBefore);
   await expect(terminal(page)).not.toContainText('[Session disconnected]');
 });

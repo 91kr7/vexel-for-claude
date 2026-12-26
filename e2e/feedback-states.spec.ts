@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type Route, type WebSocketRoute, expect, test } from '@playwright/test';
 import { clientKey } from './client-keys';
+import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -484,53 +485,57 @@ test.describe('open session', () => {
 
 test.describe('stop', () => {
   // plan-claude_sessions_client-ui_redesign/REQ-31, REQ-32: the human acceptance scenario of the stop
-  test('"Terminate" shows the stop in progress, then the header shows "Ended" and "Terminate" is gone', async ({ page, request }) => {
+  test('a stop in progress shows on "More actions" and in its menu, then the header shows "Ended"', async ({ page, request }) => {
     const { id, folder } = await openSession(page, request, 'stop-progress');
     await expect(entry(page, folder)).toContainText('Idle');
     const held = await hold(page, `**/api/sessions/${id}/stop`, 'POST');
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
     await expect.poll(held.seen).toBe(1);
-    await isBusy(button(header(page), 'Terminate'));
+    await expect(moreActions(page)).toHaveAttribute('aria-busy', 'true');
+    await expect(sessionMenu(page)).toHaveCount(0);
+    await openSessionMenu(page);
+    await isBusy(button(sessionMenu(page), 'Terminate session'));
 
     held.release();
 
     await expect(header(page)).toContainText('Ended');
-    await expect(button(page.locator('body'), 'Terminate')).toHaveCount(0);
+    await expect(button(sessionMenu(page), 'Terminate session')).toHaveCount(0);
+    await expect(moreActions(page)).not.toHaveAttribute('aria-busy', 'true');
   });
 
   // StopSessionButton: busy stays after a 2xx answer until the state is ended
-  test('"Terminate" stays busy after the server accepts the stop, until the session has ended', async ({ page, request }) => {
+  test('"More actions" stays busy after the server accepts the stop, until the session has ended', async ({ page, request }) => {
     const { id } = await openSession(page, request, 'stop-accepted');
     await page.route(`**/api/sessions/${id}/stop`, (route) => route.fulfill({ status: 202, body: '' }));
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
     await page.waitForTimeout(800);
 
-    await isBusy(button(header(page), 'Terminate'));
+    await expect(moreActions(page)).toHaveAttribute('aria-busy', 'true');
     await expect(header(page)).not.toContainText('Ended');
 
     await page.unroute(`**/api/sessions/${id}/stop`);
     expect((await request.post(`/api/sessions/${id}/stop`)).status()).toBe(202);
 
     await expect(header(page)).toContainText('Ended');
-    await expect(button(page.locator('body'), 'Terminate')).toHaveCount(0);
+    await expect(moreActions(page)).not.toHaveAttribute('aria-busy', 'true');
   });
 
   // plan-claude_sessions_client-ui_redesign/REQ-30, REQ-32, StopSessionButton: a failed stop, then the next request hides its message
-  test('a failed stop shows its error next to an enabled "Terminate", and the next stop request hides it', async ({ page, request }) => {
+  test('a failed stop shows its error, and the next stop request hides it', async ({ page, request }) => {
     const { id } = await openSession(page, request, 'stop-failed');
     await page.route(`**/api/sessions/${id}/stop`, fail(500));
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
-    await expect(header(page).getByRole('alert')).toHaveText('Could not terminate the session.');
-    await isNotBusy(button(header(page), 'Terminate'));
+    await expect(mainArea(page).getByRole('alert')).toHaveText('Could not terminate the session.');
+    await isNotBusy(moreActions(page));
 
     await page.unroute(`**/api/sessions/${id}/stop`);
     const held = await hold(page, `**/api/sessions/${id}/stop`, 'POST');
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
     await expect.poll(held.seen).toBe(1);
 
     await expect(mainArea(page).getByRole('alert')).toHaveCount(0);
@@ -543,10 +548,10 @@ test.describe('stop', () => {
     const { id } = await openSession(page, request, 'stop-network');
     await page.route(`**/api/sessions/${id}/stop`, (route) => route.abort());
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
-    await expect(header(page).getByRole('alert')).toHaveText('Could not terminate the session.');
-    await isNotBusy(button(header(page), 'Terminate'));
+    await expect(mainArea(page).getByRole('alert')).toHaveText('Could not terminate the session.');
+    await isNotBusy(moreActions(page));
   });
 });
 
@@ -831,10 +836,16 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await pressUntilFocused(page, button(header(page), 'Interrupt'));
       await expectFocusMarked(page, '"Interrupt"');
-      await pressUntilFocused(page, button(header(page), 'Terminate'));
-      await expectFocusMarked(page, '"Terminate"');
+      await pressUntilFocused(page, moreActions(page));
+      await expectFocusMarked(page, '"More actions"');
+      await page.keyboard.press('Enter');
+      await expect(button(sessionMenu(page), 'Rename session')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(button(sessionMenu(page), 'Terminate session')).toBeFocused();
+      await expectFocusMarked(page, '"Terminate session"');
       await page.keyboard.press('Enter');
       await expect(header(page)).toContainText('Ended');
+      await expect(moreActions(page)).toBeFocused();
 
       await pressUntilFocused(page, button(rail(page), 'Resume'), 'Shift+Tab');
       await expectFocusMarked(page, '"Resume"');

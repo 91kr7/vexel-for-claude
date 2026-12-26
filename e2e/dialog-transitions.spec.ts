@@ -264,7 +264,7 @@ test('the "Terminate" warning dialog fades and zooms in, and out on "Cancel"', a
   await openWorkingSession(page, request, 'warning-motion');
   await watchDialogs(page);
 
-  await page.getByRole('button', { name: 'Terminate', exact: true }).first().click();
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
   await expect(confirmation(page)).toBeVisible();
   await confirmation(page).getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(confirmation(page)).toHaveCount(0);
@@ -281,7 +281,7 @@ test('with reduced motion the "Terminate" dialog appears and goes with no effect
   const folder = await openWorkingSession(page, request, 'reduced-motion-dialog');
   await watchDialogs(page);
 
-  await page.getByRole('button', { name: 'Terminate', exact: true }).first().click();
+  await page.keyboard.press(clientKey('Alt+Shift+KeyQ'));
   await expect(confirmation(page)).toBeVisible();
   await confirmation(page).getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(await backdrops(page).count(), 'the dialog goes at once').toBe(0);

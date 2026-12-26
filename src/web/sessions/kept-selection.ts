@@ -48,6 +48,9 @@ export function resizeWithSelection(terminal: Terminal, cols: number, rows: numb
   marker.dispose();
   const from = moved[first];
   const to = moved[last];
-  if (!from || !to) return;
+  if (!from || !to) {
+    terminal.clearSelection();
+    return;
+  }
   terminal.select(from.column, from.row, (to.row - from.row) * terminal.cols + to.column + to.width - from.column);
 }

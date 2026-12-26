@@ -318,7 +318,7 @@ for (const width of [1280, 3840]) {
     await expectPageFits(page, width);
     await expectNoOverlap({
       Interrupt: button(mainArea(page), 'Interrupt'),
-      Terminate: button(mainArea(page), 'Terminate'),
+      'More actions': button(mainArea(page), 'More actions'),
       terminal: mainArea(page).locator('.xterm'),
     });
     const side = await box(panel(page));

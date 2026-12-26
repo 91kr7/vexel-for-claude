@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { openSessionMenu, sessionMenu } from './session-menu';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -234,7 +235,7 @@ test('one session needing input reads "1 needs input"', async ({ page, request }
 });
 
 // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-1, REQ-2, REQ-3, REQ-4, REQ-9, REQ-14, REQ-15: the open session and its stop confirmation
-test('an open working session shows "Interrupt", "Terminate", no key hint and an English stop confirmation', async ({ page, request }) => {
+test('an open working session shows "Interrupt", "Terminate session" in its menu, no key hint and an English stop confirmation', async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await showOnlyOwnSessions(page);
   const folder = await newFolder('billing-api');
@@ -246,14 +247,14 @@ test('an open working session shows "Interrupt", "Terminate", no key hint and an
   const main = page.getByRole('main');
   await expect(main.getByRole('region', { name: 'Terminal: billing-api', exact: true })).toBeVisible();
   await expect(main.getByRole('button', { name: 'Interrupt', exact: true })).toBeVisible();
-  const terminate = main.getByRole('button', { name: 'Terminate', exact: true });
-  await expect(terminate).toBeVisible();
   // plan-session_list_width, assumption "Key hint": the hint of Ctrl+Shift+L is gone.
   await expect(main.locator('kbd')).toHaveCount(0);
   await expect(main).not.toContainText('back to the list');
   await expectNoItalian(page, 'in the open session');
 
-  await terminate.click();
+  await openSessionMenu(page);
+  await expectNoItalian(page, 'in the session menu');
+  await sessionMenu(page).getByRole('button', { name: 'Terminate session', exact: true }).click();
   const confirmation = page.getByRole('alertdialog', { name: 'Terminate the Session?' });
   await expect(confirmation).toBeVisible();
   await expect(confirmation).toContainText('billing-api is still working. The current turn will be interrupted. You can resume the conversation from the history.');

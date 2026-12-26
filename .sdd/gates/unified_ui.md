@@ -52,3 +52,4 @@
 | 2026-12-26 | dev | removal of superfluous tests, open-session | pass | Read by title; no test without checks |
 | 2026-12-26 | dev | G5 open-session | sent back | The terminal search lost its current match at a resize |
 | 2026-12-26 | dev | G4 open-session, fix | pass | Current match kept at every resize, build green |
+| 2026-12-26 | dev | G5 open-session | pass | Search at a resize: 20 of 20; the wrong selection left in a rare case is fixed, 11 of 11 unit. Batch: unit 702, e2e of the 38 specs green after the edits |

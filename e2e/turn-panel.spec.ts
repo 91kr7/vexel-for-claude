@@ -764,7 +764,7 @@ test.describe('Subagents panel', () => {
     await openSession(page, folder, true);
     await expect(conversation(page)).toContainText('Step 249');
 
-    await header(page).locator('.mono-chip').first().focus();
+    await header(page).locator('.session-header-label').focus();
     for (let i = 0; i < 10 && !(await turnButton(page).evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press('Tab');
     await expect(turnButton(page), 'reached with Tab').toBeFocused();
     expect(await focusedShowsRing(page), '"Subagents" shows the focus ring').toBe(true);

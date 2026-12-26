@@ -1,37 +1,77 @@
-import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, run, unmountAll } from '../settings/settings-test-support';
+import { sendSessionCommand } from '../shortcut-channel';
 import type { SessionState } from './live-session-store';
 import { StopSessionButton } from './StopSessionButton';
 
-/** Accessible text of each button: its text without aria-hidden parts. */
-const buttonLabels = (html: string) =>
-  [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) =>
-    m[1]
-      ?.replace(/<(\w+)\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/\1>/g, '')
-      .replace(/<[^>]*>/g, '')
-      .trim(),
-  );
+const request = vi.fn<typeof fetch>();
+const onBusyChange = vi.fn<(busy: boolean) => void>();
+
+beforeEach(() => {
+  request.mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', request);
+});
+
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+
+const show = (state: SessionState | undefined) => mount(<StopSessionButton sessionId="s 1" state={state} folderName="billing-api" onBusyChange={onBusyChange} />);
+const terminate = () => run(() => void sendSessionCommand('stop'));
+const confirmation = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+const press = (name: string) => run(() => [...confirmation()!.querySelectorAll('button')].find((button) => button.textContent === name)!.click());
 
 describe('StopSessionButton', () => {
-  // plan-claude_sessions_client/REQ-23: no button once the session has ended
-  it('renders nothing when the session has ended', () => {
-    expect(renderToStaticMarkup(<StopSessionButton sessionId="s1" state="ended" />)).toBe('');
+  // plan-unified_ui/REQ-49: it asks only when Claude is working
+  it.each<SessionState | undefined>(['needs_input', 'idle', undefined])('stops at once when the state is %s', (state) => {
+    show(state);
+    terminate();
+    expect(confirmation()).toBeNull();
+    expect(request.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([['/api/sessions/s%201/stop', 'POST']]);
+    expect(onBusyChange.mock.calls).toEqual([[true]]);
   });
 
-  // plan-claude_sessions_client/REQ-23: the button shows in every other state, unknown state included
-  it.each<SessionState | undefined>(['working', 'needs_input', 'idle', undefined])('shows only the button "Terminate" when the state is %s', (state) => {
-    const html = renderToStaticMarkup(<StopSessionButton sessionId="s1" state={state} />);
-    expect(buttonLabels(html)).toEqual(['Terminate']);
-    expect(html).not.toContain('Terminate the Session?');
+  it('asks first when Claude is working, and stops after "Terminate"', () => {
+    show('working');
+    terminate();
+    expect(confirmation()?.textContent).toContain('billing-api is still working.');
+    expect(request).not.toHaveBeenCalled();
+    press('Terminate');
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-32: "Terminate" is the rose .button-danger with the decorative "■" first
-  it('renders "Terminate" as a .button-danger button with a decorative "■" before its text', () => {
-    const html = renderToStaticMarkup(<StopSessionButton sessionId="s1" state="idle" />);
-    const button = html.match(/<button\b([^>]*)>([\s\S]*?)<\/button>/);
-    expect(button, html).not.toBeNull();
-    const classes = button?.[1]?.match(/\sclass="([^"]*)"/)?.[1]?.split(/\s+/) ?? [];
-    expect(classes).toContain('button-danger');
-    expect(button?.[2] ?? '').toMatch(/^<\w+\b[^>]*aria-hidden="true"[^>]*>■<\/\w+>\s*Terminate\s*$/);
+  it('sends nothing after "Cancel"', () => {
+    show('working');
+    terminate();
+    press('Cancel');
+    expect(request).not.toHaveBeenCalled();
+    expect(onBusyChange).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on an ended session', () => {
+    show('ended');
+    expect(sendSessionCommand('stop')).toBe(false);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('sends one stop only while it runs', () => {
+    show('idle');
+    terminate();
+    terminate();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the error of a failed stop, and the next stop hides it', async () => {
+    request.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    show('idle');
+    terminate();
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Could not terminate the session.'));
+    expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+    terminate();
+    expect(document.body.textContent).not.toContain('Could not terminate the session.');
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

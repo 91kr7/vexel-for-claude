@@ -191,6 +191,24 @@ test('Alt+R on the open ended session resumes it: the new session is open and th
   await expect(groupItems(page, 'Ended').filter({ has: byFolder(page, ended.folder) })).toHaveCount(0);
 });
 
+// plan-unified_ui/REQ-52
+test('"Resume session" in the open ended session resumes it, and the new session is open', async ({ page, request }) => {
+  const ended = await endedSession(request, 'resume-button');
+  await page.goto('/');
+  await entry(page, ended.folder).getByTitle(ended.folder, { exact: true }).click();
+  const actions = recordActions(page);
+
+  const response = resumeResponse(page);
+  await page.getByRole('main').getByRole('button', { name: 'Resume session', exact: true }).click();
+  const newId = await resumed(response);
+
+  expect(newId).not.toBe(ended.id);
+  expect(paths(actions)).toEqual([`/api/sessions/${ended.id}/resume`]);
+  await expect(terminal(page)).toContainText(`"--resume","${ended.claudeId}"`);
+  await expect(item(page, ended.folder), 'one entry for the conversation').toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('button', { name: 'Resume session', exact: true })).toHaveCount(0);
+});
+
 // plan-keyboard_shortcuts/REQ-18, plan-session_list_improvements/REQ-4 rule: the shortcut keeps the running-elsewhere warning of "Resume"
 test('Alt+R on an ended session whose conversation runs in a terminal shows the warning; "Cancel" resumes nothing', async ({ page, request }) => {
   const ended = await endedSession(request, 'resume-elsewhere');
