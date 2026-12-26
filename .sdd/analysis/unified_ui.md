@@ -28,6 +28,10 @@ Fix requested on 2026-12-26, after use of the installed application on an Androi
 
 > Nelle chat in alcune sessioni mi hai aggiunto un input text per scriverci dentro un messaggio a Claude. È un po' ridondante perché se io attualmente non ci clicco dentro, il messaggio viene scritto direttamente all'interno del terminale. Quindi cerca di migliorare almeno una cosa perché ad oggi non ha senso quell'input text messo così, perché appunto ci devo cliccare dentro io e non ha più senso. Se mi dimentico il testo va direttamente nel terminale e l'input è completamente bypassato.
 
+Added later to the same fix. "Esce" means "Esc".
+
+> Riprendi con il Plan ed aggiungi anche anche il tasto dei subagents deve finire all'interno del menu che compare cliccando i tre pallini! Inoltre nella barra dei tasti speciali "esce, Tab puoi metterci la combinazione ctrl+X+s? Serve per prioritizzare un messaggio in claude
+
 ## Reference
 
 [ui_restyle.md](ui_restyle.md) → the last general restyle of the client. Other analyses hold the behaviour that this request keeps or changes. They are cited where they apply.
@@ -42,7 +46,9 @@ Changes of the fix, on the phone only:
 - The bottom bar is attached to the screen edges, and no longer floats.
 - The installed application stays in portrait, and the zoom gesture has no effect.
 - Search, "Interrupt" and reload move from the header of an open session to its "⋯" menu.
+- "Subagents" moves from the strip above the keys to the same menu, and the strip goes.
 - Typed text goes to the "Message Claude" field, also after a tap on the terminal.
+- New: the key "Send now" in the key row.
 
 ## Summary
 
@@ -73,7 +79,8 @@ On 2026-12-26:
 | Latest text of Claude on idle cards | The content that each card shows today |
 | Steps and content of the New session and Resume windows | Today's steps and content, in the new look |
 | When the Git and Subagents buttons and panels show, close or exclude each other | Today's rules |
-| Number of running subagents on the button and on the phone's strip | "Subagents" with no number, as today |
+| Number of running subagents on the button | "Subagents" with no number, as today |
+| Strip of the subagents above the keys on the phone | A "Subagents" entry in the phone's "⋯" menu, with no number |
 | Number of changed files in the phone's "⋯" menu | The "Git changes" entry only |
 | Sections and fields of Settings | Today's, except the place of "Log out" on the phone |
 | When the reload action shows | Where it shows today, except in an open session on the phone: there it is in the "⋯" menu |
@@ -81,7 +88,7 @@ On 2026-12-26:
 | Search and "Interrupt" in the phone header | Entries of the phone's "⋯" menu |
 | No pencil on the cards | The pencil stays |
 | No clickable star on the project row | The star stays clickable |
-| No "Enter" key on the phone | "Enter" is in the key row |
+| No "Enter" and "Send now" keys on the phone | Both are in the key row |
 | Colours of the three window dots | Today's dots ([golden_gate_dots.md](golden_gate_dots.md)) |
 | Text, coloured lines, prompt and clickable answers inside the terminal | The real output of Claude Code |
 | Names, costs, percentages, times, shortcut keys | Real data |
@@ -146,7 +153,7 @@ Open session
 - "Interrupt" must be available in the same states as today.
 - The "⋯" menu must offer "Rename session", and "Terminate session" on a hosted session that has not ended.
 - "Terminate session" must follow today's confirmation rule, and must have today's result, on the desktop and on the phone.
-- On the phone, the "⋯" menu must also show the label, the folder path, "Git changes", the text size, the tokens and the cost.
+- On the phone, the "⋯" menu must also show the label, the folder path, "Git changes", "Subagents", the text size, the tokens and the cost.
 - An open ended session must show a "Resume session" button when its card offers "Resume" today. The button must do the same as that action.
 - The desktop footer must show the path, the context, the tokens, the cost and the text size.
 - An external session must keep its read-only conversation, its "open in another terminal" text and "Resume here", on the desktop and on the phone.
@@ -158,12 +165,13 @@ Git and Subagents
 - On the phone, each must open as a sheet.
 - Their buttons and panels must show, close and exclude each other by today's rules.
 - The Git view must keep the history graph, staged apart from unstaged, several repositories with their filter, and refresh.
-- The Subagents button must show as today, in the new look, with no number.
-- On the phone, the Subagents button must be the strip above the keys. It must read "Subagents" and open the list, with no number.
+- On the desktop, the Subagents button must show as today, in the new look, with no number.
+- On the phone, "Subagents" must be only an entry of the "⋯" menu, with no number, for every session that has the button today. It must open the same sheet, and no strip must show above the keys.
 - A click on a subagent must open its conversation, as today.
 
 Writing from the phone, in portrait
-- An open hosted session must show a key row with Esc, Tab, Enter, the four arrows and Ctrl+C.
+- An open hosted session must show a key row with Esc, Tab, Enter, "Send now", the four arrows and Ctrl+C.
+- "Send now" must make Claude Code send the queued messages at once, without waiting for the end of its work. Text still in the field is not sent.
 - While Claude asks for a permission, the row must start with the keys 1, 2 and 3. Each must send its number to the session.
 - Under the keys, a "Message Claude" field with a send button must send its text to the session as a message, slash commands included.
 - An empty message must send nothing.
@@ -206,7 +214,8 @@ Gatekeeper decisions:
 - The phone interface keeps today's condition: a width of at most 600px and touch as the main pointer. A narrow window on a PC keeps the PC interface.
 - Fix: the field is the one place to write on the phone interface. This replaces "typing directly in the terminal stays possible".
 - Fix: the rotation is refused only in the installed application, because a browser page cannot always refuse it.
-- Fix: search, "Interrupt" and reload move on the phone only. The PC header does not change.
+- Fix: search, "Interrupt", reload and "Subagents" move on the phone only. The PC header does not change.
+- Fix: the key for Ctrl+X Ctrl+S reads "Send now" and stands after "Enter", because the name says what it does.
 - Fix: the text size of the terminal stays adjustable from the "⋯" menu, so the zoom gesture is not needed.
 
 Analyst defaults:
@@ -221,6 +230,9 @@ What Android allows, for the fix:
 - **Rotation** → possible in the installed application, but the system treats it as a preference. A browser page may not be able to do it ([MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/orientation)).
 - **Zoom** → possible: Chrome on Android lets a page turn the gesture off, unless the user turned on "Force enable zoom" in the accessibility settings of Chrome ([QuirksMode, 2020](https://www.quirksmode.org/blog/archives/2020/12/userscalableno.html)).
 
+What Claude Code does on "Send now" (Ctrl+X Ctrl+S, [key bindings](https://code.claude.com/docs/en/keybindings.md)):
+- Work that can go to the background continues there, and Claude reads the messages at once. A response in progress is interrupted ([interactive mode](https://code.claude.com/docs/en/interactive-mode.md)).
+
 ## Risks
 
 - The change touches every screen at once. A function that the mock does not show can get lost.
@@ -230,6 +242,8 @@ What Android allows, for the fix:
 - Glass surfaces can make text hard to read over the terminal, mostly on the full-width sheets of the phone.
 - An application already installed can keep the old rotation and colour for some time. Chrome updates it only when it is closed, with the phone charging and on Wi-Fi ([web.dev](https://web.dev/articles/manifest-updates)). A new installation can be necessary.
 - "Interrupt" in the menu needs one more tap to stop Claude. Esc and Ctrl+C stay in the key row.
+- "Send now" needs Claude Code 2.1.275 or later. An older version does not know it. Before 2.1.281, it always interrupts the work of Claude.
+- "Send now" does not work if the user changed that shortcut in the key bindings of Claude Code.
 - In the browser, a rotation of the phone changes the interface. Text in the message field can get lost at that moment.
 - A permission request can have fewer or more than three answers, or arrive while the user writes a message.
 - The final check on the phone needs the human's real device.
@@ -240,7 +254,7 @@ In scope:
 - The look and the layout of the mock on every screen, for the desktop and the phone in portrait, in the three themes.
 - The new functions: message field, keys 1, 2, 3, Tab and Enter, session filters, "Favorites" filter on projects.
 - The "⋯" menus, and the side panel for Git and Subagents.
-- The fix on the phone: status bar colour, attached bottom bar, no rotation, no zoom gesture, shorter session header, one place to write.
+- The fix on the phone: status bar colour, attached bottom bar, no rotation, no zoom gesture, shorter session header, "Subagents" in the "⋯" menu, one place to write, the "Send now" key.
 - The update of the tests that these changes affect.
 
 Out of scope:

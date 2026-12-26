@@ -17,7 +17,7 @@ Requirements → `requirements.md`. Execution order: look-and-settings → navig
 | [git-and-subagents](batches/batch-git-and-subagents.md) | Git and Subagents | REQ-57, REQ-58, REQ-59, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65 | open-session, phone-writing | certified | The user reads the Git changes beside the terminal |
 | [session-list](batches/batch-session-list.md) | Session list | REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-27, REQ-28, REQ-30, REQ-31, REQ-32, REQ-33, REQ-34, REQ-35 | navigation, open-session | certified | The user finds the session that needs input and replies |
 | [projects-and-start](batches/batch-projects-and-start.md) | Projects, New session and Resume | REQ-6, REQ-18, REQ-19, REQ-37, REQ-38, REQ-39, REQ-40, REQ-41, REQ-42, REQ-43, REQ-44, REQ-77, REQ-78, REQ-79, REQ-80, REQ-81, REQ-87, REQ-88, REQ-89, REQ-90, REQ-91, REQ-92, REQ-93 | open-session, session-list | certified | The user starts a session from a project |
-| [phone-app](batches/batch-phone-app.md) | Fix of the phone application | REQ-13, REQ-16, REQ-17, REQ-46, REQ-94, REQ-95, REQ-96, REQ-97, REQ-98, REQ-99 | projects-and-start | implemented | The user stops Claude from the "⋯" menu |
+| [phone-app](batches/batch-phone-app.md) | Fix of the phone application | REQ-13, REQ-16, REQ-17, REQ-46, REQ-63, REQ-94, REQ-95, REQ-96, REQ-97, REQ-98, REQ-99, REQ-104 | projects-and-start | in progress | The user stops Claude from the "⋯" menu |
 | [one-place-to-write](batches/batch-one-place-to-write.md) | Fix of the writing from the phone | REQ-74, REQ-75, REQ-100, REQ-101, REQ-102, REQ-103 | phone-app | todo | The user taps the terminal and writes a message |
 
 ## Assumptions and decisions
@@ -41,7 +41,8 @@ For the fix of 2026-12-26:
 - **Two batches.** One for the phone application, one for the writing. The first one also settles the focus after "Interrupt" and after the search, which the second one needs.
 - **Certified batches.** Their files do not change. Where they contradict the new wording of a REQ, the fix batches hold.
 - **Server.** Batch phone-app changes the manifest and the login page. Batch one-place-to-write changes the sessions area. This completes the point "Server" above.
-- **Source read.** One search for the zoom rules and the viewport tag in `src`. No file was opened.
+- **Added after the trial on the phone.** "Subagents" in the "⋯" menu and the key "Send now" are INT-12 to INT-15 of batch phone-app. The phone strip named in the point "Subagents" above goes.
+- **Source read.** One search for the zoom rules and the viewport tag in `src`, and one for the uses of the strip in `src/web` and `e2e`. No file was opened.
 
 ## Risks
 
@@ -50,6 +51,7 @@ For the fix of 2026-12-26:
 - The final check of the phone interface needs the human's real phone.
 - Fix: a wrong detection of a panel sends the writing to the wrong place. Batch one-place-to-write tries the real Claude Code first.
 - Fix: the tests cannot prove the status bar colour, the rotation lock and the on-screen keyboard of a real Android phone.
+- Fix: "Send now" depends on the version of Claude Code and on its key bindings. The limits are in the risks of the spec.
 
 ## Departures
 
@@ -57,7 +59,7 @@ None.
 
 ## Coverage check
 
-- Every REQ in use closes in exactly one batch, except the six that the fix closes again (below). The table and the `closed_req` of each batch file carry the same list. REQ-29, REQ-36 and REQ-84 are not used.
+- Every REQ in use closes in exactly one batch, except the seven that the fix closes again (below). The table and the `closed_req` of each batch file carry the same list. REQ-29, REQ-36 and REQ-84 are not used.
 - Every REQ is served by at least one INT, in the `REQ` column of the batch that closes it.
 - Every INT serves at least one REQ. There is no INT without a REQ.
 - REQs completed across several batches:
@@ -75,6 +77,7 @@ None.
 |-----|------------------|-----------------|
 | REQ-13, REQ-17 | navigation | phone-app |
 | REQ-16, REQ-46 | open-session | phone-app |
+| REQ-63 | git-and-subagents | phone-app, INT-12 to INT-14 |
 | REQ-74, REQ-75 | phone-writing | one-place-to-write |
 
 - New REQs, and the INTs that serve them:
@@ -86,6 +89,7 @@ None.
 | REQ-96 | phone-app | INT-4, INT-5, INT-6 |
 | REQ-97 | phone-app | INT-2, INT-3, INT-7 |
 | REQ-98, REQ-99 | phone-app | INT-9, INT-10 |
+| REQ-104 | phone-app | INT-15 |
 | REQ-100 | one-place-to-write | INT-7, INT-8, INT-9 |
 | REQ-101 | one-place-to-write | INT-1, INT-2, INT-3, INT-5, INT-8, INT-9 |
 | REQ-102, REQ-103 | one-place-to-write | INT-9 |

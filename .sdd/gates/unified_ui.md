@@ -95,3 +95,8 @@
 | 2026-12-26 | fix | G3 coverage | pass | Two batches, phone-app and one-place-to-write; the colour of the status bar follows the view too; a tablet loses the zoom gesture as a phone does |
 | 2026-12-26 | phone-app | change outside the interventions | decided | `ActionMenu.tsx`: the menu closes completely before its action, or it takes the focus back from the search field; the PC result is the same |
 | 2026-12-26 | phone-app | G4 development | pass | Build green; screenshots of phone and PC seen; Chrome refuses the page's portrait lock outside full screen, so the manifest is what keeps portrait |
+| 2026-12-26 | phone-app | installation before the end of the tests | human decision | The human asked to try the application on the phone; the Test phase was stopped, its test files stay in the working tree, and it must start again |
+| 2026-12-26 | phone-app | trial on the phone | human decision | "Fighissimo!!!": the first changes are good |
+| 2026-12-26 | phone-app | two more points | human decision | "Subagents" goes into the "⋯" menu; the key row gets the key that sends the queued messages now |
+| 2026-12-26 | phone-app | sequence of the new key | decided | Ctrl+X then Ctrl+S, the default keys of `chat:sendNow`; source: Claude Code docs, interactive mode and keybindings (since 2.1.275). Label "Send now", after "Enter" |
+| 2026-12-26 | phone-app | G1, G2, G3 for the two added points | pass | REQ-63 changed, REQ-104 new, INT-12 to INT-15 |

@@ -16,7 +16,7 @@ status: validated
 - "Open panel" → a list or a panel of Claude Code on the screen of a session with no open request, for example `/resume`. The field cannot send there either.
 - "The installed app" → Vexel installed on the Android phone. "The status bar" → the Android bar with the clock, the notifications and the battery.
 - REQ-29, REQ-36 and REQ-84 are not used. They fell with the human decision on the behaviour.
-- **Fix of 2026-12-26** → it changes the wording of REQ-13, REQ-16, REQ-17, REQ-46, REQ-74 and REQ-75, and adds REQ-94 to REQ-103. It concerns the phone only.
+- **Fix of 2026-12-26** → it changes the wording of REQ-13, REQ-16, REQ-17, REQ-46, REQ-63, REQ-74 and REQ-75, and adds REQ-94 to REQ-104. It concerns the phone only.
 
 ## Feature: Themes and shared style
 
@@ -118,7 +118,7 @@ status: validated
 | REQ-60 | Git is offered only for a folder with a repository, as today, also when Git reports an error there. |
 | REQ-61 | The Git view keeps the history graph, the staged files apart from the unstaged ones, several repositories with their filter, the diffs and refresh. |
 | REQ-62 | The Subagents button shows for every session, as today, in the new look and with no number. |
-| REQ-63 | On the phone interface, the Subagents button is the strip above the keys, which reads "Subagents" and opens the list, with no number. |
+| REQ-63 | On the phone interface, the Subagents button is only an entry of the "⋯" menu, for every session, which reads "Subagents" and opens the list, with no number. |
 | REQ-64 | When the last subagent ends, an open Subagents view stays open, as today. |
 | REQ-65 | A click on a subagent opens its conversation, on both interfaces. |
 
@@ -141,6 +141,7 @@ status: validated
 | REQ-101 | When the open request or panel closes, typed text goes to the field again, with no action of the user. |
 | REQ-102 | A request or a panel that opens while the user writes in the field does not move the writing to the terminal. |
 | REQ-103 | The key row acts on the terminal whatever text is in the field, and leaves that text as it is. |
+| REQ-104 | The key row also has "Send now", after "Enter", which makes Claude Code send its queued messages at once. |
 
 ## Feature: New session and Resume windows
 
@@ -205,6 +206,7 @@ Human decisions of 2026-12-26:
 
 - **Behaviour.** If the mock changes the behaviour of a function that the app has, the change is ignored. It is there only because the mock was drawn from screenshots.
 - **Scope.** Only two groups of functions are new: writing from the phone (the "Message Claude" field and the keys 1, 2, 3, Tab and Enter), and the filters (sessions, and "Favorites" on projects). Everything else is graphics only.
+- **Added after the trial of the fix on the phone.** "Subagents" goes into the "⋯" menu (REQ-63), and the key row gets "Send now" (REQ-104), a new function.
 
 Gatekeeper decisions of 2026-12-26:
 
@@ -230,7 +232,7 @@ Planner defaults for the fix:
 - **Login page (REQ-94).** The rule holds there too, with the colour of that page.
 - **Zoom on a PC (REQ-97).** The trackpad zoom and Ctrl with + or - of a PC browser stay as they are (gatekeeper).
 - **Rotation (REQ-96).** Android treats the lock as a preference. If the system still turns the app, it shows the PC interface, as today.
-- **External session (REQ-46).** On the phone interface, "Read-only" stays in its header and "Resume here" at the bottom, as today. Its "⋯" menu gets reload only, because it has no search and no "Interrupt" today.
+- **External session (REQ-46).** On the phone interface, "Read-only" stays in its header and "Resume here" at the bottom, as today. Of the entries of the fix, its "⋯" menu gets only reload and "Subagents", because it has no search and no "Interrupt" today.
 - **Tap (REQ-100).** A swipe that scrolls the terminal is not a tap, so it opens no keyboard, as today.
 
 ## Constraints on the whole plan
