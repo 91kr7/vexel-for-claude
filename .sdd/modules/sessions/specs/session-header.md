@@ -12,7 +12,7 @@ type: UI component
 
 Props:
 - `session` → `{ folder, label, state, usage? }` of the open session. Optional.
-- `leadingActions`, `notice`, `actions` → the items of the right group, in this order. Each is optional but `actions`.
+- `leadingActions`, `notice`, `actions` → the items of the right group, in this order. Each is optional.
 - `menu` → the "More actions" button (SessionMenu), always the last item. Optional.
 - `line` → the text of the label chip. Optional; default the label.
 - `onBackToList()` → optional, given in the phone layout only. It shows "Back to the List".
@@ -32,8 +32,9 @@ Narrow header (its own width, not the width of the window):
 - at most 380 px → the state is a dot before the name, and the label chip does not show.
 
 Phone layout (PhoneLayout):
-- one row, 52 px high: "Back to the List" (`onBackToList()`), the state as a dot, the folder name, the context figure (ContextPill of SessionFigures), the right group. In the installed app the ReloadButton sits before `menu`. "Back to the List" shows also without `session`.
-- each button is 44 × 44 px. "Interrupt" is an icon with no frame. "Read-only" shows only its lock when the ReloadButton is there.
+- one row, 52 px high: "Back to the List" (`onBackToList()`), the state as a dot, the folder name, the context figure (ContextPill of SessionFigures), the right group. "Back to the List" shows also without `session`.
+- the right group is only `menu`, and `notice` for an external session. Search, "Interrupt" and "Reload" are in SessionMenu.
+- each button is 44 × 44 px.
 - the label chip does not show: SessionMenu holds it.
 
 ## Rules and invariants
@@ -49,7 +50,6 @@ Phone layout (PhoneLayout):
 
 - StateBadge, SessionFigures (`ContextPill`), Avatar (`folderNameOf`)
 - ThemeTokens, WebEntry, PhoneLayout (module app)
-- ReloadButton (module remote)
 
 ## Requirements served
 

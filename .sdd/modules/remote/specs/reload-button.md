@@ -6,7 +6,7 @@ type: UI component
 
 # ReloadButton
 
-**Purpose** → the reload control of the installed app, which has no browser bars.
+**Purpose** → the reload control of the installed app, which has no browser bars. It is in the TopBar. In an open session on a phone, SessionMenu has the same action.
 
 ## Contract
 

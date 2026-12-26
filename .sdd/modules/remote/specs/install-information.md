@@ -20,7 +20,8 @@ Manifest:
 - `start_url` → the application page. Without a login, RemoteGate sends it to `/login`.
 - `scope` → every page of Vexel, `/login` included, so the login and the logout stay inside the app.
 - `display` → `standalone`: no browser bars, and the Android bars stay visible.
-- `background_color` and `theme_color` → `#12151e`, the page background of Dark Blue.
+- `orientation` → `portrait`.
+- `background_color` and `theme_color` → `#0b1220`, the page background of Dark Blue, the first theme. The manifest is the same for everybody, so StatusBarColor (module app) replaces the colour in the page.
 - `icons` → the 192 and 512 px icons with the purpose `any`, and the maskable one with the purpose `maskable`.
 
 ## Rules and invariants
@@ -30,6 +31,11 @@ Manifest:
 - the start address, the scope and the icon addresses are relative, so any router port works.
 - there is no service worker.
 
+## Chrome on Android (checked on 2026-12-26)
+
+- Chrome looks for a new manifest at most once a day, when the app opens. Colours and orientation start an update of a WebAPK. The new version comes later, with the app closed, the phone charging and on Wi-Fi.
+- an app that Chrome installed as a plain shortcut, not as a WebAPK, keeps its first manifest until a new installation.
+
 ## Dependencies
 
 - AppIcons, RemoteGate
@@ -37,3 +43,4 @@ Manifest:
 ## Requirements served
 
 - `plan-android_install/REQ-1`, `plan-android_install/REQ-2`, `plan-android_install/REQ-3`, `plan-android_install/REQ-4`, `plan-android_install/REQ-6`, `plan-android_install/REQ-7`, `plan-android_install/REQ-17`, `plan-android_install/REQ-18`, `plan-android_install/REQ-19`
+- `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-96`

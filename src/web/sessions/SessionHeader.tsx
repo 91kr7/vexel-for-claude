@@ -1,6 +1,5 @@
 import { type ReactNode, useId, useState } from 'react';
 import { ArrowLeftIcon } from '../icons/Icons';
-import { ReloadButton } from '../remote/ReloadButton';
 import { folderNameOf } from './Avatar';
 import type { SessionSummary } from './live-session-store';
 import { ContextPill } from './SessionFigures';
@@ -35,11 +34,11 @@ function LabelChip({ text }: { text: string }) {
 
 interface SessionHeaderProps {
   session?: SessionHeaderSummary;
-  actions: ReactNode;
+  actions?: ReactNode;
   leadingActions?: ReactNode;
   notice?: ReactNode;
   line?: string;
-  /** The "⋯" button: the last one, after the reload button. */
+  /** The "⋯" button: the last one. */
   menu?: ReactNode;
   /** Given in the phone layout only. */
   onBackToList?: () => void;
@@ -72,7 +71,6 @@ export function SessionHeader({ session, actions, leadingActions, notice, line, 
         {leadingActions}
         {notice}
         {actions}
-        {phone && <ReloadButton className="icon-button" />}
         {menu}
       </div>
     </header>

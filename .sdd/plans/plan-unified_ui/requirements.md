@@ -13,7 +13,10 @@ status: validated
 - "Window" → New session, Resume, Settings, the name prompts and the confirmations. "Menu" → the plan usage and the two "⋯" menus. "Sheet" → the form that a window or a menu takes on the phone interface.
 - "Hosted" → a session that runs in Vexel. "External" → a session that runs in another terminal.
 - "Open request" → a permission request or a question of Claude that has no answer yet.
+- "Open panel" → a list or a panel of Claude Code on the screen of a session with no open request, for example `/resume`. The field cannot send there either.
+- "The installed app" → Vexel installed on the Android phone. "The status bar" → the Android bar with the clock, the notifications and the battery.
 - REQ-29, REQ-36 and REQ-84 are not used. They fell with the human decision on the behaviour.
+- **Fix of 2026-12-26** → it changes the wording of REQ-13, REQ-16, REQ-17, REQ-46, REQ-63, REQ-74 and REQ-75, and adds REQ-94 to REQ-104. It concerns the phone only.
 
 ## Feature: Themes and shared style
 
@@ -36,11 +39,15 @@ status: validated
 | REQ-10 | On the PC interface, the session list or the project list stands beside the open session. |
 | REQ-11 | A change between "Sessions" and "Projects" changes the list only, and the open session stays open. |
 | REQ-12 | The list stays resizable, and its default width is 316px. |
-| REQ-13 | On the phone interface, the navigation is a bar at the bottom with the same five entries and "+" in the middle. |
+| REQ-13 | On the phone interface, the navigation is a bar with the same five entries and "+" in the middle, attached to the left, right and bottom edges of the screen. |
 | REQ-14 | On the phone interface, the list and the open session are two views: a tap on a session opens it, and a back button returns to the list. |
 | REQ-15 | On the phone interface, the bottom bar does not show inside an open session. |
-| REQ-16 | The reload button shows where it shows today, in the installed app only, with the look of the mock. |
-| REQ-17 | A phone in landscape shows the PC interface. |
+| REQ-16 | Reload shows in the installed app only: as a button where it shows today, and in an open session on the phone interface only as an entry of the "⋯" menu that does the same. |
+| REQ-17 | In a browser page, a phone in landscape shows the PC interface. |
+| REQ-94 | In the installed app, the status bar has the colour of the top of the Vexel screen in each theme, with a readable clock and icons. |
+| REQ-95 | After a change of theme, the status bar takes the new colour, at the latest when the installed app opens again. |
+| REQ-96 | The installed app stays in portrait when the phone rotates. |
+| REQ-97 | On the phone, the zoom gesture does not enlarge the page, whatever the user touches, in the installed app and in a browser page, in portrait and in landscape. |
 
 ## Feature: Windows, menus and plan usage
 
@@ -87,7 +94,7 @@ status: validated
 | ID | Requirement |
 |----|-------------|
 | REQ-45 | On the PC interface, the header shows, in this order: name, state, label, Git, Subagents, search, "Interrupt", "⋯". |
-| REQ-46 | On the phone interface, the header shows, in this order: back, state dot, name, context percentage, search, "Interrupt", "⋯". |
+| REQ-46 | On the phone interface, the header shows, in this order: back, state dot, name, context percentage, "⋯". |
 | REQ-47 | "Interrupt" shows on a hosted session in every state except ended, as today. |
 | REQ-48 | The "⋯" menu has "Rename session" for every session, on both interfaces. |
 | REQ-49 | The "⋯" menu has "Terminate session" only on a hosted session that has not ended, and it asks for a confirmation only when Claude is working, as today. |
@@ -98,6 +105,8 @@ status: validated
 | REQ-54 | An external session keeps its read-only conversation, its "open in another terminal" text and "Resume here", on both interfaces. |
 | REQ-55 | The terminal search keeps the next, previous and count controls, on both interfaces. |
 | REQ-56 | The text size keeps its range of 8-32px, and its default is 13px. |
+| REQ-98 | On the phone interface, the "⋯" menu of a hosted session has "Search", which opens the search box with the focus in its field, as the button does today. |
+| REQ-99 | On the phone interface, the "⋯" menu has "Interrupt" in the states of REQ-47, and it interrupts Claude as the button does today. |
 
 ## Feature: Git and Subagents
 
@@ -109,7 +118,7 @@ status: validated
 | REQ-60 | Git is offered only for a folder with a repository, as today, also when Git reports an error there. |
 | REQ-61 | The Git view keeps the history graph, the staged files apart from the unstaged ones, several repositories with their filter, the diffs and refresh. |
 | REQ-62 | The Subagents button shows for every session, as today, in the new look and with no number. |
-| REQ-63 | On the phone interface, the Subagents button is the strip above the keys, which reads "Subagents" and opens the list, with no number. |
+| REQ-63 | On the phone interface, the Subagents button is only an entry of the "⋯" menu, for every session, which reads "Subagents" and opens the list, with no number. |
 | REQ-64 | When the last subagent ends, an open Subagents view stays open, as today. |
 | REQ-65 | A click on a subagent opens its conversation, on both interfaces. |
 
@@ -125,9 +134,14 @@ status: validated
 | REQ-71 | While a request is open, a message from the field never answers it: nothing goes to the session, the text stays in the field, and the client says why. Once the request has an answer, given in any way and on any device, the field sends again. |
 | REQ-72 | After the key 3 has refused a permission, the next message from the field reaches Claude. |
 | REQ-73 | A message that could not be sent stays in the field. |
-| REQ-74 | A rotation of the phone, or a return to the list, does not lose the text in the field, and the text never goes to another session. |
-| REQ-75 | On the phone interface, typing directly in the terminal stays possible. |
+| REQ-74 | A rotation of the phone in a browser page, or a return to the list, does not lose the text in the field, and the text never goes to another session. |
+| REQ-75 | On the phone interface, while a request or a panel is open, a tap on the terminal lets the user type in the terminal. |
 | REQ-76 | The key row and the field do not show on the PC interface, nor on an ended or external session. |
+| REQ-100 | On the phone interface, with no open request and no open panel, a tap on the terminal of a session that has the field starts the writing in the field, and no typed text goes to the terminal. |
+| REQ-101 | When the open request or panel closes, typed text goes to the field again, with no action of the user. |
+| REQ-102 | A request or a panel that opens while the user writes in the field does not move the writing to the terminal. |
+| REQ-103 | The key row acts on the terminal whatever text is in the field, and leaves that text as it is. |
+| REQ-104 | The key row also has "Send now", after "Enter", which makes Claude Code send its queued messages at once. |
 
 ## Feature: New session and Resume windows
 
@@ -176,12 +190,23 @@ status: validated
 | Reload | It shows in the installed app only: in the top bar, and in the header of an open session on the phone interface. |
 | "N need input" pill | It shows the count and has no action. |
 
+Before the fix, with the seven batches done:
+
+| Point | Today |
+|-------|-------|
+| Status bar | The manifest gives one fixed colour, the page background of Dark Blue, in every theme. |
+| Zoom | A double tap does not zoom. Two fingers do, also on the terminal. |
+| Focus after an action | "Interrupt" and the close of the search box give the focus to the terminal. |
+| Open request | The server sends it to the page with the session. |
+| Open panel | Only the server knows it, and it says so only when it refuses a message. REQ-75 and REQ-101 need it in the page. |
+
 ## Assumptions
 
 Human decisions of 2026-12-26:
 
 - **Behaviour.** If the mock changes the behaviour of a function that the app has, the change is ignored. It is there only because the mock was drawn from screenshots.
 - **Scope.** Only two groups of functions are new: writing from the phone (the "Message Claude" field and the keys 1, 2, 3, Tab and Enter), and the filters (sessions, and "Favorites" on projects). Everything else is graphics only.
+- **Added after the trial of the fix on the phone.** "Subagents" goes into the "⋯" menu (REQ-63), and the key row gets "Send now" (REQ-104), a new function.
 
 Gatekeeper decisions of 2026-12-26:
 
@@ -191,7 +216,7 @@ Gatekeeper decisions of 2026-12-26:
 
 Planner defaults:
 
-- **Reload inside an open session.** In the installed app it stays in the phone header, before "⋯", although REQ-46 does not list it. Reason: REQ-16.
+- **Reload inside an open session.** Replaced by the fix: it was in the phone header, and it is now in the "⋯" menu (REQ-16).
 - **Click outside.** It closes a "⋯" menu. It does not close a window or the plan usage view, as today.
 - **Rename from the "⋯" menu (REQ-48).** On the PC interface it opens the name editor in the card, as the shortcut does today. When the card is not on screen, for example on the phone, a small window holds the same field with the same rules. Reason: without the card there is no other place for the field.
 - **"N need input" pill at the head of the list.** It goes. Reason: it has no action, and the count of the "Needs input" filter gives the same number.
@@ -200,6 +225,16 @@ Planner defaults:
 - **Search and text size.** They stay on hosted sessions only, as today.
 - **Touch areas (REQ-89).** Where the mock draws a lower button, such as the filters at 36px, the drawing stays and the touch area grows to 44px.
 
+Planner defaults for the fix:
+
+- **Focus after "Interrupt" and after the search (REQ-98, REQ-99).** On the phone interface it no longer goes to the terminal. Reason: REQ-100.
+- **Status bar under a window (REQ-94).** It keeps the colour of the theme while the dark layer is over the page.
+- **Login page (REQ-94).** The rule holds there too, with the colour of that page.
+- **Zoom on a PC (REQ-97).** The trackpad zoom and Ctrl with + or - of a PC browser stay as they are (gatekeeper).
+- **Rotation (REQ-96).** Android treats the lock as a preference. If the system still turns the app, it shows the PC interface, as today.
+- **External session (REQ-46).** On the phone interface, "Read-only" stays in its header and "Resume here" at the bottom, as today. Of the entries of the fix, its "⋯" menu gets only reload and "Subagents", because it has no search and no "Interrupt" today.
+- **Tap (REQ-100).** A swipe that scrolls the terminal is not a tap, so it opens no keyboard, as today.
+
 ## Constraints on the whole plan
 
 These are not REQs. They apply to every REQ above.
@@ -207,7 +242,8 @@ These are not REQs. They apply to every REQ above.
 - A function that Vexel has today and the mock does not show stays, in the new style.
 - The values saved by the user stay: list width, text size, theme and look. New defaults apply only without a saved value.
 - The keyboard shortcuts keep their keys. The session filter is not saved.
-- The server changes only for the writing from the phone.
+- The server changes only for the writing from the phone and, with the fix, for the installation information and the login page.
+- The fix does not change the PC interface on a PC.
 - The interface works in the browser and in the desktop app, on macOS, Ubuntu and WSL.
 - Every new text is in English.
 - The final check on the phone needs the human's real device.

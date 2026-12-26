@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { AnswerList } from './answer-list.js';
+import { sendHoldOf } from './send-hold.js';
 import type { SessionFavoriteStore } from './session-favorite-store.js';
 import type { SessionNameStore } from './session-name-store.js';
 import { type WaitingDetail, waitingDetailOf } from './waiting-detail.js';
@@ -22,6 +23,8 @@ export interface SessionSummary {
   lastActivity: string;
   waitingTool?: string;
   openRequest?: OpenRequest;
+  /** The screen shows a list or a panel, and no request is open. */
+  openPanel?: true;
   resumable?: true;
   favorite?: true;
 }
@@ -32,6 +35,9 @@ export interface TrackedSession {
   onExit(listener: () => void): unknown;
   /** The list of answers on its screen. Without this method a request closes at the first sign of an answer. */
   answerList?(): AnswerList | undefined;
+  /** Without these two methods no panel is known. */
+  showsAnswerList?(): boolean;
+  onScreenChange?(listener: () => void): unknown;
   readonly resumedFrom?: { sessionId: string; firstUserMessage?: string | null } | undefined;
 }
 
@@ -55,6 +61,7 @@ export type ChangeCause =
   | { type: 'hook'; hookEventName: string }
   | { type: 'input' }
   | { type: 'request' }
+  | { type: 'panel' }
   | { type: 'exit' }
   | { type: 'name' }
   | { type: 'favorite' };
@@ -82,6 +89,8 @@ interface Entry {
   lastPreToolUseDetail?: WaitingDetail | undefined;
   waitingDetail?: WaitingDetail | undefined;
   answerList: (() => AnswerList | undefined) | undefined;
+  showsAnswerList: () => boolean;
+  panelEnd?: NodeJS.Timeout | undefined;
   lists: number;
   /** Text of the list that the open request shows, once read. */
   listText?: string | undefined;
@@ -169,6 +178,7 @@ export class SessionStateTracker {
       labelFromPrompt: resumedLabel !== '',
       claudeSessionId: session.resumedFrom?.sessionId,
       answerList: session.answerList && (() => session.answerList?.()),
+      showsAnswerList: () => session.showsAnswerList?.() === true,
       lists: 0,
       listGone: false,
       answered: false,
@@ -178,8 +188,10 @@ export class SessionStateTracker {
     this.#refreshFavorite(entry);
     this.#entries.set(session.id, entry);
     this.#notify(entry.summary, { type: 'track' });
+    session.onScreenChange?.(() => this.lookAtScreen(session.id));
     session.onExit(() => {
       this.#closeRequest(entry);
+      this.#closePanel(entry);
       this.#update(session.id, { state: 'ended', lastActivity: this.#now().toISOString() }, { type: 'exit' });
     });
   }
@@ -243,6 +255,25 @@ export class SessionStateTracker {
     const { openRequest } = entry.summary;
     if (openRequest?.kind !== 'permission' || openRequest.list !== list || entry.listGone) return false;
     return option >= 1 && option <= (openRequest.options.length || DEFAULT_OPTIONS);
+  }
+
+  /** Brings the open panel up to date with the screen. */
+  lookAtScreen(sessionId: string): void {
+    const entry = this.#entries.get(sessionId);
+    if (!entry || entry.summary.state === 'ended') return;
+    if (this.#hasPanel(entry)) {
+      this.#keepPanel(entry);
+      if (entry.summary.openPanel) return;
+      entry.summary = { ...entry.summary, openPanel: true };
+      this.#notify(entry.summary, { type: 'panel' });
+    } else if (entry.summary.openPanel) {
+      // A second look: a screen that is being drawn again can miss its panel for a moment.
+      entry.panelEnd ??= setTimeout(() => {
+        this.#keepPanel(entry);
+        if (this.#hasPanel(entry) || !this.#closePanel(entry)) return;
+        this.#notify(entry.summary, { type: 'panel' });
+      }, SCREEN_CHECK_MS).unref();
+    }
   }
 
   get(sessionId: string): SessionSummary | undefined {
@@ -338,6 +369,7 @@ export class SessionStateTracker {
     entry.listText = undefined;
     entry.listGone = false;
     entry.lists += 1;
+    this.#closePanel(entry);
     entry.summary = { ...entry.summary, openRequest: { kind, list: entry.lists, options: [] } };
     this.#readList(entry);
     this.#startScreenChecks(entry);
@@ -366,6 +398,23 @@ export class SessionStateTracker {
     entry.requestClosed = true;
     const { openRequest: _closed, ...rest } = entry.summary;
     entry.summary = rest;
+  }
+
+  #hasPanel(entry: Entry): boolean {
+    return sendHoldOf({ openRequest: entry.summary.openRequest, showsAnswerList: entry.showsAnswerList }) === 'panel';
+  }
+
+  #keepPanel(entry: Entry): void {
+    clearTimeout(entry.panelEnd);
+    entry.panelEnd = undefined;
+  }
+
+  #closePanel(entry: Entry): boolean {
+    this.#keepPanel(entry);
+    if (!entry.summary.openPanel) return false;
+    const { openPanel: _closed, ...rest } = entry.summary;
+    entry.summary = rest;
+    return true;
   }
 
   /** The list of answers leaves the screen a moment after the answer. It stays for a second request or question. */

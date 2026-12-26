@@ -1,5 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { FastifyInstance } from 'fastify';
+import { type SendHold, sendHoldOf } from './send-hold.js';
 import type { Session, SessionRegistry } from './session-registry.js';
 import type { SessionStateTracker } from './session-state-tracker.js';
 
@@ -9,11 +10,13 @@ const ENTER = '\r';
 
 export interface MessageDependencies {
   registry: Pick<SessionRegistry, 'get'>;
-  tracker: Pick<SessionStateTracker, 'get' | 'applyUserInput'>;
+  tracker: Pick<SessionStateTracker, 'get' | 'applyUserInput' | 'lookAtScreen'>;
 }
 
-type Hold = 'request_open' | 'panel_open';
-type Outcome = { sent: true } | { sent: false; error: Hold | 'session_ended'; pasted?: true };
+const REFUSALS = { request: 'request_open', panel: 'panel_open' } as const satisfies Record<SendHold, string>;
+
+type Refusal = (typeof REFUSALS)[SendHold];
+type Outcome = { sent: true } | { sent: false; error: Refusal | 'session_ended'; pasted?: true };
 
 // Shared by the routes of the local and of the remote listener.
 const lastMessages = new WeakMap<Session, Promise<unknown>>();
@@ -24,21 +27,24 @@ function cleanText(text: string): string {
 }
 
 export function registerMessageRoute(app: FastifyInstance, { registry, tracker }: MessageDependencies): void {
-  const holdOf = async (session: Session): Promise<Hold | undefined> => {
+  const refusalOf = async (session: Session): Promise<Refusal | undefined> => {
     await session.outputRead();
-    if (tracker.get(session.id)?.openRequest !== undefined) return 'request_open';
-    return session.showsAnswerList() ? 'panel_open' : undefined;
+    const openRequest = tracker.get(session.id)?.openRequest;
+    const hold = sendHoldOf({ openRequest, showsAnswerList: () => session.showsAnswerList() });
+    if (hold === undefined) return undefined;
+    tracker.lookAtScreen(session.id);
+    return REFUSALS[hold];
   };
 
   const send = async (session: Session, text: string): Promise<Outcome> => {
-    const hold = await holdOf(session);
+    const refusal = await refusalOf(session);
     if (session.exited) return { sent: false, error: 'session_ended' };
-    if (hold) return { sent: false, error: hold };
+    if (refusal) return { sent: false, error: refusal };
     session.paste(text);
     await wait(ENTER_DELAY_MS);
-    const holdAfterPaste = await holdOf(session);
+    const refusalAfterPaste = await refusalOf(session);
     if (session.exited) return { sent: false, error: 'session_ended' };
-    if (holdAfterPaste) return { sent: false, error: holdAfterPaste, pasted: true };
+    if (refusalAfterPaste) return { sent: false, error: refusalAfterPaste, pasted: true };
     session.write(ENTER);
     tracker.applyUserInput(session.id, ENTER);
     return { sent: true };

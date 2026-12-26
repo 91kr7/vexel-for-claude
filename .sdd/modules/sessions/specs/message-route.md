@@ -23,6 +23,8 @@ type: REST endpoint
 
 ## Rules and invariants
 
+- sendHoldOf decides the refusal: `request` gives `request_open`, `panel` gives `panel_open`.
+- After a refusal the tracker looks at the screen (`lookAtScreen`), so a panel that the pages do not know reaches them.
 - The tracker's open request and the screen (showsAnswerList) are both read twice: before the paste, and right before Enter. Enter follows the paste after 300 ms.
 - The screen is read after all the output received so far. It covers a request whose hook event has not arrived: the list shows up to 60 ms before that event.
 - Two messages for one session go out one after the other, never mixed.
@@ -41,8 +43,8 @@ Version 2.1.358, 2026-12-26. Each message arrived once and whole:
 
 ## Dependencies
 
-- SessionRegistry, SessionStateTracker, showsAnswerList
+- SessionRegistry, SessionStateTracker, sendHoldOf
 
 ## Requirements served
 
-- `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-70`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-72`, `plan-unified_ui/REQ-73`
+- `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-70`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-72`, `plan-unified_ui/REQ-73`, `plan-unified_ui/REQ-75`

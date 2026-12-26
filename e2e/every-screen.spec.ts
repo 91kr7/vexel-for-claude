@@ -150,7 +150,8 @@ async function everyScreen(page: Page, phone: boolean, visit: Visit): Promise<vo
   await at('Git Explorer', git);
   await button(git, 'Close Git Explorer').click();
   await expect(git).toHaveCount(0);
-  await button(currentView(page), 'Subagents').click();
+  if (phone) await chooseInSessionMenu(page, 'Subagents');
+  else await button(currentView(page), 'Subagents').click();
   const subagents = currentView(page).locator('section[aria-label="Subagents"]');
   await at('Subagents', subagents);
   await button(subagents, 'Close Subagents').click();
@@ -319,7 +320,8 @@ for (const [device, use] of [
         const effects = await played();
         if (reduced) moving.push(...effects.map((effect) => `${step}: ${effect}`));
         else if (/menu|prompt|New session|^Resume$|Appearance|Plan Usage|confirmation/.test(step) && effects.length === 0) quiet.push(step);
-        if (step === 'session' && reduced) {
+        // The cursor blinks only with the focus in the terminal: on the phone a tap gives the focus to the message field.
+        if (step === 'session' && reduced && !phone) {
           await currentView(page).getByRole('region', { name: /^Terminal/ }).click();
           await expect
             .poll(() => terminal(page).locator('.xterm-cursor').evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) > 0 && getComputedStyle(el).animationName !== 'none'), { message: 'the cursor blinks' })

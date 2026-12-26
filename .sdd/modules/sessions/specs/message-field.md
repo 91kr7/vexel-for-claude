@@ -12,8 +12,9 @@ type: UI component
 
 Props:
 - `sessionId` → the session that gets the message.
-- `openRequest` → what Claude waits for, or `undefined`.
+- `held` → Claude waits for an answer or shows a panel (WritingPlace `isHeld`).
 - `onSent()` → called after each sent message.
+- `focusRef` → optional. Gets `{ focus() }`: puts the focus in the field, with the cursor at the end of its text.
 
 Shows:
 - a one-line field "Message Claude", 46 px high with round ends, and a round "Send" button of 46 px with an up arrow.
@@ -25,7 +26,7 @@ Actions:
 - while the message is being sent → the field takes no text and a second send does nothing.
 - a tap on "Send" does not move the focus, so the on-screen keyboard stays as it is.
 - typing → removes the problem.
-- the open request ends → a `held` problem goes. The text stays, and nothing is sent by itself.
+- the hold ends → a `held` problem goes. The text stays, and nothing is sent by itself.
 
 ## Rules and invariants
 
@@ -38,4 +39,4 @@ Actions:
 
 ## Requirements served
 
-- `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-70`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-73`, `plan-unified_ui/REQ-74`, `plan-unified_ui/REQ-87` to `plan-unified_ui/REQ-89`
+- `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-70`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-73`, `plan-unified_ui/REQ-74`, `plan-unified_ui/REQ-100`, `plan-unified_ui/REQ-101`, `plan-unified_ui/REQ-87` to `plan-unified_ui/REQ-89`

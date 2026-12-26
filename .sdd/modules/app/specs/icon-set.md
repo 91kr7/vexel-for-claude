@@ -39,7 +39,7 @@ Components and where the client uses them today:
 - `GitBranchIcon` → the GitExplorerButton, "Git changes" of the SessionMenu
 - `RotateCwIcon` (Lucide "rotate-cw", path of `.sdd/mockups/unified_ui/mock.html`) → the ReloadButton (module remote)
 - `RefreshCwIcon` → "Refresh" in the GitExplorerPanel (module git)
-- `NetworkIcon` (path of `.sdd/mockups/unified_ui/mock.html`) → the TurnPanelButton and the SubagentsStrip (module activity)
+- `NetworkIcon` (path of `.sdd/mockups/unified_ui/mock.html`) → the TurnPanelButton (module activity) and the SessionMenu (module sessions)
 - `EllipsisIcon` (path of the same mock) → "More actions" of the SessionMenu, "Actions for <project>" of the ProjectMenu
 - `StopIcon` (a filled square, same mock) → "Interrupt" of the SessionView and "Terminate session" of the SessionMenu
 - `PencilIcon` → "Rename" of a list entry, "Change Keys" of a ShortcutsSection row

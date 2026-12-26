@@ -36,7 +36,7 @@ beforeEach(() => {
   Object.defineProperty(root, 'clientHeight', { configurable: true, value: PAGE_HEIGHT });
   meta = document.createElement('meta');
   meta.name = 'viewport';
-  meta.content = 'width=device-width, initial-scale=1.0';
+  meta.content = 'width=device-width, initial-scale=1.0, user-scalable=no';
   document.head.append(meta);
 });
 
@@ -92,11 +92,12 @@ describe('VisibleHeight', () => {
     expect(keyboard()).toBe(false);
   });
 
-  // VisibleHeight: the viewport meta, and the clean up
+  // VisibleHeight: the viewport meta, and the clean up; plan-unified_ui/REQ-97: the refusal of the zoom stays
   it('sets viewport-fit=cover while active, and leaves nothing on the page after', () => {
     const first = meta.content;
     mount(<Page active />);
     expect(meta.content).toContain('viewport-fit=cover');
+    expect(meta.content).toContain('user-scalable=no');
     viewport.change({ height: 400 });
     rerenderLast(<Page active={false} />);
     expect(meta.content).toBe(first);

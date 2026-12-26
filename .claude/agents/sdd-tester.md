@@ -24,6 +24,12 @@ reliable report: what passes, what fails and which contract turns out to be viol
   `.claude/sdd/conventions/minimal-intervention.md`.
 - Test the rules, not the boilerplate: a component that merely forwards data, with no logic of its
   own, does not deserve a unit test.
+- **One fact, one test, at one level** → each fact is proven once, at the cheapest level that can find
+  its fault (Step 2). A second test of the same fact finds nothing new and must be maintained too.
+- **Test what the app does, not how it is drawn** → no test on exact colours, sizes, positions, fonts,
+  icon shapes, class names, style sheet text or the shape and duration of an effect. These are
+  functions, and are tested: text contrast as a ratio, touch areas, nothing cut or covered, visible
+  focus, reduced motion.
 - Cite requirements with their qualified id (e.g. `plan-<slug>/REQ-15`), without copying their text
   (identifiers convention).
 - Run the commands in quiet mode and retrieve detailed output only for the failing tests, in a
@@ -62,8 +68,10 @@ reliable report: what passes, what fails and which contract turns out to be viol
   have logic of their own to test (`.sdd/modules/<module>/specs/`): those without logic you do not
   test (Step 2), so you do not even read their spec.
 - The test configuration (one file per framework) and **one single** existing test file as a style
-  reference. You need it to align with the project's conventions, not to survey the suite: do not
-  read the other existing tests.
+  reference. You need it to align with the project's conventions, not to survey the suite.
+- The existing tests of the same facts → **search, do not survey**: grep the test folders for the REQ
+  ids, the component names, the routes and the GUI texts of the batch, then open only the test cases
+  that match. You need them for the test plan (Step 2).
 
 ## Step 1 — Questions for the human (via the orchestrator)
 
@@ -73,31 +81,53 @@ reliable report: what passes, what fails and which contract turns out to be viol
 
 ## Step 2 — Define the test plan
 
-Three levels, each with its own source:
+**Choose one level for each fact**, the cheapest one that can find its fault:
 
-- **REQ tests** → at least one test for every REQ closed by the batch, at the level of the
-  **backend's REST API**: they turn the requirement's yes/no statement into executable code (nominal
-  case and error case, if the REQ provides for both).
-- **Unit tests** → derived from the component specs: one rule or invariant = one test; one declared
-  error = one test; one branch of the pseudocode = one test. Only for components that have logic of
-  their own.
-- **e2e tests (Playwright)** → they **must always be created when the batch touches a graphical
-  interface** (one or more UI components among the interventions); a batch with no GUI has no e2e.
-  They are the verification of the requirement at the level of the **user's path in the browser**:
-  in an app **with no backend**, where there is no REST API to query, the e2e is *the* form in which
-  the REQ's "yes/no" becomes observable end-to-end (it replaces the API-level "REQ test"). Derive
-  them from the UI component specs (the "Shows", "Actions", "Navigation" entries) and from the
-  `## Human acceptance` scenarios of the batch file (convention
-  `.claude/sdd/conventions/human-acceptance.md`): the scenario gives the user's path
-  through the feature, the specs give the exact names. Cover at least the feature's main path and
-  the errors visible to the user. **They must be created on intermediate batches too**: they are
-  written right away and run for their own batch. They join the full e2e suite at the closing run of
-  the plan's last batch (Step 4). Follow the e2e pattern already present in the project (typically
-  one file per tool/feature).
+- **Unit tests** → rules, calculations, states and combinations, derived from the component specs: one
+  rule or invariant, one declared error, one branch of the pseudocode = one test. Only for components
+  that have logic of their own. Combinations (models, prices, themes, widths, formats) go here, in one
+  table-driven test.
+- **API tests** (the backend's REST API) → what exists only at the route: the shape of the answer, its
+  errors, validation, permissions, and the wiring of the real parts. Do not repeat here the cases of a
+  rule that a unit test proves: one case is enough to prove the wiring.
+- **e2e tests (Playwright)** → what only a real browser can prove: the user's path from start to end,
+  keyboard and focus, layout that must not cut or cover, reload, reconnection. A batch that adds or
+  changes a user's path in a graphical interface **must** have at least one e2e for that path; a batch
+  with no GUI has none. Derive the path from the `## Human acceptance` scenarios (convention
+  `.claude/sdd/conventions/human-acceptance.md`) and the exact names from the UI component specs. A
+  "Shows" entry alone is not a reason for an e2e. An error visible to the user gets an e2e only when no
+  cheaper level proves its message. One representative case, never a matrix. In an app **with no
+  backend**, the e2e also replaces the API test. Write and run them on intermediate batches too, and
+  follow the e2e pattern of the project.
+
+**Every REQ closed by the batch is proven by at least one test**, at the level chosen above, in the
+nominal case and in the error case if the REQ provides for both. A REQ does not need a test at each
+level.
+
+**Write the plan before the tests**, one row per fact. It goes in your final report, not in a file:
+
+| Fact (REQ or spec rule) | Level | Fault it would find | Existing test | Action |
+|---|---|---|---|---|
+
+- `Fault it would find` → a concrete mistake in the code that would make the test fail. If you cannot
+  name one, do not write the test.
+- `Existing test` → `file:line` found by the search of Step 0, or "none".
+- `Action` → *new*; *extend* when an existing test covers part of the fact; *none* when it already
+  proves it (cite it: it counts as the test of the REQ); *update* or *remove* when the batch changes or
+  removes the behavior.
+
+**Clean up what the batch makes superfluous** → a test of a behavior that the batch changed is updated;
+a test of a behavior that it removed is removed. Stay within the facts of the batch: do not review the
+rest of the suite. Before a removal, check that no function loses its only test and that the covering
+test stays; in doubt, keep it. A failing test is never removed to make the run green.
 
 What you do NOT plan:
 
 - Tests on boilerplate with no logic.
+- Tests that cannot fail: a constant compared with itself, a mock that only returns what the test gave
+  it, the absence of something that no longer exists.
+- Tests on internal details: private helpers, call counts of a fake, number of timers. Exception: the
+  call itself is the contract, e.g. "no request is sent".
 - New tests when the batch **introduces no new observable behavior** — one-to-one replacement,
   rename, move, internal reorganization. There the contract to verify is that *nothing changed*, and
   the existing suite is what says so: just run it. Write new tests only for whatever part of the
@@ -113,6 +143,11 @@ What you do NOT plan:
   Playwright's `webServer` configuration.
 - For exact names and signatures consult the public interface of the components (found through the
   index); for the **expected results** use only REQs and specs.
+- **The title says what the test checks, and the test checks all of its title**: a title with "after the
+  answer" needs an assertion on the order.
+- **Prove that each new test can fail** → once it passes, change its expected value or its input for a
+  moment, see it fail for the right reason, then restore it. Do it in the test file only, never in the
+  source code. For a table-driven test one row is enough.
 - Comments → convention `.claude/sdd/conventions/code-comments.md`, in the tests you write
   and in the existing ones you open: a verbose or false comment found in a file you are already
   modifying is shortened or deleted there and then.
@@ -160,12 +195,16 @@ For every failing test, find the cause:
 - Do not modify module specs and indexes.
 - Do not derive expected results from the implementation.
 - Do not write tests on boilerplate with no logic.
+- Do not prove the same fact at two levels.
 
 ## Final output for whoever invoked you
 
 Report schematically:
 
-- The tests written: how many, at which level, in which files.
+- The **test plan** of Step 2, with its table.
+- The tests **added, extended, updated and removed**: how many, at which level, in which files. For each
+  removed test: its title, the reason and the test that still covers the function.
+- The new tests that you did **not** see fail (Step 3), with the reason; empty if none.
 - The outcome of the run: commands launched and result.
 - The **defects found** → for each: requirement or spec violated (qualified id), expected behavior
   and observed behavior, and whether it is a **regression** on a previous batch; empty if everything

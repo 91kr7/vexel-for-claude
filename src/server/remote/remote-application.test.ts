@@ -898,7 +898,7 @@ describe('the answers', { timeout: 60_000 }, () => {
 });
 
 describe('InstallInformation', { timeout: 120_000 }, () => {
-  // plan-android_install/REQ-2, REQ-3, REQ-4, REQ-18: decisions "Manifest", "Names", "Start address", "Colours"
+  // plan-android_install/REQ-2, REQ-3, REQ-4, REQ-18: decisions "Manifest", "Names", "Start address"; plan-unified_ui/REQ-96: portrait
   it('gives the manifest with no login', async () => {
     await open();
     const answer = await ask('GET', '/manifest.webmanifest');
@@ -908,8 +908,7 @@ describe('InstallInformation', { timeout: 120_000 }, () => {
       name: 'Vexel for Claude',
       short_name: 'Vexel',
       display: 'standalone',
-      background_color: '#12151e',
-      theme_color: '#12151e',
+      orientation: 'portrait',
     });
     const icons = manifest.icons.map(({ src, ...icon }) => ({ ...icon, path: new URL(src, 'https://a.example:9443/manifest.webmanifest').pathname }));
     expect(icons).toEqual([

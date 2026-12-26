@@ -1,24 +1,33 @@
-import { type FormEvent, useEffect, useRef } from 'react';
+import { type FormEvent, type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ArrowUpIcon, CircleAlertIcon } from '../icons/Icons';
-import type { OpenRequest } from './live-session-store';
 import { pageMessageDraftStore, useMessageDraft } from './message-draft-store';
 
 interface MessageFieldProps {
   sessionId: string;
-  openRequest: OpenRequest | undefined;
+  /** Claude waits for an answer, or shows a panel. */
+  held: boolean;
   onSent: () => void;
+  focusRef?: Ref<{ focus(): void }>;
 }
 
-export function MessageField({ sessionId, openRequest, onSent }: MessageFieldProps) {
+export function MessageField({ sessionId, held, onSent, focusRef }: MessageFieldProps) {
   const store = pageMessageDraftStore();
   const { text, sending, problem } = useMessageDraft(sessionId, store);
-  const waited = useRef(openRequest !== undefined);
+  const wasHeld = useRef(held);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const focus = () => {
+    const input = inputRef.current;
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+  };
+  useImperativeHandle(focusRef, () => ({ focus }), []);
 
   useEffect(() => {
-    if (waited.current && openRequest === undefined) store.release(sessionId);
-    waited.current = openRequest !== undefined;
-  }, [openRequest, sessionId, store]);
+    if (wasHeld.current && !held) store.release(sessionId);
+    wasHeld.current = held;
+  }, [held, sessionId, store]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -36,6 +45,7 @@ export function MessageField({ sessionId, openRequest, onSent }: MessageFieldPro
       )}
       <div className="message-row">
         <input
+          ref={inputRef}
           type="text"
           className="message-input"
           aria-label="Message Claude"

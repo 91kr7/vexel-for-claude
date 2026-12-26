@@ -14,7 +14,7 @@ type: REST endpoint (WebSocket)
 - `registerSessionEventsRoute(app, tracker, external?, runningTools?, usageMonitor?)` → `usageMonitor` is the UsageMonitor. Without it, no frame has `usage`.
 - `registerSessionEventsRoute(app, tracker, external?, runningTools?, usageMonitor?, activityMonitor?)` → `activityMonitor` is the ActivityMonitor. Without it, no frame has `liveActivity`.
 - `GET /api/sessions/events` → WebSocket.
-  - server → client: one JSON text frame per SessionStateTracker change: `{ "type": "session", "session": <SessionSummary> }`. A new session is a change too, and so is an open request that opens, closes or shows another list.
+  - server → client: one JSON text frame per SessionStateTracker change: `{ "type": "session", "session": <SessionSummary> }`. A new session is a change too, and so is an open request that opens, closes or shows another list, and an open panel that appears or goes.
   - server → client: one JSON text frame per SessionStateTracker removal (`dismiss`): `{ "type": "session-removed", "id" }`.
   - server → client: one JSON text frame per ExternalSessionScanner change: `{ "type": "session", "session": <ExternalSessionSummary> }` for an addition or a change, `{ "type": "session-removed", "id" }` for a removal.
   - each `session` frame carries `runningTool` in its session when RunningToolMonitor `get(id)` gives one at send time.
@@ -40,7 +40,7 @@ type: REST endpoint (WebSocket)
 
 ## Requirements served
 
-- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-71`
+- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-101`
 - `plan-claude_sessions_client/REQ-15`, `plan-claude_sessions_client/REQ-32`
 - `plan-session_list_improvements/REQ-4`
 - `plan-session_list_improvements/REQ-14`, `plan-session_list_improvements/REQ-24`

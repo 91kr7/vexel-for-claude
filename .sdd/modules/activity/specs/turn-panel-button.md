@@ -21,7 +21,7 @@ Shows:
 Actions:
 - click, or Enter or Space on the focused button → `onToggle()`.
 
-The phone layout shows the SubagentsStrip in its place.
+In the phone layout, the entry "Subagents" of the SessionMenu (module sessions) takes its place.
 
 ## Dependencies
 

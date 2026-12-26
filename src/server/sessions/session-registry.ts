@@ -8,6 +8,7 @@ const DEFAULT_COMMAND = 'claude';
 const INITIAL_COLS = 120;
 const INITIAL_ROWS = 30;
 const DEFAULT_STOP_TIMEOUT_MS = 5000;
+const SCREEN_CHANGE_MS = 100;
 export const SESSION_ID_VARIABLE = 'AI_CLIENT_SESSION_ID';
 
 export interface SessionViewer {
@@ -63,8 +64,10 @@ export class Session {
   readonly #mirror: TerminalMirror;
   readonly #viewers = new Set<SessionViewer>();
   readonly #exitListeners = new Set<() => void>();
+  readonly #screenListeners = new Set<() => void>();
   readonly #stopTimeoutMs: number;
   #killTimer: NodeJS.Timeout | undefined;
+  #screenTimer: NodeJS.Timeout | undefined;
   #exited = false;
   #exitCode: number | undefined;
   #signal: number | undefined;
@@ -94,12 +97,15 @@ export class Session {
     this.#pty.onData((data) => {
       this.#mirror.write(data);
       for (const viewer of this.#viewers) viewer.send(data);
+      this.#screenTimer ??= setTimeout(() => void this.#tellScreenChange(), SCREEN_CHANGE_MS);
     });
     this.#pty.onExit(({ exitCode, signal }) => {
       this.#exited = true;
       if (signal) this.#signal = signal;
       else this.#exitCode = exitCode;
       clearTimeout(this.#killTimer);
+      clearTimeout(this.#screenTimer);
+      this.#screenListeners.clear();
       for (const viewer of this.#viewers) viewer.end();
       this.#viewers.clear();
       for (const listener of this.#exitListeners) listener();
@@ -110,6 +116,18 @@ export class Session {
   onExit(listener: () => void): () => void {
     if (!this.#exited) this.#exitListeners.add(listener);
     return () => this.#exitListeners.delete(listener);
+  }
+
+  /** After new output, once for close outputs, when the mirror holds them. */
+  onScreenChange(listener: () => void): () => void {
+    if (!this.#exited) this.#screenListeners.add(listener);
+    return () => this.#screenListeners.delete(listener);
+  }
+
+  async #tellScreenChange(): Promise<void> {
+    this.#screenTimer = undefined;
+    await this.outputRead();
+    for (const listener of this.#screenListeners) listener();
   }
 
   get exited(): boolean {

@@ -165,6 +165,22 @@ describe('POST /api/sessions/:id/message', { timeout: 60_000 }, () => {
     expect(received()).toBe('hello\r');
   });
 
+  // plan-unified_ui/REQ-75, decision "A late server"
+  it('tells the tracker about a panel that it does not know, after the refusal', async () => {
+    const session = registry.start(workDir);
+    started.push(session);
+    // No screen change reaches the tracker.
+    tracker.track({ id: session.id, cwd: workDir, onExit: () => undefined, showsAnswerList: () => session.showsAnswerList() });
+    const viewer = new RecordingViewer();
+    session.attach(viewer);
+    await waitFor(() => viewer.text.includes('READY'), 'READY', TIMEOUT_MS);
+    session.write('PANEL\r');
+    await waitFor(() => session.showsAnswerList(), 'the panel', TIMEOUT_MS);
+    expect(tracker.get(session.id)?.openPanel).toBeUndefined();
+    expect((await message(session.id, 'hello')).status).toBe(409);
+    expect(tracker.get(session.id)?.openPanel).toBe(true);
+  });
+
   // plan-unified_ui/REQ-71: the request opens after the paste, and Enter would take "Yes"
   it('sends no Enter when a list opens after the paste', async () => {
     const open = await start(['TRAP', 'TRAP-ON']);

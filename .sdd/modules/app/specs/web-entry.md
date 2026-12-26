@@ -20,6 +20,10 @@ type: UI entry point
   - value `vexel` or `windows11` → that look.
   - anything else, missing, or storage not reachable → `vexel`.
   - effect: `data-look` on the root carries that look. The page never paints the other look first.
+- the same script gives the `theme-color` meta the colour of the TopBar in the active theme, as one opaque colour per theme. Then StatusBarColor keeps it. The meta has the media query `(pointer: coarse)`, so a PC browser ignores it.
+  - these three colours are the only copy outside ThemeTokens: no style is loaded yet. A change of `--bg-glass` or `--bg-canvas` changes them too.
+- the viewport meta refuses the zoom gesture (`user-scalable=no`). PC browsers ignore it.
+- with touch as main pointer, at every width → the page takes the scroll gestures in both directions, and no zoom gesture or double-tap zoom. With a mouse as main pointer nothing changes.
 - the `color-scheme` meta is `dark` in the HTML file, so a first start shows no light flash. It only applies before the styles load: the `:root` value overrides it.
 - the script renders AppLayout in `#root`, with the global styles. The global styles load ThemeTokens, then Windows11Look.
 - body → `--bg-canvas` background, `--text-primary` text, Roboto Flex 14 px, line height 1.5.
@@ -71,6 +75,7 @@ Client classes, with the shapes of `.sdd/mockups/unified_ui/mock.html`:
 - ThemeTokens
 - ThemeStore (takes over the first mark)
 - LookStore (takes over the first look mark), Windows11Look
+- StatusBarColor (takes over the `theme-color` meta)
 - BundledFont
 - MotionTokens
 - PhoneLayout
@@ -89,3 +94,4 @@ Client classes, with the shapes of `.sdd/mockups/unified_ui/mock.html`:
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-5`, `plan-popup_glass/REQ-7`
 - `plan-remote_access/REQ-41`
 - `plan-unified_ui/REQ-2`, `plan-unified_ui/REQ-4`, `plan-unified_ui/REQ-6`, `plan-unified_ui/REQ-88`
+- `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-95`, `plan-unified_ui/REQ-97`

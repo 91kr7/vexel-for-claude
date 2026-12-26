@@ -220,6 +220,31 @@ describe('LiveSessionStore', () => {
     expect(store.getSnapshot()[0]?.openRequest).toBeUndefined();
   });
 
+  // plan-unified_ui/REQ-75, decision "A late page"
+  it.each<[string, (store: LiveSessionStore) => void | Promise<void>]>([
+    ['the next event of the session', () => lastSocket().receive(event(summary('a', 'working')))],
+    ['the next sent message', (store) => store.markSend('a', false)],
+    ['a new list', (store) => loaded(store, [summary('a')])],
+  ])('marks a session whose message was refused, until %s', async (_name, end) => {
+    const store = newStore();
+    await loaded(store, [summary('a'), summary('b')]);
+    store.markSend('a', true);
+    expect(store.getSnapshot()).toEqual([{ ...summary('a'), sendRefused: true }, summary('b')]);
+    lastSocket().receive(event(summary('b', 'working')));
+    expect(store.getSnapshot()[0], 'an event of another session').toHaveProperty('sendRefused', true);
+    await end(store);
+    expect(store.getSnapshot()[0]).not.toHaveProperty('sendRefused');
+  });
+
+  it('changes nothing for a sent message with no mark, or for an unknown session', async () => {
+    const store = newStore();
+    await loaded(store, [summary('a')]);
+    const before = store.getSnapshot();
+    store.markSend('a', false);
+    store.markSend('unknown', true);
+    expect(store.getSnapshot()).toBe(before);
+  });
+
   // plan-claude_sessions_client/REQ-15: listeners are called after each change and can unsubscribe
   it('calls listeners after each change until they unsubscribe', async () => {
     const store = newStore();

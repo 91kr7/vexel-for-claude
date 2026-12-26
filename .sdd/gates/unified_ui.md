@@ -87,3 +87,25 @@
 | 2026-12-26 | dev | G5 projects-and-start | pass | Complete e2e run 1053 of 1054; the failure is a fault of the test (it read the scroll place before the click), proved and corrected, not a second complete run. Unit 6531, then 907 after the menu fix. Removed tests reviewed by title |
 | 2026-12-26 | closing | CI of the pull request 65 | sent back | Regression of the branch: `TerminalMirror.snapshot()` serializes after an `await`, so output that comes in between shows twice. The local runs passed because the case depends on timing |
 | 2026-12-26 | closing | snapshot regression | pass | Fixed, with a test that does not depend on timing and fails on the old code. Unit 6537, e2e 84 of the specs it can touch |
+| 2026-12-26 | fix | type of the request | human decision | "Come bugfix!!": the analysis and the plan of `unified_ui` are corrected in place, on the branch `fix/unified_ui` |
+| 2026-12-26 | fix | one place to write on the phone | decided | A tap on the terminal writes in the field; only while a request or a panel is open, typing goes to the terminal. The human asked for an improvement, and was told of the choice |
+| 2026-12-26 | fix | G1 analysis | pass | Both raw requests kept; every point covered; web findings in Constraints |
+| 2026-12-26 | fix | zoom of a phone in landscape in the browser | decided | Off there too: the spec says "on the phone, in the installed application and in the browser" |
+| 2026-12-26 | fix | G2 requirements | pass | REQ-13, 16, 17, 46, 74, 75 changed; REQ-94 to REQ-103 new; the planner defaults hold |
+| 2026-12-26 | fix | G3 coverage | pass | Two batches, phone-app and one-place-to-write; the colour of the status bar follows the view too; a tablet loses the zoom gesture as a phone does |
+| 2026-12-26 | phone-app | change outside the interventions | decided | `ActionMenu.tsx`: the menu closes completely before its action, or it takes the focus back from the search field; the PC result is the same |
+| 2026-12-26 | phone-app | G4 development | pass | Build green; screenshots of phone and PC seen; Chrome refuses the page's portrait lock outside full screen, so the manifest is what keeps portrait |
+| 2026-12-26 | phone-app | installation before the end of the tests | human decision | The human asked to try the application on the phone; the Test phase was stopped, its test files stay in the working tree, and it must start again |
+| 2026-12-26 | phone-app | trial on the phone | human decision | "Fighissimo!!!": the first changes are good |
+| 2026-12-26 | phone-app | two more points | human decision | "Subagents" goes into the "⋯" menu; the key row gets the key that sends the queued messages now |
+| 2026-12-26 | phone-app | sequence of the new key | decided | Ctrl+X then Ctrl+S, the default keys of `chat:sendNow`; source: Claude Code docs, interactive mode and keybindings (since 2.1.275). Label "Send now", after "Enter" |
+| 2026-12-26 | phone-app | G1, G2, G3 for the two added points | pass | REQ-63 changed, REQ-104 new, INT-12 to INT-15 |
+| 2026-12-26 | phone-app | G4 development, INT-12 to INT-15 | pass | Build green; screenshots seen; "Send now" tried on the real Claude Code 2.1.358: it never answers an open request |
+| 2026-12-26 | phone-app | G5 tests | sent back | StatusBarColor reads `color(srgb …)` as almost black (REQ-94); all the rest green: 1351 unit, 198 browser |
+| 2026-12-26 | phone-app | colour of the login page | decided | It declares the colour seen at the top edge, glow included; source REQ-94 |
+| 2026-12-26 | phone-app | G5 tests, second round | pass | Colour fix checked: 308 unit, 66 browser, all green; the first round had 198 browser tests green |
+| 2026-12-26 | one-place-to-write | rules of the tester | human decision | New `.claude/agents/sdd-tester.md` (commit 0b9d4f9): used from this batch on; the last tester also checks the tests that this fix added in phone-app against "one fact, one test, at one level" |
+| 2026-12-26 | one-place-to-write | word still being composed at the end of a hold | decided | Accepted: only in the half second after an answer; it is in the SessionView spec, and the human checks it on the phone |
+| 2026-12-26 | one-place-to-write | G4 development | pass | Build green; the hold follows the real Claude Code 2.1.358 with no false hold in four long answers |
+| 2026-12-26 | one-place-to-write | G5 tests | pass | Complete runs: 6568 unit, 0 failed; 1065 of 1066 browser. The one failure was a test that expected the old behaviour (`every-screen`), corrected, 13 of 13. No source changed after the runs |
+| 2026-12-26 | closing | complete suites | pass | All batches certified; pull request to `main` |
