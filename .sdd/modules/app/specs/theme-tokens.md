@@ -31,6 +31,7 @@ type: configuration
 | `--accent-primary` | ac | `#58a6ff` | `#38bdf8` | `#2563eb` |
 | `--accent-secondary` | ac2 | `#38bdf8` | as Dark | `#0284c7` |
 | `--accent-glow` | tint | accent at 14 % | accent at 15 % | accent at 9 % |
+| `--page-glow` (light at the top of the page) | glow | accent at 8 % | accent at 11 % | accent at 7 % |
 | `--accent-border` / `--accent-selection` | | accent at 40 % / 30 % | same | same |
 | `--on-accent` (text on an accent fill) | | `#06101d` | as Dark | `#ffffff` |
 | `--role-card-active` | tint over surface | `#1b2a3f` | `#16324c` | `#ebf1fd` |
@@ -48,7 +49,7 @@ type: configuration
 - `--color-error` → `--rose-400`, `--color-focus-ring` → `--accent-primary`.
 - `--color-backdrop` → black at 60 %; in Light `#0f172a` at 25 %.
 - Fills with white text, the same in every set:
-  - `--brand-fill` → 135° gradient from `#2563eb` to `#38bdf8`, for the logo mark.
+  - `--brand-fill` → 135° gradient from `#2563eb` to `#38bdf8`, for the logo mark and the "+" of the NavigationRail.
   - `--primary-fill` → 135° gradient from `#2563eb` to `#147cba` (the mock's `#1583c4`, adjusted). `--primary-fill-hover` starts at `#366fed`.
   - `--on-primary` → `#ffffff`.
 
@@ -83,7 +84,7 @@ type: configuration
 
 | Role token | Level |
 |------------|-------|
-| `--role-canvas`, `--role-list`, `--role-rail` | `--bg-canvas` |
+| `--role-canvas`, `--role-list` | `--bg-canvas` |
 | `--role-chrome`, `--role-card` | `--bg-surface-1` |
 | `--role-raised`, `--role-pill`, `--role-row-hover` | `--bg-surface-2` |
 | `--role-hover` | `--bg-surface-3` |

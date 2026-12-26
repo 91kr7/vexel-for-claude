@@ -6,23 +6,29 @@ type: UI component
 
 # TopBar
 
-**Purpose** → the 38 px bar on top of the page: the logo, the brand and the plan usage button. In the desktop window it is also the title bar that moves the window. It follows the title bar of `.sdd/mockups/dark_blue_theme/mock.html`.
+**Purpose** → the bar on top of the page: the logo, the brand and the plan usage button. In the desktop window it is also the title bar that moves the window. Its look comes from `.top` of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
 Props:
+- `listTitle` → optional, the title of the shown list. AppLayout gives it in the phone layout only.
 - `planUsageOpen`, `onTogglePlanUsage()` → passed to the PlanUsageButton.
 
 Shows:
-- a `header`, 38 px high, padding 0 × 14 px, on `--role-chrome`, 1 px `--role-border-subtle` line at the bottom. Items centred, at the two ends, 12 px apart. Its text cannot be selected.
-- on the left, 8 px apart:
-  - the logo mark → a decorative 20 px square, 6 px radius, `--brand-fill`, "VX" in mono 10 px weight 500 and `--on-primary`.
-  - "Vexel" (13/20 px, weight 600, letter spacing −0.025em) and "for Claude" (mono 10 px, `--text-muted`), 8 px apart on the same baseline.
+- a `header`, 44 px high, padding 12 px on the right and 18 px on the left, on `--bg-glass`, 1 px `--role-border-subtle` line at the bottom. Items centred, at the two ends, 12 px apart. Its text cannot be selected.
+- on the left, 10 px apart:
+  - the logo mark → a decorative 24 px square, 7 px radius, `--brand-fill`, "VX" in 10 px weight 700 and `--on-primary`.
+  - "Vexel" (15/22 px, weight 700, letter spacing −0.02em) and "for Claude" (mono 11.5 px, `--text-muted`), 8 px apart on the same baseline.
   - the installed version → `v` followed by the version of useInstalledVersion, e.g. `v0.2.2`, right after "for Claude", 8 px apart, on the same baseline, same style as "for Claude". Plain text, not a control. While the version is `null` (loading or failure) → no version text, and the rest of the bar keeps its layout.
-- on the right: the ReloadButton, only in the installed app, then the PlanUsageButton.
+- on the right, 10 px apart: the ReloadButton as an `.icon-button`, only in the installed app, then the PlanUsageButton.
+
+Phone layout (PhoneLayout):
+- 52 px high, padding 12 px on the right and 14 px on the left.
+- the logo mark, then `listTitle` as the `h1` of the page, in the style of "Vexel". No brand text and no version.
+- the ReloadButton is 44 px square.
 
 Desktop window (`isDesktopWindow()` is `true`):
-- current look → the WindowButtons (macOS buttons) at the left end, before the logo mark. The red dot starts 20 px from the window edge, as the native Golden Gate dots of `.sdd/mockups/golden_gate_dots/alignment.png`; the logo mark starts 14 px after the green dot (the 6 px after the dots and the 8 px brand gap), as before the shift. The rest of the left end moves right with them; the right end does not move. A pressed dot grows in place (WindowButtons): the logo and the brand do not move.
+- current look → the WindowButtons (macOS buttons) at the left end, before the logo mark. The red dot starts 20 px from the window edge, as the native Golden Gate dots of `.sdd/mockups/golden_gate_dots/alignment.png`; the logo mark starts 18 px after the green dot. The rest of the left end moves right with them; the right end does not move. A pressed dot grows in place (WindowButtons): the logo and the brand do not move.
 - Windows 11 look → the WindowButtons (Windows-style buttons) at the right end, after the PlanUsageButton, flush with the window edge. Nothing before the logo mark.
   - at every window width the WindowButtons stay whole at the right end. When the bar is too narrow, the controls before them go under them and are hidden; the logo and "Vexel" stay visible.
 - a change of look moves the WindowButtons at once; the rest of the bar keeps its state.
@@ -61,3 +67,4 @@ Browser (`isDesktopWindow()` is `false`):
 - `plan-dark_blue_theme/REQ-1`, `plan-dark_blue_theme/REQ-2`, `plan-dark_blue_theme/REQ-6`, `plan-dark_blue_theme/REQ-8`
 - `plan-android_install/REQ-12`
 - `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`, `plan-golden_gate_dots/REQ-24`
+- `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-16`, `plan-unified_ui/REQ-89`

@@ -83,7 +83,7 @@ export function ProjectList({ store, onChoose }: { store?: ProjectListStore; onC
   return (
     <>
       <div className="list-panel-title">
-        <h1 className="section-label">Projects</h1>
+        <h1 className="list-panel-heading">Projects</h1>
       </div>
       {allProjects !== undefined && allProjects.length > 0 && (
         <div className="search-field">

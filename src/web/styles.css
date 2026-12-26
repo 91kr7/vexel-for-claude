@@ -165,11 +165,6 @@ input {
   backdrop-filter: blur(var(--popup-glass-blur));
 }
 
-.vx-dot-grid {
-  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
 .kbd-badge {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -440,18 +435,18 @@ input {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background-color: var(--bg-surface-1);
+  background: radial-gradient(900px 420px at 70% -8%, var(--page-glow), transparent), var(--role-canvas);
 }
 
 .top-bar {
   flex: none;
-  height: 38px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 12px 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background-color: var(--role-chrome);
+  background-color: var(--bg-glass);
   border-bottom: 1px solid var(--role-border-subtle);
   user-select: none;
 }
@@ -467,7 +462,7 @@ input {
 .top-bar-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .window-buttons {
@@ -476,7 +471,7 @@ input {
   z-index: 120;
   display: flex;
   gap: 9px;
-  margin: 0 6px;
+  margin: 0 8px 0 2px;
 }
 
 .window-button {
@@ -575,16 +570,16 @@ input {
 }
 
 .logo-mark {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
   font-size: 10px;
   line-height: 14px;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--on-primary);
   background: var(--brand-fill);
 }
@@ -596,34 +591,26 @@ input {
 }
 
 .top-bar-name {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .top-bar-suffix {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
 .top-bar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.theme-switch {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  color: var(--text-secondary);
-  transition: color 150ms, background-color 150ms, border-color 150ms;
+  gap: 10px;
 }
 
 /* The installed app only: a touch area of 44 px. */
-.theme-switch.reload-button {
+.icon-button.reload-button {
   width: 44px;
 }
 
@@ -648,25 +635,13 @@ input {
   border-color: var(--accent-primary);
 }
 
-/* Inside the edge: the 38 px top bar would cut a ring outside the button. */
-.plan-usage-button:focus-visible,
-.theme-switch.reload-button:focus-visible {
-  outline-offset: calc(-1 * var(--focus-ring-width));
-}
-
-.theme-switch:hover {
-  background-color: var(--role-hover);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
 .plan-usage-popover {
   -webkit-app-region: no-drag;
   position: fixed;
-  top: 46px;
-  top: calc(anchor(--plan-usage-button bottom, 40px) + 6px);
-  right: 14px;
-  right: anchor(--plan-usage-button right, 14px);
+  top: 43px;
+  top: calc(anchor(--plan-usage-button bottom, 37px) + 6px);
+  right: 12px;
+  right: anchor(--plan-usage-button right, 12px);
   z-index: 90;
   width: 300px;
   max-width: calc(100vw - 28px);
@@ -775,61 +750,69 @@ input {
 }
 
 .nav-rail {
-  flex: 0 0 52px;
+  flex: 0 0 72px;
   z-index: 20;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  background-color: var(--role-rail);
-  border-right: 1px solid var(--role-border-subtle);
+  gap: 6px;
+  margin: 12px 0 12px 12px;
+  padding: 8px 6px;
+  border: 1px solid var(--role-border-subtle);
+  border-radius: 20px;
+  background-color: var(--bg-glass);
+  box-shadow: var(--shadow-frame);
 }
 
 .vx-rail-fab {
   position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-button);
-  color: var(--role-accent);
-  background-color: color-mix(in srgb, var(--role-accent) 20%, transparent);
-  border: 1px solid var(--role-accent-border);
-  box-shadow: var(--shadow-sm);
-  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms;
+  flex: 0 0 46px;
+  width: 46px;
+  margin: 2px 0 8px;
+  border-radius: var(--radius-card);
+  color: var(--on-primary);
+  background: var(--brand-fill);
+  box-shadow: 0 6px 20px -4px rgb(56 189 248 / 0.55);
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms;
 }
 
 .vx-rail-fab:hover {
-  background-color: color-mix(in srgb, var(--role-accent) 30%, transparent);
+  box-shadow: 0 6px 24px -2px rgb(56 189 248 / 0.8);
 }
 
 .vx-rail-fab:active {
   transform: scale(0.95);
 }
 
-.nav-rail-bottom {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.vx-rail-fab .icon {
+  width: 21px;
+  height: 21px;
 }
 
-.nav-rail-divider {
-  flex: none;
-  width: 24px;
-  height: 1px;
-  background-color: var(--role-border-subtle);
+.nav-rail-bottom {
+  display: contents;
+}
+
+.nav-rail-bottom > :first-child {
+  margin-top: auto;
 }
 
 .vx-rail-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-button);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
   position: relative;
-  transition: all 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  /* A low window makes the entries lower, so "Settings" stays on screen. */
+  flex: 0 1 54px;
+  min-height: 28px;
+  width: 58px;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: var(--radius-card);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms, color 150ms;
 }
 
 .vx-rail-btn:hover {
@@ -838,33 +821,18 @@ input {
 }
 
 .vx-rail-btn.active {
-  background-color: var(--accent-glow);
-  color: var(--accent-primary);
-  border: 1px solid var(--accent-border);
-  box-shadow: 0 0 14px -2px var(--accent-glow);
-}
-
-/* On the left edge of the rail; offsets start inside the 1 px border. */
-.vx-rail-btn.active::before {
-  content: '';
-  position: absolute;
-  left: -10px;
-  top: 3px;
-  bottom: 3px;
-  width: 3px;
-  border-radius: 0 9999px 9999px 0;
-  background-color: var(--role-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--role-accent) 80%, transparent);
+  background-color: var(--role-card-active);
+  color: var(--accent-text);
 }
 
 .vx-rail-btn .icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 .vx-tooltip {
   position: absolute;
-  left: 44px;
+  left: calc(100% + 12px);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   padding: 3px 8px;
@@ -889,18 +857,18 @@ input {
 
 .nav-rail-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 9999px;
+  top: 4px;
+  right: 9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
   background-color: var(--amber-400);
-  color: var(--bg-canvas);
+  color: var(--on-accent);
   font-family: var(--font-mono);
   font-size: 10px;
-  line-height: 14px;
-  font-weight: 500;
+  line-height: 16px;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -912,19 +880,20 @@ input {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px;
-  --list-scroll-gap: 10px;
-  /* The last 4 px stay free for the resize handle. */
-  --list-scroll-reach: 6px;
-  background-color: var(--role-list);
-  border-right: 1px solid var(--role-border-subtle);
+  padding: 12px 12px 0;
+  --list-scroll-gap: 12px;
+  --list-scroll-reach: 12px;
   user-select: none;
+}
+
+.list-panel .list-scroll {
+  padding-bottom: 14px;
 }
 
 .list-panel-edge {
   position: absolute;
   top: 0;
-  right: -4px;
+  right: -10px;
   bottom: 0;
   z-index: 15;
   width: 8px;
@@ -935,8 +904,8 @@ input {
 .list-panel-edge::after {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 12px;
+  bottom: 12px;
   left: 3px;
   width: 2px;
   background-color: transparent;
@@ -958,8 +927,16 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 6px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 2px 0 0 2px;
+}
+
+.list-panel-heading {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .needs-input-counter {
@@ -974,6 +951,11 @@ input {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  margin: 12px;
+  border: 1px solid var(--role-border-subtle);
+  border-radius: var(--radius-frame);
+  background-color: var(--role-chrome);
+  box-shadow: var(--shadow-frame);
 }
 
 .snackbar {
@@ -1025,13 +1007,13 @@ input {
 
 .update-notice {
   position: fixed;
-  top: 50px;
+  top: 56px;
   right: 20px;
   z-index: 50;
   width: 320px;
   max-width: calc(100vw - 40px);
-  /* The window below the 38 px top bar, minus 24 px. */
-  max-height: calc(100vh - 62px);
+  /* The window below the 44 px top bar, minus 24 px. */
+  max-height: calc(100vh - 68px);
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -4193,6 +4175,20 @@ input {
   border-width: 1px 0 0;
 }
 
+.settings-action-row {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.settings-action-row:hover {
+  background-color: var(--role-hover);
+}
+
 .settings-row,
 .updates-card,
 .sound-card {
@@ -4783,6 +4779,35 @@ button.dialog-row {
 
 /* A low window: tighter spacing leaves room for the scrolling part of a window. */
 @media (max-height: 420px) {
+  .session-area {
+    margin-block: 8px;
+  }
+
+  .nav-rail {
+    gap: 2px;
+    margin-block: 8px;
+    padding-block: 4px;
+  }
+
+  .vx-rail-fab {
+    flex-basis: 40px;
+    margin-block: 0 2px;
+  }
+
+  .nav-rail-bottom {
+    gap: 2px;
+  }
+
+  .vx-rail-btn {
+    gap: 2px;
+    line-height: 13px;
+  }
+
+  .vx-rail-btn .icon {
+    width: 16px;
+    height: 16px;
+  }
+
   .modal-backdrop {
     padding: 8px 16px;
   }
@@ -4841,6 +4866,14 @@ button.dialog-row {
     display: none;
   }
 
+  :root[data-installed-app][data-keyboard] .session-area {
+    margin: 4px;
+  }
+
+  :root[data-installed-app][data-keyboard] .nav-rail {
+    overflow-y: auto;
+  }
+
   :root[data-installed-app][data-keyboard] .session-terminal-panel {
     margin: 4px;
     padding: 4px;
@@ -4852,19 +4885,19 @@ button.dialog-row {
   }
 
   :root[data-installed-app] .short-message {
-    top: calc(46px + var(--safe-area-top));
+    top: calc(52px + var(--safe-area-top));
     right: calc(20px + var(--safe-area-right));
     bottom: auto;
   }
 
   :root[data-installed-app] .update-notice {
-    top: calc(50px + var(--safe-area-top));
+    top: calc(56px + var(--safe-area-top));
     right: calc(20px + var(--safe-area-right));
-    max-height: calc(var(--page-height) - 62px - var(--safe-area-top) - var(--safe-area-bottom));
+    max-height: calc(var(--page-height) - 68px - var(--safe-area-top) - var(--safe-area-bottom));
   }
 
   :root[data-installed-app] .plan-usage-popover {
-    max-height: calc(var(--page-height) - 58px - var(--safe-area-top) - var(--safe-area-bottom));
+    max-height: calc(var(--page-height) - 64px - var(--safe-area-top) - var(--safe-area-bottom));
   }
 
   :root[data-installed-app] .modal-backdrop {

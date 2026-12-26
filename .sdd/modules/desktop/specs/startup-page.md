@@ -15,7 +15,7 @@ type: UI page
 - `state` → `{ kind: "loading" }` or `{ kind: "error", outputLines: string[] }`.
 
 Description:
-- a 38 px bar across the top, the height of the client top bar, then one centred column on the light background of the client. Title of the document: "Vexel for Claude".
+- a 44 px bar across the top, the height of the client top bar, then one centred column on the light background of the client. Title of the document: "Vexel for Claude".
 
 Shows:
 - both states → the top bar, in the light top bar colours (`#ffffff`, 1 px line `#d3dce8` at the bottom). It is a drag area (`-webkit-app-region: drag`): it moves the window, and a double click maximizes or restores it.
@@ -53,3 +53,4 @@ Actions (through `window.desktopBridge`, the DesktopBridge):
 - `plan-cool_slate_light/REQ-9`, `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-12`
 - `plan-golden_gate_dots/REQ-11`, `plan-golden_gate_dots/REQ-20`, `plan-golden_gate_dots/REQ-23`, `plan-golden_gate_dots/REQ-34`
 - `plan-unified_ui/REQ-1`, `plan-unified_ui/REQ-7`
+- `plan-unified_ui/REQ-10`

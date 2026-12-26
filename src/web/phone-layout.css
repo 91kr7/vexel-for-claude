@@ -71,51 +71,82 @@
     animation: none;
   }
 
+  .top-bar {
+    height: 52px;
+    padding: 0 12px 0 14px;
+  }
+
+  .top-bar .icon-button {
+    margin: 0 -4px;
+  }
+
   .list-panel {
     flex: 1;
-    --list-scroll-reach: 10px;
-    border-right: 0;
+    padding: 12px 14px 0;
+    --list-scroll-gap: 14px;
+    --list-scroll-reach: 14px;
   }
 
-  .nav-rail {
-    order: 1;
-    flex: none;
-    flex-direction: row;
-    justify-content: space-around;
-    gap: 4px;
-    padding: 4px 8px calc(4px + var(--safe-area-bottom));
-    border-right: 0;
-    border-top: 1px solid var(--role-border-subtle);
+  /* The last row scrolls free of the bottom bar. */
+  .list-panel .list-scroll {
+    padding-bottom: calc(96px + var(--safe-area-bottom));
+    scroll-padding-bottom: calc(96px + var(--safe-area-bottom));
+    scrollbar-width: none;
   }
 
-  .nav-rail-divider {
+  /* The top bar holds the title of the list. */
+  .list-panel-heading {
     display: none;
   }
 
-  .nav-rail-bottom {
-    display: contents;
+  .list-panel-title {
+    padding: 0;
   }
 
-  .vx-rail-fab,
+  .list-panel-title:not(:has(.needs-input-chip)) {
+    margin-bottom: -10px;
+  }
+
+  .session-area {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .nav-rail {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--safe-area-bottom));
+    height: 64px;
+    margin: 0;
+    padding: 5px 6px;
+    flex-direction: row;
+    gap: 0;
+    backdrop-filter: blur(18px);
+  }
+
+  .vx-rail-fab {
+    flex: 0 0 48px;
+    height: 48px;
+    margin: 0 6px;
+  }
+
   .vx-rail-btn {
-    width: var(--touch-size);
-    height: var(--touch-size);
-  }
-
-  .vx-rail-fab .icon,
-  .vx-rail-btn .icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .vx-rail-btn.active::before {
-    top: -5px;
-    bottom: auto;
-    left: 3px;
-    right: 3px;
+    flex: 1;
     width: auto;
-    height: 3px;
-    border-radius: 0 0 9999px 9999px;
+    min-width: 0;
+    height: 52px;
+    gap: 4px;
+  }
+
+  .nav-rail-bottom > :first-child {
+    margin: 0;
+  }
+
+  .nav-rail-badge {
+    right: calc(50% - 20px);
   }
 
   /* In the page flow, above the shown view: it covers no control and no text. */
@@ -147,21 +178,24 @@
   }
 
   .short-message {
-    top: calc(46px + var(--safe-area-top));
+    top: calc(60px + var(--safe-area-top));
     right: 8px;
     bottom: auto;
     max-width: calc(100vw - 16px);
+    /* "Log Out" is in the settings sheet: its error message shows over it. */
+    z-index: 120;
   }
 
   .update-notice {
-    top: calc(46px + var(--safe-area-top));
+    top: calc(60px + var(--safe-area-top));
     right: 8px;
     max-width: calc(100vw - 16px);
-    max-height: calc(var(--page-height) - 62px - var(--safe-area-top));
+    max-height: calc(var(--page-height) - 76px - var(--safe-area-top));
   }
 
   .plan-usage-button {
     position: relative;
+    min-width: var(--touch-size);
     height: 36px;
   }
 
@@ -490,6 +524,7 @@
   }
 
   .settings-row,
+  .settings-action-row,
   .sound-switch,
   .updates-card-row {
     min-height: 52px;

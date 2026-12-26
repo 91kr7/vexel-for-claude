@@ -62,7 +62,8 @@
     .terminal-drop-notice,
     .terminal-search,
     .tool-card,
-    .new-messages
+    .new-messages,
+    .nav-rail
   ) {
   border-radius: var(--radius-overlay);
 }
@@ -90,7 +91,7 @@
   bottom: 0;
   z-index: 120;
   display: flex;
-  background-color: var(--role-chrome);
+  background: linear-gradient(var(--bg-glass), var(--bg-glass)), var(--role-canvas);
 }
 
 .caption-button {

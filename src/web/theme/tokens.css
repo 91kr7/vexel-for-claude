@@ -20,6 +20,7 @@
   --accent-primary: #58a6ff;
   --accent-secondary: #38bdf8;
   --accent-glow: rgba(88, 166, 255, 0.14);
+  --page-glow: rgba(88, 166, 255, 0.08);
   --accent-border: rgba(88, 166, 255, 0.4);
   --accent-selection: rgba(88, 166, 255, 0.3);
   --on-accent: #06101d;
@@ -145,7 +146,6 @@
   --role-accent: var(--accent-primary);
   --role-accent-glow: var(--accent-glow);
   --role-accent-border: var(--accent-border);
-  --role-rail: var(--role-canvas);
   --role-hover: var(--bg-surface-3);
   --role-row-hover: var(--bg-surface-2);
   --role-pill: var(--role-raised);
@@ -202,6 +202,7 @@
   --accent-primary: #2563eb;
   --accent-secondary: #0284c7;
   --accent-glow: rgba(37, 99, 235, 0.09);
+  --page-glow: rgba(37, 99, 235, 0.07);
   --accent-border: rgba(37, 99, 235, 0.4);
   --accent-selection: rgba(37, 99, 235, 0.3);
   --on-accent: #ffffff;
@@ -282,6 +283,7 @@
 
   --accent-primary: #38bdf8;
   --accent-glow: rgba(56, 189, 248, 0.15);
+  --page-glow: rgba(56, 189, 248, 0.11);
   --accent-border: rgba(56, 189, 248, 0.4);
   --accent-selection: rgba(56, 189, 248, 0.3);
 

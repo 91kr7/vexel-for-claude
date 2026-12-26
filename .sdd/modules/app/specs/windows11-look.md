@@ -16,7 +16,7 @@ type: configuration
   - `--radius-control` → pill, key, icon button, button, field, row.
   - `--radius-overlay` → choice card, card, popover, frame, sheet.
 - `--caption-close` `#c42b1c`, `--caption-close-pressed` `#b3261a`. `--caption-hover` / `--caption-pressed` → white at 8 % / 5 % in Dark and Dark Blue, black at 5 % / 3 % in Light.
-- the parts with a corner of their own (tooltips, logo mark, rail buttons, session cards, terminal panel) take one of the two radii too.
+- the parts with a corner of their own (tooltips, logo mark, rail buttons, session cards, terminal panel, the NavigationRail) take one of the two radii too.
 - "Vexel" in the top bar → no negative letter spacing.
 - `.caption-buttons`, `.caption-button`, `.caption-close`, `.caption-glyph` → the Windows-style WindowButtons, described in that spec.
 

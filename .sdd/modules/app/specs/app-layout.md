@@ -6,19 +6,19 @@ type: UI page
 
 # AppLayout
 
-**Purpose** → the page: top bar, navigation rail, list panel and main area with the open session. It copies "MAIN VEXEL APPLICATION SHELL" of `.sdd/mockups/studio-dark/mock.html`, without the outer margin and the rounded frame.
+**Purpose** → the page: top bar, navigation rail, list panel and main area with the open session. Its grid comes from `.ui`, `.list` and `.main` of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
 Description:
-- the page fills the window edge to edge, on `--bg-surface-1`. From top: the TopBar, then one row with the NavigationRail, the list panel and the main area.
+- the page fills the window edge to edge, on `--role-canvas` with a soft `--page-glow` light at the top. From top: the TopBar, then one row with the NavigationRail, the list panel and the main area.
 - the side view → `sessions` or `projects`; `sessions` at page load. It sets the content of the list panel and the `shownView` of the NavigationRail.
-- the list panel → a `section` with the label "Session List", in both views. Padding 10 px, on the "session list" role surface (`--role-list`), 1 px `--role-border-subtle` line on the right. One column with a 10 px gap. View `projects` → the ProjectList. View `sessions` →
-  - the title row (padding 0 × 6 px, centred, space between) → the `h1` "Sessions" in `.section-label` on the left, the NeedsInputCounter on the right.
+- the list panel → a `section` with the label "Session List", in both views. Padding 12 px, no surface and no border of its own. One column with a 10 px gap. The rows scroll down to the window edge, with 14 px under the last one. View `projects` → the ProjectList. View `sessions` →
+  - the title row → the `h1` "Sessions" (17/24 px, weight 700) on the left, the NeedsInputCounter on the right. Too narrow for both → the counter goes under the title.
   - the SessionList.
 - the list panel width → `shownListWidth` of the ListWidthStore width and the window width: the stored width, narrowed so that the main area keeps 700 px, never under 180 px. A window resize computes it again; the stored width does not change.
 - the ListPanelEdge on the right border of the list panel, after the list in the Tab order → it gets the shown width and `listWidthLimit` of the window width. A drag move calls the store `preview`; the end of a drag and an arrow key call `commit`.
-- the main area (`main`) → takes the rest of the width, with the `.vx-dot-grid` background.
+- the main area (`main`) → a frame that takes the rest of the width, 12 px from everything around it: `--role-chrome`, 1 px `--role-border-subtle` border, `--radius-frame` corners, `--shadow-frame`. Its content is cut at the corners.
 
 Shows:
 - the rail badge always, in both views. The counter and the list in the `sessions` view. All three stay also while a session is open. All follow LiveSessionStore (`useLiveSessions`). The rail badge gets `countNeedsInput` of the list. The list also gets its load status, and the order of `useSessionOrder` for the live sessions and their status. Its `onReorder` is the `move` of the same hook.
@@ -60,7 +60,7 @@ else → "New Claude Code Session" in the rail
 - each change of the open session is reported to the desktop app (useDesktopBridge).
 - a sound request of the desktop app → the needs-input sound plays (useNeedsInputSound, mounted once for the page). Nothing changes on screen.
 - the SettingsButton at the bottom of the NavigationRail (`onOpenSettings`) → opens the SettingsDialog on the "Appearance" menu. The popup closes (its close button or Esc) → it goes; the focus goes back to where it was before it opened (Dialog). The side view, the open session and the list scroll do not change.
-- the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, the rail shows "Log Out". A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
+- the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, "Log Out" shows: in the rail on the PC, in the "Appearance" menu of the SettingsDialog in the phone layout. A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
 - a remote client whose login is over → the login page replaces the page (useAccessKind). The local client never does this.
 - the access kind also goes to `useWakeSignal`, so the wake signal works only in a remote client.
 - when the access kind is `remote`, the page declares the manifest of InstallInformation, so Chrome on Android can install Vexel. The local client never declares it.
@@ -85,13 +85,14 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 
 Phone layout (PhoneLayout), in place of the frame above:
 - one view at a time: the list view or the session view. `data-phone-view` on the page root says which one (`list` or `session`). On the PC the attribute is absent.
-- the list view → the TopBar, the list panel at full width with no ListPanelEdge, and the NavigationRail as a bar at the bottom. It shows at page load and whenever no session is open. So the EmptyState never shows.
+- the list view → the TopBar with the title of the shown list, the list panel at full width with no ListPanelEdge and no title of its own, and the NavigationRail as a floating bar at the bottom. The last row of the list scrolls free of the bar, and a focused row is never under it. It shows at page load and whenever no session is open. So the EmptyState never shows.
 - the session view → the SessionView or the ConversationView takes the page. The TopBar, the list panel and the rail are hidden.
 - a session that becomes the open one, from any place, or a tap on the entry of the open session → the session view.
 - "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
 - a change of view plays no cross-fade.
 - the snackbar → a row at the top of the page, above the view: it covers nothing. Its text is one line, cut with "…". While the on-screen keyboard is open it is hidden.
-- the toast → under the top bar. It takes no tap.
+- the toast → under the top bar, above any dialog, so the error of "Log Out" shows. It takes no tap.
+- a change between the phone layout and the PC layout (a rotation) → the open session stays open and mounted, and its terminal takes the new size.
 - the page height follows VisibleHeight.
 
 Installed app (InstalledApp, module remote):
@@ -101,7 +102,8 @@ Installed app (InstalledApp, module remote):
 ## Rules and invariants
 
 - the top bar, the rail and the head of the list panel stay in place. Only the SessionList, or the rows of the ProjectList, scroll when they do not fit.
-- at 1440 × 900 px with no saved width → top bar 38 px high, rail 52 px wide, list panel 260 px wide.
+- at 1440 × 900 px with no saved width → top bar 44 px high, rail 72 px wide with 12 px on its left, list panel 316 px wide.
+- a window at most 420 px high → 8 px above and below the rail and the main area.
 - the first frame already shows the stored width: no jump at start or after a reload.
 - from 1280 px to 3840 px of window width → no horizontal scroll and no overlapping elements, except the snackbar and the NewerVersionNotice, which may cover part of the main area.
 - the list panel has no brand, no "New Session", no "Resume Session" and no settings button.
@@ -145,3 +147,4 @@ Installed app (InstalledApp, module remote):
 - `plan-input_sound/REQ-1`
 - `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
 - `plan-android_install/REQ-1`, `plan-android_install/REQ-5`, `plan-android_install/REQ-14`
+- `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-11`, `plan-unified_ui/REQ-14`, `plan-unified_ui/REQ-15`, `plan-unified_ui/REQ-17`, `plan-unified_ui/REQ-86`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`

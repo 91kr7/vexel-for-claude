@@ -37,7 +37,6 @@ Mock classes, the same as the `<style>` block of the mock:
 | `.vx-surface-3` | `--role-card-active`, 1 px `--role-border-strong` border |
 | `.vx-glass` | `--bg-glass`, 14 px backdrop blur, 1 px `--border-strong` border and `0 12px 32px -8px` black at 35 % |
 | `.vx-popup-glass` | the popup glass: `--popup-glass-bg` background and a `--popup-glass-blur` backdrop blur, nothing else. Without backdrop blur the background stays at 60 %. In Light, the raised, card and field fills of its content take `--popup-inner-fill` (ThemeTokens). On the Dialog frame the glass and the border sit on a layer behind the content, so a blur inside the frame also sees the page; it looks the same |
-| `.vx-dot-grid` | 1 px dots in `--border-strong` every 18 px |
 | `.kbd-badge` | mono 12 px, padding 2 × 7 px, `--radius-key`, `--role-chrome`, `--border-pill`, `--accent-text` |
 | `.accent-pill` | `--radius-pill`, `--role-accent-glow` background, `--accent-text` text, `--role-accent-border` border |
 | `.vx-pulse` | Tailwind `animate-pulse`: opacity to 0.5 and back every 2 s |

@@ -196,6 +196,7 @@ export function AppLayout() {
   const endLogin = async () => {
     if (!(await logOut())) shortMessage.show('Could not log out. Try again.');
   };
+  const onLogOut = accessKind === 'remote' ? () => void endLogin() : undefined;
 
   const showSessions = () => {
     setListOverSession(true);
@@ -272,6 +273,7 @@ export function AppLayout() {
   return (
     <div className="app" data-phone-view={phone ? phoneView : undefined}>
       <TopBar
+        listTitle={phone ? (sideView === 'projects' ? 'Projects' : 'Sessions') : undefined}
         planUsageOpen={showingPlanUsage}
         onTogglePlanUsage={() => setShowingPlanUsage((showing) => !showing)}
       />
@@ -284,9 +286,10 @@ export function AppLayout() {
           onShowProjects={showProjects}
           onResume={() => setResuming(true)}
           onOpenSettings={() => setSettingsTab('appearance')}
-          onLogOut={accessKind === 'remote' ? () => void endLogin() : undefined}
+          onLogOut={phone ? undefined : onLogOut}
           newSessionRef={newSessionRef}
           shownView={sideView}
+          phone={phone}
         />
         <ListPanel panelRef={listPanelRef} phone={phone}>
           {sideView === 'projects' ? (
@@ -294,7 +297,7 @@ export function AppLayout() {
           ) : (
             <>
               <div className="list-panel-title">
-                <h1 className="section-label">Sessions</h1>
+                <h1 className="list-panel-heading">Sessions</h1>
                 <NeedsInputCounter sessions={sessions} />
               </div>
               <SessionList
@@ -309,7 +312,7 @@ export function AppLayout() {
             </>
           )}
         </ListPanel>
-        <main className="session-area vx-dot-grid" ref={mainRef}>
+        <main className="session-area" ref={mainRef}>
           {leavingMainView && (
             <MainViewLayer key={mainViewKey(leavingMainView)} state="leaving">
               {renderMainView(leavingMainView, false)}
@@ -365,6 +368,7 @@ export function AppLayout() {
             initialTab={settingsTab}
             accessKind={accessKind}
             onClose={() => setSettingsTab(null)}
+            onLogOut={phone ? onLogOut : undefined}
             onNewerVersion={(version) => {
               setCheckedNewerVersion(version);
               setUpdateNoticeClosed(false);

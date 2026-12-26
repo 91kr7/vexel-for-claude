@@ -6,11 +6,13 @@ import { useLook } from './theme/look-store';
 import { WindowButtons } from './WindowButtons';
 
 interface TopBarProps {
+  /** Given in the phone layout only: the title of the shown list, in place of the brand text. */
+  listTitle?: string;
   planUsageOpen: boolean;
   onTogglePlanUsage: () => void;
 }
 
-export function TopBar({ planUsageOpen, onTogglePlanUsage }: TopBarProps) {
+export function TopBar({ listTitle, planUsageOpen, onTogglePlanUsage }: TopBarProps) {
   const desktop = isDesktopWindow();
   const installedVersion = useInstalledVersion();
   const { look } = useLook();
@@ -22,14 +24,18 @@ export function TopBar({ planUsageOpen, onTogglePlanUsage }: TopBarProps) {
         <span className="logo-mark" aria-hidden="true">
           VX
         </span>
-        <span className="top-bar-wordmark">
-          <span className="top-bar-name">Vexel</span>
-          <span className="top-bar-suffix">for Claude</span>
-          {installedVersion !== null && <span className="top-bar-suffix">v{installedVersion}</span>}
-        </span>
+        {listTitle !== undefined ? (
+          <h1 className="top-bar-name">{listTitle}</h1>
+        ) : (
+          <span className="top-bar-wordmark">
+            <span className="top-bar-name">Vexel</span>
+            <span className="top-bar-suffix">for Claude</span>
+            {installedVersion !== null && <span className="top-bar-suffix">v{installedVersion}</span>}
+          </span>
+        )}
       </div>
       <div className="top-bar-actions">
-        <ReloadButton className="vx-surface-1 theme-switch" />
+        <ReloadButton className="icon-button" />
         <PlanUsageButton open={planUsageOpen} onToggle={onTogglePlanUsage} />
         {desktop && windows11 && <WindowButtons look={look} />}
       </div>

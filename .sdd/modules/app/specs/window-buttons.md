@@ -14,7 +14,7 @@ Props:
 - `look` → `'vexel'` or `'windows11'` (LookStore `Look`). Default: `'vexel'`.
 
 Current look shows (the Golden Gate dots of `.sdd/mockups/golden_gate_dots/reference.png`):
-- a row of three 14 px circles, 9 px apart, in this order: red, yellow, green. 6 px of extra space before the red one and after the green one.
+- a row of three 14 px circles, 9 px apart, in this order: red, yellow, green. 2 px of extra space before the red one and 8 px after the green one.
 - each dot, by its tokens (ThemeTokens):
 
   | Dot | Fill | Border | Glow | Rim | Symbol |
@@ -46,7 +46,7 @@ Current look, inactive window:
 - window focused again → the dots get their colours back.
 
 Windows 11 look shows:
-- a row of three buttons, in this order: minimize, maximize or restore, close. Each is 46 px wide and as high as the top bar (38 px), with no gap and no radius. The row ends flush with the right edge of the window at every window width, and never shrinks. It has the background of the top bar, so nothing shows through it.
+- a row of three buttons, in this order: minimize, maximize or restore, close. Each is 46 px wide and as high as the top bar (44 px), with no gap and no radius. The row ends flush with the right edge of the window at every window width, and never shrinks. It has the background of the top bar, so nothing shows through it.
 - each button holds a 10 px glyph with a 1 px line in `--text-primary`, always visible: a line (minimize), a square (maximize), two overlapping squares (restore, when maximized), a cross (close).
 - hover → `--caption-hover` background. Pressed → `--caption-pressed`.
 - close: hover → `--caption-close` background and a white glyph. Pressed → `--caption-close-pressed`.
@@ -84,3 +84,4 @@ Keyboard:
 - `plan-ui_restyle/REQ-4`, `plan-ui_restyle/REQ-5`, `plan-ui_restyle/REQ-6`, `plan-ui_restyle/REQ-7`, `plan-ui_restyle/REQ-8`, `plan-ui_restyle/REQ-9`, `plan-ui_restyle/REQ-10`, `plan-ui_restyle/REQ-11`
 - `plan-dark_blue_theme/REQ-7`, `plan-dark_blue_theme/REQ-8`
 - `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-3`, `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-6`, `plan-golden_gate_dots/REQ-7`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-10`, `plan-golden_gate_dots/REQ-12`, `plan-golden_gate_dots/REQ-13`, `plan-golden_gate_dots/REQ-14`, `plan-golden_gate_dots/REQ-15`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-17`, `plan-golden_gate_dots/REQ-18`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-21`, `plan-golden_gate_dots/REQ-22`, `plan-golden_gate_dots/REQ-25`, `plan-golden_gate_dots/REQ-26`, `plan-golden_gate_dots/REQ-27`, `plan-golden_gate_dots/REQ-28`, `plan-golden_gate_dots/REQ-29`, `plan-golden_gate_dots/REQ-30`, `plan-golden_gate_dots/REQ-31`, `plan-golden_gate_dots/REQ-32`, `plan-golden_gate_dots/REQ-33`
+- `plan-unified_ui/REQ-3`, `plan-unified_ui/REQ-10`

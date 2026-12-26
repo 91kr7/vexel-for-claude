@@ -19,7 +19,7 @@ Components and where the client uses them today:
 - `HistoryIcon` → "Resume Session" in the EmptyState, "Resume" in the rail, the empty state of the ResumeDialog
 - `SquareTerminalIcon` → the tile of an empty AreaState
 - `LogInIcon` → "Resume Here"
-- `LogOutIcon` (Lucide "log-out") → "Log Out" in the rail
+- `LogOutIcon` (Lucide "log-out") → "Log Out" in the rail and in the SettingsDialog
 - `LoaderCircleIcon`, rotating → the ProgressIndicator and its Spinner
 - `CircleXIcon` → the ErrorMessage and the tile of an error AreaState
 - `TerminalIcon` → "Sessions" in the rail, the pill "Running in a terminal" of the ResumeDialog
@@ -34,8 +34,9 @@ Components and where the client uses them today:
 - `DotCloseGlyph`, `DotMinimizeGlyph`, `DotMaximizeGlyph`, `DotRestoreGlyph` → the red, yellow and green WindowButtons dots in the current look. Drawn for the client after the Golden Gate symbols, on an 8 × 8 grid, class `dot-glyph` instead of `icon`: a cross and a minus with a 1.75 line and round ends; two filled right triangles on the diagonal, with their right angles at the outer corners (maximize, they point out) or at the centre (restore, they point in)
 - `CaptionMinimizeGlyph`, `CaptionMaximizeGlyph`, `CaptionRestoreGlyph`, `CaptionCloseGlyph` → the WindowButtons in the Windows 11 look. Drawn for the client on a 10 × 10 grid with a 1 px line, class `caption-glyph` instead of `icon`
 - `GaugeIcon` → the PlanUsageButton
-- `SettingsIcon` (Lucide "settings", a gear) → the SettingsButton
+- `SettingsIcon` (two sliders, drawn by `.sdd/mockups/unified_ui/mock.html`) → the SettingsButton
 - `GitBranchIcon` → the GitExplorerButton and the branch chip of the GitExplorerPanel (module git)
+- `RotateCwIcon` (Lucide "rotate-cw", path of `.sdd/mockups/unified_ui/mock.html`) → the ReloadButton (module remote)
 - `RefreshCwIcon` → "Refresh" in the GitExplorerPanel (module git)
 - `ListTreeIcon` (Lucide "list-tree") → the TurnPanelButton (module activity)
 - `PencilIcon` → "Rename" of a list entry, "Change Keys" of a ShortcutsSection row
@@ -77,3 +78,4 @@ Components and where the client uses them today:
 - `plan-settings_dialog/REQ-1`, `plan-settings_dialog/REQ-24`, `plan-settings_dialog/REQ-57`, `plan-settings_dialog/REQ-58`
 - `plan-session_activity/REQ-24`, `plan-session_activity/REQ-27`, `plan-session_activity/REQ-54`
 - `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-6`
+- `plan-unified_ui/REQ-8`, `plan-unified_ui/REQ-16`

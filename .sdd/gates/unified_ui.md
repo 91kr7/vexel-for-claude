@@ -39,3 +39,5 @@
 | 2026-12-26 | dev | G5 look-and-settings | sent back | 3 defects in the code: focus lost in Settings, last folder hidden in a low New Session window, hover contrast |
 | 2026-12-26 | dev | G4 look-and-settings, fixes | pass | Three defects fixed, build green |
 | 2026-12-26 | dev | G5 look-and-settings | pass | Unit 595/0, e2e 266 passed and 1 out-of-date test corrected, then 11/0. One surviving test had lost its checks in the removals: restored. The 345 changed tests were scanned for others |
+| 2026-12-26 | dev | question developer, session header at 667-740px in landscape | decided | Waits for batch open-session, which rebuilds the header; to be checked there |
+| 2026-12-26 | dev | G4 navigation | pass | Build green, 28 pictures compared with the mock. Extra files accepted: height of the bar on the desktop start page, reload icon, notices |

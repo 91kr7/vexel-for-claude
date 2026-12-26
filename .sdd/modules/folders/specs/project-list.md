@@ -19,7 +19,7 @@ Description:
 - the search runs in the page, on the projects of the store. It sends no request.
 
 Shows:
-- the title row (`.list-panel-title`) → the `h1` "Projects" in `.section-label`.
+- the title row (`.list-panel-title`) → the `h1` "Projects" in `.list-panel-heading`, as "Sessions" (AppLayout). Hidden in the phone layout: the TopBar holds the title.
 - the search bar → only in state `ready` with at least one project. It has the look of the ResumeDialog search bar (module history): the search icon, the field "Search projects" (its accessible name too), and the "Clear Search" button (XIcon) while the text is not empty. The text is empty when the component mounts.
 - state `loading` → a compact loading AreaState "Loading…".
 - state `error` → a compact error AreaState "Could not load the projects.".
@@ -76,3 +76,4 @@ Motion:
 - `plan-ui_restyle/REQ-12`, `plan-ui_restyle/REQ-13`, `plan-ui_restyle/REQ-14`, `plan-ui_restyle/REQ-19`, `plan-ui_restyle/REQ-20`, `plan-ui_restyle/REQ-21`, `plan-ui_restyle/REQ-23`, `plan-ui_restyle/REQ-24`, `plan-ui_restyle/REQ-26`
 - `plan-dark_blue_theme/REQ-3`, `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-48`, `plan-dark_blue_theme/REQ-49`
 - `plan-ui_transitions/REQ-17`, `plan-ui_transitions/REQ-20`, `plan-ui_transitions/REQ-21`
+- `plan-unified_ui/REQ-10`
