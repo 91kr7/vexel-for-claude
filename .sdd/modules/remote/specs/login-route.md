@@ -22,6 +22,7 @@ type: REST endpoint
 
 Login page:
 - fields "Username" and "Password" and the button "Log In", with the autofill hints of iOS. It fits a phone in portrait. The fields have 16 px text. The page has the dark colours and the shapes of ThemeTokens (module app), with the system font.
+- with touch as main pointer, it declares its page background as `theme-color`, and the zoom gesture does not enlarge it.
 - `204` → opens `/` in place of the login page.
 - `401` → "Wrong username or password."
 - `429` → "Too many attempts. Try again later."
@@ -53,4 +54,4 @@ Login page:
 
 - `plan-remote_access/REQ-26`, `plan-remote_access/REQ-27`, `plan-remote_access/REQ-28`, `plan-remote_access/REQ-29`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-38`, `plan-remote_access/REQ-39`
 - `plan-android_install/REQ-1`, `plan-android_install/REQ-12` to `plan-android_install/REQ-16`, `plan-android_install/REQ-18`, `plan-android_install/REQ-19`
-- `plan-unified_ui/REQ-7`
+- `plan-unified_ui/REQ-7`, `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-97`

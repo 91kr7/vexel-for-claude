@@ -18,7 +18,7 @@ Props of `ActionMenu`:
 
 `MenuItem`:
 - a button of the full width, at least 46 px high (52 px on a phone), with an optional `icon`. `danger` → rose text.
-- press → `onClose()`, the focus goes to the button of the menu, then `onChoose()` runs.
+- press → `onClose()`, the focus goes to the button of the menu, then `onChoose()` runs, all in the same press. The menu never takes the focus from what `onChoose()` opens, with reduced motion too.
 - `busy` → the Spinner in place of the icon, `aria-busy="true"`, disabled. `disabled` → disabled.
 
 `MenuRow` → a `label` on the left and its content (a value or a control) on the right. It is no button.
@@ -43,3 +43,4 @@ Closes:
 ## Requirements served
 
 - `plan-unified_ui/REQ-18`, `plan-unified_ui/REQ-19`, `plan-unified_ui/REQ-48`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-89`, `plan-unified_ui/REQ-93`
+- `plan-unified_ui/REQ-98`

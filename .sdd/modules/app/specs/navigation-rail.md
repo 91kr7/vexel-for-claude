@@ -6,7 +6,7 @@ type: UI component
 
 # NavigationRail
 
-**Purpose** → the main navigation: "New Claude Code Session", the destinations "Sessions", "Projects" and "Resume", and the SettingsButton. A floating column on the left of the PC, a floating bar at the bottom of the phone. Its look comes from `.nav` of `.sdd/mockups/unified_ui/mock.html`.
+**Purpose** → the main navigation: "New Claude Code Session", the destinations "Sessions", "Projects" and "Resume", and the SettingsButton. A floating column on the left of the PC, a bar attached to the bottom of the phone screen. Its look comes from `.nav` of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
@@ -44,7 +44,7 @@ Actions:
 - click on "Log Out" → `onLogOut()`.
 
 Phone layout (PhoneLayout):
-- a floating bar over the list, 64 px high, 12 px from the two sides and from the bottom safe area. The list behind it is blurred by 18 px. AppLayout hides it while a session is on screen.
+- a bar over the list, attached to the two sides and to the bottom of the screen: no round corners and no shadow, in every look, and a line only on top. Its entries take 64 px, and its surface goes on under the bottom safe area. The list behind it is blurred by 18 px. AppLayout hides it while a session is on screen.
 - five entries in one row: "Sessions", "Projects", "New Claude Code Session" (48 px), "Resume", "Settings". The other four share the width and are 52 px high. No tooltip.
 - AppLayout gives no `onLogOut` here: "Log Out" is in the SettingsDialog.
 

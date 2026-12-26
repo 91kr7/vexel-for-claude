@@ -17,7 +17,7 @@ Requirements → `requirements.md`. Execution order: look-and-settings → navig
 | [git-and-subagents](batches/batch-git-and-subagents.md) | Git and Subagents | REQ-57, REQ-58, REQ-59, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65 | open-session, phone-writing | certified | The user reads the Git changes beside the terminal |
 | [session-list](batches/batch-session-list.md) | Session list | REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-27, REQ-28, REQ-30, REQ-31, REQ-32, REQ-33, REQ-34, REQ-35 | navigation, open-session | certified | The user finds the session that needs input and replies |
 | [projects-and-start](batches/batch-projects-and-start.md) | Projects, New session and Resume | REQ-6, REQ-18, REQ-19, REQ-37, REQ-38, REQ-39, REQ-40, REQ-41, REQ-42, REQ-43, REQ-44, REQ-77, REQ-78, REQ-79, REQ-80, REQ-81, REQ-87, REQ-88, REQ-89, REQ-90, REQ-91, REQ-92, REQ-93 | open-session, session-list | certified | The user starts a session from a project |
-| [phone-app](batches/batch-phone-app.md) | Fix of the phone application | REQ-13, REQ-16, REQ-17, REQ-46, REQ-94, REQ-95, REQ-96, REQ-97, REQ-98, REQ-99 | projects-and-start | todo | The user stops Claude from the "⋯" menu |
+| [phone-app](batches/batch-phone-app.md) | Fix of the phone application | REQ-13, REQ-16, REQ-17, REQ-46, REQ-94, REQ-95, REQ-96, REQ-97, REQ-98, REQ-99 | projects-and-start | implemented | The user stops Claude from the "⋯" menu |
 | [one-place-to-write](batches/batch-one-place-to-write.md) | Fix of the writing from the phone | REQ-74, REQ-75, REQ-100, REQ-101, REQ-102, REQ-103 | phone-app | todo | The user taps the terminal and writes a message |
 
 ## Assumptions and decisions

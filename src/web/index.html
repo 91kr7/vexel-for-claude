@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <!-- The media query keeps it off a PC. The script below gives the colour. -->
+    <meta name="theme-color" media="(pointer: coarse)" content="" />
     <meta name="color-scheme" content="dark" />
     <title>Vexel for Claude</title>
     <script>
@@ -18,9 +20,12 @@
           var savedLook = localStorage.getItem('ai-client.look');
           if (savedLook === 'vexel' || savedLook === 'windows11') look = savedLook;
         } catch (e) {}
+        // The top bar over the page in tokens.css, for the first paint only: then StatusBarColor reads the page.
+        var topColor = { light: '#fdfdfe', dark: '#10151e', 'dark-blue': '#0f192c' }[theme];
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.setAttribute('data-look', look);
         document.querySelector('meta[name="color-scheme"]').setAttribute('content', theme === 'light' ? 'light' : 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', topColor);
       })();
     </script>
   </head>

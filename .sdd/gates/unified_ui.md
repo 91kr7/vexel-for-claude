@@ -93,3 +93,5 @@
 | 2026-12-26 | fix | zoom of a phone in landscape in the browser | decided | Off there too: the spec says "on the phone, in the installed application and in the browser" |
 | 2026-12-26 | fix | G2 requirements | pass | REQ-13, 16, 17, 46, 74, 75 changed; REQ-94 to REQ-103 new; the planner defaults hold |
 | 2026-12-26 | fix | G3 coverage | pass | Two batches, phone-app and one-place-to-write; the colour of the status bar follows the view too; a tablet loses the zoom gesture as a phone does |
+| 2026-12-26 | phone-app | change outside the interventions | decided | `ActionMenu.tsx`: the menu closes completely before its action, or it takes the focus back from the search field; the PC result is the same |
+| 2026-12-26 | phone-app | G4 development | pass | Build green; screenshots of phone and PC seen; Chrome refuses the page's portrait lock outside full screen, so the manifest is what keeps portrait |

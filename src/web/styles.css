@@ -5177,6 +5177,13 @@ button.dialog-row {
   }
 }
 
+/* No zoom gesture on a touch screen, at every width; the scroll stays. */
+@media (pointer: coarse) {
+  :where(*) {
+    touch-action: pan-x pan-y;
+  }
+}
+
 /* The installed app at the other widths, e.g. a phone in landscape. `phone-layout.css` has the phone layout. */
 @media (width > 600px) {
   :root[data-installed-app] {
@@ -5209,7 +5216,7 @@ button.dialog-row {
   }
 
   :root[data-installed-app] :is(.session-terminal, .session-terminal *) {
-    touch-action: pinch-zoom;
+    touch-action: none;
   }
 
   /* The few rows above the keyboard belong to the terminal. */

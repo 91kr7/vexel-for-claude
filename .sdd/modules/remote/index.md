@@ -17,12 +17,13 @@
 | LoginRegister | backend service | `src/server/remote/login-register.ts` | Valid remote logins in memory: token, 24-hour expiry, open connections closed at the end of the login; ends all the logins in one call | `specs/login-register.md` |
 | LoginBlock | backend service | `src/server/remote/login-block.ts` | Counts the failed logins of each network address and blocks it for 15 minutes after 5 | `specs/login-block.md` |
 | LoginRoute | REST endpoint | `src/server/remote/login-route.ts`, `src/server/remote/login-page/` | Login page with its files, `POST /api/login`, `POST /api/logout`, remote listener only | `specs/login-route.md` |
-| InstallInformation | REST endpoint | `src/server/remote/install-information.ts` | Web app manifest and icon addresses that Android needs to install Vexel, open without a login, remote listener only | `specs/install-information.md` |
+| InstallInformation | REST endpoint | `src/server/remote/install-information.ts` | Web app manifest (portrait, colours of Dark Blue) and icon addresses that Android needs to install Vexel, open without a login, remote listener only | `specs/install-information.md` |
 | AppIcons | static files | `src/server/remote/app-icons/` | PNG icons of the app installed on Android | `specs/app-icons.md` |
 | AccessKindRoute | REST endpoint | `src/server/remote/access-kind-route.ts` | `GET /api/access-kind`: `local` or `remote`, the fixed value of the listener | `specs/access-kind-route.md` |
 | WakeSignal | frontend service | `src/web/remote/wake-signal.ts` | Tells the live connections of a remote page to open again after the page was hidden or the network returned | `specs/wake-signal.md` |
 | useAccessKind | frontend hook | `src/web/remote/access-kind.ts` | Access kind of the page; opens the login page when the login is over; `logOut` | `specs/access-kind-hook.md` |
 | InstalledApp | frontend service | `src/web/remote/installed-app.ts`, `src/web/styles.css` | Says when the page runs in the app installed on the phone, for components and styles; its styles outside the phone layout | `specs/installed-app.md` |
+| PortraitRequest | frontend hook | `src/web/remote/portrait-request.ts` | Asks the system to keep the installed app in portrait, and ignores a refusal | `specs/portrait-request.md` |
 | ReachCheck | frontend service | `src/web/remote/reach-check.ts` | Checks in the installed app whether the PC answers | `specs/reach-check.md` |
 | useSafeReload | frontend hook | `src/web/remote/safe-reload.ts` | Loads the page again only when the PC answers | `specs/safe-reload.md` |
 | ReloadButton | UI component | `src/web/remote/ReloadButton.tsx` | "Reload" button, shown only in the installed app | `specs/reload-button.md` |

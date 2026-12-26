@@ -37,7 +37,7 @@ Shows:
 - the SessionFooter with `session` and the lead text "Open in Another Terminal · ": the lead, the path, then the figures. No end items.
 
 Phone layout (PhoneLayout):
-- the header has "Back to the List", and no Git, Subagents or "Resume Here" button. Git is in the SessionMenu.
+- the header has "Back to the List", and no Git, Subagents or "Resume Here" button. Git is in the SessionMenu, and "Reload" too in the installed app. The chip "Read-only" stays, with its text.
 - the SubagentsStrip under the conversation opens the TurnPanel.
 - no footer. Under the strip, the text "Open in Another Terminal" above "Resume Here", 50 px high and full width.
 - the messages have 12 px of padding. Long text breaks inside the width.

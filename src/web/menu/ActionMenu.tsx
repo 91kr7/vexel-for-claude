@@ -1,4 +1,5 @@
 import { createContext, type KeyboardEvent, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { Dialog } from '../dialogs/Dialog';
 import { Spinner } from '../feedback/ProgressIndicator';
 import { usePhoneLayout } from '../phone-layout';
@@ -50,9 +51,9 @@ export function ActionMenu({ title, buttonRef, onClose, children }: ActionMenuPr
     buttonRef.current?.focus();
   };
 
-  // The focus goes back first, so a window that the action opens returns it to the button too.
+  // The menu gives the focus back before the action, so it never takes it from what the action opens.
   const choose = (action: () => void) => {
-    close();
+    flushSync(close);
     action();
   };
 

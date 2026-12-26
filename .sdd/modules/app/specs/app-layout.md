@@ -89,7 +89,7 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 
 Phone layout (PhoneLayout), in place of the frame above:
 - one view at a time: the list view or the session view. `data-phone-view` on the page root says which one (`list` or `session`). On the PC the attribute is absent.
-- the list view → the TopBar with the title of the shown list, the list panel at full width with no ListPanelEdge and no title of its own, and the NavigationRail as a floating bar at the bottom. The last row of the list scrolls free of the bar, and a focused row is never under it. It shows at page load and whenever no session is open. So the EmptyState never shows.
+- the list view → the TopBar with the title of the shown list, the list panel at full width with no ListPanelEdge and no title of its own, and the NavigationRail as a bar attached to the bottom of the screen. The last row of the list scrolls free of the bar, and a focused row is never under it. It shows at page load and whenever no session is open. So the EmptyState never shows.
 - the session view → the SessionView or the ConversationView takes the page. The TopBar, the list panel and the rail are hidden.
 - a session that becomes the open one, from any place, or a tap on the entry of the open session → the session view.
 - "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
@@ -98,10 +98,12 @@ Phone layout (PhoneLayout), in place of the frame above:
 - the toast → under the top bar, above any dialog, so the error of "Log Out" shows. It takes no tap.
 - a change between the phone layout and the PC layout (a rotation) → the open session stays open and mounted, and its terminal takes the new size.
 - the page height follows VisibleHeight.
+- StatusBarColor gets the shown view: `session` in the session view, else `list`. On the PC layout it is always `list`, because the TopBar is always there.
 
 Installed app (InstalledApp, module remote):
 - ReachCheck runs. While the PC cannot be reached, the UnreachableMessage covers every view and every dialog. The page stays mounted under it.
 - the page height follows VisibleHeight at every width.
+- PortraitRequest runs.
 
 ## Rules and invariants
 
@@ -120,12 +122,12 @@ Installed app (InstalledApp, module remote):
 
 - TopBar, SettingsDialog, PlanUsagePopover, PlanUsageStore, NewerVersionNotice, useNewerVersion, NavigationRail, NeedsInputSnackbar, EmptyState, WebEntry, ExitPresence (`motionDurationMs`), MotionTokens, useDesktopBridge, useNeedsInputSound, ListWidthStore, ListPanelEdge
 - useShortcutKeys, ShortcutMap, ShortcutChannel, ShortMessageToast, ThemeStore
-- ExitPresence, PhoneLayout, VisibleHeight
+- ExitPresence, PhoneLayout, VisibleHeight, StatusBarColor
 - FolderChooser, ProjectList, ProjectListStore, SessionNameDialog (module folders)
 - ResumeDialog (module history)
 - SessionView, SessionList, SessionFilterBar, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
 - ConversationView (module external)
-- useAccessKind, WakeSignal, InstallInformation, InstalledApp, ReachCheck, UnreachableMessage (module remote)
+- useAccessKind, WakeSignal, InstallInformation, InstalledApp, PortraitRequest, ReachCheck, UnreachableMessage (module remote)
 
 ## Requirements served
 
@@ -155,3 +157,4 @@ Installed app (InstalledApp, module remote):
 - `plan-unified_ui/REQ-52`
 - `plan-unified_ui/REQ-26`, `plan-unified_ui/REQ-27`, `plan-unified_ui/REQ-35`
 - `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-43`
+- `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-95`, `plan-unified_ui/REQ-96`

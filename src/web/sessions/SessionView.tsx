@@ -257,6 +257,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
   const sendSizeRef = useRef<(() => void) | null>(null);
   const searchRef = useRef<TerminalSearch | null>(null);
   const searchFieldRef = useRef<HTMLInputElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const onLeaveTerminalRef = useRef(onLeaveTerminal);
   onLeaveTerminalRef.current = onLeaveTerminal;
   const [loading, setLoading] = useState(true);
@@ -565,7 +566,8 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
     if (socket?.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ type: 'input', data: ESCAPE }));
     }
-    terminalRef.current?.focus();
+    // On a phone the menu has already given the focus back to its button.
+    if (!phone) terminalRef.current?.focus();
   };
 
   const openSearch = () => {
@@ -616,7 +618,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
     clearSearch();
     setSearchOpen(false);
     setSearchQuery('');
-    terminalRef.current?.focus();
+    (phone ? menuButtonRef : terminalRef).current?.focus();
   };
 
   const acceptsDrop = () => session?.state !== 'ended' && desktopFilePathLookup() !== null;
@@ -666,12 +668,15 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
           <>
             {!phone && <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />}
             {!phone && <TurnPanelButton open={turnOpen} onToggle={toggleTurn} />}
-            <button type="button" className="icon-button" aria-label="Search" title={`Search (${rowKeysText('terminal-search')})`} onClick={openSearch}>
-              <SearchIcon />
-            </button>
+            {!phone && (
+              <button type="button" className="icon-button" aria-label="Search" title={`Search (${rowKeysText('terminal-search')})`} onClick={openSearch}>
+                <SearchIcon />
+              </button>
+            )}
           </>
         }
         actions={
+          !phone &&
           session?.state !== 'ended' && (
             <button type="button" className="button-interrupt session-interrupt" onClick={interrupt}>
               <StopIcon />
@@ -684,7 +689,17 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
             sessionId={sessionId}
             session={session}
             stopping={stopping}
-            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, textSize: zoomControls } : undefined}
+            buttonRef={menuButtonRef}
+            phoneParts={
+              phone
+                ? {
+                    onInterrupt: session?.state === 'ended' ? undefined : interrupt,
+                    onSearch: openSearch,
+                    onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined,
+                    textSize: zoomControls,
+                  }
+                : undefined
+            }
           />
         }
       />

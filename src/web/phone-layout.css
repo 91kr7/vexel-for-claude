@@ -19,11 +19,6 @@
     height: var(--page-height);
   }
 
-  /* No zoom on a double tap; a pinch still zooms. */
-  :where(*) {
-    touch-action: manipulation;
-  }
-
   /* iOS zooms the page on a field with text under 16 px. */
   input,
   textarea {
@@ -88,8 +83,8 @@
 
   /* The last row scrolls free of the bottom bar. */
   .list-panel .list-scroll {
-    padding-bottom: calc(96px + var(--safe-area-bottom));
-    scroll-padding-bottom: calc(96px + var(--safe-area-bottom));
+    padding-bottom: calc(80px + var(--safe-area-bottom));
+    scroll-padding-bottom: calc(80px + var(--safe-area-bottom));
     scrollbar-width: none;
   }
 
@@ -227,14 +222,18 @@
 
   .nav-rail {
     position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + var(--safe-area-bottom));
-    height: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(64px + var(--safe-area-bottom));
     margin: 0;
-    padding: 5px 6px;
+    padding: 5px 6px calc(5px + var(--safe-area-bottom));
     flex-direction: row;
     gap: 0;
+    border-width: 1px 0 0;
+    /* Wins over the corners of the Windows 11 look. */
+    border-radius: 0 !important;
+    box-shadow: none;
     backdrop-filter: blur(18px);
   }
 
@@ -380,31 +379,6 @@
     font-size: 11px;
   }
 
-  /* With the reload button: the name keeps the space. */
-  .session-header:has(.reload-button) .read-only-chip {
-    gap: 0;
-  }
-
-  .session-header:has(.reload-button) .read-only-chip .button-text {
-    font-size: 0;
-  }
-
-  .session-header .button-interrupt {
-    width: var(--touch-size);
-    height: var(--touch-size);
-    padding: 0;
-    gap: 0;
-    border: 0;
-    border-radius: var(--radius-row);
-    background: none;
-    color: var(--text-secondary);
-  }
-
-  .session-header .button-interrupt .icon {
-    width: 19px;
-    height: 19px;
-  }
-
   .session-workspace {
     position: relative;
     flex-direction: column;
@@ -432,7 +406,7 @@
 
   .session-terminal,
   .session-terminal * {
-    touch-action: pinch-zoom;
+    touch-action: none;
   }
 
   .terminal-search {

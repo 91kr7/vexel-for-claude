@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 
-const DARK_BLUE_PAGE = '#12151e';
+const DARK_BLUE_PAGE = '#0b1220';
 
 const ICONS = [
   { file: 'app-icon-192.png', sizes: '192x192', purpose: 'any' },
@@ -17,6 +17,7 @@ const MANIFEST = JSON.stringify({
   start_url: './',
   scope: './',
   display: 'standalone',
+  orientation: 'portrait',
   background_color: DARK_BLUE_PAGE,
   theme_color: DARK_BLUE_PAGE,
   icons: ICONS.map(({ file, sizes, purpose }) => ({ src: file, sizes, type: 'image/png', purpose })),

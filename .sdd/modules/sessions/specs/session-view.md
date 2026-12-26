@@ -119,6 +119,9 @@ Actions:
 
 Phone layout (PhoneLayout):
 - no footer. Its figures and the text size control are in the SessionMenu, with Git.
+- the header has no "Search" and no "Interrupt" button. They are in the SessionMenu, in the same states as on the PC, and do the same.
+- "Search" → the search box opens with the focus in its field, in the same tap, so the on-screen keyboard opens.
+- after "Interrupt" and after the search closes, the focus is on the "More actions" button, never in the terminal.
 - an `ended` session with `resumable` → the ResumeSessionButton at the bottom, 50 px high and full width.
 - the SubagentsStrip under the terminal panel, in every state. It opens the TurnPanel. It hides while the on-screen keyboard is open. The terminal fits once for the keyboard and the strip together.
 - the TerminalKeyBar under the strip, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
@@ -130,7 +133,7 @@ Phone layout (PhoneLayout):
 - after a change of size the hidden field of the terminal is at the cursor, also during a composition (IME). With the cursor scrolled out of view it is at the top of the terminal.
 - no text the user types, a composition included, scrolls the terminal out of its panel: no container of the terminal can scroll.
 - the field of the terminal has autocorrection, automatic capitals, spelling check and suggestions off. Each typed text reaches the session once.
-- a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
+- a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers do nothing.
 - the GitExplorerPanel and the TurnPanel are sheets over the session (SidePanel), one at a time. The terminal keeps its size.
 
 Installed app (InstalledApp, module remote) outside the phone layout, e.g. in landscape:
@@ -197,3 +200,4 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - `plan-android_install/REQ-5`
 - `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-47`, `plan-unified_ui/REQ-51`, `plan-unified_ui/REQ-52`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-66`, `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-76`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`, `plan-unified_ui/REQ-93`
 - `plan-unified_ui/REQ-57`, `plan-unified_ui/REQ-58`, `plan-unified_ui/REQ-59`, `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-92`
+- `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-97`, `plan-unified_ui/REQ-98`, `plan-unified_ui/REQ-99`
