@@ -44,10 +44,15 @@ export function ActionMenu({ title, buttonRef, onClose, children }: ActionMenuPr
 
   useEffect(() => enabledButtons()[0]?.focus({ preventScroll: true }), []);
 
-  // The focus goes back first, so a window that the action opens returns it to the button too.
-  const choose = (action: () => void) => {
+  // Dialog alone is not enough: iOS focuses no button on a tap, so it has no button to go back to.
+  const close = () => {
     onClose();
     buttonRef.current?.focus();
+  };
+
+  // The focus goes back first, so a window that the action opens returns it to the button too.
+  const choose = (action: () => void) => {
+    close();
     action();
   };
 
@@ -66,7 +71,7 @@ export function ActionMenu({ title, buttonRef, onClose, children }: ActionMenuPr
   };
 
   return (
-    <Dialog title={title} className="action-menu" onCancel={onClose} closeOnBackdrop>
+    <Dialog title={title} className="action-menu" onCancel={close} closeOnBackdrop>
       <div className="action-menu-items" ref={itemsRef} onKeyDown={moveFocus}>
         <ChooseContext.Provider value={choose}>{children}</ChooseContext.Provider>
       </div>

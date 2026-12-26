@@ -79,3 +79,8 @@
 | 2026-12-26 | dev | G4 projects-and-start, second round | sent back | The opaque heading of Resume, asked by the gatekeeper, went against the human decision of 2026-11-20 (`cool_slate_light.md`). Back to blur only, stronger. The other three points pass; the focus rings were there |
 | 2026-12-26 | dev | question developer, Resume heading in a browser with no GPU | decided | Accepted: row text can show near the edges there; a background goes against the human decision of 2026-11-20 |
 | 2026-12-26 | dev | G4 projects-and-start, third round | pass | Heading with no background, 20px blur, no slower frame in the measures; build green; pictures compared with the mock |
+| 2026-12-26 | dev | tests of the look, whole browser suite | human decision | The human stopped the full run and asked to remove the superfluous tests first. The gatekeeper listed them by title; the tester removes them |
+| 2026-12-26 | dev | complete e2e run | decided | Not repeated at the end of the test phase. The first reason was wrong: the CI does not run the e2e suite. So the complete run is done here, once, after the last source change |
+| 2026-12-26 | dev | tester, two removals to confirm | decided | Accepted: contrast of "Loading…" (same tone as the text checked elsewhere) and equal effects in every theme |
+| 2026-12-26 | dev | G5 projects-and-start | sent back | `ActionMenu`: Esc, X and a click outside do not give the focus back when the tap did not focus the button (Safari, iOS). All else green: unit 6531 |
+| 2026-12-26 | dev | G4 projects-and-start, menu focus | pass | `ActionMenu` gives the focus back on every way to close. Build green |
