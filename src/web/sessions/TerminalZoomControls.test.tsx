@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MinusIcon, PlusIcon } from '../icons/Icons';
 import { mount, run, unmountAll } from '../settings/settings-test-support';
 import { pageUserShortcutKeys } from '../user-shortcut-keys';
 import { TerminalZoomControls } from './TerminalZoomControls';
@@ -59,12 +58,6 @@ describe('TerminalZoomControls', () => {
     expect(titles()).toEqual(['Smaller text (Ctrl+-)', 'Default text size (Ctrl+Alt+0)', 'Larger text (Alt+K)']);
     run(() => store.restoreAll());
     expect(titles()).toEqual(['Smaller text (Ctrl+-)', 'Default text size (Ctrl+0)', 'Larger text (Ctrl+= / Ctrl++)']);
-  });
-
-  it('draws the minus icon on "Smaller text" and the plus icon on "Larger text"', () => {
-    const [smaller, , larger] = buttons(render(12));
-    expect(smaller!.inner).toContain(renderToStaticMarkup(<MinusIcon />));
-    expect(larger!.inner).toContain(renderToStaticMarkup(<PlusIcon />));
   });
 
   // plan-terminal_addons/REQ-41: "smaller" disabled at 8 or less, "larger" at 32 or more, the default size button never

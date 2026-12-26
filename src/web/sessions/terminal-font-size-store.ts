@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 export const MIN_TERMINAL_FONT_SIZE = 8;
 export const MAX_TERMINAL_FONT_SIZE = 32;
-export const DEFAULT_TERMINAL_FONT_SIZE = 12;
+export const DEFAULT_TERMINAL_FONT_SIZE = 13;
 export const TERMINAL_FONT_SIZE_KEY = 'ai-client.terminal-font-size';
 
 type FontSizeStorage = Pick<Storage, 'getItem' | 'setItem'>;

@@ -6,7 +6,7 @@ type: UI component
 
 # EmptyState
 
-**Purpose** → what the main area shows when no session is open: the actions to start or resume one. It is `#orchestrator-empty-state` of the mock.
+**Purpose** → what the main area shows when no session is open: the actions to start or resume one.
 
 ## Contract
 
@@ -34,3 +34,4 @@ Actions:
 - `plan-claude_sessions_client-ui_redesign/REQ-9`
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50`
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-1`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-3`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-5`
+- `plan-unified_ui/REQ-7`

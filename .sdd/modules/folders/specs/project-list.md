@@ -6,52 +6,63 @@ type: UI component
 
 # ProjectList
 
-**Purpose** → the content of the list panel in the "Projects" view: the project folders of the machine, favorite projects first, then most recent first. It copies step "1 · Elenco progetti" of `.sdd/mockups/recent_projects/mock.html`, with the neutral Avatar.
+**Purpose** → the content of the list panel in the "Projects" view: the project folders of the machine, favorite projects first, then most recent first. Its look is `.pl`, `.pr`, `.find` and `.chip` of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
 Props:
 - `store` → optional ProjectListStore. Default: the page store. The component shows its state and starts no load.
-- `onChoose(project)` → optional. Called when the user chooses an available row.
+- `filter` → optional ProjectFilter, default `all`. `onFilter(filter)` → optional, called when the user chooses a filter.
+- `onChoose(project)` → optional. Called when the user chooses an available row, or "New session" in its menu.
+- `onResume()` → optional. Called by "Resume a session" in the menu of a project.
 
 Description:
-- in the list panel column: the title row, the search bar when the store has projects, then the list area. Only the list area scrolls, when its rows do not fit. A shown scrollbar is as far from the right edge of the rows as the panel edge is from their left edge (ListStyles `.list-scroll`, module app).
-- the search runs in the page, on the projects of the store. It sends no request.
+- in the list panel column: the title row, the search bar and the ProjectFilterBar when the store has projects, then the list area. Only the list area scrolls. Its scrollbar follows ListStyles `.list-scroll` (module app).
+- the search and the filter run in the page. They send no request.
 
 Shows:
-- the title row (`.list-panel-title`) → the `h1` "Projects" in `.section-label`.
-- the search bar → only in state `ready` with at least one project. It has the look of the ResumeDialog search bar (module history): the search icon, the field "Search projects" (its accessible name too), and the "Clear Search" button (XIcon) while the text is not empty. The text is empty when the component mounts.
+- the title row (`.list-panel-title`) → the `h1` "Projects" in `.list-panel-heading`. Hidden in the phone layout: the TopBar holds the title.
+- the search bar → only in state `ready` with at least one project: the search icon, the field "Search projects" (its accessible name too), and "Clear Search" (XIcon) while the text is not empty. The text is empty when the component mounts.
 - state `loading` → a compact loading AreaState "Loading…".
 - state `error` → a compact error AreaState "Could not load the projects.".
 - state `ready` with no project → a compact empty AreaState "No projects yet", with the folder icon.
-- state `ready` with projects, none matching the search text → a compact empty AreaState `No projects match "<text>"`, with the folder icon. The search bar stays.
-- state `ready` with projects → a list, one row per matching project, in the store order. A project matches when its full path contains the search text, ignoring case. An empty text matches every project. Each row has a button (class `project-row`) and, beside it and not inside it, the ProjectFavoriteButton and then the ProjectRemoveButton of the project. The row button has:
-  - the Avatar of the folder;
-  - line 1: the folder name (`folderNameOf`), weight 600, 13 px, cut with an ellipsis; the ProjectFavoriteButton shows right after the name, on the same line, on every row;
-  - the full path, mono 11 px, `--text-muted`, cut with an ellipsis, with no `title`;
-  - "Last activity" and the RelativeTime of `lastActivity`, 11 px, `--text-secondary`; the time in mono with tabular figures.
-  - a right column of 36 px kept free for the ProjectRemoveButton: the text never runs under it.
-  - no "New session" label.
-- a row with `available` false → `aria-disabled="true"`, opacity 0.55, the `not-allowed` cursor, no hover style. Before "Last activity" it shows "Folder not found" in `--amber-400`, then " · ".
-- each row is a card of ListStyles (`.list-card`): `--radius-card`, `--role-card` background, 1 px `--role-border-subtle` border.
-- an available row on hover → the hover of ListStyles: `--role-hover` background, `--role-border-strong` border.
-- the ProjectRemoveButton → in the right column of the row, 8 px from the right edge, centred on the height of the row button. It shows while the pointer is over the row, while the keyboard focus is visible on the row or on a control of the row, and while its request runs; else it is hidden (opacity 0).
-- the ProjectFavoriteButton → its visibility rules are in its spec; the row is the area whose hover or keyboard focus shows an outline star.
-- the errors of both buttons show under the row button. Unavailable rows have both buttons too. They are not dimmed there, and they work.
+- projects, but none to show → a compact empty AreaState with the folder icon. The search bar and the filters stay.
+  - filter `all` → `No projects match "<text>"`
+  - filter `favorites`, no text → "No favorite projects"
+  - filter `favorites`, with text → `No favorite projects match "<text>"`
+- else one card with one row per project to show, in the store order, with a thin line between the rows. A project shows when its full path contains the text, ignoring case, and it is a favorite or the filter is `all`.
+- each row has a button (class `project-row`) and, beside it and not inside it, the ProjectFavoriteButton and the ProjectMenu. The row button has:
+  - the Avatar of the folder.
+  - line 1: the folder name, 14 px weight 600, cut with an ellipsis, with the star right after it. At the right end, the RelativeTime of `lastActivity`, in mono 11.5 px, `--text-muted`. Assistive technology reads "Last activity" before it.
+  - line 2: the full path, mono 11.5 px, `--text-muted`, cut with an ellipsis, with no `title`.
+  - a star that does not show leaves its room to the name.
+  - in a list 270 px wide or less, the time goes on a line of its own under the path. At 230 px or less the Avatar is left out too, and its room goes to the name.
+  - the time never breaks on two lines.
+- a row with `available` false → `aria-disabled="true"`, the `not-allowed` cursor, no hover style, the name in `--text-muted`, a grey Avatar, and one more line "Folder not found" in `--amber-400`. Its star and its menu work.
+- an available row on hover → `--role-row-hover` background.
+- the errors of the star and of the remove action → under the row they belong to.
 
 Actions:
-- typing in the search field → the rows update at each change of the text, with no button to press.
-- "Clear Search" → empties the text, shows every row again and puts the focus back in the field.
-- click, Enter or Space on an available row → `onChoose(project)` with that row's project, also in a filtered list.
-- click, Enter or Space on an unavailable row → nothing.
-- click on the star or on Remove → only that button acts: `onChoose` is not called.
-- Tab → reaches the search field, then "Clear Search" when shown, then every row button, unavailable rows included, and after each row button its favorite button, then its remove button. The focused row button shows the focus ring inside its edge. The search field and "Clear Search" show the focus ring when focused.
-- a row that holds the focus leaves the list (e.g. after "Remove from Projects") → the focus goes to the row button of the next row still in the list, else of the previous one. No row left → the focus is not moved. The focus is not moved either when it is already on another element, e.g. the search field.
+- typing in the search field → the rows update at each change.
+- "Clear Search" → empties the text and puts the focus back in the field.
+- a filter → `onFilter(filter)`. The text stays, and both apply.
+- click, Enter or Space on an available row → `onChoose(project)`. On an unavailable row → nothing.
+- click on the star or on the menu button → only that button acts.
+- Tab → the search field, "Clear Search" when shown, the filters, then for each row the row button, its star and its menu button. Unavailable rows are included. The focused row shows the ring inside its edge.
+
+Focus:
+- a row that holds the focus leaves the list (removed, or unmarked with the filter `favorites`) → the focus goes to the next row still shown, else to the previous one, else to the list area.
+- a row that holds the focus moves in the list (marked or unmarked) → the same control keeps the focus.
+- the focus is not moved when it is already elsewhere, also when the user left the row with a click on an empty part of the page.
 
 Motion:
-- each mount (each time the Projects view shows) → the rows of the first shown list enter in cascade through ListCascade (module app). Focus, clicks and keys work during the cascade.
-- a search change (typing or "Clear Search") → the rows update at once; a cascade still playing ends.
-- a new list from the store (reload, favorite, remove) → no cascade.
+- each mount → the rows of the first shown list enter in cascade through ListCascade (module app). Focus, clicks and keys work during it.
+- a change of the text or of the filter → the rows update at once; a cascade still playing ends.
+- a new list from the store → no cascade.
+
+In the phone layout:
+- the star always shows. It is at the right, directly before the menu button, in the middle of the row height. Both are 44 px square, and neither covers the texts, the other button or the middle of the row.
+- the time goes on a line of its own in a list 330 px wide or less.
 
 ## Rules and invariants
 
@@ -62,8 +73,8 @@ Motion:
 ## Dependencies
 
 - ProjectListStore
-- ProjectFavoriteButton
-- ProjectRemoveButton
+- ProjectFavoriteButton, ProjectFilterBar, ProjectMenu
+- ErrorMessage (module app)
 - AreaState, IconSet (`FolderIcon`, `SearchIcon`, `XIcon`), ListStyles, ListCascade (module app)
 - Avatar, `folderNameOf`, RelativeTime (module sessions)
 
@@ -76,3 +87,4 @@ Motion:
 - `plan-ui_restyle/REQ-12`, `plan-ui_restyle/REQ-13`, `plan-ui_restyle/REQ-14`, `plan-ui_restyle/REQ-19`, `plan-ui_restyle/REQ-20`, `plan-ui_restyle/REQ-21`, `plan-ui_restyle/REQ-23`, `plan-ui_restyle/REQ-24`, `plan-ui_restyle/REQ-26`
 - `plan-dark_blue_theme/REQ-3`, `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-48`, `plan-dark_blue_theme/REQ-49`
 - `plan-ui_transitions/REQ-17`, `plan-ui_transitions/REQ-20`, `plan-ui_transitions/REQ-21`
+- `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-38`, `plan-unified_ui/REQ-39`, `plan-unified_ui/REQ-41`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-44`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-89`

@@ -191,6 +191,49 @@ test('Alt+R on the open ended session resumes it: the new session is open and th
   await expect(groupItems(page, 'Ended').filter({ has: byFolder(page, ended.folder) })).toHaveCount(0);
 });
 
+// plan-unified_ui/REQ-27, REQ-35
+test('with a filter that hides the open ended session, Alt+R resumes it once and brings back the filter "All"', async ({ page, request }) => {
+  const ended = await endedSession(request, 'resume-hidden');
+  await page.goto('/');
+  await entry(page, ended.folder).getByTitle(ended.folder, { exact: true }).click();
+  await list(page).getByRole('button', { name: 'Favorites', exact: true }).click();
+  await expect(item(page, ended.folder)).toHaveCount(0);
+  const actions = recordActions(page);
+  const rail = page.getByRole('navigation', { name: 'Main Navigation' });
+  await rail.getByRole('button', { name: 'Projects', exact: true }).click();
+  await page.keyboard.press(clientKey('Alt+KeyR'));
+  await page.waitForTimeout(500);
+  expect(paths(actions), 'nothing in the Projects view').toEqual([]);
+  await rail.getByRole('button', { name: 'Sessions', exact: true }).click();
+
+  const response = resumeResponse(page);
+  await page.keyboard.press(clientKey('Alt+KeyR'));
+  await resumed(response);
+
+  await expect(terminal(page)).toContainText(`"--resume","${ended.claudeId}"`);
+  await expect(list(page).getByRole('button', { name: /^All \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(entry(page, ended.folder)).toHaveAttribute('aria-current', 'true');
+  expect(paths(actions)).toEqual([`/api/sessions/${ended.id}/resume`]);
+});
+
+// plan-unified_ui/REQ-52
+test('"Resume session" in the open ended session resumes it, and the new session is open', async ({ page, request }) => {
+  const ended = await endedSession(request, 'resume-button');
+  await page.goto('/');
+  await entry(page, ended.folder).getByTitle(ended.folder, { exact: true }).click();
+  const actions = recordActions(page);
+
+  const response = resumeResponse(page);
+  await page.getByRole('main').getByRole('button', { name: 'Resume session', exact: true }).click();
+  const newId = await resumed(response);
+
+  expect(newId).not.toBe(ended.id);
+  expect(paths(actions)).toEqual([`/api/sessions/${ended.id}/resume`]);
+  await expect(terminal(page)).toContainText(`"--resume","${ended.claudeId}"`);
+  await expect(item(page, ended.folder), 'one entry for the conversation').toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('button', { name: 'Resume session', exact: true })).toHaveCount(0);
+});
+
 // plan-keyboard_shortcuts/REQ-18, plan-session_list_improvements/REQ-4 rule: the shortcut keeps the running-elsewhere warning of "Resume"
 test('Alt+R on an ended session whose conversation runs in a terminal shows the warning; "Cancel" resumes nothing', async ({ page, request }) => {
   const ended = await endedSession(request, 'resume-elsewhere');

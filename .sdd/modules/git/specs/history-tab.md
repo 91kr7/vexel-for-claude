@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- a scrolling list of commits, one row per commit, with "Load more" at its end. The commit graph, drawn by `commit-graph`, runs down the left of the rows, one commit node per row. A click on a commit replaces the list with the CommitDetail; "Back" brings the list back, at the same scroll position.
+- a list of commits that scrolls down and, when a row does not fit, sideways, one row per commit, with "Load more" at its end. The commit graph, drawn by `commit-graph`, runs down the left of the rows, one commit node per row. A click on a commit replaces the list with the CommitDetail; "Back" brings the list back, at the same scroll position.
 
 Props:
 - `repositories` → the shown repositories, in the order of the repository list: `{ root, name, color, branch? }`. `color` is its repositoryColor; `branch` comes from the repository lookup.
@@ -21,12 +21,12 @@ Props:
 
 Shows:
 - no commits → "No commits yet", and no error.
-- each commit (list named "Commits") as a button on one line, 28 px high, a dense row of ListStyles (`.list-row`, 6 px in from the list sides) with its hover, in this order:
+- each commit (list named "Commits") as a button on one line, 28 px high (44 px in the phone layout), a dense row of ListStyles (`.list-row`, 6 px in from the list sides) with its hover, in this order:
   - room on the left for the graph, as wide as the graph;
   - the short hash in mono with tabular figures;
   - with `several` → the name of the commit's repository, after a round mark in its `color` (tooltip: its root). Without → nothing, as before `plan-multi_repo_workspace`;
   - on the first commit of each repository in the list (its tip), a label: the branch name of that repository, or "detached" on a detached HEAD; no `branch` → no label;
-  - the first line of the message (tooltip: that line);
+  - the first line of the message, at most 320 px wide (tooltip: that line);
   - the author (tooltip: the author);
   - the author date in local time as `DD/MM/YYYY HH:MM`, mono with tabular figures.
 - `hasMore` → the button "Load more"; while `loadingMore` it reads "Loading…" and is disabled.
@@ -47,7 +47,7 @@ The graph:
 Actions:
 - click on a commit → opens its CommitDetail, on the root of the commit's repository.
 - "Load more" → `onLoadMore()`; the next commits appear after the current ones.
-- "Back" in the CommitDetail → the list again.
+- "Back" in the CommitDetail → the list again, with the focus on the row of that commit.
 
 After a refresh (a new `commits` list):
 - the open commit is among the new commits (same repository and same hash) → it stays open, as it was;
@@ -69,3 +69,4 @@ After a refresh (a new `commits` list):
 - `plan-git_graph/REQ-3`, `plan-git_graph/REQ-4`, `plan-git_graph/REQ-8`, `plan-git_graph/REQ-10`, `plan-git_graph/REQ-11`, `plan-git_graph/REQ-12`, `plan-git_graph/REQ-13`, `plan-git_graph/REQ-17`, `plan-git_graph/REQ-18`, `plan-git_graph/REQ-19`
 - `plan-multi_repo_workspace/REQ-22`, `plan-multi_repo_workspace/REQ-23`, `plan-multi_repo_workspace/REQ-24`, `plan-multi_repo_workspace/REQ-25`, `plan-multi_repo_workspace/REQ-27`, `plan-multi_repo_workspace/REQ-29`
 - `plan-dark_blue_theme/REQ-47`, `plan-dark_blue_theme/REQ-48`
+- `plan-unified_ui/REQ-61`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-89`

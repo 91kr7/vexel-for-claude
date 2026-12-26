@@ -6,12 +6,12 @@ type: UI component
 
 # ConversationView
 
-**Purpose** → shows the conversation of an external session read-only, as `#screen-session` and `#session-stream` of `.sdd/mockups/studio-dark/mock.html`, and keeps it current.
+**Purpose** → shows the conversation of an external session read-only and keeps it current. Header and footer as `.mh` and `.foot` of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
 Description:
-- the SessionHeader above the content and the SessionFooter below it. Together they fill the open-session area, on `--bg-canvas` at 75 % over the dot grid. There is no rounded panel.
+- the SessionHeader above the content and the SessionFooter below it. Together they fill the open-session area, on `--role-chrome`. There is no rounded panel.
 - the content between the header and the footer is a ConversationBody on ConversationStreamRoute and ItemContentRoute of `sessionId`, with its default user name "You" and avatar "U".
 
 Props:
@@ -26,18 +26,22 @@ Exports:
 - `formatMessageTime` of ConversationBody, exported again.
 
 Shows:
-- the SessionHeader with `session`: folder name, the label or name as its line, the state pill, then the chip "Read-only" (`.mono-chip` on surface 2, lock icon at 12 px). The actions are GitExplorerButton, TurnPanelButton, then ResumeHereButton, with `ended` when `session.state` is `ended`.
+- the SessionHeader with `session`. Its right group, in this order: the chip "Read-only" (lock icon), GitExplorerButton, TurnPanelButton, ResumeHereButton (with `ended` when `session.state` is `ended`), then the SessionMenu. The menu has no "Terminate session".
+- a failed "Resume Here" → its ErrorMessage in a row under the header.
 - the GitExplorerPanel or the TurnPanel, while open, at the right of the content, in the same row. The content takes the width it leaves.
 - GitExplorerButton → shown when useRepositoryLookup gives `repository` or `error` for the session folder (one lookup when the folder is known, and one more at each opening of the panel and each refresh). A click opens the panel; a second click closes it. The panel is closed when the view opens. The panel is mounted through ExitPresence: it slides in on open and out on close, and the content resizes with it.
 - the GitExplorerPanel gets the session list of the `sessions` prop. Each opening of the panel, and each refresh the panel asks for (`onRefresh`), reads the repository again. While a lookup of a refresh is in flight, the button and the panel stay as they are.
 - TurnPanelButton → shown for every session. A click opens the TurnPanel of `sessionId`; a second click closes it. The panel is closed when the view opens. It is mounted through ExitPresence and slides in and out as the GitExplorerPanel; the content resizes with it.
+- the close button of a side panel (SidePanel) → closes it, as a second click on its header button.
 - one side panel at a time → opening the TurnPanel closes the GitExplorerPanel, and opening the GitExplorerPanel closes the TurnPanel.
 - the SessionFooter with `session` and the lead text "Open in Another Terminal · ": the lead, the path, then the figures. No end items.
 
 Phone layout (PhoneLayout):
-- the header has "Back to the List". "Resume Here" is in its second row.
+- the header has "Back to the List", and no Git, Subagents or "Resume Here" button. Git is in the SessionMenu.
+- the SubagentsStrip under the conversation opens the TurnPanel.
+- no footer. Under the strip, the text "Open in Another Terminal" above "Resume Here", 50 px high and full width.
 - the messages have 12 px of padding. Long text breaks inside the width.
-- the GitExplorerPanel and the TurnPanel cover the content, each with its close button.
+- the GitExplorerPanel and the TurnPanel are sheets over the session (SidePanel), one at a time.
 
 ## Rules and invariants
 
@@ -48,9 +52,9 @@ Phone layout (PhoneLayout):
 ## Dependencies
 
 - ConversationBody, ConversationStreamRoute, ItemContentRoute, ResumeHereButton
-- SessionHeader, SessionFooter (module sessions)
+- SessionHeader, SessionFooter, SessionMenu (module sessions)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
-- TurnPanelButton, TurnPanel (module activity)
+- TurnPanelButton, SubagentsStrip, TurnPanel (module activity)
 - ExitPresence, PhoneLayout (module app)
 - IconSet, ThemeTokens, WebEntry (module app)
 
@@ -69,3 +73,5 @@ Phone layout (PhoneLayout):
 - `plan-cool_slate_light/REQ-21`, `plan-cool_slate_light/REQ-22`
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
 - `plan-remote_access/REQ-44`
+- `plan-unified_ui/REQ-16`, `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-48`, `plan-unified_ui/REQ-50`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-54`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-89`, `plan-unified_ui/REQ-90`
+- `plan-unified_ui/REQ-57`, `plan-unified_ui/REQ-58`, `plan-unified_ui/REQ-59`, `plan-unified_ui/REQ-63`

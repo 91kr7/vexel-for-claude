@@ -1,9 +1,18 @@
 import path from 'node:path';
+import type { AnswerList } from './answer-list.js';
 import type { SessionFavoriteStore } from './session-favorite-store.js';
 import type { SessionNameStore } from './session-name-store.js';
 import { type WaitingDetail, waitingDetailOf } from './waiting-detail.js';
 
 export type SessionState = 'working' | 'needs_input' | 'idle' | 'ended';
+
+export interface OpenRequest {
+  kind: 'permission' | 'question';
+  /** Grows with each new list of answers, so an answer to an old one is known. */
+  list: number;
+  /** Texts of the options of a permission, from number 1. Empty when the screen shows none. */
+  options: string[];
+}
 
 export interface SessionSummary {
   id: string;
@@ -12,6 +21,7 @@ export interface SessionSummary {
   state: SessionState;
   lastActivity: string;
   waitingTool?: string;
+  openRequest?: OpenRequest;
   resumable?: true;
   favorite?: true;
 }
@@ -20,6 +30,8 @@ export interface TrackedSession {
   readonly id: string;
   readonly cwd: string;
   onExit(listener: () => void): unknown;
+  /** The list of answers on its screen. Without this method a request closes at the first sign of an answer. */
+  answerList?(): AnswerList | undefined;
   readonly resumedFrom?: { sessionId: string; firstUserMessage?: string | null } | undefined;
 }
 
@@ -42,6 +54,7 @@ export type ChangeCause =
   | { type: 'track' }
   | { type: 'hook'; hookEventName: string }
   | { type: 'input' }
+  | { type: 'request' }
   | { type: 'exit' }
   | { type: 'name' }
   | { type: 'favorite' };
@@ -53,6 +66,12 @@ const LABEL_LENGTH = 80;
 const ESCAPE = '\x1b';
 const CTRL_C = '\x03';
 const ASK_USER_QUESTION = 'AskUserQuestion';
+const SCREEN_CHECK_MS = 250;
+const DEFAULT_OPTIONS = 3;
+// Two in a row: a screen that is being drawn again can miss its list for a moment.
+const CHECKS_WITHOUT_LIST = 2;
+const PASTES_AND_SEQUENCES =
+  /\x1b\[200~[\s\S]*?\x1b\[201~|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[P\]][^\x07\x1b]*(?:\x07|\x1b\\)|\x1bO./g;
 
 interface Entry {
   summary: SessionSummary;
@@ -62,6 +81,15 @@ interface Entry {
   lastPreToolUse?: string;
   lastPreToolUseDetail?: WaitingDetail | undefined;
   waitingDetail?: WaitingDetail | undefined;
+  answerList: (() => AnswerList | undefined) | undefined;
+  lists: number;
+  /** Text of the list that the open request shows, once read. */
+  listText?: string | undefined;
+  listGone: boolean;
+  answered: boolean;
+  screenChecks?: NodeJS.Timeout | undefined;
+  /** The last request is closed, and no new activity followed: a late notification can still speak of it. */
+  requestClosed: boolean;
 }
 
 function isToolName(value: unknown): value is string {
@@ -87,6 +115,10 @@ function stateOf(event: HookEvent): SessionState | undefined {
     default:
       return undefined;
   }
+}
+
+function canAnswer(data: string): boolean {
+  return data === ESCAPE || /[\d\r\n\x03]/.test(data.replace(PASTES_AND_SEQUENCES, ''));
 }
 
 export function labelOf(prompt: unknown): string {
@@ -136,14 +168,20 @@ export class SessionStateTracker {
       defaultLabel,
       labelFromPrompt: resumedLabel !== '',
       claudeSessionId: session.resumedFrom?.sessionId,
+      answerList: session.answerList && (() => session.answerList?.()),
+      lists: 0,
+      listGone: false,
+      answered: false,
+      requestClosed: false,
     };
     this.#refreshLabel(entry);
     this.#refreshFavorite(entry);
     this.#entries.set(session.id, entry);
     this.#notify(entry.summary, { type: 'track' });
-    session.onExit(() =>
-      this.#update(session.id, { state: 'ended', lastActivity: this.#now().toISOString() }, { type: 'exit' }),
-    );
+    session.onExit(() => {
+      this.#closeRequest(entry);
+      this.#update(session.id, { state: 'ended', lastActivity: this.#now().toISOString() }, { type: 'exit' });
+    });
   }
 
   applyHookEvent(sessionId: string, event: HookEvent): boolean {
@@ -180,6 +218,7 @@ export class SessionStateTracker {
         entry.labelFromPrompt = true;
       }
     }
+    this.#followRequest(entry, event, state, changes.waitingTool);
     this.#update(sessionId, changes, { type: 'hook', hookEventName: event.hook_event_name });
     return true;
   }
@@ -192,7 +231,18 @@ export class SessionStateTracker {
     if (interrupts && (entry.summary.state === 'working' || entry.summary.state === 'needs_input')) {
       changes.state = 'idle';
     }
+    if (canAnswer(data)) this.#closeRequestOnceAnswered(entry);
     this.#update(sessionId, changes, { type: 'input' });
+  }
+
+  /** Whether this list of a permission is still the one on the screen, and has this option. */
+  offersAnswer(sessionId: string, list: number, option: number): boolean {
+    const entry = this.#entries.get(sessionId);
+    if (!entry) return false;
+    if (this.#readList(entry)) this.#notify(entry.summary, { type: 'request' });
+    const { openRequest } = entry.summary;
+    if (openRequest?.kind !== 'permission' || openRequest.list !== list || entry.listGone) return false;
+    return option >= 1 && option <= (openRequest.options.length || DEFAULT_OPTIONS);
   }
 
   get(sessionId: string): SessionSummary | undefined {
@@ -269,6 +319,81 @@ export class SessionStateTracker {
     void this.#favorites?.move(previousKey, claudeSessionId).catch(() => undefined);
     if (this.#refreshLabel(entry)) this.#notify(entry.summary, { type: 'name' });
     if (this.#refreshFavorite(entry)) this.#notify(entry.summary, { type: 'favorite' });
+  }
+
+  #followRequest(entry: Entry, event: HookEvent, state: SessionState, waitingTool: string | undefined): void {
+    const { hook_event_name: name } = event;
+    if (name === 'PreToolUse' || name === 'UserPromptSubmit') entry.requestClosed = false;
+    if (state !== 'needs_input') return this.#closeRequestOnceAnswered(entry);
+    if (name !== 'Notification') return this.#openRequest(entry, event.tool_name === ASK_USER_QUESTION ? 'question' : 'permission');
+    if (entry.summary.openRequest !== undefined) return;
+    if (entry.requestClosed && entry.answerList?.() === undefined) return;
+    const permission = event.notification_type === 'permission_prompt' && waitingTool !== ASK_USER_QUESTION;
+    this.#openRequest(entry, permission ? 'permission' : 'question');
+  }
+
+  #openRequest(entry: Entry, kind: OpenRequest['kind']): void {
+    entry.requestClosed = false;
+    entry.answered = false;
+    entry.listText = undefined;
+    entry.listGone = false;
+    entry.lists += 1;
+    entry.summary = { ...entry.summary, openRequest: { kind, list: entry.lists, options: [] } };
+    this.#readList(entry);
+    this.#startScreenChecks(entry);
+  }
+
+  /** Whether the open permission shows another list than before. The keys of the phone follow it. */
+  #readList(entry: Entry): boolean {
+    const { openRequest } = entry.summary;
+    if (openRequest?.kind !== 'permission' || !entry.answerList) return false;
+    const shown = entry.answerList();
+    if (!shown) {
+      entry.listGone = entry.listText !== undefined;
+      return false;
+    }
+    if (shown.text === entry.listText && !entry.listGone) return false;
+    entry.listText = shown.text;
+    entry.listGone = false;
+    entry.lists += 1;
+    entry.summary = { ...entry.summary, openRequest: { kind: 'permission', list: entry.lists, options: shown.options } };
+    return true;
+  }
+
+  #closeRequest(entry: Entry): void {
+    this.#stopScreenChecks(entry);
+    if (entry.summary.openRequest === undefined) return;
+    entry.requestClosed = true;
+    const { openRequest: _closed, ...rest } = entry.summary;
+    entry.summary = rest;
+  }
+
+  /** The list of answers leaves the screen a moment after the answer. It stays for a second request or question. */
+  #closeRequestOnceAnswered(entry: Entry): void {
+    if (entry.summary.openRequest === undefined || entry.answered) return;
+    if (!entry.answerList) return this.#closeRequest(entry);
+    entry.answered = true;
+    this.#startScreenChecks(entry);
+  }
+
+  #startScreenChecks(entry: Entry): void {
+    this.#stopScreenChecks(entry);
+    const { answerList } = entry;
+    if (!answerList) return;
+    let without = 0;
+    entry.screenChecks = setInterval(() => {
+      const changed = this.#readList(entry);
+      without = entry.answered && !answerList() ? without + 1 : 0;
+      const over = without === CHECKS_WITHOUT_LIST;
+      if (over) this.#closeRequest(entry);
+      if (changed || over) this.#notify(entry.summary, { type: 'request' });
+    }, SCREEN_CHECK_MS);
+    entry.screenChecks.unref();
+  }
+
+  #stopScreenChecks(entry: Entry): void {
+    clearInterval(entry.screenChecks);
+    entry.screenChecks = undefined;
   }
 
   #update(sessionId: string, changes: Partial<SessionSummary>, cause: ChangeCause): void {

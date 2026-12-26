@@ -13,7 +13,7 @@ type: UI component
 - `ProgressIndicator({ label?, className? })` → marks an area whose data loads.
   - shows a rotating LoaderCircleIcon, then `label`. Default `label` → "Loading…".
   - role `status`: screen readers read `label`. Its text is exactly `label`.
-  - 12/16 px text in `--text-muted`, 14 px icon, 6 px gap.
+  - 13/18 px text in `--text-muted`, 14 px icon, 7 px gap.
   - `className` → extra class.
 - `Spinner()` → the same rotating icon alone, decorative (`aria-hidden`). It marks an action in progress inside its button.
   - a button whose action runs → shows `Spinner` in place of its icon, is disabled and has `aria-busy="true"`. Its text and accessible name do not change.
@@ -31,3 +31,4 @@ type: UI component
 
 - `plan-claude_sessions_client-ui_redesign/REQ-29`, `plan-claude_sessions_client-ui_redesign/REQ-31`, `plan-claude_sessions_client-ui_redesign/REQ-1`
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-5`
+- `plan-unified_ui/REQ-7`

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type Request, expect, test } from '@playwright/test';
 import { clientKey, clientKeyText, macKeys } from './client-keys';
-import { chooseInSettings, settingsButton, settingsPopup } from './settings';
+import { settingsButton, settingsPopup } from './settings';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -121,22 +121,6 @@ const inputChunks = async (page: Page) => ((await terminal(page).textContent()) 
 const firstRow = async (page: Page) => (await terminal(page).locator(':scope > div').first().textContent()) ?? '';
 const hasFocusVisible = (locator: Locator) => locator.evaluate((el) => el.matches(':focus-visible'));
 
-/** Relative luminance of the computed background colour of an element. */
-const backgroundLuminance = (locator: Locator) =>
-  locator.evaluate((el) => {
-    // A Dialog frame paints its glass on a layer behind its content (WebEntry `.vx-popup-glass`).
-    const own = getComputedStyle(el).backgroundColor;
-    const colour = own === 'rgba(0, 0, 0, 0)' ? getComputedStyle(el, '::before').backgroundColor : own;
-    const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).map(Number);
-    // `color(srgb …)`, the form of a `color-mix()` such as the popup glass, has channels from 0 to 1.
-    const scale = colour.startsWith('color(srgb') ? 1 : 255;
-    const channel = (v = 0) => {
-      const s = v / scale;
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    };
-    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-  });
-
 /** Row text of a group: the action, then the keys as `[badge]`. */
 const rowTexts = (page: Page, name: string) =>
   group(page, name)
@@ -249,22 +233,6 @@ test('the top bar has no "Keyboard Shortcuts" button, and no separate shortcuts 
   await expect(page.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toHaveCount(0);
   await expect(page.locator('.shortcuts-panel')).toHaveCount(0);
   await expect(anyDialog(page)).toHaveCount(1);
-});
-
-// plan-settings_dialog/REQ-22, plan-keyboard_shortcuts/REQ-32: the section follows the theme, light and dark
-test('the shortcuts section is light in the light theme and dark in the dark theme', async ({ page }) => {
-  await loadPage(page);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await openWithAltS(page);
-  expect(await backgroundLuminance(popup(page)), 'dark popup').toBeLessThan(0.2);
-  await page.keyboard.press('Escape');
-  await expect(popup(page)).toHaveCount(0);
-
-  await chooseInSettings(page, 'Light');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await openWithAltS(page);
-  expect(await backgroundLuminance(popup(page)), 'light popup').toBeGreaterThan(0.6);
-  await expect(shortcutList(page).locator('.kbd-badge').first()).toBeVisible();
 });
 
 // plan-settings_dialog/REQ-11, REQ-19, REQ-35, plan-keyboard_shortcuts/REQ-33: Tab reaches "Restore All", then the list with a visible focus, Enter adds nothing, the arrows scroll it, Alt+S does nothing

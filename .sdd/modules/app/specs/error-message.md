@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 - `ErrorMessage({ children, className? })` → `children` is the text of the failure.
-  - shows CircleXIcon (14 px), then the text (12/16 px), both in `--color-error` (rose-400).
+  - shows CircleXIcon (14 px), then the text (13/18 px), both in `--color-error` (rose-400).
   - role `alert`: screen readers announce it when it appears. Its text is exactly `children`.
   - `className` → extra class.
 
@@ -27,3 +27,4 @@ type: UI component
 ## Requirements served
 
 - `plan-claude_sessions_client-ui_redesign/REQ-30`, `plan-claude_sessions_client-ui_redesign/REQ-1`, `plan-claude_sessions_client-ui_redesign/REQ-3`
+- `plan-unified_ui/REQ-7`

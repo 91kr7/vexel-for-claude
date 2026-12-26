@@ -68,7 +68,6 @@ describe('TerminalSearchBox', () => {
     expect(tagWith(html, 'Terminal search')).toMatch(/\srole="search"/);
     const field = tagWith(html, 'Search in terminal');
     expect(field).toMatch(/^<input\b/);
-    expect(field).toContain('placeholder="Search"');
     expect(field).toContain('value="error"');
     expect(tagWith(html, 'Previous match')).toMatch(/^<button\b(?=[^>]*\stitle="Previous match \(Shift\+Enter\)")/);
     expect(tagWith(html, 'Next match')).toMatch(/^<button\b(?=[^>]*\stitle="Next match \(Enter\)")/);
@@ -82,16 +81,6 @@ describe('TerminalSearchBox', () => {
     for (const position of positions) expect(position).toBeGreaterThan(-1);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(html).not.toMatch(/\stabindex=/i);
-  });
-
-  // plan-terminal_addons/REQ-30
-  it('draws decorative icons inside the controls, so their names come from the labels', () => {
-    const html = render();
-    for (const label of ['Previous match', 'Next match', 'Close search']) {
-      const inner = html.match(new RegExp(`aria-label="${label}"[^>]*>([\\s\\S]*?)</button>`))?.[1] ?? '';
-      expect(inner).toMatch(/^<svg\b[^>]*aria-hidden="true"/);
-      expect(text(inner)).toBe('');
-    }
   });
 
   // plan-terminal_addons/REQ-21: each change of the field reports the new text

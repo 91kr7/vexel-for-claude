@@ -6,8 +6,6 @@ import { SessionList } from './SessionList';
 const INCOMPLETE = 'Incomplete: the price of a model is unknown';
 const decode = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;/g, "'");
 const textOf = (html: string) => decode(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-/** The text a screen reader gets: elements hidden from assistive technology removed. */
-const accessibleTextOf = (html: string) => textOf(html.replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, ''));
 
 const lastActivity = new Date().toISOString();
 const session = (id: string, state: SessionState, usage?: SessionUsage, external = false): SessionSummary => ({
@@ -43,34 +41,23 @@ function elementWithText(html: string, text: string): { tag: string; attributes:
   return match ? { tag: match[1]!, attributes: match[2]! } : undefined;
 }
 const attribute = (attributes: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(attributes)?.[1];
-/** The entry text from the label to the time: the line 2 figures. */
-const line2Of = (entry: string) => {
+/** The entry text from the label on: the figures come right after it. */
+const figuresOf = (entry: string) => {
   const text = textOf(entry);
   return text.slice(text.indexOf('label '));
 };
 
 describe('SessionList, estimated cost', () => {
-  // plan-session_usage/REQ-22, REQ-32: line 2 reads "23% · $1.27", after the percentage and before the time
+  // plan-session_usage/REQ-22, REQ-32: after the percentage and before the time
   it('shows the cost after the percentage, before the time', () => {
     const entry = entryOf(renderList([session('h', 'working', priced(1.27))]), 'h');
-    expect(line2Of(entry)).toMatch(/^label h 23% · \$1\.27 \S/);
-    const timeAt = entry.search(/class="[^"]*\bsession-entry-time\b/);
-    expect(entry.indexOf('$1.27')).toBeLessThan(timeAt);
-    expect(entry.indexOf('23%')).toBeLessThan(entry.indexOf('$1.27'));
-  });
-
-  // session-list spec: the "·" is hidden from assistive technology
-  it('hides the separator from assistive technology', () => {
-    const entry = entryOf(renderList([session('h', 'idle', priced(1.27))]), 'h');
-    expect(accessibleTextOf(entry)).toContain('23% $1.27');
-    expect(accessibleTextOf(entry)).not.toContain('·');
+    expect(figuresOf(entry)).toMatch(/^label h 23% \$1\.27 Just now/);
   });
 
   // session-list spec: without the percentage, only the amount
   it('shows only the amount when there is no context', () => {
     const entry = entryOf(renderList([session('h', 'idle', priced(1.27, false, false))]), 'h');
-    expect(line2Of(entry)).toMatch(/^label h \$1\.27 \S/);
-    expect(textOf(entry)).not.toContain('·');
+    expect(figuresOf(entry)).toMatch(/^label h \$1\.27 Just now/);
   });
 
   // plan-session_usage/REQ-29: the label of the estimate is the tooltip of the amount
@@ -83,13 +70,13 @@ describe('SessionList, estimated cost', () => {
   // plan-session_usage/REQ-32: below one cent
   it('shows "<$0.01" below one cent', () => {
     const entry = entryOf(renderList([session('h', 'idle', priced(0.004))]), 'h');
-    expect(line2Of(entry)).toMatch(/^label h 23% · <\$0\.01 \S/);
+    expect(figuresOf(entry)).toMatch(/^label h 23% <\$0\.01 \S/);
   });
 
   // plan-session_usage/REQ-30: an incomplete cost gets the "*" mark with its tooltip and accessible name
   it('marks an incomplete cost with "*"', () => {
     const entry = entryOf(renderList([session('h', 'idle', priced(1.27, true))]), 'h');
-    expect(line2Of(entry)).toMatch(/^label h 23% · \$1\.27 \* \S/);
+    expect(figuresOf(entry)).toMatch(/^label h 23% \$1\.27 \* \S/);
     const mark = elementWithText(entry, '*');
     expect(mark).toBeDefined();
     expect(attribute(mark!.attributes, 'title')).toBe(INCOMPLETE);
@@ -107,7 +94,7 @@ describe('SessionList, estimated cost', () => {
   // plan-session_usage/REQ-30 (requirements decision): no known price at all → "—" with the mark
   it('shows "—" with the mark when no price is known', () => {
     const entry = entryOf(renderList([session('h', 'idle', priced(undefined, true))]), 'h');
-    expect(line2Of(entry)).toMatch(/^label h 23% · — \* \S/);
+    expect(figuresOf(entry)).toMatch(/^label h 23% — \* \S/);
     expect(attribute(elementWithText(entry, '*')!.attributes, 'aria-label')).toBe(INCOMPLETE);
   });
 
@@ -122,15 +109,13 @@ describe('SessionList, estimated cost', () => {
     ['ended', true],
   ])('shows the cost on a %s entry (external: %s)', (state, external) => {
     const entry = entryOf(renderList([session('s', state, priced(0.85), external)]), 's');
-    expect(textOf(entry)).toContain('23% · $0.85');
+    expect(textOf(entry)).toContain('23% $0.85');
   });
 
-  // plan-session_usage/REQ-22: the hosted needs-input card shows the cost at the right of the label, after the percentage
+  // plan-session_usage/REQ-22: the hosted needs-input card shows the cost before "Reply", after the percentage
   it('shows the cost on the needs-input card', () => {
     const entry = entryOf(renderList([session('n', 'needs_input', priced(1.27))]), 'n');
-    expect(entry).toMatch(/class="[^"]*\bsession-card\b/);
-    const text = textOf(entry);
-    expect(text).toContain('label n 23% · $1.27');
+    expect(textOf(entry)).toContain('23% $1.27 Reply');
   });
 
   // plan-session_usage/REQ-33: no usage.cost → no cost, never "$0.00"

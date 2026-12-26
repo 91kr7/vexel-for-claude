@@ -29,7 +29,7 @@ Shows:
 
 Actions:
 - "Terminate" → `onConfirm()`.
-- "Cancel", Esc or "[Esc]" → `onCancel()`.
+- "Cancel", Esc or the close button → `onCancel()`.
 
 ## Dependencies
 

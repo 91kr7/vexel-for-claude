@@ -423,6 +423,8 @@ test('REQ-2, REQ-10: scrolled up, the last column shows beside the scrollbar, an
   await expect.poll(() => scrollbarStates(page), { message: 'the scrollbar hides when the pointer leaves' }).toEqual(['hidden', 'shown']);
   await scrollToRuler(page, tag);
   await scrollUntil(page, 'down', async () => (await terminalRows(page).textContent())!.includes('CHUNK5'), 'the last chunk of the output shows');
+  // "CHUNK5" can show one row above the end, where the terminal does not follow new output.
+  await page.mouse.wheel(0, 1000);
 
   expect(sentFor(sent, id, from), 'REQ-10: no resize while the panel and the cells keep their size').toEqual([]);
   const after = await expectRightWidth(page, baseURL!, id, 'after the output and the scrolling');
@@ -507,8 +509,8 @@ for (const ratio of [1.25, 1.5, 1.75]) {
         await expectRightWidth(page, baseURL!, id, `text at ${size} px`);
       }
       await defaultSizeButton(page).click();
-      await expectTextSize(page, 12);
-      for (let size = 11; size >= 8; size--) {
+      await expectTextSize(page, 13);
+      for (let size = 12; size >= 8; size--) {
         await smallerButton(page).click();
         await expectTextSize(page, size);
         await expectRightWidth(page, baseURL!, id, `text at ${size} px`);

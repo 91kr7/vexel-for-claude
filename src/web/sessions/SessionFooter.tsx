@@ -14,8 +14,8 @@ export function SessionFooter({ session, lead, end }: SessionFooterProps) {
       {session && (
         <>
           <span className="session-footer-place" title={session.folder}>
-            {lead && <span className="session-footer-lead">{lead}</span>}
-            <span className="session-footer-path">{session.folder}</span>
+            {lead}
+            {session.folder}
           </span>
           <SessionFigures usage={session.usage} />
         </>

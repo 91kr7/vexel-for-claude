@@ -6,7 +6,7 @@ type: UI component
 
 # NeedsInputSnackbar
 
-**Purpose** → an in-page alert when a session that is not open starts to need input, with "Open" to open it. It copies `#toast-pill` of `.sdd/mockups/studio-dark/mock.html`.
+**Purpose** → an in-page alert when a session that is not open starts to need input, with "Open" to open it.
 
 ## Contract
 
@@ -32,8 +32,8 @@ else → null
 - `onOpen(sessionId)` → called by "Open".
 
 Shows:
-- a `role="status"` box on the popup glass (`.vx-popup-glass`), fixed 20 px from the right and bottom edges of the window, above the page (z-index 50) and below the dialogs. Padding 8 × 14 px, `--radius-frame`, 1 px `--role-border-strong` border, top line and `--shadow-frame`, mono 12/16 px in `--text-primary`, 12 px gap.
-- the text "<project> needs your input". "<project>" is the last segment of the session folder, in bold (mono 500).
+- a `role="status"` box on the popup glass (`.vx-popup-glass`), fixed 20 px from the right and bottom edges of the window, above the page (z-index 50) and below the dialogs. Padding 8 × 16 px, `--radius-frame`, 1 px `--accent-border` border, `--shadow-frame`, 13/19 px weight 500 in `--text-primary`, 12 px gap.
+- the text "<project> needs your input". "<project>" is the last segment of the session folder, in bold.
 - the button "Open" → a text button, mono 12 px weight 500, `--accent-primary`, underlined on hover.
 
 Actions:
@@ -69,3 +69,4 @@ Motion (MotionTokens):
 - `plan-dark_blue_theme/REQ-3`
 - `plan-ui_transitions/REQ-3`, `plan-ui_transitions/REQ-4`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-28`
 - `plan-popup_glass/REQ-3`, `plan-popup_glass/REQ-10`
+- `plan-unified_ui/REQ-7`

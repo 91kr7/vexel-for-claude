@@ -1,8 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Avatar, folderNameOf, initialsOf } from './Avatar';
+import { Avatar, avatarColor, folderNameOf, initialsOf } from './Avatar';
 
-const classesOf = (html: string) => html.match(/^<\w+\b[^>]*\sclass="([^"]*)"/)?.[1]?.split(/\s+/) ?? [];
 const textOf = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
 describe('folderNameOf', () => {
@@ -52,13 +51,6 @@ describe('initialsOf', () => {
 });
 
 describe('Avatar', () => {
-  // Avatar spec: one decorative element with the class avatar
-  it('is one decorative element with the class avatar', () => {
-    const html = renderToStaticMarkup(<Avatar folder="/p/web-dashboard" />);
-    expect(html).toMatch(/^<\w+\b[^>]*\saria-hidden="true"/);
-    expect(classesOf(html)).toContain('avatar');
-  });
-
   // Avatar spec: the avatar shows the folder initials
   it('shows the initials of the folder', () => {
     const html = renderToStaticMarkup(<Avatar folder="/home/u/web-dashboard" />);
@@ -66,12 +58,10 @@ describe('Avatar', () => {
     expect(html).not.toMatch(/<svg\b/);
   });
 
-  // Avatar invariant: no colour or shape per project
-  it('has the same classes for every folder', () => {
-    const classes = ['/home/u/web-dashboard', '/home/u/billing', '/srv/infra_terraform'].map((folder) =>
-      classesOf(renderToStaticMarkup(<Avatar folder={folder} />)).sort().join(' '),
-    );
-    expect(new Set(classes).size).toBe(1);
+  // plan-unified_ui/REQ-39, Avatar "Functions": the colour helps to tell two projects apart, and comes from the whole path
+  it('gives projects different colours, also when their folders have the same name', () => {
+    const colours = Array.from({ length: 30 }, (_, index) => avatarColor(`/home/u/client-${index}/web-dashboard`));
+    expect(new Set(colours).size).toBeGreaterThan(1);
   });
 
   // Avatar invariant: the avatar adds nothing to the accessible name of its container

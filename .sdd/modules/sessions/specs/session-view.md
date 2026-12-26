@@ -6,14 +6,15 @@ type: UI component
 
 # SessionView
 
-**Purpose** → the open hosted session in the main area, as `#screen-session` of `.sdd/mockups/studio-dark/mock.html`: the header, the framed terminal panel and the footer.
+**Purpose** → the open hosted session in the main area, as `.mh`, `.term` and `.foot` of `.sdd/mockups/unified_ui/mock.html`: the header, the terminal panel and the footer.
 
 ## Contract
 
 Description:
-- one column that fills the main area, on `--bg-canvas` at 75 % over the dot grid: the SessionHeader with, from left to right in its right group, GitExplorerButton, TurnPanelButton and "Search" (as `leadingActions`), the state pill, "Interrupt" and "Terminate" (StopSessionButton), the terminal panel with the xterm.js terminal inside, and the SessionFooter.
+- one column that fills the main area, on `--role-chrome`: the SessionHeader, the search row (TerminalSearchBox) while the search is open, the terminal panel, and the SessionFooter.
+- the right group of the header, in this order: GitExplorerButton, TurnPanelButton, "Search", "Interrupt", then the SessionMenu ("More actions").
 - the panel takes all the height the header and the footer leave.
-- the GitExplorerPanel or the TurnPanel, while open, sits at the right of the terminal panel, in the same row, past the panel's 12 px gap. The terminal panel takes the width it leaves, and the terminal fits it.
+- the GitExplorerPanel or the TurnPanel, while open, sits at the right of the terminal panel, in the same row. The terminal panel takes the width it leaves, and the terminal fits it.
 
 Props:
 - `sessionId` → the session to show.
@@ -22,16 +23,17 @@ Props:
   - a new `sessionId` closes the search box, with its text and its count.
 - `sessions` → optional, the session list of LiveSessionStore, passed to the GitExplorerPanel.
 - `onLeaveTerminal()` → called when the user presses the keys of the terminal row "Focus the list" (Ctrl+Shift+L by default) in the terminal.
+- `onResumed(id)` → optional, called with the id of the new hosted session after "Resume session".
 - `onBackToList()` → optional, given in the phone layout only. Passed to the SessionHeader. With it the view has its phone parts.
 - `focusRef` → optional. Gets `{ focus() }`: puts the keyboard focus in the terminal. Before the terminal opens it does nothing.
 - `session` → `{ folder, label, state, usage? }` of the session, optional. It goes to the SessionHeader and the SessionFooter, and its `state` and folder name to StopSessionButton. A change of `session` does not reconnect the terminal.
 
 Shows:
-- the terminal panel → a frame with `role="region"` named "Terminal: <folder name>" ("Terminal" without `session`). 12 px gap on all four sides (it keeps the frame off the header, the SessionFooter and the GitExplorerPanel), `--radius-frame` (8 px) corners, 1 px `--term-frame` border, `--shadow-frame` shadow, `--term-bg` background, padding 12 px. The terminal fills the box inside the padding. Nothing of the frame or its shadow paints outside its 12 px gap.
-- the terminal → Roboto Mono at the size of TerminalFontSizeStore (12 px by default), line height 1.2. Background `--term-bg`, default text `--term-fg`, cursor `--term-cursor`, selection `--term-selection`. Each ANSI colour takes its `--term-ansi-*` token when the token is set (Light); an unset token keeps the xterm.js default (Dark, Dark Blue). So the terminal is light in the Light theme and dark in the others; Dark Blue has its own terminal background. The font is loaded before the terminal opens and fits; if it fails to load, the terminal opens with the next font of `--font-mono`.
+- the terminal panel → `role="region"` named "Terminal: <folder name>" ("Terminal" without `session`), edge to edge between the header and the footer: no gap, border, radius or shadow. `--term-bg` background, padding 16 px above and below, 20 px at the left; at the right 6 px and the 14 px of the scrollbar.
+- the terminal → Roboto Mono at the size of TerminalFontSizeStore (13 px by default), line height 1.2. Background `--term-bg`, default text `--term-fg`, cursor `--term-cursor`, selection `--term-selection`. Each ANSI colour takes its `--term-ansi-*` token when the token is set (Light); an unset token keeps the xterm.js default (Dark, Dark Blue). So the terminal is light in the Light theme and dark in the others; Dark Blue has its own terminal background. The font is loaded before the terminal opens and fits; if it fails to load, the terminal opens with the next font of `--font-mono`.
 - minimum contrast → in the Light theme, any text drawn under 4.5:1 against its background (selection included) is shown at 4.5:1. In the other themes the text keeps the colours Claude Code writes.
 - on a theme change the open terminal takes the new colours, ANSI colours, minimum contrast and search highlight colours at once, with no new connection and no lost output.
-- while the terminal or the search box has the keyboard focus, the frame shows an accent border (`--role-accent` at 75 %) and a 1 px accent ring outside it (`--role-accent` at 22 %), around its rounded edge. The ring stays inside the 12 px gap: it touches neither the header nor the SessionFooter nor the GitExplorerPanel.
+- while the terminal has the keyboard focus, the panel shows a 1 px `--role-accent` line inside its edge.
 - the SessionFooter with `session` (path and figures). Its end holds the TerminalZoomControls, at the right end.
 - no on-screen hint for Ctrl+Shift+L (human decision, 2026-11-07).
 - a ProgressIndicator "Loading…" centred over the panel, on surface 2 with an 8 px radius, from the start until the first frame (the snapshot) arrives or the connection closes. A click goes through it to the terminal.
@@ -41,17 +43,19 @@ Shows:
   - pointer over a link → the link is underlined in its own text colour and the pointer is a hand.
   - the text under a resting pointer changes → the next move or click of the pointer uses the links now on screen, also on the same row. A link that is no longer on screen is not underlined and does not open.
   - pointer over a hyperlink whose visible text on that row differs from its address → a tooltip (`role="tooltip"`) 12 px right of and below the pointer shows the full address, kept 12 px inside the window's left and right edges. Mono 11 px, `--text-primary` on the popup glass (`.vx-popup-glass` of WebEntry, module app) with a `--border-strong` border, at most 480 px wide, long addresses break. It does not take the pointer. It hides when the pointer leaves the link and when the session changes.
-- the connection closes, between the header and the panel → an ErrorMessage on surface 1:
+- a failed stop (StopSessionButton) or resume (ResumeSessionButton) → its ErrorMessage in a row between the header and the panel.
+- the connection closes, in the same place → an ErrorMessage:
   - code `1000` (the session process ended) → no message. The header shows "Ended".
   - code `4404` → "The session no longer exists."
   - any other code (e.g. the server stopped) → "Connection to the session lost." The view then attaches again (see "Reconnection").
-- "Search" → an icon button (search icon, 26 px, `--text-secondary`) with the accessible name "Search" and the tooltip "Search (<keys>)": `rowKeysText` of the ShortcutMap row "Search", "Ctrl+Shift+F" by default. A change of these keys shows at once. It shows in every state, `ended` included, before the state pill. Tab goes from "Search" to "Interrupt", then to "Terminate".
-- the TerminalSearchBox at the top right of the panel, while the search is open. Its count follows the search, also while new output arrives.
+- "Search" → an icon button (`.icon-button`, search icon) with the accessible name "Search" and the tooltip "Search (<keys>)": `rowKeysText` of the ShortcutMap row "Search", "Ctrl+Shift+F" by default. A change of these keys shows at once. It shows in every state, `ended` included. Tab goes from "Search" to "Interrupt", then to "More actions".
+- the TerminalSearchBox under the header, while the search is open. The terminal fits the space it leaves. Its count follows the search, also while new output arrives.
 - the search matches → every match on a `--term-match-bg` background. The current match has a 1 px `--term-match-current-border` outline over the selection colour, so it looks different from the others.
 - the TerminalZoomControls → at the right end of the footer, in every state, `ended` included. They show the size of TerminalFontSizeStore.
+- an `ended` session with `resumable` → the ResumeSessionButton in the footer, before the TerminalZoomControls. It is there only as long as the session can be resumed.
 - while files are dragged over the panel, in the desktop app (useDesktopBridge gives a path lookup) and the session is not `ended` (`undefined` included) → the panel shows that it accepts the drop: the `drop-target` class, a 2 px dashed `--accent-primary` outline and an `--accent-primary` border. It goes when the drag leaves the panel or the files are dropped. In the browser client and on an ended session the panel never shows it.
 - after a drop on the panel in the browser client (no path lookup) → the message "Paths can be dropped only in the desktop app." (`role="status"`) at the bottom centre of the panel, for 4 seconds; a new drop starts the 4 seconds again. It does not take the pointer.
-- "Interrupt" → `.button-interrupt` (orange) with the decorative CirclePauseIcon before the text. Its accessible name is "Interrupt" and it has no tooltip. It shows in every state except `ended`, `undefined` included. "Terminate" keeps its rose look.
+- "Interrupt" → `.button-interrupt` (warning colours) with the decorative StopIcon before the text. Its accessible name is "Interrupt" and it has no tooltip. It shows in every state except `ended`, `undefined` included.
 
 Reconnection:
 - after a close with a code other than `1000` and `4404`, the view attaches again 2 s later, and again every 2 s while the attempts fail. The error stays during the attempts.
@@ -92,6 +96,8 @@ Actions:
   - empty text → no highlight, no selection, empty count.
   - otherwise → all matches highlighted. The current match is the first one from the current match (or the buffer start), going down and wrapping. The terminal scrolls to it when it is off screen. The count shows its position and the total, or "No results".
 - Enter or "Next match" → the next match becomes current; after the last one comes the first. Shift+Enter or "Previous match" → the previous one; before the first comes the last. Each one scrolls to it and updates the count. With empty text they do nothing.
+- the terminal changes size while the search has a text (the search row, a side panel, the window, the text size, the on-screen keyboard) → the current match and its count stay the same, also when the rows wrap again. The next search continues from that match.
+  - the match leaves the scrollback with the resize → no current match, and the next search starts from the top.
 - Esc in the box or "Close search" → the box closes, the highlights and the selection go, the text is cleared, and the terminal gets the focus.
 - the search also works on the terminal of an ended session.
 - drop of files on the panel (a drag whose data types include `Files`) → the page default is prevented (the file never opens). Then:
@@ -102,6 +108,7 @@ Actions:
 - GitExplorerButton → shown when useRepositoryLookup gives `repository` or `error` for the session folder (one lookup when the folder is known, and one more at each opening of the panel and each refresh). A click opens the GitExplorerPanel; a second click closes it. The panel is closed when the view opens, so no slide plays then. The panel is mounted through ExitPresence: it slides in on open and out on close. A click during a slide reverses it, and the panel ends in the state of the last click.
 - the GitExplorerPanel gets the session list of the `sessions` prop. Each opening of the panel, and each refresh the panel asks for (`onRefresh`), reads the repository again. While a lookup of a refresh is in flight, the button and the panel stay as they are.
 - TurnPanelButton → shown for every session. A click opens the TurnPanel of `sessionId`; a second click closes it. The panel is closed when the view opens. It is mounted through ExitPresence and slides in and out as the GitExplorerPanel.
+- the close button of a side panel (SidePanel) → closes it, as a second click on its header button.
 - one side panel at a time → opening the TurnPanel closes the GitExplorerPanel, and opening the GitExplorerPanel closes the TurnPanel. The closed one slides out while the other slides in.
 - "Interrupt" → sends Esc (`\x1b`) as `input`, then gives focus back to the terminal.
 - the box inside the panel padding changes size (window resize, maximize or restore, list panel edge drag or arrow keys, GitExplorerPanel or TurnPanel open or close) → the terminal fits it ("Fit" in the rules) and sends the new `resize`. It also sends a `resize` as soon as it connects.
@@ -111,18 +118,23 @@ Actions:
 - during the cross-fade of a session switch (AppLayout) → both views keep the size of the main area, so the rows and columns of neither session change. The leaving view keeps its connection and sends no `resize`. The new view opens only its own connection and sends its `resize` when it connects, as on any open. A fit skipped during the fade runs once when it ends; it sends a `resize` only if its rows or columns changed. The focus rules of an open stay the same: the new terminal takes the focus when it opens.
 
 Phone layout (PhoneLayout):
-- the TerminalKeyBar between the terminal panel and the footer, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens.
-- the gap and the padding of the terminal panel are 4 px.
+- no footer. Its figures and the text size control are in the SessionMenu, with Git.
+- an `ended` session with `resumable` → the ResumeSessionButton at the bottom, 50 px high and full width.
+- the SubagentsStrip under the terminal panel, in every state. It opens the TurnPanel. It hides while the on-screen keyboard is open. The terminal fits once for the keyboard and the strip together.
+- the TerminalKeyBar under the strip, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
+- the MessageField under the TerminalKeyBar, in the same states. The terminal fits the room they leave, also when a problem shows above the field.
+- after a sent message or answer the view sends its `resize`, so the session takes the size of this phone, as after typed input. The terminal scrolls to its last row.
+- the padding of the terminal panel is 12 px above and below, 14 px at the left; at the right only the scrollbar.
 - the terminal does not take the focus when it opens: a tap on it gives the focus and opens the on-screen keyboard.
 - the page gets lower when the keyboard opens (VisibleHeight) → the terminal fits the new box, and the cursor row stays on screen.
 - after a change of size the hidden field of the terminal is at the cursor, also during a composition (IME). With the cursor scrolled out of view it is at the top of the terminal.
 - no text the user types, a composition included, scrolls the terminal out of its panel: no container of the terminal can scroll.
 - the field of the terminal has autocorrection, automatic capitals, spelling check and suggestions off. Each typed text reaches the session once.
 - a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
-- the GitExplorerPanel and the TurnPanel cover the terminal and the key bar, each with its close button. The terminal keeps its size.
+- the GitExplorerPanel and the TurnPanel are sheets over the session (SidePanel), one at a time. The terminal keeps its size.
 
 Installed app (InstalledApp, module remote) outside the phone layout, e.g. in landscape:
-- the page gets lower when the keyboard opens → the terminal fits the new box, and the cursor row stays on screen. The SessionHeader and the footer hide until the keyboard closes, and the gap and the padding of the terminal panel are 4 px.
+- the page gets lower when the keyboard opens → the terminal fits the new box, and the cursor row stays on screen. The SessionHeader and the footer hide until the keyboard closes, and the padding of the terminal panel is 4 px.
 - the swipe, the focus only with a tap, the aids of the field that are off, the place of the hidden field and the containers that never scroll → as in the phone layout (TouchTerminal).
 
 ## Rules and invariants
@@ -135,25 +147,27 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - The scrollbar width is subtracted whether the scrollbar shows or not: the columns do not change while the scrollbar shows and hides, as long as the panel and the cells keep their size.
 - Only a finished layout is measured (UnfinishedLayout). While the page is between two window sizes, e.g. when a phone rotates, the terminal waits one frame. So no size of a half-changed page goes to the terminal or to the session. The same holds when the terminal opens.
 - A fit that gives the current rows and columns changes nothing and sends no `resize`.
-- The footer has a fixed height of 32 px (SessionFooter), so its content never changes the number of terminal rows. The snackbar is fixed to the window (AppLayout), so it never changes the panel size and never resizes the terminal.
+- The first frame of a connection is written through SnapshotReplay, so the last text row stays on screen in a terminal of any height.
+- A window at most 420 px high → header 44 px, footer 32 px, 8 px above and below the terminal.
+- The footer has a fixed height (SessionFooter), so its content never changes the number of terminal rows. The snackbar is fixed to the window (AppLayout), so it never changes the panel size and never resizes the terminal.
 - The view does not read the system theme.
 - Reading the links again sends nothing to the pty, and does not change the text selection. Output alone does not start it: it runs once, at the first pointer event after a redraw.
-- One size for all terminals: the terminal opens at the current size of TerminalFontSizeStore. The zoom changes only the terminal text: the subbar, the footer and the rest of the page keep their size.
+- One size for all terminals: the terminal opens at the current size of TerminalFontSizeStore. The zoom changes only the terminal text: the header, the footer and the rest of the page keep their size.
 - Removing the view closes its connection. The session keeps running.
 - A browser never gives a page the absolute path of a dropped file, and Electron 45 gives it only through the preload (DesktopBridge `getPathForFile`). So the drop inserts paths only in the desktop app.
 
 ## Dependencies
 
 - AttachSessionRoute, WakeSignal, InstalledApp (module remote)
-- WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText
+- WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText, SnapshotReplay, KeptSelection
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
-- TerminalKeyBar, TouchTerminal
+- TerminalKeyBar, AnswerRoute, MessageField, TouchTerminal
 - UnfinishedLayout (module app)
 - PhoneLayout, VisibleHeight (module app)
-- SessionHeader, SessionFooter, StopSessionButton, Avatar (`folderNameOf`)
+- SessionHeader, SessionFooter, StopSessionButton, SessionMenu, ResumeSessionButton, Avatar (`folderNameOf`)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
-- TurnPanelButton, TurnPanel (module activity)
+- TurnPanelButton, SubagentsStrip, TurnPanel (module activity)
 - ExitPresence (module app)
 - ProgressIndicator, ErrorMessage, IconSet, ThemeTokens, ThemeStore, WebEntry, BundledFont (module app)
 
@@ -181,3 +195,5 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-48`
 - `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-43`, `plan-remote_access/REQ-44`
 - `plan-android_install/REQ-5`
+- `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-47`, `plan-unified_ui/REQ-51`, `plan-unified_ui/REQ-52`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-66`, `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-76`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`, `plan-unified_ui/REQ-93`
+- `plan-unified_ui/REQ-57`, `plan-unified_ui/REQ-58`, `plan-unified_ui/REQ-59`, `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-92`

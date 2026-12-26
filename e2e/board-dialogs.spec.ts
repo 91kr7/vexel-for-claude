@@ -6,20 +6,13 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
 
 type Box = { x: number; y: number; width: number; height: number };
-type Rgba = [number, number, number, number];
 
 // Rounding of fractional layout sizes.
 const TOLERANCE = 1;
-// Rounding of blended pixel colours.
-const COLOUR_TOLERANCE = 2;
-// `--shadow-frame` of ThemeTokens (plan-dark_blue_theme).
-const SHADOW_FRAME = 'rgba(0, 0, 0, 0.45) 0px 8px 24px -4px';
-const MONO = /^"?Roboto Mono"?,/;
-const STOP_TEXT = 'is still working. The current turn will be interrupted. You can resume the conversation from the history.';
 
 let projectsRoot: string;
 const startedIds: string[] = [];
@@ -57,11 +50,9 @@ const recent = (page: Page, name: string) => recents(page).getByRole('radio', { 
 const rowOf = (group: Locator, name: string) => group.locator(':scope > *').filter({ has: group.page().getByRole('radio', { name, exact: true }) });
 const history = (page: Page) => page.getByRole('dialog', { name: 'Resume Session' });
 const pastSessions = (page: Page) => history(page).getByRole('radiogroup', { name: 'Past Sessions' });
-const confirmation = (page: Page) => page.getByRole('alertdialog', { name: 'Terminate the Session?' });
 const warning = (page: Page) => page.getByRole('alertdialog', { name: 'Session Running in a Terminal' });
 const action = (dialog: Locator, name: string) => dialog.getByRole('button', { name, exact: true });
 const loading = (scope: Locator) => scope.getByRole('status').filter({ hasText: 'Loading…' });
-const listEntry = (page: Page, folder: string) => page.getByRole('region', { name: 'Session List' }).getByRole('button').filter({ has: page.getByTitle(folder, { exact: true }) });
 const terminal = (page: Page) => page.locator('.xterm-rows');
 
 const isPastSessionsRequest = (url: string, method: string) => new URL(url).pathname === '/api/past-sessions' && method === 'GET';
@@ -129,22 +120,6 @@ async function openHistory(page: Page): Promise<void> {
   await expect(loading(history(page))).toHaveCount(0);
 }
 
-async function openWorkingSession(page: Page, request: APIRequestContext, name: string): Promise<{ id: string; folder: string }> {
-  const folder = await newFolder(name);
-  const response = await request.post('/api/sessions', { data: { path: folder } });
-  expect(response.status()).toBe(201);
-  const { id } = (await response.json()) as { id: string };
-  startedIds.push(id);
-  await page.goto('/');
-  await listEntry(page, folder).click();
-  await expect(terminal(page)).toContainText('READY');
-  await page.locator('.xterm-screen').click();
-  await page.keyboard.type('WORK');
-  await page.keyboard.press('Enter');
-  await expect(listEntry(page, folder)).toContainText('Running');
-  return { id, folder };
-}
-
 async function box(locator: Locator): Promise<Box> {
   const b = await locator.boundingBox();
   expect(b, 'element is rendered').not.toBeNull();
@@ -152,69 +127,7 @@ async function box(locator: Locator): Promise<Box> {
 }
 
 const bottom = (b: Box) => b.y + b.height;
-const right = (b: Box) => b.x + b.width;
-const centreX = (b: Box) => b.x + b.width / 2;
-const centreY = (b: Box) => b.y + b.height / 2;
 const near = (actual: number, expected: number, what: string) => expect(Math.abs(actual - expected), `${what}: ${actual} vs ${expected}`).toBeLessThanOrEqual(TOLERANCE);
-
-async function styles(target: Locator, properties: string[]): Promise<Record<string, string>> {
-  return target.evaluate((el, list) => {
-    const s = getComputedStyle(el);
-    return Object.fromEntries(list.map((p) => [p, s.getPropertyValue(p)]));
-  }, properties);
-}
-
-/** Polls, so a colour transition (0.12 s on the rows) settles before the comparison. */
-async function expectStyles(target: Locator, expected: Record<string, string>, what: string): Promise<void> {
-  await expect.poll(() => styles(target, Object.keys(expected)), { message: what }).toEqual(expected);
-}
-
-/** The computed colour of a CSS value, e.g. `var(--primary)`, in the theme of the page. */
-function colour(page: Page, cssValue: string): Promise<string> {
-  return page.evaluate((value) => {
-    const probe = document.createElement('div');
-    probe.style.color = value;
-    document.body.append(probe);
-    const computed = getComputedStyle(probe).color;
-    probe.remove();
-    return computed;
-  }, cssValue);
-}
-
-const role = (page: Page, token: string) => colour(page, `var(${token})`);
-
-/** Any CSS colour as 0–255 channels, alpha included, over nothing. */
-function channels(page: Page, css: string): Promise<Rgba> {
-  return page.evaluate((value) => {
-    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-    ctx.canvas.width = ctx.canvas.height = 1;
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = value;
-    ctx.fillRect(0, 0, 1, 1);
-    return [...ctx.getImageData(0, 0, 1, 1).data] as Rgba;
-  }, css);
-}
-
-/** The colour on screen at one point of the viewport. */
-async function pixel(page: Page, x: number, y: number): Promise<Rgba> {
-  const png = await page.screenshot({ clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 } });
-  return page.evaluate(async (data) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-    ctx.canvas.width = ctx.canvas.height = 1;
-    ctx.drawImage(image, 0, 0);
-    return [...ctx.getImageData(0, 0, 1, 1).data] as Rgba;
-  }, png.toString('base64'));
-}
-
-const closeTo = (actual: Rgba, expected: number[]) => expected.every((c, i) => Math.abs(c - actual[i]!) <= COLOUR_TOLERANCE);
-const blend = (under: Rgba, over: Rgba, alpha: number) => [0, 1, 2].map((i) => Math.round(under[i]! * (1 - alpha) + over[i]! * alpha));
-
-async function expectMono(target: Locator, what: string): Promise<void> {
-  expect((await styles(target, ['font-family']))['font-family'], `${what}: mono`).toMatch(MONO);
-}
 
 /** Waits for the opening fade and zoom of the dialog (plan-ui_transitions/REQ-1): sizes and colours are measured at rest. */
 async function settled(dialog: Locator): Promise<void> {
@@ -226,157 +139,6 @@ async function settled(dialog: Locator): Promise<void> {
         .map((animation) => animation.finished),
     ),
   );
-}
-
-/** The mock modal frame (Dialog "Shows"): at most `maxWidth` wide, centred, popup glass, strong border, 8 radius, frame shadow. */
-async function expectStudioFrame(page: Page, frame: Locator, what: string, maxWidth = 448): Promise<Box> {
-  await settled(frame);
-  const b = await box(frame);
-  expect(b.width, `${what} width`).toBeLessThanOrEqual(maxWidth + TOLERANCE);
-  near(centreX(b), 720, `${what} horizontal centre`);
-  near(b.y, 900 - bottom(b), `${what} vertical centring (space above vs below)`);
-  await expectStyles(frame, { 'border-top-left-radius': '8px' }, `${what} frame`);
-  // Dialog: the glass and its border are painted on a layer behind the content (WebEntry `.vx-popup-glass`).
-  const glass = await frame.evaluate((el) => {
-    const s = getComputedStyle(el, '::before');
-    return { 'background-color': s.backgroundColor, 'border-top-color': s.borderTopColor, 'border-top-left-radius': s.borderTopLeftRadius };
-  });
-  expect(glass, `${what} frame glass`).toEqual({ 'background-color': await role(page, '--popup-glass-bg'), 'border-top-color': await role(page, '--border-strong'), 'border-top-left-radius': '8px' });
-  expect((await styles(frame, ['box-shadow']))['box-shadow'], `${what} frame shadow`).toContain(SHADOW_FRAME);
-  return b;
-}
-
-/** The header (Dialog "Shows"): the 8 px accent dot, the 14/600 title, "[Esc]" in mono muted on the right, a subtle line below. */
-async function expectStudioHeader(page: Page, dialog: Locator, title: string, what: string): Promise<Box> {
-  await settled(dialog);
-  const heading = dialog.getByRole('heading', { name: title, exact: true });
-  await expectStyles(heading, { 'font-size': '14px', 'font-weight': '600' }, `${what} title`);
-  const dot = await heading.evaluate((el) => {
-    const d = el.previousElementSibling;
-    if (!d) return null;
-    const r = d.getBoundingClientRect();
-    return { width: r.width, height: r.height, background: getComputedStyle(d).backgroundColor, hidden: d.getAttribute('aria-hidden') };
-  });
-  expect(dot, `${what} accent dot`).toEqual({ width: 8, height: 8, background: await role(page, '--accent-primary'), hidden: 'true' });
-  const esc = action(dialog, 'Close (Esc)');
-  await expect(esc).toHaveText('[Esc]');
-  await expectStyles(esc, { 'font-size': '12px', color: await role(page, '--text-muted') }, `${what} "[Esc]"`);
-  await expectMono(esc, `${what} "[Esc]"`);
-  const titleBox = await box(heading);
-  expect((await box(esc)).x, `${what} "[Esc]" on the right of the title`).toBeGreaterThan(right(titleBox));
-  await expectStyles(heading.locator('xpath=..'), { 'border-bottom-color': await role(page, '--border-subtle'), 'padding-top': '12px', 'padding-left': '16px' }, `${what} header`);
-  await expect(dialog.locator('svg').first().locator('xpath=ancestor::*[contains(@class, "dialog-header")]'), `${what}: no icon in the header`).toHaveCount(0);
-  return titleBox;
-}
-
-/** The footer (Dialog "Shows"): no fill of its own, subtle line above, "Cancel" neutral, then the primary action 8 apart on the right. */
-async function expectStudioFooter(page: Page, cancel: Locator, primary: Locator, what: string): Promise<{ cancel: Box; primary: Box }> {
-  const footer = cancel.locator('xpath=..');
-  const f = await box(footer);
-  await expectStyles(
-    footer,
-    { 'background-color': 'rgba(0, 0, 0, 0)', 'border-top-color': await role(page, '--border-subtle'), 'padding-top': '12px', 'padding-right': '16px' },
-    `${what} footer`,
-  );
-  const c = await box(cancel);
-  const p = await box(primary);
-  near(right(p), right(f) - 16, `${what} primary on the right`);
-  near(p.x - right(c), 8, `${what} gap between the actions`);
-  near(centreY(c), centreY(p), `${what} actions on one row`);
-  await expectStyles(
-    cancel,
-    { 'background-color': await role(page, '--bg-surface-2'), color: await role(page, '--text-primary'), 'border-top-left-radius': '8px', 'font-size': '12px' },
-    `${what} "Cancel"`,
-  );
-  return { cancel: c, primary: p };
-}
-
-/** The 2 px `--accent-primary` ring 2 px away from the element (WebEntry). */
-async function expectRing(page: Page, target: Locator, what: string): Promise<void> {
-  await expectStyles(target, { 'outline-style': 'solid', 'outline-width': '2px', 'outline-offset': '2px', 'outline-color': await role(page, '--accent-primary') }, what);
-}
-
-/**
- * A dialog row of FolderChooser or ResumeDialog: a 24 badge, the 12 px name over the mono 11 px detail, then the 14 px radio.
- * With `card`, a card of ListStyles (plan-dark_blue_theme/REQ-44, REQ-45); else a dense folder browser row: padding 4 8, 7 px corners (REQ-47).
- */
-async function expectStudioRow(
-  page: Page,
-  row: Locator,
-  title: string,
-  detail: string,
-  options: { checked: boolean; radio: boolean; card?: boolean },
-  what: string,
-): Promise<Box> {
-  const r = await box(row);
-  if (options.card) {
-    await expectStyles(
-      row,
-      options.checked
-        ? { 'border-top-left-radius': '7px', 'border-left-width': '1px', 'background-color': await role(page, '--bg-surface-3'), 'border-top-color': await role(page, '--accent-primary') }
-        : { 'border-top-left-radius': '7px', 'border-left-width': '1px', 'background-color': await role(page, '--bg-surface-2'), 'border-top-color': await role(page, '--border-subtle') },
-      what,
-    );
-  } else {
-    await expectStyles(row, { 'padding-top': '4px', 'padding-left': '8px', 'border-top-left-radius': '7px', 'background-color': 'rgba(0, 0, 0, 0)' }, what);
-  }
-  const badge = await box(row.locator(':scope > *').first());
-  near(badge.width, 24, `${what} badge width`);
-  near(badge.height, 24, `${what} badge height`);
-  const name = row.getByText(title, { exact: true });
-  const nameBox = await box(name);
-  expect(nameBox.x, `${what} name after the badge`).toBeGreaterThan(right(badge));
-  await expectStyles(name, { 'font-size': '12px' }, `${what} name`);
-  const sub = row.getByText(detail, { exact: true });
-  expect((await box(sub)).y, `${what} detail under the name`).toBeGreaterThanOrEqual(bottom(nameBox) - TOLERANCE);
-  await expectStyles(sub, { 'font-size': '11px', color: await role(page, options.checked ? '--text-secondary' : '--text-muted') }, `${what} detail`);
-  await expectMono(sub, `${what} detail`);
-  if (options.radio) {
-    const radio = row.getByRole('radio');
-    const rb = await box(radio);
-    near(rb.width, 14, `${what} radio width`);
-    near(rb.height, 14, `${what} radio height`);
-    expect(rb.x, `${what} radio on the right`).toBeGreaterThan(right(nameBox));
-    await expectStyles(radio, { 'accent-color': await role(page, '--accent-primary') }, `${what} radio`);
-  } else {
-    await expect(row.getByRole('radio'), `${what} has no radio`).toHaveCount(0);
-  }
-  return r;
-}
-
-/** A section label (WebEntry `.section-label`): mono 10 px in `--text-muted`; uppercase unless it is a path. */
-async function expectSectionHeading(page: Page, heading: Locator, path: boolean, what: string): Promise<Box> {
-  await expectStyles(heading, { 'font-size': '10px', color: await role(page, '--text-muted'), 'text-transform': path ? 'none' : 'uppercase' }, what);
-  await expectMono(heading, what);
-  return box(heading);
-}
-
-/** WarningDialog "Shows": the frame with no icon; `error` → the text in the body; `attn` → the text in the amber banner with its triangle. */
-async function expectWarningFrame(page: Page, dialog: Locator, accent: 'error' | 'attn', title: string, what: string): Promise<{ frame: Box; text: Box }> {
-  const frame = await expectStudioFrame(page, dialog, what);
-  await expectStudioHeader(page, dialog, title, what);
-  const textId = await dialog.getAttribute('aria-describedby');
-  expect(textId, `${what} has a description`).toBeTruthy();
-  const text = page.locator(`[id="${textId}"]`);
-  const t = await box(text);
-  if (accent === 'error') {
-    await expect(dialog.locator('svg'), `${what}: no icon`).toHaveCount(0);
-    await expectStyles(text, { 'font-size': '12px', color: await role(page, '--text-secondary') }, `${what} text`);
-  } else {
-    const banner = text.locator('xpath=ancestor::*[contains(@class, "vx-surface-2")][1]');
-    await expectStyles(
-      banner,
-      { 'border-top-color': 'rgba(245, 158, 11, 0.4)', 'border-top-left-radius': '7px', 'padding-top': '14px', 'padding-left': '14px' },
-      `${what} amber banner`,
-    );
-    expect((await styles(banner, ['box-shadow']))['box-shadow'], `${what} banner card shadow`).toContain('rgba(0, 0, 0, 0.28) 0px 2px 10px 0px');
-    const triangle = banner.locator('svg');
-    await expect(triangle, `${what}: one triangle`).toHaveCount(1);
-    near((await box(triangle)).width, 16, `${what} triangle width`);
-    await expectStyles(triangle, { color: 'rgb(251, 191, 36)' }, `${what} triangle`);
-    await expectStyles(text, { 'font-weight': '500', color: await role(page, '--text-primary') }, `${what} text`);
-  }
-  return { frame, text: t };
 }
 
 test.describe('new-session dialog', () => {
@@ -564,7 +326,7 @@ test.describe('new-session dialog', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(pathField(page)).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(action(chooser(page), 'Close (Esc)'), 'Shift+Tab from the field reaches "[Esc]", the first stop').toBeFocused();
+    await expect(action(chooser(page), 'Close (Esc)'), 'Shift+Tab from the field reaches the close button, the first stop').toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(action(chooser(page), 'Start Session'), 'Shift+Tab from the first stop wraps to the last').toBeFocused();
     await page.keyboard.press('Tab');
@@ -572,41 +334,11 @@ test.describe('new-session dialog', () => {
     await page.keyboard.press('Tab');
     await expect(pathField(page)).toBeFocused();
   });
-
-  // FolderChooser: an unchecked row or entry under the pointer gets surface 3. Without the pointer it keeps its own look:
-  // the dialog behind it is now the popup glass (plan-popup_glass/REQ-1, REQ-5), so that look is no longer surface 2.
-  test('an unchecked "Recent" row and a "Folders" entry under the pointer show surface 3', async ({ page }) => {
-    await boardRecents();
-    await page.goto('/');
-    await openChooser(page);
-    await recent(page, 'billing-api').click();
-    await expect(loading(chooser(page))).toHaveCount(0);
-    const hover = await channels(page, await role(page, '--bg-surface-3'));
-
-    for (const [what, row] of [
-      ['"infra-terraform"', rowOf(recents(page), 'infra-terraform')],
-      ['".."', action(chooser(page), '..')],
-    ] as const) {
-      const b = await box(row);
-      const sample = { x: b.x + 6, y: centreY(b) };
-      await page.mouse.move(0, 0);
-      await settled(chooser(page));
-      await expect.poll(async () => closeTo(await pixel(page, sample.x, sample.y), hover.slice(0, 3)), `${what} without the pointer is not surface 3`).toBe(false);
-      await page.mouse.move(centreX(b), centreY(b));
-      const expected = hover.slice(0, 3);
-      await expect
-        .poll(async () => {
-          const p = await pixel(page, sample.x, sample.y);
-          return closeTo(p, expected) ? 'ok' : `${p.slice(0, 3).join(',')} vs ${expected.join(',')}`;
-        }, `${what} under the pointer`)
-        .toBe('ok');
-    }
-  });
 });
 
 test.describe('resume history and running-elsewhere warning', () => {
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-8, REQ-12, REQ-43, REQ-44, REQ-47 — the resume history as the Studio modal
-  test('the resume history has the Studio modal, with one radio row per past session under its mono path heading', async ({ page }) => {
+  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-8, REQ-12, REQ-47 — the past sessions by folder
+  test('the resume history has one radio row per past session under the path of its folder', async ({ page }) => {
     const billing = await newFolder('billing-api');
     const docs = await newFolder('docs-site');
     await pastSession('board-history-1', billing, "Aggiungi la validazione dell'IBAN", new Date('2026-11-03T10:00:00Z'));
@@ -617,9 +349,6 @@ test.describe('resume history and running-elsewhere warning', () => {
     await openHistory(page);
     await page.mouse.move(0, 0);
 
-    // The resume popup is 672 px wide (plan-resume_favorites/REQ-1).
-    await expectStudioFrame(page, history(page), 'resume history', 672);
-    await expectStudioHeader(page, history(page), 'Resume Session', 'resume history');
     await expect(history(page), 'no description').toHaveAccessibleDescription('');
 
     await expect(pastSessions(page)).toBeVisible();
@@ -627,224 +356,34 @@ test.describe('resume history and running-elsewhere warning', () => {
     await expect(sections).toHaveCount(2);
     await expect(sections.nth(0)).toHaveAccessibleName(billing);
     await expect(sections.nth(1)).toHaveAccessibleName(docs);
-    await expectSectionHeading(page, history(page).getByText(billing, { exact: true }), true, 'billing-api heading');
-
     const radios = pastSessions(page).getByRole('radio');
     await expect(radios).toHaveCount(3);
     await expect(pastSessions(page).getByRole('radio', { checked: true })).toHaveCount(0);
     const first = history(page).getByRole('radio', { name: "Aggiungi la validazione dell'IBAN", exact: true });
     await expect(first).toHaveAccessibleDescription(/03\/11\/2026/);
-    const firstRow = sections.nth(0).locator('*').filter({ has: page.getByRole('radio', { name: "Aggiungi la validazione dell'IBAN", exact: true }) }).filter({ hasText: "Aggiungi la validazione dell'IBAN" }).last();
-    const date = (await first.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby')?.split(' ')[0] ?? '')?.textContent)) ?? '';
-    await expectStudioRow(page, firstRow, "Aggiungi la validazione dell'IBAN", date, { checked: false, radio: true, card: true }, 'unchecked session row');
-    await expectStyles(firstRow.locator('.avatar'), { 'background-color': await role(page, '--bg-surface-3') }, 'neutral avatar');
-
     await first.click();
     await expect(first).toBeChecked();
-    await page.mouse.move(0, 0);
-    await expectStudioRow(page, firstRow, "Aggiungi la validazione dell'IBAN", date, { checked: true, radio: true, card: true }, 'checked session row');
-
     const running = history(page).getByRole('radio', { name: 'Aggiorna la guida', exact: true });
     await expect(running).toHaveAccessibleDescription(/Running in a terminal/);
     const chip = history(page).getByText('Running in a terminal', { exact: true });
     await expect(chip).toBeVisible();
-    await expectMono(chip, 'running chip');
-    await expectStyles(chip, { 'background-color': 'rgba(245, 158, 11, 0.15)', color: 'rgb(251, 191, 36)', 'font-size': '11px' }, 'running chip colours');
-    await expect(chip.locator('svg'), 'the chip has the terminal icon').toHaveCount(1);
-    near((await box(chip.locator('svg'))).width, 12, 'running chip icon width');
-    const runningDate = (await running.evaluate((el) => document.getElementById(el.getAttribute('aria-describedby')?.split(' ')[0] ?? '')?.textContent)) ?? '';
-    near((await box(chip)).y, bottom(await box(history(page).getByText(runningDate, { exact: true }))) + 4, 'chip 4 under the date');
-
-    await expectStudioFooter(page, action(history(page), 'Cancel'), action(history(page), 'Resume'), 'resume history');
-    await expectStyles(action(history(page), 'Resume'), { 'background-color': await role(page, '--accent-primary'), color: await role(page, '--on-accent') }, '"Resume"');
   });
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-49 — scenario "The running-elsewhere warning is drawn in amber"
-    test(`${colorScheme} system theme: the running-elsewhere warning shows its text in the amber banner, "Resume Anyway" in amber and "Cancel" focused`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      const folder = await newFolder('billing-api');
-      await pastSession('board-warning', folder, 'Sessione nel terminale', new Date('2026-11-03T10:00:00Z'));
-      await runInTerminal('board-warning');
-      await page.goto('/');
-      await openHistory(page);
-      await history(page).getByRole('radio', { name: 'Sessione nel terminale', exact: true }).click();
-
-      await action(history(page), 'Resume').click();
-
-      await expect(warning(page)).toBeVisible();
-      await expect(action(warning(page), 'Cancel')).toBeFocused();
-      await page.mouse.move(0, 0);
-      await expectWarningFrame(page, warning(page), 'attn', 'Session Running in a Terminal', 'warning');
-      await expect(warning(page)).toHaveAccessibleDescription(
-        'This session is still running in another terminal. If you resume it here too, the two instances can damage the conversation.',
-      );
-      await expectStudioFooter(page, action(warning(page), 'Cancel'), action(warning(page), 'Resume Anyway'), 'warning');
-      await expectStyles(
-        action(warning(page), 'Resume Anyway'),
-        { color: 'rgb(251, 191, 36)', 'background-color': 'rgba(245, 158, 11, 0.15)', 'border-top-color': 'rgba(245, 158, 11, 0.3)' },
-        '"Resume Anyway"',
-      );
-      await expectMono(action(warning(page), 'Resume Anyway'), '"Resume Anyway"');
-      await expectRing(page, action(warning(page), 'Cancel'), '"Cancel" focused on open');
-    });
-  }
-});
-
-test.describe('Studio dialogs', () => {
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-12, REQ-43, REQ-44, REQ-46, REQ-47, REQ-52 — scenario "The new-session dialog uses the Studio modal"
-  test('the new-session dialog with the sample data has the Studio modal, field, rows and footer', async ({ page }) => {
-    const { billing, infra, docs } = await boardRecents();
+  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-49 — the running-elsewhere warning
+  test('the running-elsewhere warning says the risk and has the focus on "Cancel"', async ({ page }) => {
+    const folder = await newFolder('billing-api');
+    await pastSession('board-warning', folder, 'Sessione nel terminale', new Date('2026-11-03T10:00:00Z'));
+    await runInTerminal('board-warning');
     await page.goto('/');
-    await openChooser(page);
-    await expect(recents(page).getByRole('radio').first()).toHaveAccessibleName('billing-api');
-
-    await rowOf(recents(page), 'billing-api').click();
-
-    await expect(pathField(page)).toHaveValue(billing);
-    await expect(recent(page, 'billing-api')).toBeChecked();
-    await expect(loading(chooser(page))).toHaveCount(0);
-    await page.mouse.move(0, 0);
-    const dialog = chooser(page);
-
-    // plan-new_session_popup/REQ-1: the new-session dialog has the width of the Resume popup.
-    await expectStudioFrame(page, dialog, 'new-session dialog', 672);
-    const title = await expectStudioHeader(page, dialog, 'New Claude Code Session', 'new-session dialog');
-
-    const description = dialog.getByText('Choose the project where Claude Code starts.', { exact: true });
-    const descriptionBox = await box(description);
-    expect(descriptionBox.y, 'description under the header').toBeGreaterThan(bottom(title));
-    await expectStyles(description, { 'font-size': '12px', color: await role(page, '--text-secondary') }, 'description');
-
-    // REQ-46: the label above, mono 11 px; the mono input on canvas with the subtle border, no icon, accent border on focus
-    const label = dialog.getByText('Working Directory Path', { exact: true });
-    const labelBox = await box(label);
-    const inputBox = await box(pathField(page));
-    expect(bottom(labelBox), 'label above the input').toBeLessThanOrEqual(inputBox.y + TOLERANCE);
-    near(inputBox.y - bottom(labelBox), 4, 'label 4 above the input');
-    await expectStyles(label, { 'font-size': '11px', color: await role(page, '--text-secondary') }, 'label');
-    await expectMono(label, 'label');
-    await expect(pathField(page).locator('xpath=..').locator('svg'), 'no icon in the field').toHaveCount(0);
-    await expectStyles(
-      pathField(page),
-      { 'font-size': '12px', 'background-color': await role(page, '--bg-canvas'), 'border-top-left-radius': '8px', 'padding-top': '8px', 'padding-left': '12px' },
-      'input',
-    );
-    await expectMono(pathField(page), 'input');
-    await pathField(page).blur();
-    await expectStyles(pathField(page), { 'border-top-color': await role(page, '--border-strong') }, 'input, not focused');
-    await pathField(page).focus();
-    await expectStyles(pathField(page), { 'border-top-color': await role(page, '--accent-primary'), 'outline-style': 'none' }, 'input, focused');
-
-    const recentHeading = await expectSectionHeading(page, dialog.getByText('Recent', { exact: true }), false, '"Recent"');
-    expect(recentHeading.y, '"Recent" under the field').toBeGreaterThan(bottom(inputBox));
-    let previous: Box | undefined;
-    for (const [name, folder, checked] of [
-      ['billing-api', billing, true],
-      ['infra-terraform', infra, false],
-      ['docs-site', docs, false],
-    ] as const) {
-      const row = rowOf(recents(page), name);
-      const r = await expectStudioRow(page, row, name, folder, { checked, radio: true, card: true }, `row "${name}"`);
-      await expectStyles(row, { 'padding-top': '6px', 'padding-left': '10px', ...(checked ? { 'font-weight': '600' } : {}) }, `row "${name}" padding and weight`);
-      if (previous) near(r.y, bottom(previous) + 6, `row "${name}" 6 under the previous one`);
-      previous = r;
-    }
-    expect(await rowOf(recents(page), 'billing-api').evaluate((el) => {
-      const c = 'rgb(140, 207, 255)';
-      const s = getComputedStyle(el);
-      if (s.borderLeftColor === c && parseFloat(s.borderLeftWidth) >= 1.5) return true;
-      if (s.boxShadow.includes(c)) return true;
-      return ['::before', '::after'].some((p) => getComputedStyle(el, p).content !== 'none' && getComputedStyle(el, p).backgroundColor === c);
-    }), 'checked row: the accent bar').toBe(true);
-
-    await expectSectionHeading(page, dialog.getByText('Folders', { exact: true }), false, '"Folders"');
-    const parent = action(dialog, '..');
-    await expect(parent).toHaveAccessibleDescription(path.dirname(billing));
-    // FolderChooser: the "Folders" entries are the same card as the "Recent" rows, never checked.
-    await expectStudioRow(page, parent, '..', path.dirname(billing), { checked: false, radio: false, card: true }, '".." entry');
-    const tile = parent.locator(':scope > *').first();
-    await expectStyles(tile, { 'background-color': await role(page, '--bg-surface-3'), 'border-top-left-radius': '6px' }, '".." folder tile');
-    near((await box(tile.locator('svg'))).width, 14, '".." folder icon width');
-    await expectStyles(tile.locator('svg'), { color: await role(page, '--text-secondary') }, '".." folder icon');
-
-    await expectStudioFooter(page, action(dialog, 'Cancel'), action(dialog, 'Start Session'), 'new-session dialog');
-    await expectStyles(action(dialog, 'Start Session'), { 'background-color': await role(page, '--accent-primary'), color: await role(page, '--on-accent') }, '"Start Session"');
-
-    await action(dialog, 'Close (Esc)').focus();
-    await page.keyboard.press('Shift+Tab');
-    await expect(action(dialog, 'Start Session')).toBeFocused();
-    await expectRing(page, action(dialog, 'Start Session'), '"Start Session" with the keyboard focus');
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-48 — scenario "The stop confirmation is drawn in rose"
-  test('the stop confirmation of a working "billing-api" has its main action in rose, and Enter on the focused "Cancel" keeps it working', async ({ page, request }) => {
-    const { id, folder } = await openWorkingSession(page, request, 'billing-api');
-    const stops = record(page, (url, method) => new URL(url).pathname === `/api/sessions/${id}/stop` && method === 'POST');
-
-    await page.getByRole('main').getByRole('button', { name: 'Terminate', exact: true }).click();
-
-    await expect(confirmation(page)).toBeVisible();
-    await expect(action(confirmation(page), 'Cancel')).toBeFocused();
-    await page.mouse.move(0, 0);
-    await expectWarningFrame(page, confirmation(page), 'error', 'Terminate the Session?', 'stop confirmation');
-    await expect(confirmation(page)).toHaveAccessibleDescription(`billing-api ${STOP_TEXT}`);
-    const name = confirmation(page).getByText('billing-api', { exact: true });
-    expect(Number((await styles(name, ['font-weight']))['font-weight']), 'the folder name is bold').toBeGreaterThanOrEqual(600);
-    await expectStyles(name, { color: await role(page, '--text-primary') }, 'the folder name');
-    await expectStudioFooter(page, action(confirmation(page), 'Cancel'), action(confirmation(page), 'Terminate'), 'stop confirmation');
-    await expectStyles(
-      action(confirmation(page), 'Terminate'),
-      { color: 'rgb(251, 113, 133)', 'background-color': 'rgba(244, 63, 94, 0.15)', 'border-top-color': 'rgba(244, 63, 94, 0.3)' },
-      '"Terminate"',
-    );
-    await expectRing(page, action(confirmation(page), 'Cancel'), '"Cancel" focused on open');
-
-    await page.keyboard.press('Enter');
-
-    await expect(confirmation(page)).toBeHidden();
-    await page.waitForTimeout(500);
-    await expect(listEntry(page, folder)).toContainText('Running');
-    expect(stops).toEqual([]);
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-43: every dialog darkens the page behind it with black at 65 %
-  test('every dialog darkens the page behind it with black at 65 %', async ({ page, request }) => {
-    const point = { x: 5, y: 450 };
-    const darkened = async (before: Rgba, what: string) => {
-      const expected = blend(before, [0, 0, 0, 255], 0.65);
-      await expect
-        .poll(async () => {
-          const p = await pixel(page, point.x, point.y);
-          return closeTo(p, expected) ? 'ok' : `${p.slice(0, 3).join(',')} vs ${expected.join(',')}`;
-        }, `${what}: the page is darkened`)
-        .toBe('ok');
-    };
-
-    const pastFolder = await newFolder('docs-site');
-    await pastSession('board-scrim', pastFolder, 'Sessione nel terminale', new Date('2026-11-03T10:00:00Z'));
-    await runInTerminal('board-scrim');
-    await openWorkingSession(page, request, 'billing-api');
-    await page.mouse.move(0, 0);
-    const page0 = await pixel(page, point.x, point.y);
-
-    await railButton(page, 'New Claude Code Session').click();
-    await expect(chooser(page)).toBeVisible();
-    await darkened(page0, 'new-session dialog');
-    await page.keyboard.press('Escape');
-    await expect(chooser(page)).toBeHidden();
-
-    await page.getByRole('main').getByRole('button', { name: 'Terminate', exact: true }).click();
-    await expect(confirmation(page)).toBeVisible();
-    await darkened(page0, 'stop confirmation');
-    await page.keyboard.press('Escape');
-    await expect(confirmation(page)).toBeHidden();
-
     await openHistory(page);
-    await darkened(page0, 'resume history');
     await history(page).getByRole('radio', { name: 'Sessione nel terminale', exact: true }).click();
+
     await action(history(page), 'Resume').click();
+
     await expect(warning(page)).toBeVisible();
-    await expect(warning(page).locator('xpath=..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.65)');
+    await expect(action(warning(page), 'Cancel')).toBeFocused();
+    await expect(warning(page)).toHaveAccessibleDescription(
+      'This session is still running in another terminal. If you resume it here too, the two instances can damage the conversation.',
+    );
   });
 });

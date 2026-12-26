@@ -1,4 +1,4 @@
-// e2e of plan-session_list_improvements, batch rename-pencil: the place of "Rename" (REQ-40 to REQ-43), checked with bounding boxes.
+// e2e of plan-session_list_improvements, batch rename-pencil: "Rename" shows on hover and focus, and covers nothing (REQ-40 to REQ-43).
 // The server runs the fake CLI and reads the fixture Claude Code folder E2E_CLAUDE_DIR (playwright.config.ts).
 /// <reference lib="dom" />
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
@@ -69,8 +69,9 @@ const box = async (locator: Locator): Promise<Box> => {
   expect(b, 'element is rendered').not.toBeNull();
   return b!;
 };
-const overlap = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-const centreY = (b: Box) => b.y + b.height / 2;
+/** Boxes that share less than 1 px only touch. */
+const overlap = (a: Box, b: Box) =>
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) >= 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) >= 1;
 
 /** Opacity the user sees: the product of the opacities of the element and its ancestors. */
 const seenOpacity = (locator: Locator) =>
@@ -170,25 +171,17 @@ async function externalNeedingInput(sessionId: string, folder: string): Promise<
   await writeFile(file, JSON.stringify({ pid, sessionId, cwd: folder, kind: 'interactive', status: 'waiting', waitingFor: 'permission', updatedAt: Date.now() }));
 }
 
-/**
- * Hovers the container and checks "Rename" against it: at the right end of the label row, level with `row2`,
- * under the first row (`row1`), and clear of `row2`, the star and the ended actions.
- */
-async function expectOnLabelRow(page: Page, folder: string, container: Locator, row1: Locator, row2: Locator): Promise<{ rename: Box; row2: Box }> {
+/** Hovers the container: "Rename" shows, inside it, and covers neither the given parts nor the star. */
+async function expectShownAndClear(page: Page, folder: string, container: Locator, ...parts: Locator[]): Promise<void> {
   await container.hover();
   await expect.poll(() => seenOpacity(renameButton(page, folder))).toBe(1);
-  const [outer, first, second, rename, star] = [await box(container), await box(row1), await box(row2), await box(renameButton(page, folder)), await box(starOf(page, folder))];
-  expect(outer.x + outer.width - (rename.x + rename.width), 'at the right end').toBeLessThan(16);
-  expect(Math.abs(centreY(rename) - centreY(second)), 'level with the label row').toBeLessThanOrEqual(3);
-  expect(rename.y, 'under the first row').toBeGreaterThanOrEqual(first.y + first.height - 1);
-  expect(second.x + second.width, 'the text ends before "Rename"').toBeLessThanOrEqual(rename.x + 0.5);
-  expect(overlap(rename, star), 'clear of the star').toBe(false);
-  expect(overlap(rename, first), 'clear of the first row text').toBe(false);
-  return { rename, row2: second };
+  const [outer, rename] = [await box(container), await box(renameButton(page, folder))];
+  expect(rename.x + rename.width, 'inside the entry').toBeLessThanOrEqual(outer.x + outer.width);
+  for (const part of [starOf(page, folder), ...parts]) expect(overlap(rename, await box(part)), `clear of ${part}`).toBe(false);
 }
 
-// plan-session_list_improvements/REQ-40, REQ-43 — scenario "The pencil sits on the label row of a row"
-test('a row shows "Rename" at the right end of its label row, level with the label, and nothing at the right end of the first row', async ({ page, request }) => {
+// plan-session_list_improvements/REQ-40, REQ-43
+test('a row shows "Rename" on hover only, clear of its name, its label and its star', async ({ page, request }) => {
   const session = await hostedSession(request, 'pencil-row');
   await openWithWidth(page, 260);
   await expect(entry(page, session.folder)).toHaveCount(1);
@@ -196,21 +189,16 @@ test('a row shows "Rename" at the right end of its label row, level with the lab
   expect(await seenOpacity(renameButton(page, session.folder)), 'hidden with no hover and no focus').toBe(0);
 
   const row = entry(page, session.folder);
-  const { rename } = await expectOnLabelRow(page, session.folder, row, row.getByTitle(session.folder, { exact: true }), row.getByTitle(session.prompt, { exact: true }));
-  expect([rename.width, rename.height], 'the pencil keeps its 20 px').toEqual([20, 20]);
-  const outer = await box(item(page, session.folder));
-  expect(rename.y - outer.y, 'nothing in the top right corner: the pencil is not on the first row').toBeGreaterThan(16);
+  await expectShownAndClear(page, session.folder, row, row.getByTitle(session.folder, { exact: true }), row.getByTitle(session.prompt, { exact: true }));
 });
 
-// plan-session_list_improvements/REQ-41 — scenario "The pencil sits on the label row of the needs-input card"
-test('the needs-input card shows "Rename" at the right end of its label row, under the star row', async ({ page, request }) => {
+// plan-session_list_improvements/REQ-41
+test('the needs-input card shows "Rename" clear of its name, its label and its star', async ({ page, request }) => {
   const session = await hostedSession(request, 'pencil-card', 'needs_input');
   await openWithWidth(page, 260);
   const card = list(page).locator('.session-card').filter({ has: byFolder(page, session.folder) });
   await expect(card).toHaveCount(1);
-  const { rename } = await expectOnLabelRow(page, session.folder, card, card.getByTitle(session.folder, { exact: true }), card.getByTitle(session.prompt, { exact: true }));
-  const star = await box(starOf(page, session.folder));
-  expect(rename.y, 'under the star row').toBeGreaterThanOrEqual(star.y + star.height - 1);
+  await expectShownAndClear(page, session.folder, card, card.getByTitle(session.folder, { exact: true }), card.getByTitle(session.prompt, { exact: true }));
 });
 
 // plan-session_list_improvements/REQ-42 — scenario "A long label is cut before the pencil"
@@ -253,27 +241,20 @@ test('the label keeps the same cut with and without the pointer on the entry', a
   expect(after.width, 'same label width').toBeCloseTo(before.width, 1);
 });
 
-// plan-session_list_improvements/REQ-40, REQ-43 — scenario "An ended row keeps Dismiss and Resume in its corner"
-test('an ended row keeps "Resume" and "Dismiss" in the top right corner of the first row, and "Rename" on the second row clear of them', async ({ page, request }) => {
+// plan-session_list_improvements/REQ-40, REQ-43, plan-unified_ui/REQ-32
+test('an ended row shows "Resume", "Dismiss" and "Rename" on hover, clear of each other', async ({ page, request }) => {
   const session = await hostedSession(request, 'pencil-ended', 'ended');
   await openWithWidth(page, 260);
   const row = entry(page, session.folder);
   await expect(row).toHaveCount(1);
-  const { rename } = await expectOnLabelRow(page, session.folder, row, row.getByTitle(session.folder, { exact: true }), row.getByTitle(session.prompt, { exact: true }));
-  const actions = item(page, session.folder).locator('.ended-entry-actions');
-  await expect(actions.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
-  await expect(actions.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible();
-  const [outer, corner] = [await box(item(page, session.folder)), await box(actions)];
-  expect(outer.x + outer.width - (corner.x + corner.width), 'no gap beside the actions for a pencil').toBeLessThan(16);
-  expect(corner.y - outer.y, 'at the top').toBeLessThan(16);
-  expect(overlap(rename, corner), '"Rename" does not overlap the actions').toBe(false);
-  expect(rename.y, '"Rename" is under the actions').toBeGreaterThanOrEqual(corner.y + corner.height - 1);
-  const title = await box(row.getByTitle(session.folder, { exact: true }));
-  expect(corner.y + corner.height / 2 - (title.y + title.height / 2), 'the actions are on the first row').toBeLessThan(title.height);
+  const actions = ['Resume', 'Dismiss'].map((name) => item(page, session.folder).getByRole('button', { name, exact: true }));
+  await expectShownAndClear(page, session.folder, row, row.getByTitle(session.folder, { exact: true }), row.getByTitle(session.prompt, { exact: true }), ...actions);
+  for (const action of actions) await expect.poll(() => seenOpacity(action)).toBe(1);
+  expect(overlap(await box(actions[0]!), await box(actions[1]!)), '"Resume" and "Dismiss" are clear of each other').toBe(false);
 });
 
 // plan-session_list_improvements/REQ-40 — scenario "An external session needing input"
-test('an external session that needs input shows "Rename" at the right end of its permission row', async ({ page }) => {
+test('an external session that needs input shows "Rename" clear of its permission text', async ({ page }) => {
   const outside = await newFolder('pencil-external');
   await externalNeedingInput('e2e-pencil-external', outside);
   await openWithWidth(page, 260);
@@ -281,7 +262,7 @@ test('an external session that needs input shows "Rename" at the right end of it
   const row = entry(page, outside);
   const permission = row.locator('.session-entry-permission');
   await expect(permission).toBeVisible();
-  await expectOnLabelRow(page, outside, row, row.getByTitle(outside, { exact: true }), permission);
+  await expectShownAndClear(page, outside, row, row.getByTitle(outside, { exact: true }), permission);
 });
 
 // plan-session_list_improvements/REQ-43 — scenario "The pencil keeps its look and its behaviour"
@@ -314,11 +295,9 @@ test('Tab reaches "Rename" with its focus ring, Enter opens the editor in place 
   const label = entry(page, session.folder).getByTitle('Release fix', { exact: true });
   await expect(label).toHaveText('Release fix');
   expect(sent).toHaveLength(1);
-  const [renamed, rename] = [await box(label), await box(renameButton(page, session.folder))];
-  expect(Math.abs(centreY(renamed) - centreY(rename)), 'the pencil is level with the new label').toBeLessThanOrEqual(3);
 });
 
-// plan-session_list_improvements/REQ-43 — "Rename" stays hidden while the name editor is open, and the editor takes the label row
+// plan-session_list_improvements/REQ-43 — "Rename" stays hidden while the name editor is open
 test('"Rename" is hidden while the name editor is open, with the pointer on the entry', async ({ page, request }) => {
   const session = await hostedSession(request, 'pencil-edit');
   await openWithWidth(page, 260);
@@ -327,6 +306,4 @@ test('"Rename" is hidden while the name editor is open, with the pointer on the 
   await expect(nameField(page, session.folder)).toBeFocused();
   await entry(page, session.folder).hover();
   await expect(renameButton(page, session.folder)).toBeHidden();
-  const [outer, field] = [await box(item(page, session.folder)), await box(nameField(page, session.folder))];
-  expect(field.x + field.width, 'the editor takes the whole row').toBeGreaterThan(outer.x + outer.width - 16);
 });

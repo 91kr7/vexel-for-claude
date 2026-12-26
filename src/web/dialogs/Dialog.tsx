@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { createPortal } from 'react-dom';
 import { Spinner } from '../feedback/ProgressIndicator';
 import { useLeaving } from '../motion/ExitPresence';
-import { TriangleAlertIcon } from '../icons/Icons';
+import { TriangleAlertIcon, XIcon } from '../icons/Icons';
 
 export interface DialogProps {
   title: string;
@@ -18,9 +18,36 @@ export interface DialogProps {
   className?: string;
   tone?: 'default' | 'warning';
   accent?: 'error' | 'attn';
+  closeOnBackdrop?: boolean;
 }
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+// jsdom has no layout and no checkVisibility: there `hidden` alone tells a control that does not show.
+function takesTab(element: HTMLElement): boolean {
+  if (element.tabIndex < 0 || element.closest('[hidden], [inert]')) return false;
+  return element.checkVisibility?.({ visibilityProperty: true }) ?? true;
+}
+
+/** For the Tab key of a modal frame: the focus wraps inside it. */
+export function keepFocusInside(event: KeyboardEvent<HTMLElement>): void {
+  const frame = event.currentTarget;
+  const isTabStop = (element: HTMLElement) =>
+    !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked) ||
+    frame.querySelector(`input[type="radio"][name="${CSS.escape(element.name)}"]:checked`) === null;
+  const focusable = [...frame.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => takesTab(element) && isTabStop(element));
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!first || !last) {
+    event.preventDefault();
+  } else if (event.shiftKey && (document.activeElement === first || document.activeElement === event.currentTarget)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 function primaryClass(warning: boolean, accent: 'error' | 'attn'): string {
   if (!warning) return 'button-primary';
@@ -41,6 +68,7 @@ export function Dialog({
   className,
   tone = 'default',
   accent = 'error',
+  closeOnBackdrop = false,
 }: DialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -82,25 +110,6 @@ export function Dialog({
     if (frame.contains(document.activeElement) && document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }, [leaving]);
 
-  const keepFocusInside = (event: KeyboardEvent<HTMLDivElement>) => {
-    const frame = event.currentTarget;
-    const isTabStop = (element: HTMLElement) =>
-      !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked) ||
-      frame.querySelector(`input[type="radio"][name="${CSS.escape(element.name)}"]:checked`) === null;
-    const focusable = [...frame.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isTabStop);
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (!first || !last) {
-      event.preventDefault();
-    } else if (event.shiftKey && (document.activeElement === first || document.activeElement === event.currentTarget)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (leaving) return;
     if (event.key === 'Escape') {
@@ -129,6 +138,9 @@ export function Dialog({
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) event.preventDefault();
       }}
+      onClick={(event) => {
+        if (closeOnBackdrop && !leaving && event.target === event.currentTarget) onCancel();
+      }}
     >
       <div
         ref={frameRef}
@@ -140,13 +152,13 @@ export function Dialog({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
       >
+        <span className="dialog-handle" aria-hidden="true" />
         <div className="dialog-header">
-          <span className="dialog-dot" aria-hidden="true" />
           <h2 id={titleId} className="dialog-title">
             {title}
           </h2>
-          <button type="button" className="dialog-esc" aria-label="Close (Esc)" onClick={onCancel}>
-            [Esc]
+          <button type="button" className="icon-button dialog-close" aria-label="Close (Esc)" onClick={onCancel}>
+            <XIcon />
           </button>
         </div>
         <form className="dialog-form" aria-label={formName} onSubmit={(event) => event.preventDefault()}>
@@ -161,11 +173,11 @@ export function Dialog({
             )}
             {children}
           </div>
-          <div className="modal-actions">
-            <button type="button" className="button-neutral dialog-cancel" onClick={onCancel} autoFocus={initialFocus === 'cancel'}>
-              {hasPrimary ? 'Cancel' : 'Close'}
-            </button>
-            {hasPrimary && (
+          {hasPrimary && (
+            <div className="modal-actions">
+              <button type="button" className="button-neutral dialog-cancel" onClick={onCancel} autoFocus={initialFocus === 'cancel'}>
+                Cancel
+              </button>
               <button
                 type="button"
                 className={primaryClass(warning, accent)}
@@ -176,8 +188,8 @@ export function Dialog({
                 {primaryBusy && <Spinner />}
                 {primaryLabel}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </form>
       </div>
     </div>

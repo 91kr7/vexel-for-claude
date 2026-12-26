@@ -6,7 +6,7 @@ type: UI component
 
 # StopSessionButton
 
-**Purpose** → the "Terminate" button of the open session, with its confirmation.
+**Purpose** → the terminate action of the open session, with its confirmation and its error. "Terminate session" of the SessionMenu and the shortcut start it.
 
 ## Contract
 
@@ -14,26 +14,26 @@ Props:
 - `sessionId` → the session to stop.
 - `state` → its current state, or `undefined` when the page does not know it yet.
 - `folderName` → the name of the session folder, optional. The confirmation shows it.
+- `onBusyChange(busy)` → optional. `true` when a stop request leaves, `false` when it fails.
 
 Shows:
-- `state` is `ended` → nothing. The button disappears also while the confirmation is open.
-- any other `state`, `undefined` included → the button "Terminate": `.button-danger` (rose, look of `#subbar-stop-btn`) with the decorative glyph "■" before the text. Its accessible name is "Terminate".
-- while the stop runs → "Terminate" shows the Spinner (ProgressIndicator) in place of "■", is disabled and has `aria-busy="true"`. It stays so after a `2xx` answer, until `state` becomes `ended` and the button disappears.
-- a failed stop → the button is enabled again, and an ErrorMessage "Could not terminate the session." shows next to it. The next stop request hides the message.
+- no button of its own. `state` `ended` → nothing: an open confirmation closes too.
+- a stop request that left → busy. It stays so after a `2xx` answer, until `state` becomes `ended`.
+- a failed stop → no longer busy, and the ErrorMessage row "Could not terminate the session.". The next stop request hides it.
 
 Actions:
-- "Terminate", `state` is `working` → opens a WarningDialog in the `error` tone (rose primary action), the title "Terminate the Session?", the buttons "Cancel" (focused) and "Terminate" (primary action). No request yet.
+- shortcut command `stop` (ShortcutChannel), `state` is `working` → opens a WarningDialog in the `error` tone (rose primary action), the title "Terminate the Session?", the buttons "Cancel" (focused) and "Terminate" (primary action). No request yet.
   - its text → "**<folderName>** is still working. The current turn will be interrupted. You can resume the conversation from the history." The folder name is bold, in `--text-primary`. Without `folderName` the text starts with "The session", not bold.
   - "Cancel" or Esc → the dialog closes. No request.
   - "Terminate" → the dialog closes and the stop request leaves.
-- "Terminate", any other `state` → the stop request leaves at once.
+- the command, any other `state` → the stop request leaves at once.
 - stop request → `POST /api/sessions/:id/stop`, no body. A network error or a non-`2xx` answer is a failed stop.
-- shortcut command `stop` (ShortcutChannel), while "Terminate" shows and no stop runs → acts as a press of "Terminate", with the confirmation for a `working` session. While a stop runs, or with `state` `ended`, the command does nothing.
+- the command does nothing while a stop runs, or with `state` `ended`.
 
 ## Dependencies
 
 - StopSessionRoute
-- WarningDialog, ProgressIndicator, ErrorMessage, ShortcutChannel, ThemeTokens, WebEntry (module app)
+- WarningDialog, ErrorMessage, ShortcutChannel, WebEntry (module app)
 
 ## Requirements served
 
@@ -44,3 +44,4 @@ Actions:
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-32`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-48`
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-3`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-4`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-5`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-15`
 - `plan-keyboard_shortcuts/REQ-14`, `plan-keyboard_shortcuts/REQ-15`, `plan-keyboard_shortcuts/REQ-43`
+- `plan-unified_ui/REQ-49`, `plan-unified_ui/REQ-51`

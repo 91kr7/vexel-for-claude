@@ -157,6 +157,22 @@ describe('AttentionMonitor events', () => {
     expect(events.map((event) => [event.sessionId, event.waitingTool])).toEqual([['h1', 'Edit']]);
   });
 
+  // plan-unified_ui/REQ-67, REQ-72: the open request is no reason for a second notification
+  it('gives no new event when the open request of a waiting session changes or ends', () => {
+    const { tracker, start } = setup();
+    tracker.seed(hosted('h1', 'working'));
+    const { events, lists } = start();
+    const openRequest = { kind: 'permission' as const, list: 1, options: [] };
+    tracker.set(hosted('h1', 'needs_input', { waitingTool: 'Bash', openRequest }));
+    const shown = lists.length;
+
+    tracker.set(hosted('h1', 'needs_input', { waitingTool: 'Bash', openRequest: { ...openRequest, options: ['Yes', 'No'] } }), { type: 'request' });
+    tracker.set(hosted('h1', 'needs_input', { waitingTool: 'Bash' }), { type: 'request' });
+
+    expect(events).toHaveLength(1);
+    expect(lists).toHaveLength(shown);
+  });
+
   // plan-session_notifications/REQ-1, REQ-7
   it('gives an event with no waiting tool when a known external session enters needs_input', () => {
     const { scanner, start } = setup();

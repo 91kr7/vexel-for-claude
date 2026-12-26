@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { RunningElsewhereWarning } from '../history/RunningElsewhereWarning';
-import { ErrorMessage } from '../feedback/ErrorMessage';
 import { Spinner } from '../feedback/ProgressIndicator';
 import { LogInIcon } from '../icons/Icons';
 import { useSessionCommand } from '../shortcut-channel';
@@ -11,6 +10,8 @@ interface ResumeHereButtonProps {
   onResumed: (id: string) => void;
   /** The session has ended: it runs nowhere, so no running-elsewhere warning. */
   ended?: boolean;
+  /** The error to show, or `null` when a new attempt starts. */
+  onError: (message: string | null) => void;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -19,25 +20,24 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 const RESUME_FAILED = 'Could not resume the session.';
 
-export function ResumeHereButton({ sessionId, onResumed, ended = false }: ResumeHereButtonProps) {
+export function ResumeHereButton({ sessionId, onResumed, ended = false, onError }: ResumeHereButtonProps) {
   const [warning, setWarning] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const resume = async () => {
-    setError(null);
+    onError(null);
     setBusy(true);
     try {
       const response = await fetch(`/api/past-sessions/${encodeURIComponent(sessionId)}/resume`, { method: 'POST' });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(ERROR_MESSAGES[body?.error ?? ''] ?? RESUME_FAILED);
+        onError(ERROR_MESSAGES[body?.error ?? ''] ?? RESUME_FAILED);
         return;
       }
       const { id } = (await response.json()) as { id: string };
       onResumed(id);
     } catch {
-      setError(RESUME_FAILED);
+      onError(RESUME_FAILED);
     } finally {
       setBusy(false);
     }
@@ -49,11 +49,10 @@ export function ResumeHereButton({ sessionId, onResumed, ended = false }: Resume
 
   return (
     <>
-      <button type="button" className="button-primary button-bar resume-here-button" disabled={busy} aria-busy={busy || undefined} onClick={start}>
+      <button type="button" className="button-primary resume-here-button" disabled={busy} aria-busy={busy || undefined} onClick={start}>
         {busy ? <Spinner /> : <LogInIcon />}
-        Resume Here
+        <span className="button-text">Resume Here</span>
       </button>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
       <ExitPresence>
         {warning && (
           <RunningElsewhereWarning

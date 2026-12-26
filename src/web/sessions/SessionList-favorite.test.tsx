@@ -49,15 +49,6 @@ describe('SessionList session star', () => {
     expect(entryOf(item!).nextElementSibling).toBe(found[0]);
   });
 
-  // plan-ui_restyle/REQ-29, REQ-32: the line 1 of the entry keeps the star place right after the folder name
-  it.each(ALL_ENTRIES)('keeps the star place right after the folder name on the %s', (_, summary) => {
-    const [item] = items([summary]);
-    const name = entryOf(item!).querySelector('[title="/home/dev/a"]')!;
-    expect(name).not.toBeNull();
-    expect(name.nextElementSibling?.classList.contains('session-entry-star-slot')).toBe(true);
-    expect(name.nextElementSibling?.getAttribute('aria-hidden')).toBe('true');
-  });
-
   // plan-ui_restyle/REQ-33, plan-favorite_session/REQ-3: a marked entry has "Remove Favorite", filled, in every group
   it.each(ALL_ENTRIES.map(([name, s]): [string, SessionSummary] => [name, { ...s, favorite: true }]))('shows a marked "Remove Favorite" star on a marked %s', (_, summary) => {
     const [item] = items([summary]);

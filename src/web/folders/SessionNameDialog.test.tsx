@@ -41,7 +41,7 @@ function mount() {
   const page = document.body;
   const dialog = page.querySelector<HTMLElement>('[role="dialog"]')!;
   const field = [...page.querySelectorAll('label')].find((label) => label.textContent?.includes('Session name'))?.querySelector('input') as HTMLInputElement;
-  const button = (name: string) => [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === name) as HTMLButtonElement;
+  const button = (name: string) => [...page.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name) as HTMLButtonElement;
   return { host: page, dialog, field, button, onStarted, onCancel };
 }
 
@@ -174,11 +174,11 @@ describe('SessionNameDialog', () => {
     expect(text(host)).not.toContain('Could not start the session.');
   });
 
-  // plan-recent_projects/REQ-21: Esc, "Cancel" and "[Esc]" cancel with no request
+  // plan-recent_projects/REQ-21: Esc, "Cancel" and the close button cancel with no request
   it.each([
     ['Esc', (ui: ReturnType<typeof mount>) => press(ui.field, 'Escape')],
     ['"Cancel"', (ui: ReturnType<typeof mount>) => flushSync(() => ui.button('Cancel').click())],
-    ['"[Esc]"', (ui: ReturnType<typeof mount>) => flushSync(() => ui.button('[Esc]').click())],
+    ['the close button', (ui: ReturnType<typeof mount>) => flushSync(() => ui.button('Close (Esc)').click())],
   ])('%s calls onCancel and sends no request', async (_label, act) => {
     const ui = mount();
     type(ui.field, 'Something');

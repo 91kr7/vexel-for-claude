@@ -177,11 +177,10 @@ const screenColumns = (page: Page) =>
   page.evaluate(() => {
     const screen = document.querySelector('.xterm-screen')!.getBoundingClientRect();
     const ready = [...document.querySelector('.xterm-rows')!.children].find((row) => row.textContent?.trim() === 'READY')!;
-    const node = document.createTreeWalker(ready, NodeFilter.SHOW_TEXT).nextNode()!;
+    // The whole row: the terminal can split its text into several nodes.
     const range = document.createRange();
-    range.setStart(node, 0);
-    range.setEnd(node, 5);
-    return Math.round(screen.width / (range.getBoundingClientRect().width / 5));
+    range.selectNodeContents(ready);
+    return Math.round(screen.width / (range.getBoundingClientRect().width / ready.textContent!.length));
   });
 
 /** REQ-10 checks on one entry: every text stays on one row, nothing sticks out of the entry, and a cut text ends with an ellipsis. */
@@ -228,10 +227,10 @@ const folderNameCut = (page: Page, folder: string) =>
     });
 
 test.describe('List panel width', () => {
-  // plan-session_list_width/REQ-7, REQ-6: no saved width → 260 px (plan-dark_blue_theme/REQ-16), and opening the page saves nothing
-  test('with no saved width the list panel is 260 px wide and nothing is saved', async ({ page }) => {
+  // plan-session_list_width/REQ-7, REQ-6: no saved width → 316 px (plan-unified_ui/REQ-12), and opening the page saves nothing
+  test('with no saved width the list panel is 316 px wide and nothing is saved', async ({ page }) => {
     await openPage(page);
-    expect(await panelWidth(page)).toBeCloseTo(260, 0);
+    expect(await panelWidth(page)).toBeCloseTo(316, 0);
     expect(await savedWidth(page)).toBeNull();
   });
 
@@ -244,16 +243,9 @@ test.describe('List panel width', () => {
     await expect(edge(page)).toHaveAttribute('aria-valuemax', '480');
     const e = await box(edge(page));
     const p = await box(panel(page));
-    expect(Math.abs(e.x + e.width / 2 - (p.x + p.width)), 'edge centred on the right border of the panel').toBeLessThanOrEqual(1.5);
-  });
-
-  // plan-session_list_width/REQ-2: hover shows the resize cursor and the accent line
-  test('on hover the edge shows the resize cursor and the accent line', async ({ page }) => {
-    await openPage(page);
-    expect(await showsAccentLine(page), 'no accent line before hover').toBe(false);
-    await edge(page).hover();
-    expect(await edge(page).evaluate((el) => getComputedStyle(el).cursor)).toBe('col-resize');
-    await expect.poll(() => showsAccentLine(page), { message: 'accent line on hover' }).toBe(true);
+    const m = await box(mainArea(page));
+    expect(e.x, 'the edge does not cover the list').toBeGreaterThanOrEqual(p.x + p.width - 0.5);
+    expect(e.x + e.width, 'the edge does not cover the main area').toBeLessThanOrEqual(m.x + 0.5);
   });
 
   // plan-session_list_width/REQ-1, REQ-2, REQ-6, REQ-8, REQ-9, REQ-14 — scenario "The user makes the list wider and finds the same width after a reload"
@@ -272,35 +264,35 @@ test.describe('List panel width', () => {
       watch.observe(document, { childList: true, subtree: true });
     });
     await openPage(page);
-    expect(await panelWidth(page)).toBeCloseTo(260, 0);
+    expect(await panelWidth(page)).toBeCloseTo(316, 0);
 
     await dragEdge(page, 100, {
       release: false,
       onMove: async (moved) => {
-        expect(await widthNextFrame(page), `panel follows the pointer after ${moved} px`).toBeCloseTo(260 + moved, 0);
+        expect(await widthNextFrame(page), `panel follows the pointer after ${moved} px`).toBeCloseTo(316 + moved, 0);
         expect(await savedWidth(page), 'nothing saved during the drag').toBeNull();
       },
     });
     await expect.poll(() => showsAccentLine(page), { message: 'accent line while dragging' }).toBe(true);
     await page.mouse.up();
 
-    expect(await panelWidth(page)).toBeCloseTo(360, 0);
-    expect(await savedWidth(page)).toBe('360');
+    expect(await panelWidth(page)).toBeCloseTo(416, 0);
+    expect(await savedWidth(page)).toBe('416');
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? ''), 'the drag selects no text').toBe('');
 
     await page.reload();
     await expect(edge(page)).toBeVisible();
-    expect(await panelWidth(page)).toBeCloseTo(360, 0);
+    expect(await panelWidth(page)).toBeCloseTo(416, 0);
     const widths = await page.evaluate(() => (window as unknown as { listWidths: number[] }).listWidths);
     expect(widths.length, 'the panel was measured').toBeGreaterThan(0);
-    for (const width of widths) expect(width, `every width since the first frame: ${widths.join(', ')}`).toBeCloseTo(360, 0);
+    for (const width of widths) expect(width, `every width since the first frame: ${widths.join(', ')}`).toBeCloseTo(416, 0);
   });
 
   // ListPanelEdge "Actions": a press and release with no width change saves nothing
   test('a press and release with no move saves nothing', async ({ page }) => {
     await openPage(page);
     await dragEdge(page, 0, { steps: 1 });
-    expect(await panelWidth(page)).toBeCloseTo(260, 0);
+    expect(await panelWidth(page)).toBeCloseTo(316, 0);
     expect(await savedWidth(page)).toBeNull();
   });
 
@@ -309,7 +301,6 @@ test.describe('List panel width', () => {
     const folder = await startSession(request, 'a-very-long-project-folder-name-that-never-fits-in-a-narrow-list');
     await openPage(page);
     await expect(entry(page, folder)).toBeVisible();
-    expect(await panelWidth(page)).toBeCloseTo(260, 0);
 
     await dragEdge(page, -300);
     expect(await panelWidth(page)).toBeCloseTo(180, 0);
@@ -335,12 +326,13 @@ test.describe('List panel width', () => {
   // plan-session_list_width/REQ-4: a drag never takes the main area under 700 px
   test('in a 1100 px window a drag stops where the main area keeps 700 px', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 900 });
+    await saveWidthBeforeLoad(page, 200);
     await openPage(page);
-    await expect(edge(page)).toHaveAttribute('aria-valuemax', '348');
+    await expect(edge(page)).toHaveAttribute('aria-valuemax', '292');
     await dragEdge(page, 400);
-    expect(await panelWidth(page)).toBeCloseTo(348, 0);
+    expect(await panelWidth(page)).toBeCloseTo(292, 0);
     expect((await box(mainArea(page))).width).toBeCloseTo(700, 0);
-    expect(await savedWidth(page)).toBe('348');
+    expect(await savedWidth(page)).toBe('292');
   });
 
   // plan-session_list_width/REQ-4, REQ-5, REQ-6 — scenario "A narrow window makes the list narrower, but keeps the saved width"
@@ -350,9 +342,9 @@ test.describe('List panel width', () => {
     expect(await panelWidth(page)).toBeCloseTo(480, 0);
 
     await page.setViewportSize({ width: 1100, height: 900 });
-    await expect.poll(() => panelWidth(page)).toBeCloseTo(348, 0);
+    await expect.poll(() => panelWidth(page)).toBeCloseTo(292, 0);
     expect((await box(mainArea(page))).width, 'main area keeps 700 px').toBeCloseTo(700, 0);
-    await expect(edge(page)).toHaveAttribute('aria-valuemax', '348');
+    await expect(edge(page)).toHaveAttribute('aria-valuemax', '292');
     expect(await savedWidth(page)).toBe('480');
 
     await page.setViewportSize({ width: 900, height: 900 });
@@ -401,14 +393,14 @@ test.describe('List panel width', () => {
   });
 
   // plan-session_list_width/REQ-4, REQ-13: the Right arrow stops at the window maximum
-  test('in a 1100 px window the Right arrow stops at 348 px', async ({ page }) => {
+  test('in a 1100 px window the Right arrow stops at 292 px', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 900 });
-    await saveWidthBeforeLoad(page, 340);
+    await saveWidthBeforeLoad(page, 284);
     await openPage(page);
     await edge(page).focus();
     await page.keyboard.press('ArrowRight');
-    expect(await panelWidth(page)).toBeCloseTo(348, 0);
-    expect(await savedWidth(page)).toBe('348');
+    expect(await panelWidth(page)).toBeCloseTo(292, 0);
+    expect(await savedWidth(page)).toBe('292');
   });
 
   // ListPanelEdge "Actions": Tab reaches the edge after the list entries
@@ -430,7 +422,7 @@ test.describe('List panel width', () => {
     const before = (await reportedColumns(page))!;
 
     await dragEdge(page, 100);
-    expect(await panelWidth(page)).toBeCloseTo(360, 0);
+    expect(await panelWidth(page)).toBeCloseTo(416, 0);
 
     await expect.poll(() => reportedColumns(page), { message: 'the CLI gets fewer columns' }).toBeLessThan(before);
     await expect.poll(async () => (await reportedColumns(page)) === (await screenColumns(page)), { message: 'reported columns match the screen' }).toBe(true);

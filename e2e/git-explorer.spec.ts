@@ -12,7 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
-import { toggleThemeInSettings } from './settings';
+import { READABLE, contrastOf } from './contrast';
+import { pageSettled } from './motion';
 
 const SESSIONS_DIR = path.join(E2E_CLAUDE_DIR, 'sessions');
 // The scanner reads the sessions folder every 2 seconds.
@@ -130,27 +131,10 @@ test.describe('Git explorer of a hosted session', () => {
     const term = await box(terminalPanel(page));
     expect(panel.x, 'the panel is at the right of the terminal').toBeGreaterThanOrEqual(term.x + term.width - 1);
     expect(term.width, 'the terminal takes the width that is left').toBeLessThan(before.width);
-    expect(panel.width).toBeGreaterThanOrEqual(360);
 
     await explorerButton(page).click();
     await expect(explorer(page)).toHaveCount(0);
     await expect(explorerButton(page)).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  // plan-git_explorer/REQ-7 (spec GitExplorerPanel): 50 % of the session content, at least 360 px
-  test('the panel takes half of the session content width', async ({ page, request }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-    const repo = await newRepository('wide-repo');
-    await startHosted(request, repo);
-    await page.goto('/');
-    await openHosted(page, repo);
-    await explorerButton(page).click();
-    await expect(explorer(page)).toBeVisible();
-    await slideEnded(page);
-    const panel = await box(explorer(page));
-    const term = await box(terminalPanel(page));
-    const content = panel.x + panel.width - term.x;
-    expect(Math.abs(panel.width - content / 2), `panel ${panel.width} of content ${content}`).toBeLessThanOrEqual(content * 0.03);
   });
 
   test('a subfolder of a repository shows the repository root', async ({ page, request }) => {
@@ -275,17 +259,6 @@ const fileEntry = (page: Page, name: 'Staged' | 'Unstaged', file: string) => gro
 const diffLines = (page: Page) => explorer(page).locator('.diff-view td');
 const isChanges = (url: string) => new URL(url).pathname === '/api/git/changes';
 
-/** The computed colour of a CSS variable, as the browser writes colours (rgb). */
-const cssColour = (page: Page, variable: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, variable);
-
 async function openExplorer(page: Page, request: APIRequestContext, folder: string): Promise<void> {
   await startHosted(request, folder);
   await page.goto('/');
@@ -328,13 +301,6 @@ test.describe('Uncommitted changes in the git explorer', () => {
     await expect(removed).toHaveCount(1);
     await expect(added).toHaveCount(1);
     await expect(diffLines(page).filter({ hasText: /^@@ / })).toHaveCount(1);
-
-    const green = await cssColour(page, '--emerald-400');
-    const red = await cssColour(page, '--color-error');
-    expect(green).not.toBe(red);
-    await expect(added).toHaveCSS('color', green);
-    await expect(removed).toHaveCSS('color', red);
-    expect(await added.evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Roboto Mono');
   });
 
   // plan-git_explorer/REQ-12: an untracked file shows all its lines as added
@@ -402,74 +368,60 @@ test.describe('Uncommitted changes in the git explorer', () => {
     expect(Date.now() - clicked, 'a click after the large diff answers within 2 s').toBeLessThan(2_000);
   });
 
-  // plan-git_graph/REQ-1, REQ-2, REQ-3, REQ-4: human acceptance scenario "The user sees the uncommitted changes and their diff on the new components"
-  test('the list box and the diff take their colours from the theme tokens, in the light and in the dark theme', async ({ page, request }) => {
+  // plan-unified_ui/REQ-87
+  test('the changed files and the lines of the diff are readable in the three themes', async ({ page, request }) => {
     const repo = await newRepository('theme-repo');
     await writeFile(path.join(repo, 'notes.md'), 'keep\nold\n');
     git(repo, 'add', '.');
     git(repo, 'commit', '-q', '-m', 'notes');
-    await writeFile(path.join(repo, 'staged.ts'), 'export const staged = 1;\n');
-    git(repo, 'add', 'staged.ts');
     await writeFile(path.join(repo, 'notes.md'), 'keep\nadded line\n');
     await writeFile(path.join(repo, 'loose.txt'), 'loose\n');
+    await startHosted(request, repo);
+    await page.goto('/');
 
-    await openExplorer(page, request, repo);
-    await expect(explorer(page).getByRole('listbox', { name: 'Changed files', exact: true })).toBeVisible();
-    await expect(fileEntry(page, 'Staged', 'staged.ts')).toContainText('Added');
-    await expect(fileEntry(page, 'Unstaged', 'notes.md')).toContainText('Modified');
-    await expect(fileEntry(page, 'Unstaged', 'loose.txt')).toContainText('Untracked');
-    await fileEntry(page, 'Unstaged', 'notes.md').click();
-    await expect(fileEntry(page, 'Unstaged', 'notes.md')).toHaveAttribute('aria-selected', 'true');
-    await expect(diffLines(page).filter({ hasText: /^\+added line$/ })).toHaveCount(1);
-    await page.mouse.move(0, 0);
-
-    const colours = async () => {
-      const read = (locator: Locator, property: 'color' | 'backgroundColor') => locator.evaluate((el, p) => getComputedStyle(el)[p], property);
-      return {
-        added: await read(diffLines(page).filter({ hasText: /^\+added line$/ }), 'color'),
-        addedTint: await read(diffLines(page).filter({ hasText: /^\+added line$/ }), 'backgroundColor'),
-        removed: await read(diffLines(page).filter({ hasText: /^-old$/ }), 'color'),
-        context: await read(diffLines(page).filter({ hasText: /^\s?keep$/ }), 'color'),
-        hunk: await read(diffLines(page).filter({ hasText: /^@@ / }), 'color'),
-        selected: await read(fileEntry(page, 'Unstaged', 'notes.md'), 'backgroundColor'),
-      };
-    };
-    const tokens = async () => ({
-      green: await cssColour(page, '--emerald-400'),
-      red: await cssColour(page, '--color-error'),
-      text: await cssColour(page, '--text-primary'),
-      muted: await cssColour(page, '--text-muted'),
-      cardActive: await cssColour(page, '--role-card-active'),
-    });
-    const expectThemeColours = async () => {
-      const t = await tokens();
-      // The selected row fades between themes: wait for its colour to settle.
-      await expect
-        .poll(() => fileEntry(page, 'Unstaged', 'notes.md').evaluate((el) => getComputedStyle(el).backgroundColor), { message: 'selected entry on the active card surface' })
-        .toBe(t.cardActive);
-      const c = await colours();
-      expect(c.added, 'added line in the success colour').toBe(t.green);
-      expect(c.removed, 'removed line in the error colour').toBe(t.red);
-      expect(c.context, 'context line in the normal text colour').toBe(t.text);
-      expect(c.hunk, 'hunk header muted').toBe(t.muted);
-      expect(c.selected, 'selected entry on the active card surface').toBe(t.cardActive);
-      expect(c.addedTint, 'added line on a tint').not.toBe('rgba(0, 0, 0, 0)');
-      return c;
-    };
-
-    await toggleThemeInSettings(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await page.mouse.move(0, 0);
-    const light = await expectThemeColours();
-
-    await toggleThemeInSettings(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.mouse.move(0, 0);
-    const dark = await expectThemeColours();
-    expect(dark.added, 'the added colour changes with the theme').not.toBe(light.added);
-    expect(dark.selected, 'the selected entry changes with the theme').not.toBe(light.selected);
-    expect(dark.context, 'the text colour changes with the theme').not.toBe(light.context);
+    for (const theme of ['light', 'dark', 'dark-blue']) {
+      await page.evaluate((value) => localStorage.setItem('ai-client.theme', value), theme);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await openHosted(page, repo);
+      await explorerButton(page).click();
+      await fileEntry(page, 'Unstaged', 'notes.md').click();
+      await expect(diffLines(page).filter({ hasText: /^\+added line$/ })).toHaveCount(1);
+      await page.mouse.move(0, 0);
+      await pageSettled(page);
+      for (const [name, target] of [
+        ['added line', diffLines(page).filter({ hasText: /^\+added line$/ })],
+        ['removed line', diffLines(page).filter({ hasText: /^-old$/ })],
+        ['context line', diffLines(page).filter({ hasText: /^\s?keep$/ })],
+        ['hunk header', diffLines(page).filter({ hasText: /^@@ / })],
+        ['kind of the chosen file', fileEntry(page, 'Unstaged', 'notes.md').getByText('Modified', { exact: true })],
+        ['kind of another file', fileEntry(page, 'Unstaged', 'loose.txt').getByText('Untracked', { exact: true })],
+      ] as const) {
+        expect.soft(await contrastOf(target), `${theme}: ${name}`).toBeGreaterThanOrEqual(READABLE);
+      }
+    }
   });
+
+  // plan-unified_ui/REQ-61, ChangesTab spec: the list keeps the chosen file in view; in a low window the list and the diff share one scroll
+  for (const height of [900, 400]) {
+    test(`in a window ${height} px high, a chosen file far down the list stays in view, and its diff is in view or one scroll away`, async ({ page, request }) => {
+      await page.setViewportSize({ width: 1100, height });
+      const repo = await newRepository('many-files-repo');
+      const name = (n: number) => `file-${String(n).padStart(2, '0')}.txt`;
+      for (let n = 1; n <= 40; n++) await writeFile(path.join(repo, name(n)), numbered(60, name(n)));
+      await openExplorer(page, request, repo);
+      const chosen = fileEntry(page, 'Unstaged', name(30));
+      await chosen.click();
+      const start = diffLines(page).filter({ hasText: `+${name(30)} 1` }).first();
+      await expect(start).toBeAttached();
+      await expect(chosen).toBeInViewport();
+      if (height === 400) {
+        await chosen.hover();
+        await page.mouse.wheel(0, 400);
+      }
+      await expect(start).toBeInViewport();
+    });
+  }
 
   // plan-git_graph/REQ-2: the keyboard moves through the list box and selects an entry
   test('the arrow keys move between the entries and Enter shows the diff of the focused one', async ({ page, request }) => {
@@ -582,6 +534,8 @@ test.describe('History in the git explorer', () => {
     await expect(commitRows(page).first()).not.toContainText('Also add notes.');
 
     await commitRows(page).first().click();
+    // plan-unified_ui/REQ-88: the focus follows the view, so the keyboard goes on from there
+    await expect(backButton(page)).toBeFocused();
     await expect(explorer(page)).toContainText('Also add notes.');
     await expect(changedFiles(page)).toHaveCount(2);
     await expect(changedFiles(page).filter({ hasText: 'app.ts' })).toContainText('Modified');
@@ -594,6 +548,7 @@ test.describe('History in the git explorer', () => {
 
     await backButton(page).click();
     await expect(commitRows(page)).toHaveCount(3);
+    await expect(commitRows(page).first()).toBeFocused();
   });
 
   // plan-git_explorer/REQ-20: human acceptance scenario "A new repository shows an empty history"
@@ -1074,39 +1029,6 @@ test.describe('Graph history in the git explorer', () => {
     await expect(explorer(page).getByRole('alert')).toHaveCount(0);
     await expect(commitRows(page)).toHaveCount(0);
   });
-
-  // plan-git_graph/REQ-4: lane colours from the theme tokens, in the dark and in the light theme
-  test('the graph lanes take the theme colours, 2 px with no shadow, and follow a theme switch', async ({ page, request }) => {
-    const repo = await mergedRepository('graph-theme-repo');
-    await openHistory(page, request, repo);
-    await expect(commitRows(page)).toHaveCount(5);
-
-    const expectThemeColours = async () => {
-      const graph = await readGraph(page);
-      const [merge, featureTwo] = shownNodes(graph);
-      const primary = await cssColour(page, '--accent-primary');
-      const second = await cssColour(page, '--emerald-400');
-      const panel = await cssColour(page, '--bg-surface-1');
-      const firstLane = laneStrokes(graph, merge!.x);
-      const secondLane = laneStrokes(graph, featureTwo!.x);
-      expect(firstLane.length, 'a line in the first lane').toBeGreaterThan(0);
-      expect(secondLane.length, 'a line in the second lane').toBeGreaterThan(0);
-      for (const s of firstLane) expect(s.colour, 'first lane in accent primary').toBe(primary);
-      for (const s of secondLane) expect(s.colour, 'second lane in emerald 400').toBe(second);
-      for (const s of graph.strokes) expect(s.width).toBe('2px');
-      expect(graph.shadows, 'no shadow').toBe(0);
-      for (const n of shownNodes(graph)) expect(n.ring, 'node ring in the panel colour').toBe(panel);
-      return { primary, second };
-    };
-
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    const dark = await expectThemeColours();
-    await toggleThemeInSettings(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect.poll(async () => laneStrokes(await readGraph(page), shownNodes(await readGraph(page))[0]!.x)[0]?.colour).not.toBe(dark.primary);
-    const light = await expectThemeColours();
-    expect(light.primary, 'the lane colour changes with the theme').not.toBe(dark.primary);
-  });
 });
 
 const repoRoot = path.dirname(path.dirname(new URL(import.meta.url).pathname));
@@ -1186,6 +1108,7 @@ test.describe('Git explorer of a workspace with several repositories', () => {
     await openExplorer(page, request, ws);
 
     await expect(repositoryList(page)).toBeVisible();
+    await expect(explorer(page).getByRole('heading', { name: 'Git Explorer', exact: true })).toBeVisible();
     await expect.poll(() => listedPaths(page)).toEqual(['api', 'web/app']);
     const api = repositoryEntry(page, path.join(ws, 'api'));
     const app = repositoryEntry(page, path.join(ws, 'web', 'app'));

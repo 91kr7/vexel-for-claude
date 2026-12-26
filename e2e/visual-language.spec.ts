@@ -50,24 +50,12 @@ function composite(page: Page, layers: string[]): Promise<Rgba> {
   }, layers);
 }
 
-function tokens(page: Page, names: string[]): Promise<Record<string, string>> {
-  return page.evaluate((list) => {
-    const style = getComputedStyle(document.documentElement);
-    return Object.fromEntries(list.map((n) => [n, style.getPropertyValue(n).trim()]));
-  }, names);
-}
-
 function luminance([r, g, b]: Rgba): number {
   const lin = (c: number) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-function contrast(a: Rgba, b: Rgba): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
 }
 
 /** Colour of the first non-transparent background from the element up to the root. */
@@ -85,31 +73,6 @@ async function resolved(page: Page, css: string): Promise<Rgba> {
   return composite(page, ['#fff', css]);
 }
 
-// Text colours of the client: the mock text tokens, the status colours and the accent (text buttons, chips).
-const textColours = ['--text-primary', '--text-secondary', '--text-muted', '--emerald-400', '--amber-300', '--amber-400', '--rose-400', '--zinc-400', '--accent-primary'];
-const surfaces = ['--bg-canvas', '--bg-surface-1', '--bg-surface-2', '--bg-surface-3'];
-
-/** plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-51, REQ-52: text at 4.5:1, focus ring at 3:1. */
-async function contrastFailures(page: Page): Promise<string[]> {
-  const names = [...textColours, ...surfaces, '--on-accent', '--accent-deep', '--color-focus-ring', '--amber-500-20', '--rose-500-15'];
-  const t = await tokens(page, names);
-  for (const n of names) expect(t[n], `token ${n} is defined`).not.toBe('');
-  const failures: string[] = [];
-  const check = async (fg: string, bgLayers: string[], min: number) => {
-    const ratio = contrast(
-      await composite(page, [...bgLayers.map((b) => t[b]!), t[fg]!]),
-      await composite(page, bgLayers.map((b) => t[b]!)),
-    );
-    if (ratio < min) failures.push(`${fg} on ${bgLayers.join(' + ')}: ${ratio.toFixed(2)} < ${min}`);
-  };
-  for (const fg of textColours) for (const bg of surfaces) await check(fg, [bg], 4.5);
-  await check('--amber-300', ['--bg-surface-2', '--amber-500-20'], 4.5);
-  await check('--rose-400', ['--bg-surface-1', '--rose-500-15'], 4.5);
-  for (const bg of ['--accent-primary', '--accent-deep']) await check('--on-accent', [bg], 4.5);
-  for (const bg of surfaces) await check('--color-focus-ring', [bg], 3);
-  return failures;
-}
-
 // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-1: the client is dark on a light system and stays the same when the system turns dark
 test('the client is dark on a light system and does not change when the system turns dark', async ({ page }) => {
   await page.goto('/');
@@ -123,49 +86,6 @@ test('the client is dark on a light system and does not change when the system t
   await page.emulateMedia({ colorScheme: 'dark' });
   expect(await resolved(page, await effectiveBackground(page.locator('body')))).toEqual(lightBg);
   expect(await resolved(page, await page.locator('body').evaluate((b) => getComputedStyle(b).color))).toEqual(lightText);
-});
-
-// plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-2, WebEntry: the page declares color-scheme dark only
-test('the page declares only the dark colour scheme for native controls', async ({ page }) => {
-  await page.goto('/');
-  const content = await page.locator('meta[name="color-scheme"]').getAttribute('content');
-  expect(content?.trim()).toBe('dark');
-  expect(await page.locator('html').evaluate((el) => getComputedStyle(el).colorScheme)).toBe('dark');
-});
-
-// plan-claude_sessions_client-ui_redesign/REQ-2, ThemeTokens and WebEntry: the terminal has the dark --term-bg of the active theme
-test('the terminal of a hosted session is dark in both themes, in the --term-bg of each', async ({ page, request }) => {
-  await openSession(page, request, 'terminal-theme');
-  const terminalBackground = () =>
-    effectiveBackground(page.locator('.xterm-screen')).then((c) => resolved(page, c));
-  const tokenBackground = async () => resolved(page, (await tokens(page, ['--term-bg']))['--term-bg']!);
-
-  const lightToken = await tokenBackground();
-  expect(await terminalBackground()).toEqual(lightToken);
-  expect(luminance(lightToken), 'light terminal background is dark').toBeLessThan(0.05);
-  await page.emulateMedia({ colorScheme: 'dark' });
-  const darkToken = await tokenBackground();
-  await expect.poll(terminalBackground).toEqual(darkToken);
-  expect(luminance(darkToken), 'dark terminal background is dark').toBeLessThan(0.05);
-  await expect(terminal(page)).toContainText('READY');
-});
-
-for (const scheme of ['light', 'dark'] as const) {
-  // ThemeTokens, plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-51, REQ-52: contrast rules (WCAG 2.2 AA), whatever the system theme
-  test(`with a ${scheme} system theme the token set meets the contrast rules`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/');
-    expect(await contrastFailures(page)).toEqual([]);
-  });
-}
-
-// ThemeTokens, plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-1: one set only, the system theme changes no token
-test('the system theme changes no surface or text token', async ({ page }) => {
-  await page.goto('/');
-  const names = [...surfaces, '--text-primary', '--text-muted', '--accent-primary'];
-  const light = await tokens(page, names);
-  await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await tokens(page, names)).toEqual(light);
 });
 
 // plan-claude_sessions_client-ui_redesign/REQ-6
@@ -211,100 +131,6 @@ test('the built page and stylesheets reference no external resource', async () =
     const css = await readFile(path.join(distDir, 'assets', file), 'utf8');
     expect(css, file).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//i);
     expect(css, file).not.toMatch(/@import\s+(?:url\()?\s*["']?(?:https?:)?\/\//i);
-  }
-});
-
-// BundledFont: the UI uses Roboto Flex, the terminal Roboto Mono
-test('the UI uses the bundled Roboto Flex font and the terminal uses Roboto Mono', async ({ page, request }) => {
-  await openSession(page, request, 'font');
-  const face = await page.evaluate(async () => {
-    await document.fonts.ready;
-    const f = [...document.fonts].find((x) => x.family.replace(/["']/g, '') === 'Roboto Flex');
-    return f && { weight: f.weight, display: f.display };
-  });
-  expect(face).toEqual({ weight: '400 800', display: 'swap' });
-  for (const button of [page.getByRole('navigation').getByRole('button', { name: 'Resume', exact: true })]) {
-    expect(await button.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^["']?Roboto Flex/);
-  }
-  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^["']?Roboto Flex/);
-  expect(await terminal(page).evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^["']?Roboto Mono/);
-});
-
-// IconSet, NavigationRail and TopBar: each button keeps its accessible name and shows one decorative icon at its size, in its text colour
-test('the rail "Resume" carries a decorative icon', async ({ page, request }) => {
-  await openSession(page, request, 'icons');
-  const buttons: [Locator, number][] = [
-    // NavigationRail: the rail icons are 16 px
-    [page.getByRole('navigation').getByRole('button', { name: 'Resume', exact: true }), 16],
-  ];
-  for (const [button, size] of buttons) {
-    await expect(button).toHaveCount(1);
-    const icon = button.locator('svg');
-    await expect(icon).toHaveCount(1);
-    await expect(icon).toHaveClass(/\bicon\b/);
-    await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    await expect(icon).toHaveAttribute('focusable', 'false');
-    const box = (await icon.boundingBox())!;
-    expect(box.width).toBeCloseTo(size, 0);
-    expect(box.height).toBeCloseTo(size, 0);
-    const [iconColour, textColour] = await Promise.all([
-      icon.evaluate((el) => getComputedStyle(el).color),
-      button.evaluate((el) => getComputedStyle(el).color),
-    ]);
-    expect(iconColour).toBe(textColour);
-  }
-});
-
-// WebEntry, plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-32, REQ-50: accent, neutral and rose buttons
-test('empty state "New Session" is the accent button, "Resume Session" the neutral one, and header "Terminate" the rose one', async ({ page, request }) => {
-  const look = async (button: Locator) => ({
-    bg: await resolved(page, await button.evaluate((el) => getComputedStyle(el).backgroundColor)),
-    fg: await resolved(page, await button.evaluate((el) => getComputedStyle(el).color)),
-  });
-  const mainButton = (name: string) => page.getByRole('main').getByRole('button', { name, exact: true });
-  await page.goto('/');
-  const t = await tokens(page, ['--accent-primary', '--on-accent', '--bg-surface-2', '--text-primary', '--rose-500-15', '--rose-400']);
-  await page.mouse.move(0, 0);
-  expect(await look(mainButton('New Session'))).toEqual({ bg: await resolved(page, t['--accent-primary']!), fg: await resolved(page, t['--on-accent']!) });
-  expect(await look(mainButton('Resume Session'))).toEqual({ bg: await resolved(page, t['--bg-surface-2']!), fg: await resolved(page, t['--text-primary']!) });
-
-  await openSession(page, request, 'button-looks');
-  await page.mouse.move(0, 0);
-  const stop = page.getByRole('main').getByRole('button', { name: 'Terminate', exact: true });
-  expect(await stop.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await page.evaluate((v) => {
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = v;
-    document.body.append(probe);
-    const c = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return c;
-  }, t['--rose-500-15']!));
-  expect((await look(stop)).fg).toEqual(await resolved(page, t['--rose-400']!));
-});
-
-// WebEntry: the element focused from the keyboard shows a ring in --color-focus-ring
-test('a button focused from the keyboard shows the focus ring colour', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('button', { name: 'New Claude Code Session' })).toBeVisible();
-  const ring = await resolved(page, (await tokens(page, ['--color-focus-ring']))['--color-focus-ring']!);
-
-  let focusedTag = '';
-  for (let i = 0; i < 10 && focusedTag !== 'BUTTON'; i++) {
-    await page.keyboard.press('Tab');
-    focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? '');
-  }
-  expect(focusedTag).toBe('BUTTON');
-  const style = await page.evaluate(() => {
-    const s = getComputedStyle(document.activeElement!);
-    return { outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor, boxShadow: s.boxShadow };
-  });
-  const outlineShown = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
-  if (outlineShown) {
-    expect(await resolved(page, style.outlineColor)).toEqual(ring);
-  } else {
-    const shadowColour = style.boxShadow.match(/(?:rgba?|oklch|oklab|color)\([^)]*\)/)?.[0];
-    expect(shadowColour, `a ring is drawn (box-shadow: ${style.boxShadow})`).toBeDefined();
-    expect(await resolved(page, shadowColour!)).toEqual(ring);
   }
 });
 

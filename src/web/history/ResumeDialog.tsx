@@ -185,7 +185,7 @@ export function ResumeDialog({ onResumed, onCancel }: ResumeDialogProps) {
           </div>
           <button
             type="button"
-            className="favorites-filter"
+            className="icon-button favorites-filter"
             aria-label="Only Favorites"
             title="Only Favorites"
             aria-pressed={onlyFavorites}
@@ -206,8 +206,11 @@ export function ResumeDialog({ onResumed, onCancel }: ResumeDialogProps) {
           )}
           {visibleGroups?.map((group) => (
             <section key={group.folder} className="past-session-group" aria-label={group.folder}>
-              <h3 className="section-label section-label-path dialog-section-heading" title={group.folder}>
-                <span dir="ltr">{group.folder}</span>
+              <h3 className="past-session-folder" title={group.folder}>
+                <Avatar folder={group.folder} />
+                <span className="past-session-folder-path">
+                  <span dir="ltr">{group.folder}</span>
+                </span>
               </h3>
               <div className="dialog-rows">
                 {group.sessions.map((session) => {
@@ -215,19 +218,10 @@ export function ResumeDialog({ onResumed, onCancel }: ResumeDialogProps) {
                   const id = `${rowId}-${session.id}`;
                   return (
                     <div key={session.id} className="past-session-row star-host">
-                      <label className={checked ? 'dialog-row list-card list-active dialog-row-checked' : 'dialog-row list-card'}>
-                        <Avatar folder={group.folder} />
+                      <label className={checked ? 'dialog-row list-card list-active' : 'dialog-row list-card'}>
                         <span className="dialog-row-text">
-                          <span className="past-session-heading">
-                            <span id={`${id}-label`} className="dialog-row-title">
-                              {session.label}
-                            </span>
-                            <span className="past-session-star-slot" />
-                            {session.favorite === true && (
-                              <span id={`${id}-favorite`} hidden>
-                                Favorite
-                              </span>
-                            )}
+                          <span id={`${id}-label`} className="dialog-row-title">
+                            {session.label}
                           </span>
                           <time id={`${id}-time`} className="dialog-row-detail list-number" dateTime={session.lastActivity}>
                             {formatDate(session.lastActivity)}
@@ -239,6 +233,12 @@ export function ResumeDialog({ onResumed, onCancel }: ResumeDialogProps) {
                             </span>
                           )}
                         </span>
+                        {session.favorite === true && (
+                          <span id={`${id}-favorite`} hidden>
+                            Favorite
+                          </span>
+                        )}
+                        <span className="past-session-star-slot" />
                         <input
                           type="radio"
                           className="dialog-radio"

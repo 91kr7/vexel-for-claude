@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Header, ListBox, ListBoxItem, ListBoxSection, type Selection } from 'react-aria-components';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
@@ -30,6 +30,18 @@ const LOADING: ChangesState = { status: 'loading' };
 export const fileItemClassName = ({ isSelected }: { isSelected: boolean }) =>
   isSelected ? 'changes-item list-row list-active' : 'changes-item list-row';
 
+/** Also a condition of `styles.css`: the list and the diff share one scroll. */
+const LOW_WINDOW_QUERY = '(max-height: 420px)';
+
+/** The diff takes room from the list: the chosen file scrolls back into view, in a low window to the top, with the diff below. */
+export function useSelectedFileInView(listRef: RefObject<HTMLElement>, selected: unknown): void {
+  useEffect(() => {
+    if (selected === undefined) return;
+    const block = window.matchMedia?.(LOW_WINDOW_QUERY).matches ? 'start' : 'nearest';
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block });
+  }, [listRef, selected]);
+}
+
 type SelectionKey = { root: string; group: ChangeGroup; path: string };
 
 function FileList({
@@ -37,17 +49,15 @@ function FileList({
   changes,
   selected,
   onSelect,
-  className,
 }: {
   label: string;
   changes: ChangeEntry[];
   selected: ChangeEntry | undefined;
   onSelect: (entry: ChangeEntry) => void;
-  className: string;
 }) {
   return (
     <ListBox
-      className={className}
+      className="changes-files"
       aria-label={label}
       selectionMode="single"
       disallowEmptySelection
@@ -105,7 +115,9 @@ export function ChangesTab({ repositories, changes, colors, several = repositori
       ? selectedState.changes.find((entry) => entry.group === selectedKey.group && entry.path === selectedKey.path)
       : undefined;
   if (selectedKey !== undefined && selected === undefined && selectedState?.status !== 'loading') setSelectedKey(undefined);
+  const tabRef = useRef<HTMLDivElement>(null);
   const diff = useFileDiff(selectedKey?.root ?? '', selected);
+  useSelectedFileInView(tabRef, diff.status === 'idle' ? undefined : selectedKey);
   const select = (root: string) => (entry: ChangeEntry) => setSelectedKey({ root, group: entry.group, path: entry.path });
   const selectedIn = (root: string) => (selectedKey?.root === root ? selected : undefined);
 
@@ -122,8 +134,11 @@ export function ChangesTab({ repositories, changes, colors, several = repositori
     return (
       <GroupBody state={changes[0] ?? LOADING}>
         {(entries) => (
-          <div className="changes-tab">
-            <FileList className="changes-list" label="Changed files" changes={entries} selected={selectedIn(single.root)} onSelect={select(single.root)} />
+          <div className="changes-tab" ref={tabRef}>
+            {/* The scroll is not on the list box: react-aria-components would put it back. */}
+            <div className="changes-list">
+              <FileList label="Changed files" changes={entries} selected={selectedIn(single.root)} onSelect={select(single.root)} />
+            </div>
             {diffPane}
           </div>
         )}
@@ -132,7 +147,7 @@ export function ChangesTab({ repositories, changes, colors, several = repositori
   }
 
   return (
-    <div className="changes-tab">
+    <div className="changes-tab" ref={tabRef}>
       <div className="changes-list">
         {repositories.map((repository, index) => (
           <section key={repository.root} className="changes-repository" aria-label={repository.name}>
@@ -143,7 +158,6 @@ export function ChangesTab({ repositories, changes, colors, several = repositori
             <GroupBody state={changes[index] ?? LOADING}>
               {(entries) => (
                 <FileList
-                  className="changes-repository-files"
                   label={`Changed files of ${repository.name}`}
                   changes={entries}
                   selected={selectedIn(repository.root)}

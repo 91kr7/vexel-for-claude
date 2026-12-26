@@ -124,8 +124,8 @@ describe('SessionList, latest-text line', () => {
     expect(time!.start).toBeGreaterThan(text!.start);
   });
 
-  // session-list spec: under the tool line, above the progress bar and line 3
-  it('sits under the tool line and above the progress bar and line 3', () => {
+  // session-list spec "Rows of a card": under the label, above the tool line
+  it('sits under the label and above the tool line, the progress bar and the figures', () => {
     const html = renderList([
       session('h', 'working', { runningTool: { name: 'Bash', argument: 'npm test', others: 0 }, liveActivity: atWork('Running the tests', { at: ago(1_000) }) }),
     ]);
@@ -136,9 +136,9 @@ describe('SessionList, latest-text line', () => {
     const bar = entry.indexOf('progress-bar');
     const metrics = entry.indexOf('session-entry-metrics');
     expect(label).toBeGreaterThan(-1);
-    expect(tool).toBeGreaterThan(label);
-    expect(latest).toBeGreaterThan(tool);
-    expect(bar).toBeGreaterThan(latest);
+    expect(latest).toBeGreaterThan(label);
+    expect(tool).toBeGreaterThan(latest);
+    expect(bar).toBeGreaterThan(tool);
     expect(metrics).toBeGreaterThan(bar);
   });
 

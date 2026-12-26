@@ -14,7 +14,7 @@ Props:
 - `className` → the button style of the bar that holds it.
 
 Shows:
-- in the installed app, an icon button with the accessible name "Reload", at least 44 px wide.
+- in the installed app, an icon button (one round arrow) with the accessible name "Reload", at least 44 px wide.
 - elsewhere, nothing: no element on the page.
 
 Actions:
@@ -24,8 +24,9 @@ Actions:
 ## Dependencies
 
 - InstalledApp, useSafeReload
-- ProgressIndicator (`Spinner`), IconSet (`RefreshCwIcon`) (module app)
+- ProgressIndicator (`Spinner`), IconSet (`RotateCwIcon`) (module app)
 
 ## Requirements served
 
 - `plan-android_install/REQ-12`, `plan-android_install/REQ-13`, `plan-android_install/REQ-15`
+- `plan-unified_ui/REQ-16`

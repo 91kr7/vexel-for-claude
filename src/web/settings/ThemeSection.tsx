@@ -1,26 +1,19 @@
-import { type ReactNode, useId } from 'react';
-import { MoonIcon, MoonStarIcon, SunIcon } from '../icons/Icons';
+import { useId } from 'react';
 import { type Theme, type ThemeStore, useTheme } from '../theme/theme-store';
 import { ChoiceCard } from './ChoiceCard';
 
-const CHOICES: { theme: Theme; label: string; icon: ReactNode }[] = [
-  { theme: 'light', label: 'Light', icon: <SunIcon /> },
-  { theme: 'dark', label: 'Dark', icon: <MoonIcon /> },
-  { theme: 'dark-blue', label: 'Dark Blue', icon: <MoonStarIcon /> },
+const CHOICES: { theme: Theme; label: string }[] = [
+  { theme: 'light', label: 'Light' },
+  { theme: 'dark', label: 'Dark' },
+  { theme: 'dark-blue', label: 'Dark Blue' },
 ];
 
 function ThemePreview({ theme }: { theme: Theme }) {
   return (
     <span className={`theme-preview theme-preview-${theme}`}>
       <span className="theme-preview-bar" />
-      <span className="theme-preview-main">
-        <span className="theme-preview-side" />
-        <span className="theme-preview-lines">
-          <span className="theme-preview-line accent" />
-          <span className="theme-preview-line" />
-          <span className="theme-preview-line short" />
-        </span>
-      </span>
+      <span className="theme-preview-list" />
+      <span className="theme-preview-panel" />
     </span>
   );
 }
@@ -37,7 +30,6 @@ export function ThemeSection({ store }: { store?: ThemeStore }) {
             key={choice.theme}
             name={name}
             label={choice.label}
-            icon={choice.icon}
             preview={<ThemePreview theme={choice.theme} />}
             checked={theme === choice.theme}
             onChoose={() => {

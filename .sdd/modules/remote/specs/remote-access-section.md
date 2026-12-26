@@ -80,3 +80,4 @@ Switch lock, only while the switch is off:
 
 - `plan-remote_access/REQ-2`, `plan-remote_access/REQ-3`, `plan-remote_access/REQ-4`, `plan-remote_access/REQ-5`, `plan-remote_access/REQ-6`, `plan-remote_access/REQ-7`, `plan-remote_access/REQ-8`, `plan-remote_access/REQ-9`, `plan-remote_access/REQ-10`, `plan-remote_access/REQ-20`, `plan-remote_access/REQ-22`, `plan-remote_access/REQ-25`, `plan-remote_access/REQ-54`, `plan-remote_access/REQ-55`
 - `plan-android_install/REQ-8`, `plan-android_install/REQ-9`, `plan-android_install/REQ-10`
+- `plan-unified_ui/REQ-83`, `plan-unified_ui/REQ-85`

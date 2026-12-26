@@ -3,8 +3,9 @@
 import { access, mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { type Locator, type Page, expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { chooseInProjectMenu, projectActions, sessionMenu } from './session-menu';
 
 let projectsRoot: string;
 const startedIds: string[] = [];
@@ -30,7 +31,8 @@ const panel = (page: Page) => page.getByRole('region', { name: 'Session List' })
 const rows = (page: Page) => panel(page).locator('.project-row');
 const row = (page: Page, folder: string) => rows(page).filter({ has: page.getByText(folder, { exact: true }) });
 const item = (page: Page, folder: string) => panel(page).locator('li').filter({ has: page.locator('.project-row').getByText(folder, { exact: true }) });
-const removeButton = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: 'Remove from Projects', exact: true });
+const REMOVE = 'Remove from the list';
+const removeEntry = (page: Page) => sessionMenu(page).getByRole('button', { name: REMOVE, exact: true });
 const favoriteButton = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: /Favorite$/ });
 const star = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: 'Remove Favorite', exact: true });
 const shownFolders = (page: Page) => rows(page).evaluateAll((els) => els.map((el) => el.querySelector('.project-row-path')?.textContent));
@@ -86,9 +88,8 @@ async function threeProjects(page: Page, options: { cOnDisk?: boolean } = {}) {
 }
 
 async function removeWithMouse(page: Page, folder: string): Promise<void> {
-  await row(page, folder).hover({ force: true });
   const done = page.waitForResponse((r) => isRemoveRequest(new URL(r.url())));
-  await removeButton(page, folder).click();
+  await chooseInProjectMenu(page, path.basename(folder), REMOVE);
   expect((await done).status()).toBe(204);
 }
 
@@ -115,26 +116,26 @@ async function focusedShowsRing(page: Page): Promise<boolean> {
   }, ring);
 }
 
-/** Opacity the user sees: the product of the opacities of the element and its ancestors. */
-const seenOpacity = (locator: Locator) =>
-  locator.evaluate((el) => {
-    let value = 1;
-    for (let node: Element | null = el; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity);
-    return value;
-  });
+/** From the row to the last entry of its menu, with the keyboard only. */
+async function keyboardToRemove(page: Page, folder: string): Promise<void> {
+  await row(page, folder).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(projectActions(page, path.basename(folder))).toBeFocused();
+  expect(await focusedShowsRing(page), 'focus ring on "⋯"').toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(sessionMenu(page)).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(removeEntry(page)).toBeFocused();
+  expect(await focusedShowsRing(page), 'focus ring on "Remove from the list"').toBe(true);
+}
 
-// plan-project_list_actions/REQ-12, REQ-13, REQ-14, REQ-21, REQ-22 — scenario "the user removes a project from the list"
-test('Tab then Enter on "Remove from Projects" of B takes B out at once, with no question; the focus ring goes to C; B stays in "Resume Session"', async ({ page }) => {
+// plan-project_list_actions/REQ-12, REQ-13, REQ-14, REQ-21, REQ-22, plan-unified_ui/REQ-41, REQ-88 — scenario "the user removes a project"
+test('from the keyboard, "Remove from the list" of B takes B out at once, with no question; the focus ring goes to C; B stays in "Resume Session"', async ({ page }) => {
   const { a, b, c } = await threeProjects(page);
+  await expect(panel(page).getByRole('button', { name: /^Remove from/ }), 'no remove button on the rows').toHaveCount(0);
 
-  await row(page, b).focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(removeButton(page, b)).toBeFocused();
-  expect(await focusedShowsRing(page), 'focus ring on "Remove from Projects"').toBe(true);
-  await expect.poll(() => seenOpacity(removeButton(page, b)), 'the focused button is shown').toBe(1);
-  await expect(removeButton(page, b)).toHaveAttribute('title', 'Remove from Projects');
-
+  await keyboardToRemove(page, b);
   await page.keyboard.press('Enter');
   await expect.poll(() => shownFolders(page)).toEqual([a, c]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -151,13 +152,10 @@ test('Tab then Enter on "Remove from Projects" of B takes B out at once, with no
   await expect(resume.getByRole('region', { name: b }).getByRole('radio')).toHaveCount(1);
 });
 
-// plan-project_list_actions/REQ-21: Space presses the button too
-test('Space on the focused remove button takes the project out', async ({ page }) => {
+// plan-project_list_actions/REQ-21: Space presses the entry too
+test('Space on the focused remove entry takes the project out', async ({ page }) => {
   const { a, b, c } = await threeProjects(page);
-  await row(page, c).focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(removeButton(page, c)).toBeFocused();
+  await keyboardToRemove(page, c);
   await page.keyboard.press('Space');
   await expect.poll(() => shownFolders(page)).toEqual([a, b]);
   // C was the last row: the focus goes to the previous one.
@@ -236,11 +234,9 @@ test('a removed favorite comes back without its star, below the favorite project
 });
 
 // plan-project_list_actions/REQ-18 — scenario "the user removes a project whose folder no longer exists"
-test('"Remove from Projects" on a "Folder not found" row takes the row out', async ({ page }) => {
+test('"Remove from the list" on a "Folder not found" row takes the row out', async ({ page }) => {
   const { a, b, c } = await threeProjects(page, { cOnDisk: false });
   await expect(row(page, c)).toContainText('Folder not found');
-  await row(page, c).hover({ force: true });
-  await expect.poll(() => seenOpacity(removeButton(page, c)), 'the button of an unavailable row is not dimmed').toBe(1);
   await removeWithMouse(page, c);
   await expect.poll(() => shownFolders(page)).toEqual([a, b]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -267,8 +263,7 @@ test('a remove in one page takes the project out of another open page, with no r
 test('when the server does not answer, the row stays and shows "Could not remove the project." under it', async ({ page }) => {
   const { a, b, c } = await threeProjects(page);
   await page.route(isRemoveRequest, (route) => route.abort('connectionrefused'));
-  await row(page, b).hover();
-  await removeButton(page, b).click();
+  await chooseInProjectMenu(page, 'bravo', REMOVE);
   const error = item(page, b).getByRole('alert');
   await expect(error).toHaveText('Could not remove the project.');
   expect(await shownFolders(page)).toEqual([a, b, c]);
@@ -278,31 +273,7 @@ test('when the server does not answer, the row stays and shows "Could not remove
 
   // A new press clears the error.
   await page.unroute(isRemoveRequest);
-  await row(page, b).hover();
-  await removeButton(page, b).click();
+  await chooseInProjectMenu(page, 'bravo', REMOVE);
   await expect(error).toHaveCount(0);
   await expect.poll(() => shownFolders(page)).toEqual([a, c]);
-});
-
-// ProjectList "Shows": Remove stays shown and busy while its request runs
-test('the remove button stays shown, busy, while its request runs, with the pointer away', async ({ page }) => {
-  const { a, b, c } = await threeProjects(page);
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(isRemoveRequest, async (route) => {
-    await held;
-    await route.continue();
-  });
-  await row(page, a).hover();
-  const button = removeButton(page, a);
-  await button.click();
-  await page.mouse.move(5, 5);
-  await expect(button).toHaveAttribute('aria-busy', 'true');
-  await expect(button).toHaveAttribute('aria-disabled', 'true');
-  await expect.poll(() => seenOpacity(button), 'shown while busy').toBe(1);
-  expect(await shownFolders(page)).toEqual([a, b, c]);
-  release();
-  await expect.poll(() => shownFolders(page)).toEqual([b, c]);
 });

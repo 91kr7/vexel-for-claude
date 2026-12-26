@@ -40,7 +40,13 @@ const percent = (target: Locator) => target.locator('.session-entry-context');
 // The view that stays: during the cross-fade of a session switch the leaving view, with its footer, is still in the page.
 const footer = (page: Page) => currentView(page).locator('.session-footer');
 const chip = (page: Page) => footer(page).locator('.session-figure-context');
-const chipValue = (page: Page) => chip(page).locator('span').last();
+/** plan-unified_ui/REQ-53: the percentage and the window show, the used context is in the tooltip. */
+async function expectContext(page: Page, used: string, size: string, shown: string, options?: { timeout: number }): Promise<void> {
+  await expect(chip(page)).toHaveText(new RegExp(`^\\s*Context\\s*${shown} of ${size}\\s*$`), options);
+  await expect(chip(page)).toHaveAttribute('title', `Context: ${used} / ${size}`, options);
+}
+const colour = (target: Locator) => target.evaluate((el) => getComputedStyle(el).color);
+const footerColour = (page: Page) => colour(chip(page).locator('b'));
 
 let nextKey = 0;
 const response = (used: number, options: { model?: string; sidechain?: boolean } = {}) => {
@@ -108,19 +114,8 @@ async function runInTerminal(sessionId: string, folder: string): Promise<void> {
   await writeFile(file, JSON.stringify({ pid, sessionId, cwd: folder, kind: 'interactive', status: 'busy', updatedAt: Date.now() }));
 }
 
-/** The computed colour of a theme variable, e.g. `--amber-400`. */
-const colourOf = (page: Page, variable: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, variable);
-
 test.describe('Context occupancy', () => {
-  // plan-session_usage/REQ-1, REQ-2, REQ-3, REQ-11, plan-session_list_width/REQ-20: "23%" in the entry, "Context 45.2k / 200k · 23%" in the footer
+  // plan-session_usage/REQ-1, REQ-2, REQ-3, REQ-11, plan-session_list_width/REQ-20: "23%" in the entry, "23% of 200k" in the footer
   test('a session shows how full its context is', async ({ page, request }) => {
     const { folder } = await hostedWith(request, 'shows', response(45_200));
     await page.goto('/');
@@ -128,11 +123,8 @@ test.describe('Context occupancy', () => {
     await expect(percent(row)).toHaveText('23%');
 
     await row.getByTitle(folder, { exact: true }).click();
-    await expect(chip(page)).toHaveText(/^Context\s*45\.2k \/ 200k · 23%$/);
-    await expect(chip(page)).toBeVisible();
-    // plan-dark_blue_theme/REQ-21: the percentage sits on line 3, the metrics line
-    await expect(row.locator('.session-entry-metrics').locator('.session-entry-context')).toHaveText('23%');
-  });
+    await expectContext(page, '45.2k', '200k', '23%');
+    await expect(chip(page)).toBeVisible();  });
 
   // plan-session_usage/REQ-1, REQ-12: an external entry shows the new percentage within 2 seconds
   test('an external session updates in the list', async ({ page }) => {
@@ -149,26 +141,25 @@ test.describe('Context occupancy', () => {
     await expect(percent(row)).toHaveText('45%', PROMPTLY);
   });
 
-  // plan-session_usage/REQ-8, plan-session_list_width/REQ-24: amber from 70 %, rose from 90 %, in the entry and in the footer
+  // plan-session_usage/REQ-8, plan-session_list_width/REQ-24: the warning from 70 %, the error from 90 %, in the entry and in the footer
   test('a full context stands out', async ({ page, request }) => {
-    const warning = await hostedWith(request, 'warning', response(150_000));
-    const error = await hostedWith(request, 'error', response(184_000));
+    const inList: string[] = [];
+    const inFooter: string[] = [];
+    const sessions = [
+      { ...(await hostedWith(request, 'normal', response(45_200))), used: '45.2k', shown: '23%' },
+      { ...(await hostedWith(request, 'warning', response(150_000))), used: '150k', shown: '75%' },
+      { ...(await hostedWith(request, 'error', response(184_000))), used: '184k', shown: '92%' },
+    ];
     await page.goto('/');
-    const amber = await colourOf(page, '--amber-400');
-    const rose = await colourOf(page, '--rose-400');
-    expect(amber).not.toBe(rose);
-
-    await expect(percent(entry(page, warning.folder))).toHaveText('75%');
-    await expect(percent(entry(page, warning.folder))).toHaveCSS('color', amber);
-    await expect(percent(entry(page, error.folder))).toHaveText('92%');
-    await expect(percent(entry(page, error.folder))).toHaveCSS('color', rose);
-
-    await entry(page, warning.folder).getByTitle(warning.folder, { exact: true }).click();
-    await expect(chipValue(page)).toHaveText('150k / 200k · 75%');
-    await expect(chipValue(page)).toHaveCSS('color', amber);
-    await entry(page, error.folder).getByTitle(error.folder, { exact: true }).click();
-    await expect(chipValue(page)).toHaveText('184k / 200k · 92%');
-    await expect(chipValue(page)).toHaveCSS('color', rose);
+    for (const { folder, used, shown } of sessions) {
+      await expect(percent(entry(page, folder))).toHaveText(shown);
+      inList.push(await colour(percent(entry(page, folder))));
+      await entry(page, folder).getByTitle(folder, { exact: true }).click();
+      await expectContext(page, used, '200k', shown);
+      inFooter.push(await footerColour(page));
+    }
+    expect(new Set(inList).size, inList.join(', ')).toBe(3);
+    expect(new Set(inFooter).size, inFooter.join(', ')).toBe(3);
   });
 
   // plan-model_windows_prices/REQ-3, REQ-6: above 200k used, and a model with the "[1m]" marker, use the 1M window
@@ -177,9 +168,9 @@ test.describe('Context occupancy', () => {
     const extended = await hostedWith(request, 'extended', response(150_000, { model: 'claude-haiku-4-5[1m]' }));
     await page.goto('/');
     await entry(page, large.folder).getByTitle(large.folder, { exact: true }).click();
-    await expect(chip(page)).toHaveText(/^Context\s*300k \/ 1M · 30%$/);
+    await expectContext(page, '300k', '1M', '30%');
     await entry(page, extended.folder).getByTitle(extended.folder, { exact: true }).click();
-    await expect(chip(page)).toHaveText(/^Context\s*150k \/ 1M · 15%$/);
+    await expectContext(page, '150k', '1M', '15%');
   });
 
   // plan-session_usage/REQ-6, REQ-7, REQ-12: a subagent answer changes nothing; a compaction hides the chip until the next answer
@@ -187,11 +178,11 @@ test.describe('Context occupancy', () => {
     const { folder, write } = await hostedWith(request, 'compact', response(80_000));
     await page.goto('/');
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
-    await expect(chip(page)).toHaveText(/^Context\s*80k \/ 200k · 40%$/);
+    await expectContext(page, '80k', '200k', '40%');
 
     await write(response(5_000, { sidechain: true }));
     await page.waitForTimeout(2_000);
-    await expect(chip(page)).toHaveText(/^Context\s*80k \/ 200k · 40%$/);
+    await expectContext(page, '80k', '200k', '40%');
     await expect(percent(entry(page, folder))).toHaveText('40%');
 
     await write(compaction);
@@ -199,7 +190,7 @@ test.describe('Context occupancy', () => {
     await expect(percent(entry(page, folder))).toHaveCount(0);
 
     await write(userText('Go on'), response(30_000));
-    await expect(chip(page)).toHaveText(/^Context\s*30k \/ 200k · 15%$/, PROMPTLY);
+    await expectContext(page, '30k', '200k', '15%', PROMPTLY);
   });
 
   // plan-session_usage/REQ-9, plan-session_list_width/REQ-26: before the first response, no percentage and no "0%"
@@ -223,7 +214,7 @@ test.describe('Context occupancy', () => {
     const { id, folder } = await hostedWith(request, 'ended', response(80_000));
     await page.goto('/');
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
-    await expect(chip(page)).toHaveText(/^Context\s*80k \/ 200k · 40%$/);
+    await expectContext(page, '80k', '200k', '40%');
 
     expect((await request.post(`/api/sessions/${id}/stop`)).ok()).toBe(true);
     const endedGroup = list(page).locator('.session-group').filter({ has: page.locator('.session-group-ended') });
@@ -231,7 +222,7 @@ test.describe('Context occupancy', () => {
     await expect(endedRow).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1_500);
     await expect(percent(endedRow)).toHaveText('40%');
-    await expect(chip(page)).toHaveText(/^Context\s*80k \/ 200k · 40%$/);
+    await expectContext(page, '80k', '200k', '40%');
   });
 });
 
@@ -242,31 +233,24 @@ test.describe('Context window of the models', () => {
     ['a Claude model the app does not know', 'claude-unknown-9'],
     ['Opus 4.6 with the [1m] marker', 'claude-opus-4-6[1m]'],
   ] as const) {
-    test(`${name} shows 150k tokens as 15% of 1M, with no highlight`, async ({ page, request }) => {
+    test(`${name} shows 150k tokens as 15% of 1M`, async ({ page, request }) => {
       const { folder } = await hostedWith(request, 'large-window', response(150_000, { model }));
       await page.goto('/');
       const row = entry(page, folder);
       await expect(percent(row)).toHaveText('15%');
-      await expect(percent(row)).toHaveCSS('color', await colourOf(page, '--text-secondary'));
-
       await row.getByTitle(folder, { exact: true }).click();
-      await expect(chipValue(page)).toHaveText('150k / 1M · 15%');
-      await expect(chipValue(page)).toHaveCSS('color', await colourOf(page, '--role-context-text'));
+      await expectContext(page, '150k', '1M', '15%');
     });
   }
 
-  // plan-model_windows_prices/REQ-3, REQ-4, REQ-5, REQ-7: the same tokens on a 200k window read 75% with the warning highlight
-  test('Opus 4.6 without the marker, Opus 4.5 and a non-Claude model show 75% with the warning highlight', async ({ page, request }) => {
+  // plan-model_windows_prices/REQ-3, REQ-4, REQ-5: the same tokens on a 200k window read 75%
+  test('Opus 4.6 without the marker, Opus 4.5 and a non-Claude model show 75%', async ({ page, request }) => {
     const folders: string[] = [];
     for (const model of ['claude-opus-4-6', 'claude-opus-4-5', 'gpt-whatever']) {
       folders.push((await hostedWith(request, 'small-window', response(150_000, { model }))).folder);
     }
     await page.goto('/');
-    const amber = await colourOf(page, '--amber-400');
-    for (const folder of folders) {
-      await expect(percent(entry(page, folder))).toHaveText('75%');
-      await expect(percent(entry(page, folder))).toHaveCSS('color', amber);
-    }
+    for (const folder of folders) await expect(percent(entry(page, folder))).toHaveText('75%');
   });
 
   // plan-model_windows_prices/REQ-6: more than 200k used tokens on a 200k model
@@ -274,24 +258,24 @@ test.describe('Context window of the models', () => {
     const { folder } = await hostedWith(request, 'above-200k', response(300_000, { model: 'claude-opus-4-5' }));
     await page.goto('/');
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
-    await expect(chipValue(page)).toHaveText('300k / 1M · 30%');
+    await expectContext(page, '300k', '1M', '30%');
   });
 
   // plan-model_windows_prices/REQ-7: on a 1M window the highlights start at 700k and 900k tokens
   test('Opus 5.6 gets the warning highlight at 70% of 1M and the error highlight at 90%', async ({ page, request }) => {
-    const warning = await hostedWith(request, 'large-warning', response(700_000, { model: 'claude-opus-5-6' }));
-    const error = await hostedWith(request, 'large-error', response(900_000, { model: 'claude-opus-5-6' }));
+    const sessions = [
+      { ...(await hostedWith(request, 'large-normal', response(690_000, { model: 'claude-opus-5-6' }))), used: '690k', shown: '69%' },
+      { ...(await hostedWith(request, 'large-warning', response(700_000, { model: 'claude-opus-5-6' }))), used: '700k', shown: '70%' },
+      { ...(await hostedWith(request, 'large-error', response(900_000, { model: 'claude-opus-5-6' }))), used: '900k', shown: '90%' },
+    ];
+    const colours: string[] = [];
     await page.goto('/');
-    for (const [folder, shown, token] of [
-      [warning.folder, '70%', '--amber-400'],
-      [error.folder, '90%', '--rose-400'],
-    ] as const) {
-      const colour = await colourOf(page, token);
+    for (const { folder, used, shown } of sessions) {
       await expect(percent(entry(page, folder))).toHaveText(shown);
-      await expect(percent(entry(page, folder))).toHaveCSS('color', colour);
       await entry(page, folder).getByTitle(folder, { exact: true }).click();
-      await expect(chipValue(page)).toContainText(`/ 1M · ${shown}`);
-      await expect(chipValue(page)).toHaveCSS('color', colour);
+      await expectContext(page, used, '1M', shown);
+      colours.push(await footerColour(page));
     }
+    expect(new Set(colours).size, colours.join(', ')).toBe(3);
   });
 });

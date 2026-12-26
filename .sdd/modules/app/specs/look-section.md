@@ -15,7 +15,7 @@ Props:
 
 Shows:
 - a group named "Window Look" (`fieldset` with its legend as heading) with two cards side by side, in this order: "macOS" (look `vexel`), "Windows 11" (look `windows11`).
-- each card is a radio named by its text. It shows a small window preview (three coloured dots on the left, or the three Windows caption buttons on the right), then its icon (`MacWindowIcon` or `WindowsLogoIcon`) and its text.
+- each card is a radio named by its text. It shows a small window preview (three coloured dots on the left, or the three Windows caption buttons on the right) in the colours of the active theme, then its text. The cards have the size of the theme cards.
 - the card of the active look is checked, marked as in ThemeSection. It follows the store.
 
 Actions:
@@ -31,8 +31,9 @@ Keyboard:
 
 ## Dependencies
 
-- LookStore (`useLook`), IconSet (`MacWindowIcon`, `WindowsLogoIcon`, `CheckIcon`)
+- LookStore (`useLook`)
 
 ## Requirements served
 
 - `plan-settings_dialog/REQ-13`, `plan-settings_dialog/REQ-14`, `plan-settings_dialog/REQ-15`, `plan-settings_dialog/REQ-20`, `plan-settings_dialog/REQ-57`
+- `plan-unified_ui/REQ-3`, `plan-unified_ui/REQ-83`

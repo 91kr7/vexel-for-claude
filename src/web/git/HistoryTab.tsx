@@ -1,6 +1,7 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { CommitGraph, type Commit as GraphCommit, type GraphStyle } from 'commit-graph';
 import { ErrorMessage } from '../feedback/ErrorMessage';
+import { usePhoneLayout } from '../phone-layout';
 import { CommitDetail } from './CommitDetail';
 import { firstLineOf, formatCommitDate } from './commit-format';
 import type { RepositoryCommit } from './history-merge';
@@ -11,6 +12,7 @@ const FALLBACK_COLOR = '#808080';
 
 /** Height of a commit row in px; the graph puts one commit per row. */
 const ROW_HEIGHT = 28;
+const PHONE_ROW_HEIGHT = 44;
 const NODE_RADIUS = 2;
 
 const Graph = memo(CommitGraph);
@@ -96,19 +98,31 @@ const tipLabelOf = (branch: BranchInfo | undefined) => (branch === undefined ? u
 
 export function HistoryTab({ repositories, several = repositories.length > 1, commits, hasMore, loadingMore, moreError, onLoadMore }: HistoryTabProps) {
   const [selected, setSelected] = useState<RepositoryCommit>();
+  const openerRef = useRef<HTMLButtonElement>();
+  const returnFocusRef = useRef(false);
+  const rowHeight = usePhoneLayout() ? PHONE_ROW_HEIGHT : ROW_HEIGHT;
   if (selected !== undefined && !commits.some(({ root, commit }) => root === selected.root && commit.hash === selected.commit.hash)) setSelected(undefined);
   const listRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<HTMLDivElement>(null);
   const colors = useLaneColors(listRef, commits.length > 0);
   const graphCommits = useMemo(() => toGraphCommits(commits), [commits]);
   const graphStyle = useMemo<GraphStyle | undefined>(
-    () => colors && { commitSpacing: ROW_HEIGHT, branchSpacing: 12, nodeRadius: NODE_RADIUS, branchColors: colors },
-    [colors],
+    () => colors && { commitSpacing: rowHeight, branchSpacing: 12, nodeRadius: NODE_RADIUS, branchColors: colors },
+    [colors, rowHeight],
   );
   const [graphWidth, setGraphWidth] = useState(0);
   useLayoutEffect(() => {
     setGraphWidth(Number(graphRef.current?.querySelector('svg')?.getAttribute('width') ?? 0));
   }, [graphCommits, graphStyle]);
+  useEffect(() => {
+    if (selected !== undefined || !returnFocusRef.current) return;
+    returnFocusRef.current = false;
+    openerRef.current?.focus({ preventScroll: true });
+  }, [selected]);
+  const back = () => {
+    returnFocusRef.current = true;
+    setSelected(undefined);
+  };
   const byRoot = useMemo(() => new Map(repositories.map((repository) => [repository.root, repository])), [repositories]);
   const tips = new Set<string>();
 
@@ -120,7 +134,13 @@ export function HistoryTab({ repositories, several = repositories.length > 1, co
         <div
           className="history-graph-list"
           ref={listRef}
-          style={{ '--history-graph-width': `${graphWidth}px`, '--history-graph-top': `${ROW_HEIGHT / 2 - 4 * NODE_RADIUS}px` } as CSSProperties}
+          style={
+            {
+              '--history-graph-width': `${graphWidth}px`,
+              '--history-graph-top': `${rowHeight / 2 - 4 * NODE_RADIUS}px`,
+              '--history-row-height': `${rowHeight}px`,
+            } as CSSProperties
+          }
         >
           <div className="history-graph" ref={graphRef} aria-hidden="true">
             {graphStyle !== undefined && <Graph commits={graphCommits} branchHeads={NO_BRANCH_HEADS} graphStyle={graphStyle} />}
@@ -134,7 +154,14 @@ export function HistoryTab({ repositories, several = repositories.length > 1, co
               const tipLabel = tip ? tipLabelOf(repository?.branch) : undefined;
               return (
                 <li key={graphId(root, commit.hash)}>
-                  <button type="button" className="history-commit list-row" onClick={() => setSelected(entry)}>
+                  <button
+                    type="button"
+                    className="history-commit list-row"
+                    onClick={(event) => {
+                      openerRef.current = event.currentTarget;
+                      setSelected(entry);
+                    }}
+                  >
                     <span className="history-commit-hash list-number">{commit.shortHash}</span>
                     {several && repository !== undefined && (
                       <span className="history-commit-repository" title={repository.root}>
@@ -166,7 +193,7 @@ export function HistoryTab({ repositories, several = repositories.length > 1, co
         )}
       </div>
       {selected !== undefined && (
-        <CommitDetail key={graphId(selected.root, selected.commit.hash)} root={selected.root} commit={selected.commit} onBack={() => setSelected(undefined)} />
+        <CommitDetail key={graphId(selected.root, selected.commit.hash)} root={selected.root} commit={selected.commit} onBack={back} />
       )}
     </>
   );

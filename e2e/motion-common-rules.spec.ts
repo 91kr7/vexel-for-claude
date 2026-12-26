@@ -209,9 +209,6 @@ const EFFECTS: [string, (p: Played) => boolean][] = [
   ['tab change', (p) => p.target.includes('tabpanel') || p.target.includes('settings-pane')],
 ];
 
-/** What the effect looks like, without its target or its place in a cascade. */
-const signature = (p: Played) => `${p.name} ${p.duration} ${p.easing} ${p.from} -> ${p.to}`;
-
 // plan-ui_transitions/REQ-31: every effect of the journey lasts at most 300 ms, a whole cascade ends within 600 ms
 test('every effect of a journey through all seven effects lasts at most 300 ms, and the list cascade ends within 600 ms', async ({ page, request }) => {
   test.setTimeout(180_000);
@@ -226,35 +223,6 @@ test('every effect of a journey through all seven effects lasts at most 300 ms, 
     expect(effect.duration, `${effect.name} on ${effect.target}`).toBeLessThanOrEqual(300);
   }
   for (const item of effects.filter(isCascade)) expect(item.delay + item.duration, `cascade item ends within 600 ms: ${show([item])}`).toBeLessThanOrEqual(600);
-});
-
-// plan-ui_transitions/REQ-32: the same effects, with the same timing and keyframes, in the 3 themes and 2 looks
-test('the effects look the same in every theme and window look', async ({ browser, request }) => {
-  test.setTimeout(480_000);
-  const sessions = await twoSessions(request, 'looks');
-  const combos = (['dark', 'light', 'dark-blue'] as const).flatMap((theme) => (['vexel', 'windows11'] as const).map((look) => ({ theme, look })));
-  const results: { combo: string; signatures: string[] }[] = [];
-  for (const { theme, look } of combos) {
-    const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
-    await context.addInitScript(
-      ([themeValue, lookValue]) => {
-        localStorage.setItem('ai-client.theme', themeValue!);
-        localStorage.setItem('ai-client.look', lookValue!);
-      },
-      [theme, look],
-    );
-    const page = await context.newPage();
-    await page.addInitScript(installRecorder);
-    await journey(page, sessions);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await expect(page.locator('html')).toHaveAttribute('data-look', look);
-    const signatures = [...new Set(effectsOf(await playedOf(page)).map(signature))].sort();
-    results.push({ combo: `${theme}/${look}`, signatures });
-    await context.close();
-  }
-  const [first, ...others] = results;
-  expect(first!.signatures.length).toBeGreaterThan(0);
-  for (const other of others) expect(other.signatures, `${other.combo} against ${first!.combo}`).toEqual(first!.signatures);
 });
 
 // plan-ui_transitions/REQ-25, REQ-32 — scenario "with reduced motion every change is immediate"

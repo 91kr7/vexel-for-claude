@@ -37,6 +37,10 @@ type: backend service
 - `stopRequested` → `true` once `stop()` was called while the process was running. Else `false`. It never goes back to `false`.
 - `onExit(listener) → unsubscribe` → `listener()` once, when the process ends. `exitCode` and `signal` are already set when it runs. A listener added after the end is never called.
 - `write(data)` → sends the data to the pty as typed input. No effect after the process ended.
+- `paste(text)` → sends the text as a terminal pastes it: a carriage return for each line end, inside the bracketed paste marks when the CLI turned them on. No Enter is added.
+- `outputRead() → Promise<void>` → resolves once the mirror holds all the output received so far.
+- `answerList() → { text, options } | undefined` → readAnswerList on the visible rows of the mirror.
+- `showsAnswerList() → boolean` → showsAnswerList on the visible rows of the mirror.
 - `stop()` → sends `SIGTERM` to the process. If the process is still alive after `stopTimeoutMs`, sends `SIGKILL`.
   - no effect after the process ended, or while a previous `stop()` is still waiting.
   - the end of the process follows the normal path: `exited`, `onExit` listeners, viewers' `end()`.
@@ -52,12 +56,13 @@ type: backend service
 
 - A session's process stops only when it exits by itself, when `stop()` is called, or when the server stops. Viewers never stop it.
 - A session holds one pty while its process runs, and none once it ended. On Linux and on macOS, many starts and stops never use up the system's ptys.
-- Only `write` sends input to the pty. The registry never writes to it on its own.
+- Only `write` and `paste` send input to the pty. The registry never writes to it on its own.
 - Every pty output goes to the session mirror, also when no viewer is attached.
 - Several viewers can attach to the same session. Each gets the full sequence.
 
 ## Dependencies
 
+- showsAnswerList, readAnswerList
 - TerminalMirror
 
 ## Requirements served

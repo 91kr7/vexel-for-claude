@@ -4,6 +4,7 @@ import { EmptyState } from './EmptyState';
 import { ConversationView } from './external/ConversationView';
 import { FolderChooser } from './folders/FolderChooser';
 import { pageProjectListStore, type Project } from './folders/project-list-store';
+import type { ProjectFilter } from './folders/ProjectFilterBar';
 import { ProjectList } from './folders/ProjectList';
 import { SessionNameDialog } from './folders/SessionNameDialog';
 import { ResumeDialog } from './history/ResumeDialog';
@@ -25,10 +26,12 @@ import { useWakeSignal } from './remote/wake-signal';
 import { type SettingsTab, SettingsDialog } from './settings/SettingsDialog';
 import { ShortMessageToast, useShortMessage } from './ShortMessageToast';
 import { countNeedsInput, NeedsInputCounter } from './sessions/NeedsInputCounter';
+import { SessionFilterBar } from './sessions/SessionFilterBar';
 import { SessionList } from './sessions/SessionList';
 import { SessionView } from './sessions/SessionView';
 import { type SessionSummary, useLiveSessions } from './sessions/live-session-store';
 import { sessionToOpen } from './sessions/navigation-targets';
+import type { SessionFilter } from './sessions/session-filter';
 import { useSessionOrder } from './sessions/session-order-store';
 import { sendSessionCommand } from './shortcut-channel';
 import { useShortcutKeys } from './shortcut-keys';
@@ -127,6 +130,8 @@ export function AppLayout() {
   const [namingProject, setNamingProject] = useState<Project | null>(null);
   const [resuming, setResuming] = useState(false);
   const [sideView, setSideView] = useState<SideView>('sessions');
+  const [sessionFilter, setSessionFilter] = useState<SessionFilter>('all');
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
   const [focusRequest, setFocusRequest] = useState<{ view: SideView } | null>(null);
   const [projectsOpening, setProjectsOpening] = useState(0);
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
@@ -167,7 +172,9 @@ export function AppLayout() {
   useEffect(() => {
     if (leftListId !== null) setOpenSessionId((current) => (current === leftListId ? null : current));
   }, [leftListId]);
+  // Called for a session started or resumed in this page.
   const openHosted = (sessionId: string) => {
+    setSessionFilter('all');
     setListOverSession(false);
     setOpenSessionId(sessionId);
     setOpenIsExternal(false);
@@ -196,6 +203,7 @@ export function AppLayout() {
   const endLogin = async () => {
     if (!(await logOut())) shortMessage.show('Could not log out. Try again.');
   };
+  const onLogOut = accessKind === 'remote' ? () => void endLogin() : undefined;
 
   const showSessions = () => {
     setListOverSession(true);
@@ -263,6 +271,7 @@ export function AppLayout() {
         session={session}
         sessions={sessions}
         onLeaveTerminal={showSessions}
+        onResumed={openHosted}
         onBackToList={onBackToList}
         focusRef={focusRef}
       />
@@ -272,6 +281,7 @@ export function AppLayout() {
   return (
     <div className="app" data-phone-view={phone ? phoneView : undefined}>
       <TopBar
+        listTitle={phone ? (sideView === 'projects' ? 'Projects' : 'Sessions') : undefined}
         planUsageOpen={showingPlanUsage}
         onTogglePlanUsage={() => setShowingPlanUsage((showing) => !showing)}
       />
@@ -284,22 +294,31 @@ export function AppLayout() {
           onShowProjects={showProjects}
           onResume={() => setResuming(true)}
           onOpenSettings={() => setSettingsTab('appearance')}
-          onLogOut={accessKind === 'remote' ? () => void endLogin() : undefined}
+          onLogOut={phone ? undefined : onLogOut}
           newSessionRef={newSessionRef}
           shownView={sideView}
+          phone={phone}
         />
         <ListPanel panelRef={listPanelRef} phone={phone}>
           {sideView === 'projects' ? (
-            <ProjectList key={projectsOpening} onChoose={setNamingProject} />
+            <ProjectList
+              key={projectsOpening}
+              filter={projectFilter}
+              onFilter={setProjectFilter}
+              onChoose={setNamingProject}
+              onResume={() => setResuming(true)}
+            />
           ) : (
             <>
               <div className="list-panel-title">
-                <h1 className="section-label">Sessions</h1>
-                <NeedsInputCounter sessions={sessions} />
+                <h1 className="list-panel-heading">Sessions</h1>
               </div>
+              <NeedsInputCounter sessions={sessions} />
+              <SessionFilterBar sessions={status === 'loading' ? undefined : sessions} filter={sessionFilter} onChoose={setSessionFilter} />
               <SessionList
                 sessions={sessions}
                 status={status}
+                filter={sessionFilter}
                 order={sessionOrder}
                 onReorder={moveSession}
                 onResumed={openHosted}
@@ -309,7 +328,7 @@ export function AppLayout() {
             </>
           )}
         </ListPanel>
-        <main className="session-area vx-dot-grid" ref={mainRef}>
+        <main className="session-area" ref={mainRef}>
           {leavingMainView && (
             <MainViewLayer key={mainViewKey(leavingMainView)} state="leaving">
               {renderMainView(leavingMainView, false)}
@@ -365,6 +384,7 @@ export function AppLayout() {
             initialTab={settingsTab}
             accessKind={accessKind}
             onClose={() => setSettingsTab(null)}
+            onLogOut={phone ? onLogOut : undefined}
             onNewerVersion={(version) => {
               setCheckedNewerVersion(version);
               setUpdateNoticeClosed(false);

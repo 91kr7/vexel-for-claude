@@ -21,3 +21,5 @@
 | settings-updates-last | guideline | analysis, planning, development, test | The Updates section is always the last one of the settings popup | `entries/settings-updates-last.md` |
 | macos-keeps-linux-tests | guideline | planning, development, test | A test adapted for macOS keeps passing on Linux; no Linux test is removed, weakened or turned off on Linux | `entries/macos-keeps-linux-tests.md` |
 | tests-run-by-tester | guideline | test, orchestration | The orchestrator runs no test suite itself; every test run, the Linux container check included, goes through the sdd-tester subagent | `entries/tests-run-by-tester.md` |
+| tests-worth-writing | guideline | planning, test | Tests cover functions, not details of the look (exact colours, pixels, shadows); a superfluous test is removed, not rewritten | `entries/tests-worth-writing.md` |
+| no-personal-folders | guideline | any | No command searches or walks through folders outside the work: never from `/`, the home folder or `/Users` | `entries/no-personal-folders.md` |

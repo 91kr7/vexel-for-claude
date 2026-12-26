@@ -436,6 +436,8 @@ test.describe('in the installed app', () => {
     const start = path.join(updated, 'dist', 'web', 'index.html');
     await writeFile(start, (await readFile(start, 'utf8')).replace('</head>', '<meta name="new-page" /></head>'));
 
+    // The top bar shows the version on the PC interface only.
+    await page.setViewportSize(LANDSCAPE);
     await logIn(page);
     await expect(topBar(page)).toContainText(`v${description.version}`);
     await stopServer();
@@ -464,12 +466,16 @@ test.describe('in the installed app', () => {
       await expectFree('session list');
       await button(topBar(page), 'Plan Usage').tap();
       await expectFree('plan usage');
-      await button(topBar(page), 'Plan Usage').tap();
+      // On the phone the view is a sheet over the page (plan-unified_ui/REQ-20): its own button closes it.
+      const usage = page.getByRole('dialog', { name: 'Plan Usage', exact: true });
+      const sheetClose = button(usage, 'Close (Esc)');
+      await ((await sheetClose.count()) === 1 ? sheetClose : button(topBar(page), 'Plan Usage')).tap();
+      await expect(usage).toHaveCount(0);
       await button(rail(page), 'Settings').tap();
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
       await expect(settings).toBeVisible();
       await expectFree('settings');
-      await button(settings, 'Close').tap();
+      await button(settings, 'Close (Esc)').tap();
       await expect(settings).toHaveCount(0);
       await open(page);
       await expectFree('open session');

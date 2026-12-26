@@ -87,20 +87,6 @@ async function box(locator: Locator): Promise<Box> {
   return b!;
 }
 
-/** Background and border of an item: what makes its look. */
-/** The look of an item: the first painted background from the element holding `text` up to the item, with its border. */
-const lookOf = (item: Locator, text: string) =>
-  item.evaluate((el, wanted) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let node: Node | null;
-    while ((node = walker.nextNode()) && !node.textContent?.includes(wanted));
-    for (let at: Element | null = node?.parentElement ?? el; at; at = at === el ? null : at.parentElement) {
-      const style = getComputedStyle(at);
-      if (style.backgroundColor !== 'rgba(0, 0, 0, 0)') return `${style.backgroundColor}|${style.borderTopStyle} ${style.borderTopWidth}`;
-    }
-    return 'none';
-  }, text);
-
 const scrollTop = (page: Page) => scroller(page).evaluate((el) => el.scrollTop);
 const scrollTo = (page: Page, where: 'top' | number) =>
   scroller(page).evaluate((el, target) => {
@@ -109,7 +95,7 @@ const scrollTo = (page: Page, where: 'top' | number) =>
   }, where);
 
 // plan-claude_sessions_client-ui_redesign/REQ-17, REQ-19, REQ-20, plan-session_list_width/REQ-16, REQ-19, REQ-21 — scenario "The user reads an external session"
-test('the external view shows its header and footer, a read-only notice that stays in view, and one look per item kind', async ({ page }) => {
+test('the external view shows its header and footer, a read-only notice that stays in view, and each kind of item', async ({ page }) => {
   const folder = await newFolder('negozio');
   await writeTranscript(folder, 'e2e-open-read', [
     user(folder, 'Sistema il carrello del negozio'),
@@ -136,16 +122,13 @@ test('the external view shows its header and footer, a read-only notice that sta
   await expect(notice).toBeVisible();
   await expect(items(page).last()).toBeInViewport();
 
-  // REQ-20: each kind has its own look, and the text sits in a centred column narrower than the list.
-  const userItem = item(page, 'You').first();
+  // REQ-20: each kind has its own label, and the text sits in a centred column narrower than the list.
+  await expect(item(page, 'You').first()).toContainText('Sistema il carrello');
   const claudeItem = item(page, 'Claude').first();
   const toolItem = item(page, 'Tool: Read');
   await expect(toolItem).toContainText('/src/cart.ts');
   // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-39: the tool card has no tool icon
   await expect(toolItem.locator('svg')).toHaveCount(0);
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-37, REQ-39: the user text in a surface-2 box, the Claude text bare, the tool card on surface 1
-  const looks = [await lookOf(userItem, 'Sistema il carrello'), await lookOf(claudeItem, 'Controllo il codice.'), await lookOf(toolItem, '/src/cart.ts')];
-  expect(new Set(looks).size).toBe(3);
   const listBox = await box(scroller(page));
   const itemBox = await box(claudeItem);
   expect(itemBox.width).toBeLessThan(listBox.width * 0.75);

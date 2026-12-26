@@ -36,7 +36,7 @@ function open(row: ProcessRow) {
 
 const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 const button = (dialog: HTMLElement, name: string) =>
-  [...dialog.querySelectorAll('button')].find((candidate) => text(candidate) === name) as HTMLButtonElement | undefined;
+  [...dialog.querySelectorAll('button')].find((candidate) => (candidate.getAttribute('aria-label') ?? text(candidate)) === name) as HTMLButtonElement | undefined;
 const boldTexts = (dialog: HTMLElement) => [...dialog.querySelectorAll('strong, b')].map(text);
 
 describe('TerminateProcessDialog', () => {
@@ -117,9 +117,9 @@ describe('TerminateProcessDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('"[Esc]" cancels', () => {
+  it('the close button cancels', () => {
     const { dialog, onCancel } = open(FAKE);
-    run(() => button(dialog, '[Esc]')?.click());
+    run(() => button(dialog, 'Close (Esc)')?.click());
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

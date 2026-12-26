@@ -15,11 +15,13 @@ Props:
 - `onToggle()` → called on each click.
 
 Shows:
-- always, for every session → a 26 px icon button with the `list-tree` icon, as GitExplorerButton: accessible name "Subagents", tooltip "Subagents", the global focus ring on keyboard focus.
-- `aria-expanded` follows `open`. While open, the button has the surface 3 background and the accent colour.
+- always, for every session, with no number → an `.icon-button` with the `network` icon, as GitExplorerButton: accessible name "Subagents", tooltip "Subagents", the global focus ring on keyboard focus.
+- `aria-expanded` follows `open`. While open, the button has the accent glow, line and colour.
 
 Actions:
 - click, or Enter or Space on the focused button → `onToggle()`.
+
+The phone layout shows the SubagentsStrip in its place.
 
 ## Dependencies
 
@@ -29,3 +31,5 @@ Actions:
 
 - `plan-session_activity/REQ-27`, `plan-session_activity/REQ-47`
 - `plan-subagent_panel/REQ-21`
+- `plan-unified_ui/REQ-45`
+- `plan-unified_ui/REQ-62`

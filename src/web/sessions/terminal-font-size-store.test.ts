@@ -57,8 +57,9 @@ afterEach(() => {
 
 describe('TerminalFontSizeStore', () => {
   // TerminalFontSizeStore contract: the limits, the default and the storage key
-  it('has the limits 8 and 32 px, the default 12 px and the key "ai-client.terminal-font-size"', () => {
-    expect([MIN_TERMINAL_FONT_SIZE, MAX_TERMINAL_FONT_SIZE, DEFAULT_TERMINAL_FONT_SIZE]).toEqual([8, 32, 12]);
+  // plan-unified_ui/REQ-56
+  it('has the limits 8 and 32 px, the default 13 px and the key "ai-client.terminal-font-size"', () => {
+    expect([MIN_TERMINAL_FONT_SIZE, MAX_TERMINAL_FONT_SIZE, DEFAULT_TERMINAL_FONT_SIZE]).toEqual([8, 32, 13]);
     expect(TERMINAL_FONT_SIZE_KEY).toBe('ai-client.terminal-font-size');
   });
 
@@ -67,15 +68,15 @@ describe('TerminalFontSizeStore', () => {
     expect(storeAt(saved).store.getSnapshot()).toBe(Number(saved));
   });
 
-  // plan-terminal_addons/REQ-40: anything else starts at 12
-  it.each(['', 'abc', '7', '33', '12.5', '-12', 'NaN'])('starts at 12 when the saved value is "%s"', (saved) => {
-    expect(storeAt(saved).store.getSnapshot()).toBe(12);
+  // plan-terminal_addons/REQ-40, plan-unified_ui/REQ-56: anything else starts at 13
+  it.each(['', 'abc', '7', '33', '12.5', '-12', 'NaN'])('starts at 13 when the saved value is "%s"', (saved) => {
+    expect(storeAt(saved).store.getSnapshot()).toBe(13);
   });
 
-  it('starts at 12 with no saved value, with no storage, and when getItem throws', () => {
-    expect(new TerminalFontSizeStore(new MemoryStorage()).getSnapshot()).toBe(12);
-    expect(new TerminalFontSizeStore().getSnapshot()).toBe(12);
-    expect(new TerminalFontSizeStore(throwing('getItem')).getSnapshot()).toBe(12);
+  it('starts at 13 with no saved value, with no storage, and when getItem throws', () => {
+    expect(new TerminalFontSizeStore(new MemoryStorage()).getSnapshot()).toBe(13);
+    expect(new TerminalFontSizeStore().getSnapshot()).toBe(13);
+    expect(new TerminalFontSizeStore(throwing('getItem')).getSnapshot()).toBe(13);
   });
 
   it('does not write at creation', () => {
@@ -83,16 +84,16 @@ describe('TerminalFontSizeStore', () => {
     expect(new MemoryStorage().writes).toEqual([]);
   });
 
-  // plan-terminal_addons/REQ-32, REQ-33, REQ-34: steps of 1 px and reset to 12
-  it('larger() adds 1, smaller() removes 1, reset() goes back to 12', () => {
-    const { store } = storeAt('14');
+  // plan-terminal_addons/REQ-32, REQ-33, REQ-34: steps of 1 px and reset to 13
+  it('larger() adds 1, smaller() removes 1, reset() goes back to 13', () => {
+    const { store } = storeAt('16');
     store.larger();
+    expect(store.getSnapshot()).toBe(17);
+    store.smaller();
+    store.smaller();
     expect(store.getSnapshot()).toBe(15);
-    store.smaller();
-    store.smaller();
-    expect(store.getSnapshot()).toBe(13);
     store.reset();
-    expect(store.getSnapshot()).toBe(12);
+    expect(store.getSnapshot()).toBe(13);
   });
 
   // plan-terminal_addons/REQ-40: the size stays between 8 and 32
@@ -125,7 +126,7 @@ describe('TerminalFontSizeStore', () => {
   it.each<[string, (store: TerminalFontSizeStore) => void]>([
     ['32', (store) => store.larger()],
     ['8', (store) => store.smaller()],
-    ['12', (store) => store.reset()],
+    ['13', (store) => store.reset()],
   ])('at %s px the call changes nothing, saves nothing and calls no listener', (saved, act) => {
     const { storage, store } = storeAt(saved);
     const listener = vi.fn();
@@ -166,7 +167,7 @@ describe('TerminalFontSizeStore', () => {
     const store = pageTerminalFontSizeStore();
     store.larger();
     expect(pageTerminalFontSizeStore()).toBe(store);
-    expect(pageTerminalFontSizeStore().getSnapshot()).toBe(13);
+    expect(pageTerminalFontSizeStore().getSnapshot()).toBe(14);
   });
 
   // plan-terminal_addons/REQ-44: the page store reads and writes localStorage
@@ -188,9 +189,9 @@ describe('TerminalFontSizeStore', () => {
     });
     const { pageTerminalFontSizeStore } = await import('./terminal-font-size-store');
     const store = pageTerminalFontSizeStore();
-    expect(store.getSnapshot()).toBe(12);
-    store.larger();
     expect(store.getSnapshot()).toBe(13);
+    store.larger();
+    expect(store.getSnapshot()).toBe(14);
   });
 
   it('useTerminalFontSize(store) gives the current size of the store in a server render', () => {

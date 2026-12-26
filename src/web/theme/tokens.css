@@ -2,71 +2,73 @@
   --font-ui: 'Roboto Flex', system-ui, sans-serif;
   --font-mono: 'Roboto Mono', ui-monospace, monospace;
 
-  --bg-canvas: #0b0b0e;
-  --bg-surface-1: #121216;
-  --bg-surface-2: #18181f;
-  --bg-surface-3: #21212b;
-  --bg-glass: rgba(24, 24, 31, 0.82);
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.13);
-  --specular-top: rgba(255, 255, 255, 0.08);
-  --text-primary: #f3f2ee;
-  --text-secondary: #a1a0ab;
-  /* Mock #686773, lightened to reach 4.5:1 on surface 3. */
-  --text-muted: #898894;
+  /* Colours of .sdd/mockups/unified_ui/mock.html. */
+  --bg-canvas: #0b0e14;
+  --bg-surface-1: #111620;
+  --bg-surface-2: #171d29;
+  --bg-surface-3: #1c2433;
+  --bg-glass: rgba(17, 22, 32, 0.82);
+  --border-subtle: #232c3d;
+  --border-strong: #232c3d;
+  --border-soft: rgba(255, 255, 255, 0.06);
+  --specular-top: transparent;
+  --text-primary: #eef2f7;
+  --text-secondary: #bcc7d6;
+  --text-muted: #8796ad;
   --term-size: 12px;
 
-  --accent-primary: #8ccfff;
-  --accent-secondary: #d6eeff;
-  --accent-glow: rgba(140, 207, 255, 0.16);
-  --accent-border: rgba(140, 207, 255, 0.42);
-  --accent-deep: #008ef4;
-  --accent-selection: rgba(140, 207, 255, 0.3);
-  --on-accent: var(--bg-canvas);
+  --accent-primary: #58a6ff;
+  --accent-secondary: #38bdf8;
+  --accent-glow: rgba(88, 166, 255, 0.14);
+  --page-glow: rgba(88, 166, 255, 0.08);
+  --accent-border: rgba(88, 166, 255, 0.4);
+  --accent-selection: rgba(88, 166, 255, 0.3);
+  --on-accent: #06101d;
+  --accent-text: var(--accent-primary);
+  --brand-fill: linear-gradient(135deg, #2563eb, #38bdf8);
+  /* Mock end colour #1583c4, darkened to reach 4.5:1 under white text. */
+  --primary-fill: linear-gradient(135deg, #2563eb, #147cba);
+  --primary-fill-hover: linear-gradient(135deg, #366fed, #147cba);
+  --on-primary: #ffffff;
 
-  --emerald-400: #34d399;
-  --emerald-500: #10b981;
-  --emerald-500-15: rgba(16, 185, 129, 0.15);
-  --emerald-500-30: rgba(16, 185, 129, 0.3);
-  --amber-300: #fcd34d;
-  --amber-400: #fbbf24;
+  --emerald-400: #22c55e;
+  --emerald-500: #22c55e;
+  --emerald-500-15: rgba(34, 197, 94, 0.14);
+  --emerald-500-30: rgba(34, 197, 94, 0.4);
+  --amber-400: #f59e0b;
   --amber-500: #f59e0b;
   --amber-500-15: rgba(245, 158, 11, 0.15);
-  --amber-500-20: rgba(245, 158, 11, 0.2);
-  --amber-500-25: rgba(245, 158, 11, 0.25);
-  --amber-500-30: rgba(245, 158, 11, 0.3);
+  --amber-500-30: rgba(245, 158, 11, 0.4);
   --amber-500-40: rgba(245, 158, 11, 0.4);
-  --rose-300: #fda4af;
   --rose-400: #fb7185;
   --rose-500: #f43f5e;
   --rose-500-15: rgba(244, 63, 94, 0.15);
-  --rose-500-25: rgba(244, 63, 94, 0.25);
-  --rose-500-30: rgba(244, 63, 94, 0.3);
-  --orange-400: #fb923c;
-  --orange-500: #f97316;
-  --orange-500-15: rgba(249, 115, 22, 0.15);
-  --orange-500-25: rgba(249, 115, 22, 0.25);
-  --orange-500-30: rgba(249, 115, 22, 0.3);
-  --zinc-400: #a1a1aa;
-  --zinc-500: #71717a;
-  --zinc-500-15: rgba(113, 113, 122, 0.15);
-  --zinc-500-30: rgba(113, 113, 122, 0.3);
+  --rose-500-30: rgba(251, 113, 133, 0.4);
+  /* Bar fills: they resolve here, so they keep the theme colour on the popup glass too. */
+  --warning-fill: var(--amber-400);
+  --danger-fill: var(--rose-400);
+  /* "Interrupt" takes the warning colours. */
+  --orange-400: var(--amber-400);
+  --orange-500-15: var(--amber-500-15);
+  --orange-500-30: var(--amber-500-30);
+  --zinc-400: var(--text-muted);
+  --zinc-500-15: var(--bg-surface-2);
+  --zinc-500-30: var(--border-strong);
 
-  --term-bg: #0b0b0e;
-  --term-fg: #f3f2ee;
-  --term-cursor: #8ccfff;
-  --term-selection: rgba(140, 207, 255, 0.3);
-  --term-match-bg: #713f12;
+  --term-bg: #070a10;
+  --term-fg: #eef2f7;
+  --term-cursor: #58a6ff;
+  --term-selection: rgba(88, 166, 255, 0.3);
+  --term-match-bg: #66450e;
   --term-match-current-bg: #92400e;
   --term-match-current-border: #fcd34d;
-  --term-frame: var(--role-border-strong);
   /* Tool output block of external sessions. */
   --tool-output-bg: var(--role-canvas);
   --tool-output-text: var(--text-secondary);
   --tool-output-line: var(--role-border-subtle);
   --color-error: var(--rose-400);
   --color-focus-ring: var(--accent-primary);
-  --color-backdrop: rgba(0, 0, 0, 0.65);
+  --color-backdrop: rgba(0, 0, 0, 0.6);
 
   --repo-color-1: #7dd3fc;
   --repo-color-2: #34d399;
@@ -75,19 +77,24 @@
   --repo-color-5: #a3e635;
   --repo-color-6: #60a5fa;
 
+  --avatar-color-1: #38bdf8;
+  --avatar-color-2: #f59e0b;
+  --avatar-color-3: #22c55e;
+  --avatar-color-4: #c084fc;
+  --avatar-color-5: #fb7185;
+  /* Mock #94a3b8, lightened to reach 4.5:1 on an active row. */
+  --avatar-color-6: #a3b1c4;
+
   /* Fixed colours of the theme previews in the settings: each shows its own theme whatever the active one. */
-  --preview-dark-canvas: #0b0b0e;
-  --preview-dark-surface: #21212b;
-  --preview-dark-line: #f3f2ee;
-  --preview-dark-accent: #8ccfff;
-  --preview-light-canvas: #f3f5f8;
+  --preview-light-canvas: #eef2f8;
   --preview-light-surface: #ffffff;
-  --preview-light-line: #0f172a;
-  --preview-light-accent: #2563eb;
-  --preview-dark-blue-canvas: #12151e;
-  --preview-dark-blue-surface: #212736;
-  --preview-dark-blue-line: #f1f5f9;
-  --preview-dark-blue-accent: #38bdf8;
+  --preview-light-panel: #cfe0ff;
+  --preview-dark-canvas: #0b0e14;
+  --preview-dark-surface: #1c2433;
+  --preview-dark-panel: #111620;
+  --preview-dark-blue-canvas: #0b1220;
+  --preview-dark-blue-surface: #243658;
+  --preview-dark-blue-panel: #101a2e;
 
   --window-close: #fa6e64;
   --window-close-border: #c4241b;
@@ -123,114 +130,94 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
-
-  /* Surface roles of the mock: each points to a level of the active set. */
+  /* Surface roles: each points to a level of the active set. */
   --role-canvas: var(--bg-canvas);
-  --role-list: var(--bg-surface-1);
+  --role-list: var(--bg-canvas);
   --role-chrome: var(--bg-surface-1);
-  --role-card: var(--bg-surface-2);
+  --role-card: var(--bg-surface-1);
   --role-raised: var(--bg-surface-2);
-  --role-card-active: var(--bg-surface-3);
+  /* The accent tint of the mock over surface 1. */
+  --role-card-active: #1b2a3f;
   --role-border-subtle: var(--border-subtle);
   --role-border-strong: var(--border-strong);
   --role-accent: var(--accent-primary);
   --role-accent-glow: var(--accent-glow);
   --role-accent-border: var(--accent-border);
-  /* Roles that only the Light set separates from a level. */
-  --role-rail: var(--role-canvas);
   --role-hover: var(--bg-surface-3);
+  --role-row-hover: var(--bg-surface-2);
   --role-pill: var(--role-raised);
-  --role-track: var(--bg-surface-3);
-  --role-context-bg: var(--role-pill);
-  --role-context-text: var(--text-secondary);
-  --role-context-border: var(--role-border-strong);
+  --role-track: var(--border-strong);
   --emerald-dot: var(--emerald-400);
   --zinc-dot: var(--zinc-400);
 
-  /* Popup glass: the raised surface of the active set at 60 %, so every theme and look follows. */
-  --popup-glass-bg: color-mix(in srgb, var(--role-raised) 60%, transparent);
+  /* Popup glass: surface 1 of the active set at 60 %, so every theme and look follows. */
+  --popup-glass-bg: color-mix(in srgb, var(--bg-surface-1) 60%, transparent);
   --popup-glass-blur: 8px;
 
   --scrollbar-thumb: var(--border-strong);
-  --scrollbar-thumb-hover: var(--scrollbar-thumb);
-  --field-bg: var(--role-canvas);
+  --scrollbar-thumb-hover: var(--text-muted);
+  --field-bg: var(--role-raised);
   --field-border: var(--role-border-strong);
   --field-focus-ring: var(--role-accent);
 
   /* Shapes of the mock, the same in every theme. */
-  --radius-pill: 5px;
-  --radius-card: 7px;
-  --radius-frame: 8px;
+  --radius-pill: 99px;
+  --radius-key: 6px;
+  --radius-icon-button: 9px;
+  --radius-button: 10px;
+  --radius-field: 11px;
+  --radius-row: 12px;
+  --radius-choice: 13px;
+  --radius-card: 14px;
+  --radius-popover: 14px;
+  --radius-frame: 18px;
+  --radius-sheet: 22px;
   --border-pill: 1px solid var(--role-border-strong);
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --shadow-card-active: var(--shadow-card);
-  --shadow-frame: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 0 0 0 transparent;
+  --shadow-frame: 0 14px 36px rgba(0, 0, 0, 0.47);
+  --shadow-window: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
 
 :root[data-theme='light'] {
-  --bg-canvas: #f3f5f8;
-  --bg-surface-1: #f6f8fb;
-  --bg-surface-2: #ffffff;
-  --bg-surface-3: #e9eef5;
-  --bg-glass: rgba(255, 255, 255, 0.86);
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.14);
-  --specular-top: rgba(255, 255, 255, 0.75);
+  --bg-canvas: #eef2f8;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #f1f5fa;
+  --bg-surface-3: #e8eef7;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --border-subtle: #d3dce8;
+  --border-strong: #d3dce8;
+  --border-soft: rgba(15, 23, 42, 0.08);
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  /* Mock #64748b, darkened to reach 4.5:1 on the context pill. */
-  --text-muted: #5c6a7f;
+  --text-secondary: #334155;
+  /* Mock #5b677d, darkened by one step. */
+  --text-muted: #5a667c;
 
   --accent-primary: #2563eb;
-  --accent-secondary: #1d4ed8;
-  --accent-glow: rgba(37, 99, 235, 0.12);
-  --accent-border: rgba(37, 99, 235, 0.22);
-  --accent-deep: #1e40af;
+  --accent-secondary: #0284c7;
+  --accent-glow: rgba(37, 99, 235, 0.09);
+  --page-glow: rgba(37, 99, 235, 0.07);
+  --accent-border: rgba(37, 99, 235, 0.4);
   --accent-selection: rgba(37, 99, 235, 0.3);
   --on-accent: #ffffff;
+  /* The accent, darkened to reach 4.5:1 as text on every surface. */
+  --accent-text: #2361eb;
 
-  --role-rail: #eef1f6;
-  --role-hover: #f1f5f9;
-  --role-card-active: #eef4ff;
-  --role-pill: #e9eef5;
-  --role-track: #e9eef5;
-  --role-context-bg: #dbeafe;
-  --role-context-text: #1d4ed8;
-  --role-context-border: rgba(37, 99, 235, 0.22);
+  --role-card-active: #ebf1fd;
 
-  /* Status text tones: the mock's, darkened to reach 4.5:1 on their tints and on the diff lines. */
-  --emerald-400: #137638;
+  /* Mock #137638 and #a84d08, darkened to reach 4.5:1 on their tints over every surface. */
+  --emerald-400: #137337;
   --emerald-500: #16a34a;
-  --emerald-500-15: #dcfce7;
-  --emerald-500-30: #86efac;
-  --emerald-dot: #16a34a;
-  --amber-300: #a84d08;
-  --amber-400: #a84d08;
-  --amber-500-15: #fef3c7;
-  --amber-500-20: #fef3c7;
-  --amber-500-25: #fde68a;
-  --amber-500-30: #fcd34d;
-  --amber-500-40: #fcd34d;
-  --rose-300: #b81c1c;
-  --rose-400: #b81c1c;
-  --rose-500-15: #fee2e2;
-  --rose-500-25: #fecaca;
-  --rose-500-30: #fca5a5;
-  /* "Interrupt" takes the warning colours. */
-  --orange-400: #a84d08;
-  --orange-500: #f59e0b;
-  --orange-500-15: #fef3c7;
-  --orange-500-25: #fde68a;
-  --orange-500-30: #fcd34d;
-  --zinc-400: #5c6a7f;
-  --zinc-500: #64748b;
-  --zinc-500-15: #e9eef5;
-  --zinc-500-30: rgba(15, 23, 42, 0.14);
-  --zinc-dot: #64748b;
+  --emerald-500-15: rgba(22, 163, 74, 0.12);
+  --emerald-500-30: rgba(19, 115, 55, 0.4);
+  --amber-400: #a24a08;
+  --amber-500: #d97706;
+  --amber-500-15: rgba(217, 119, 6, 0.12);
+  --amber-500-30: rgba(162, 74, 8, 0.4);
+  --amber-500-40: rgba(162, 74, 8, 0.4);
+  --rose-400: #be123c;
+  --rose-500: #e11d48;
+  --rose-500-15: rgba(225, 29, 72, 0.11);
+  --rose-500-30: rgba(190, 18, 60, 0.4);
 
   --repo-color-1: #0369a1;
   --repo-color-2: #047857;
@@ -239,22 +226,17 @@
   --repo-color-5: #4d7c0f;
   --repo-color-6: #1d4ed8;
 
-  --scrollbar-thumb: rgba(100, 116, 139, 0.28);
-  --scrollbar-thumb-hover: rgba(100, 116, 139, 0.45);
-
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-card-active: 0 2px 8px rgba(37, 99, 235, 0.1);
-  /* A light slate dim, so the 60 % popup glass still reads as a light surface. */
-  --color-backdrop: rgba(15, 23, 42, 0.2);
+  --shadow-frame: 0 14px 36px rgba(15, 23, 42, 0.15);
+  --color-backdrop: rgba(15, 23, 42, 0.25);
   /* Light fill of cards, rows, fields and neutral buttons inside popups: a soft tint over the glass. */
   --popup-inner-fill: rgba(255, 255, 255, 0.5);
 
-  /* Terminal palette (table B). Search highlights take the warning tones; they stay in #RRGGBB form. */
+  /* Search highlights stay in #RRGGBB form. */
   --term-bg: #ffffff;
-  --term-fg: #1e293b;
+  --term-fg: #0f172a;
   --term-cursor: #2563eb;
   --term-selection: rgba(37, 99, 235, 0.2);
-  --term-match-bg: #fef3c7;
+  --term-match-bg: #fbd89d;
   --term-match-current-bg: #fcd34d;
   --term-match-current-border: #b45309;
   /* ANSI colours, set only here: the other themes keep the xterm.js defaults. */
@@ -275,52 +257,65 @@
   --term-ansi-bright-cyan: #0f766e;
   --term-ansi-bright-white: #5c6a7f;
   --tool-output-bg: #ffffff;
-  --tool-output-text: #1e293b;
-  --tool-output-line: rgba(15, 23, 42, 0.1);
   --window-inactive: #d4d4d4;
   --window-inactive-border: #b4b4b4;
 }
 
-/* Dark Blue: colours of .sdd/mockups/dark_blue_theme/mock.html. */
 :root[data-theme='dark-blue'] {
-  --bg-canvas: #12151e;
-  --bg-surface-1: #181c27;
-  --bg-surface-2: #1b202c;
-  --bg-surface-3: #212736;
-  --bg-glass: rgba(29, 34, 48, 0.86);
-  --border-subtle: #2e3546;
-  --border-strong: #384156;
-  --specular-top: rgba(255, 255, 255, 0.05);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  /* Mock #64748b (slate-500), lightened to reach 4.5:1 on surface 3. */
-  --text-muted: #808fa4;
+  --bg-canvas: #0b1220;
+  --bg-surface-1: #101a2e;
+  --bg-surface-2: #17243f;
+  --bg-surface-3: #1c2d4e;
+  --bg-glass: rgba(16, 26, 46, 0.84);
+  --border-subtle: #243658;
+  --border-strong: #243658;
+  --border-soft: rgba(56, 189, 248, 0.1);
+  --text-muted: #8a9cba;
 
   --accent-primary: #38bdf8;
-  --accent-secondary: #7dd3fc;
-  --accent-glow: rgba(56, 189, 248, 0.16);
-  --accent-border: rgba(56, 189, 248, 0.42);
-  --accent-deep: #0284c7;
+  --accent-glow: rgba(56, 189, 248, 0.15);
+  --page-glow: rgba(56, 189, 248, 0.11);
+  --accent-border: rgba(56, 189, 248, 0.4);
   --accent-selection: rgba(56, 189, 248, 0.3);
-  --on-accent: #090d16;
 
-  /* Ended tone of the mock: slate in place of zinc. */
-  --zinc-400: #94a3b8;
-  --zinc-500: #64748b;
-  --zinc-500-15: rgba(100, 116, 139, 0.15);
-  --zinc-500-30: rgba(100, 116, 139, 0.3);
+  --role-card-active: #16324c;
 
-  --term-bg: #11141c;
-  --term-frame: #333b4f;
+  /* Mock #22c55e and #fb7185, lightened to reach 4.5:1 on their tints over the active card. */
+  --emerald-400: #22c65e;
+  --rose-400: #fb7488;
 
-  --role-list: #161a24;
-  --role-raised: #1d2230;
+  --term-bg: #060b16;
+  --term-cursor: #38bdf8;
+  --term-selection: rgba(56, 189, 248, 0.3);
+  --term-match-bg: #664612;
+}
 
-  --scrollbar-thumb: var(--border-subtle);
-  --scrollbar-thumb-hover: #434e66;
-  --field-bg: var(--role-raised);
-  --field-border: #3b445c;
-  --field-focus-ring: rgba(56, 189, 248, 0.25);
+/* Text on the popup glass, over the dimmed page or not: the colour of each theme, with the lightness that reaches 4.5:1. */
+.vx-popup-glass {
+  --text-muted: #99a6ba;
+  --accent-text: #5da9ff;
+  --emerald-400: #25d565;
+  --amber-400: #f6a823;
+  --rose-400: #fc8899;
+  --orange-400: var(--amber-400);
+  --zinc-400: var(--text-muted);
+  --color-error: var(--rose-400);
+}
+
+:root[data-theme='dark-blue'] .vx-popup-glass {
+  --text-muted: #9aaac3;
+  --accent-text: #38bdf8;
+  --emerald-400: #25d967;
+  --amber-400: #f6ac2d;
+  --rose-400: #fc8d9d;
+}
+
+:root[data-theme='light'] .vx-popup-glass {
+  --text-muted: #343b48;
+  --accent-text: #0d348a;
+  --emerald-400: #0b4420;
+  --amber-400: #602c05;
+  --rose-400: #770b25;
 }
 
 /* Light: inside a popup, the white raised fills become the soft tint, so they blend with the glass. */

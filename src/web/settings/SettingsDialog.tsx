@@ -6,6 +6,7 @@ import { usePhoneLayout } from '../phone-layout';
 import type { AccessKind } from '../remote/access-kind';
 import type { LookStore } from '../theme/look-store';
 import type { ThemeStore } from '../theme/theme-store';
+import { LogOutRow } from './LogOutRow';
 import { LookSection } from './LookSection';
 import { ProcessesSection } from './ProcessesSection';
 import { RemoteAccessSection } from './RemoteAccessSection';
@@ -36,19 +37,21 @@ interface SettingsDialogProps {
   initialTab?: SettingsTab;
   accessKind?: AccessKind | null;
   onClose: () => void;
+  onLogOut?: () => void;
   themeStore?: ThemeStore;
   lookStore?: LookStore;
   onNewerVersion?: (version: NewerVersion) => void;
 }
 
-type SectionProps = Pick<SettingsDialogProps, 'themeStore' | 'lookStore' | 'onNewerVersion'> & { tab: SettingsTab };
+type SectionProps = Pick<SettingsDialogProps, 'themeStore' | 'lookStore' | 'onNewerVersion' | 'onLogOut'> & { tab: SettingsTab };
 
-function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
+function Section({ tab, themeStore, lookStore, onNewerVersion, onLogOut }: SectionProps) {
   if (tab === 'appearance') {
     return (
       <SettingsPane title="Appearance">
         <ThemeSection store={themeStore} />
         <LookSection store={lookStore} />
+        {onLogOut && <LogOutRow onLogOut={onLogOut} />}
       </SettingsPane>
     );
   }
@@ -78,7 +81,7 @@ function Section({ tab, themeStore, lookStore, onNewerVersion }: SectionProps) {
   return <ShortcutsSection />;
 }
 
-export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose, themeStore, lookStore, onNewerVersion }: SettingsDialogProps) {
+export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose, onLogOut, themeStore, lookStore, onNewerVersion }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [tabSwitched, setTabSwitched] = useState(false);
   const tabs = (isDesktopWindow() ? DESKTOP_TABS : TABS).filter(({ tab: id }) => id !== 'remote-access' || accessKind === 'local');
@@ -128,7 +131,7 @@ export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose,
               aria-controls={panelId(id)}
               tabIndex={tab === id ? 0 : -1}
               autoFocus={tab === id}
-              className={tab === id ? 'settings-menu-item list-row list-active selected' : 'settings-menu-item list-row'}
+              className={tab === id ? 'settings-menu-item selected' : 'settings-menu-item'}
               onClick={() => choose(id)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
             >
@@ -146,7 +149,7 @@ export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose,
             hidden={tab !== id}
           >
             {(tab === id || id === 'updates') && (
-              <Section tab={id} themeStore={themeStore} lookStore={lookStore} onNewerVersion={onNewerVersion} />
+              <Section tab={id} themeStore={themeStore} lookStore={lookStore} onNewerVersion={onNewerVersion} onLogOut={onLogOut} />
             )}
           </div>
         ))}

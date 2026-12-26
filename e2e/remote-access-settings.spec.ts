@@ -211,7 +211,7 @@ test('REQ-9, REQ-10: a port in use shows its reason, the page keeps working, and
 });
 
 // Decision "Section": the order of the keyboard and the lock for an edit that is not saved
-test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and "Close" in order, and an unsaved edit locks the switch', async ({ page }) => {
+test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and the close button in order, and an unsaved edit locks the switch', async ({ page }) => {
   await openRemoteAccess(page);
   await saveValues(page);
   await expect(accessSwitch(page)).toBeEnabled();
@@ -224,7 +224,7 @@ test('Tab reaches the switch, the four fields, "Save", "Save Certificate" and "C
     field(page, 'Public address'),
     saveButton(page),
     certificateLink(page),
-    settingsPopup(page).getByRole('button', { name: 'Close', exact: true }),
+    settingsPopup(page).getByRole('button', { name: 'Close (Esc)', exact: true }),
   ];
   for (const stop of stops) {
     await page.keyboard.press('Tab');

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ListBox, ListBoxItem, type Selection } from 'react-aria-components';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
-import { fileItemClassName, KIND_LABEL } from './ChangesTab';
+import { ArrowLeftIcon } from '../icons/Icons';
+import { fileItemClassName, KIND_LABEL, useSelectedFileInView } from './ChangesTab';
 import { formatCommitDate } from './commit-format';
 import { useCommitFiles, type CommitFile } from './commit-files-store';
 import { DiffView } from './DiffView';
@@ -41,19 +42,25 @@ function FileList({ files, selected, onSelect }: { files: CommitFile[]; selected
 export function CommitDetail({ root, commit, onBack }: { root: string; commit: Commit; onBack: () => void }) {
   const files = useCommitFiles(root, commit.hash);
   const [selected, setSelected] = useState<CommitFile>();
+  const backRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const diff = useCommitFileDiff(root, commit.hash, selected);
+  useSelectedFileInView(listRef, diff.status === 'idle' ? undefined : selected);
+
+  useEffect(() => backRef.current?.focus(), []);
 
   return (
     <div className="changes-tab commit-detail">
-      <div className="changes-list commit-summary">
-        <div className="commit-detail-bar">
-          <button type="button" className="button-neutral" onClick={onBack}>
-            Back
-          </button>
-          <span className="mono-chip vx-surface-2" title={commit.hash}>
-            {commit.shortHash}
-          </span>
-        </div>
+      <div className="commit-detail-bar">
+        <button ref={backRef} type="button" className="button-neutral" onClick={onBack}>
+          <ArrowLeftIcon />
+          Back
+        </button>
+        <span className="mono-chip" title={commit.hash}>
+          {commit.shortHash}
+        </span>
+      </div>
+      <div className="changes-list commit-summary" ref={listRef}>
         <p className="commit-message">{commit.message}</p>
         <p className="commit-meta">
           {commit.author} · {formatCommitDate(commit.date)}

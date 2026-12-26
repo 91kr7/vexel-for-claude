@@ -78,14 +78,6 @@ async function focusedShowsRing(page: Page): Promise<boolean> {
   }, ring);
 }
 
-/** Opacity the user sees: the product of the opacities of the element and its ancestors. */
-const seenOpacity = (page: Page, folder: string) =>
-  row(page, folder).evaluate((el) => {
-    let value = 1;
-    for (let node: Element | null = el; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity);
-    return value;
-  });
-
 // plan-recent_projects/REQ-1, REQ-2, REQ-3, REQ-4, REQ-6, REQ-7, REQ-11, REQ-13 — scenario "the user sees the past projects in the side column"
 test('"Projects" shows every project folder, the most recent first, with path and last activity, as the "Recent" list of the new-session dialog', async ({ page }) => {
   const newest = await project('newest-app', hoursAgo(1));
@@ -125,31 +117,6 @@ test('"Projects" shows every project folder, the most recent first, with path an
   for (const folder of [newest, middle, terminalOnly]) await expect(recent.getByText(folder, { exact: true })).toHaveCount(1);
 });
 
-// plan-recent_projects/REQ-1: same tooltip behaviour as the other rail buttons
-test('"Projects" sits between "Sessions" and "Resume" and shows its name in a tooltip on hover', async ({ page }) => {
-  await page.goto('/');
-  const names = await rail(page).getByRole('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim()));
-  // plan-settings_dialog/REQ-1: "Settings" closes the rail, at its bottom.
-  expect(names).toEqual(['New Claude Code Session', 'Sessions', 'Projects', 'Resume', 'Settings']);
-  const projects = railButton(page, 'Projects');
-  const tooltip = projects.getByText('Projects', { exact: true });
-  await projects.hover();
-  await expect.poll(async () => Number(await tooltip.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
-
-  // The active style moves to "Projects" and is the one "Sessions" had.
-  const look = (name: string) =>
-    railButton(page, name).evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { size: [el.getBoundingClientRect().width, el.getBoundingClientRect().height], background: s.backgroundColor, border: s.borderTopColor, color: s.color, shadow: s.boxShadow };
-    });
-  await page.mouse.move(600, 600);
-  const sessionsActive = await look('Sessions');
-  await openProjects(page);
-  await page.mouse.move(600, 600);
-  await expect.poll(() => look('Projects')).toEqual(sessionsActive);
-  await expect.poll(async () => look('Sessions')).toEqual(await look('Resume'));
-});
-
 // plan-recent_projects/REQ-5, REQ-8 — scenario "the list is still there after a restart and shows new projects"
 test('after a reload the list shows its folders again, and a new folder appears at the next opening', async ({ page }) => {
   const first = await project('first', hoursAgo(5));
@@ -173,7 +140,7 @@ test('after a reload the list shows its folders again, and a new folder appears 
 });
 
 // plan-recent_projects/REQ-10 — scenario "a deleted folder stays in the list, marked"
-test('a deleted folder stays in the list, dimmed, with "Folder not found" and aria-disabled', async ({ page }) => {
+test('a deleted folder stays in the list, with "Folder not found" and aria-disabled', async ({ page }) => {
   const kept = await project('kept', hoursAgo(1));
   const deleted = await project('deleted', hoursAgo(2));
   await rm(deleted, { recursive: true });
@@ -183,11 +150,7 @@ test('a deleted folder stays in the list, dimmed, with "Folder not found" and ar
   await expect(rows(page)).toHaveCount(2);
   await expect(row(page, deleted)).toHaveAttribute('aria-disabled', 'true');
   await expect(row(page, deleted)).toContainText('Folder not found');
-  // The rows enter in cascade (plan-ui_transitions/REQ-17): the dimming is read once it ends.
-  await expect(panel(page).locator('.cascade-item')).toHaveCount(0);
-  expect(await seenOpacity(page, deleted)).toBeCloseTo(0.55, 2);
   await expect(row(page, kept)).not.toContainText('Folder not found');
-  expect(await seenOpacity(page, kept)).toBe(1);
   // A click on the unavailable row does nothing (plan-recent_projects/REQ-15).
   await row(page, deleted).click({ force: true });
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -243,11 +206,11 @@ test('with hundreds of folders, a second opening from the keyboard shows the lis
   expect(await focusedShowsRing(page)).toBe(true);
   release();
 
-  // Tab reaches the next rows, unavailable ones included; after each row button come its favorite button, then its remove button.
+  // Tab reaches the next rows, unavailable ones included; after each row button come its favorite button, then its menu button.
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAccessibleName(/Favorite$/);
   await page.keyboard.press('Tab');
-  await expect(page.locator(':focus')).toHaveAccessibleName('Remove from Projects');
+  await expect(page.locator(':focus')).toHaveAccessibleName('Actions for many-000');
   await page.keyboard.press('Tab');
   await expect(rows(page).nth(1)).toBeFocused();
   await rows(page).nth(49).focus();

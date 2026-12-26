@@ -197,7 +197,7 @@ async function turnRemoteOn(page: Page, topicUrl: string, token: string): Promis
   const remoteSwitch = panel(page).getByRole('switch', { name: REMOTE, exact: true });
   await remoteSwitch.click();
   await expect(remoteSwitch).toHaveAttribute('aria-checked', 'true');
-  await settingsPopup(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await settingsPopup(page).getByRole('button', { name: 'Close (Esc)', exact: true }).click();
   await expect(page.locator('.modal-backdrop')).toHaveCount(0);
 }
 

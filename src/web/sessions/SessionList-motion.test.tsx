@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { type Root, createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LoadStatus, SessionState, SessionSummary } from './live-session-store';
+import type { SessionFilter } from './session-filter';
 import type { SessionOrder } from './session-order';
 import { SessionList } from './SessionList';
 
@@ -24,6 +25,7 @@ const session = (id: string, state: SessionState = 'idle', extra: Partial<Sessio
 interface ListProps {
   sessions: SessionSummary[];
   status?: LoadStatus;
+  filter?: SessionFilter;
   order?: SessionOrder;
   onOpen?: (id: string) => void;
   onReorder?: (id: string, group: string, index: number) => void;
@@ -32,8 +34,8 @@ interface ListProps {
 let root: Root | undefined;
 let host: HTMLElement;
 
-const render = ({ sessions, status = 'ready', order, onOpen = () => {}, onReorder }: ListProps) =>
-  flushSync(() => root?.render(<SessionList sessions={sessions} openSessionId={null} onOpen={onOpen} status={status} order={order} onReorder={onReorder} />));
+const render = ({ onOpen = () => {}, ...props }: ListProps) =>
+  flushSync(() => root?.render(<SessionList openSessionId={null} onOpen={onOpen} {...props} />));
 
 const itemOf = (id: string) =>
   [...host.querySelectorAll<HTMLLIElement>('li')].find((li) => li.querySelector(`[title="/home/dev/${id}"]`) !== null) ?? null;
@@ -104,6 +106,18 @@ describe('SessionList cascade', () => {
     expect(document.activeElement).toBe(entryOf('c'));
     flushSync(() => entryOf('c')?.click());
     expect(onOpen).toHaveBeenCalledWith('c');
+  });
+
+  // plan-unified_ui/REQ-24, REQ-93: the cards that a filter hides and brings back come with no effect
+  it('plays nothing when the filter changes', async () => {
+    render({ sessions: THREE, order: ORDER });
+    await waitCascadeEnd();
+    render({ sessions: THREE, order: ORDER, filter: 'favorites' });
+    expect(shownIds()).toEqual([]);
+    render({ sessions: THREE, order: ORDER, filter: 'all' });
+    expect(shownIds()).toEqual(['a', 'b', 'c']);
+    expect(anyCascade()).toBe(false);
+    expect(['a', 'b', 'c'].some((id) => has(id, 'is-entering'))).toBe(false);
   });
 
   // plan-ui_transitions/REQ-20: a refresh with the same sessions plays nothing

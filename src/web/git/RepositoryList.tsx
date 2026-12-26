@@ -1,4 +1,3 @@
-import { GitBranchIcon } from '../icons/Icons';
 import { repositoryColor } from './repository-colors';
 import type { BranchInfo, CoveredRepository } from './repository-lookup-store';
 
@@ -6,8 +5,7 @@ const branchText = (branch: BranchInfo) => (branch.kind === 'branch' ? branch.na
 
 export function BranchChip({ branch, className }: { branch: BranchInfo; className: string }) {
   return (
-    <span className={`mono-chip vx-surface-2 ${className}`}>
-      <GitBranchIcon />
+    <span className={`mono-chip branch-chip ${className}`} title={branchText(branch)}>
       {branchText(branch)}
     </span>
   );

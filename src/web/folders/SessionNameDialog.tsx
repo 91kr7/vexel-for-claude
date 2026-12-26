@@ -57,11 +57,11 @@ export function SessionNameDialog({ project, onStarted, onCancel }: SessionNameD
       primaryBusy={busy}
       onCancel={onCancel}
     >
-      <div className="session-name-project">
+      <div className="dialog-row session-name-project">
         <Avatar folder={project.folder} />
-        <span className="project-row-text">
-          <span className="project-row-name">{folderNameOf(project.folder)}</span>
-          <span className="project-row-path" title={project.folder}>
+        <span className="dialog-row-text">
+          <span className="dialog-row-title dialog-row-name">{folderNameOf(project.folder)}</span>
+          <span className="dialog-row-detail">
             {project.folder}
           </span>
         </span>

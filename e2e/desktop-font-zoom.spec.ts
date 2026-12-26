@@ -110,12 +110,12 @@ test.describe('Desktop font zoom', () => {
     await entry.click();
     await expect(terminal(page)).toContainText('READY');
     await page.locator('.xterm-screen').click();
-    await expect.poll(() => terminalTextSize(page)).toBe(12);
+    await expect.poll(() => terminalTextSize(page)).toBe(13);
     const zoomBefore = await pageZoom(app);
     const pixelRatio = await page.evaluate(() => window.devicePixelRatio);
 
     await page.keyboard.press(clientKey('Control+Equal'));
-    await expect.poll(() => terminalTextSize(page)).toBe(13);
+    await expect.poll(() => terminalTextSize(page)).toBe(14);
     await page.waitForTimeout(500);
     expect(await pageZoom(app)).toEqual(zoomBefore);
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(pixelRatio);
@@ -128,6 +128,6 @@ test.describe('Desktop font zoom', () => {
     await page.waitForTimeout(500);
     expect(await pageZoom(app)).toEqual(zoomBefore);
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(pixelRatio);
-    expect(await terminalTextSize(page)).toBe(13);
+    expect(await terminalTextSize(page)).toBe(14);
   });
 });

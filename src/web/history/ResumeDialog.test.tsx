@@ -4,7 +4,7 @@ import { AreaState } from '../feedback/AreaState';
 import { ResumeDialog } from './ResumeDialog';
 
 const buttons = (html: string) =>
-  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({ attrs: m[1] ?? '', label: m[2]?.replace(/<[^>]*>/g, '').trim() }));
+  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({ attrs: m[1] ?? '', label: m[1]?.match(/\saria-label="([^"]*)"/)?.[1] ?? m[2]?.replace(/<[^>]*>/g, '').trim() }));
 
 describe('ResumeDialog', () => {
   // plan-claude_sessions_client/REQ-25: before the past sessions arrive
@@ -22,17 +22,9 @@ describe('ResumeDialog', () => {
     const html = renderToStaticMarkup(<ResumeDialog onResumed={() => {}} onCancel={() => {}} />);
     // The toggle "Only Favorites" (plan-resume_favorites/REQ-10) is the only other button: an icon with no text.
     const actions = buttons(html).filter((b) => !b.attrs.includes('aria-label="Only Favorites"'));
-    expect(actions.map((b) => b.label)).toEqual(['[Esc]', 'Cancel', 'Resume']);
+    expect(actions.map((b) => b.label)).toEqual(['Close (Esc)', 'Cancel', 'Resume']);
     const primary = actions[2]?.attrs ?? '';
-    expect(primary).toMatch(/\sclass="(?:[^"]*\s)?button-primary(?:\s[^"]*)?"/);
     expect(primary).toMatch(/\sdisabled(?:=""|\s|$)/);
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-44, ResumeDialog: no icon before the title and no description
-  it('shows no icon before the title and has no accessible description', () => {
-    const html = renderToStaticMarkup(<ResumeDialog onResumed={() => {}} onCancel={() => {}} />);
-    expect(html.slice(0, html.indexOf('Resume Session'))).not.toContain('<svg');
-    expect(html.match(/<[a-z]+\b[^>]*\srole="dialog"[^>]*>/)?.[0]).not.toContain('aria-describedby');
   });
 
   // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, ResumeDialog: the list loads behind a compact AreaState

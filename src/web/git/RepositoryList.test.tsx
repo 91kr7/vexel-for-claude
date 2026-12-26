@@ -62,7 +62,6 @@ describe('RepositoryList', () => {
     expect(hasPart(app!, 'app')).toBe(true);
     expect(hasPart(app!, 'web/app')).toBe(true);
     expect(hasPart(app!, 'detached a1b2c3d')).toBe(true);
-    expect(api!.querySelector('svg'), 'the git-branch icon of the chip').not.toBeNull();
   });
 
   // plan-multi_repo_workspace/REQ-7: colour by position in the list
@@ -88,7 +87,6 @@ describe('RepositoryList', () => {
     const container = renderList(repositories);
     const broken = entries(container)[3]!;
     expect(hasPart(broken, 'fatal: not a git repository')).toBe(true);
-    expect(broken.querySelector('svg'), 'no branch chip').toBeNull();
     expect(entries(container)).toHaveLength(4);
     expect(hasPart(entries(container)[0]!, 'main')).toBe(true);
   });
@@ -147,10 +145,9 @@ describe('BranchChip', () => {
   it.each<[string, BranchInfo, string]>([
     ['a branch', { kind: 'branch', name: 'main' }, 'main'],
     ['a detached HEAD', { kind: 'detached', hash: 'a1b2c3d' }, 'detached a1b2c3d'],
-  ])('shows the icon and the text of %s', (_name, branch, text) => {
+  ])('shows the text of %s, with the full text as tooltip', (_name, branch, text) => {
     const container = render(<BranchChip branch={branch} className="probe" />);
     expect(container.textContent).toBe(text);
-    expect(container.querySelector('svg')).not.toBeNull();
-    expect(container.querySelector('.probe')).not.toBeNull();
+    expect(container.querySelector(`[title="${text}"]`)).not.toBeNull();
   });
 });

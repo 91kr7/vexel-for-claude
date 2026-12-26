@@ -6,7 +6,7 @@ type: UI component
 
 # StateBadge
 
-**Purpose** → the state of one session as a coloured dot, a mono name or the tinted pill of `#subbar-status-badge` in `.sdd/mockups/studio-dark/mock.html`. Colours as `statusMeta()` of the mock.
+**Purpose** → the state of one session as a coloured dot, a pill with the name alone or a pill with a dot (`.dot` and `.pill` of `.sdd/mockups/unified_ui/mock.html`).
 
 ## Contract
 
@@ -17,18 +17,16 @@ Props:
 | `state` | Name | Colour | Dot pulses |
 |---------|------|--------|-----------|
 | `working` | "Running" | emerald | yes |
-| `needs_input` | "Needs Input" | amber | yes |
+| `needs_input` | "Needs Input" | amber | no |
 | `idle` | "Idle" | zinc | no |
 | `ended` | "Ended" | zinc | no |
 
-"Colour" is the 400 tone for the dot and the text, the 500 tone at 15 % for a fill and at 30 % for a border.
+"Colour" is the 400 tone for the dot and the text, the `-15` tint of ThemeTokens for a fill.
 
 Shows:
-- `dot` → a decorative round 8 px dot (`aria-hidden`) in the colour. When the table says so it pulses:
-  - `working` → the soft glow of the mock: in 2.2 s the opacity goes to 0.8 and back, while a ring of the colour at 55 % grows to 4 px and fades out.
-  - `needs_input` → as Tailwind `animate-pulse`: opacity to 0.5 and back in 2 s.
-- `inline` → the name alone, mono 10/15 px, in the colour. No dot: the caller shows the dot apart.
-- `chip` → an inline pill: padding 2 × 8 px, 4 px radius, mono 11 px, 6 px gap, 15 % fill, 30 % border, the name in the colour, after a 6 px dot.
+- `dot` → a decorative round 7 px dot (`aria-hidden`) in the colour. When the table says so it pulses: a ring of the colour grows around it and fades out, again and again.
+- `inline` → the `.status-pill` with the name in the colour. No dot: the caller shows the dot apart.
+- `chip` → an inline pill: the `.status-pill` of WebEntry (module app), no border, the name in the colour, after a 6 px dot.
 - `StateDot({ state })` → the dot alone, exported.
 
 ## Rules and invariants

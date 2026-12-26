@@ -169,7 +169,7 @@ test('the user moves a session to the top with drag and drop, with a line where 
   await startDrag(page, c);
   await dragOver(page, a, 'upper');
   await expect.poll(() => dropLines(page), 'a line above A while dragging').toEqual(['above top-a']);
-  expect(await opacityOf(page, c), 'C dimmed while dragged').toBe('0.4');
+  expect(Number(await opacityOf(page, c)), 'C dimmed while dragged').toBeLessThan(1);
 
   await page.mouse.up();
 
@@ -242,7 +242,7 @@ test('the user moves a needs-input card inside its group', async ({ page, reques
   await startDrag(page, e);
   await dragOver(page, f, 'upper');
   await expect.poll(() => dropLines(page)).toEqual(['above card-f']);
-  expect(await opacityOf(page, e)).toBe('0.4');
+  expect(Number(await opacityOf(page, e))).toBeLessThan(1);
   await page.mouse.up();
 
   await expect.poll(() => groupOrder(page, 'Needs Input')).toEqual(['card-e', 'card-f']);

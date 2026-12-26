@@ -6,100 +6,81 @@ import { RunningElsewhereWarning } from '../history/RunningElsewhereWarning';
 import { HistoryIcon, XIcon } from '../icons/Icons';
 import { useSessionCommand } from '../shortcut-channel';
 import { ExitPresence } from '../motion/ExitPresence';
+import { requestResume } from './resume-ended-request';
 
 interface EndedEntryActionsProps {
   sessionId: string;
   resumable: boolean;
   open?: boolean;
+  /** `false` when no card shows the session: only the shortcuts, the error and the warning are left. */
+  buttons?: boolean;
   onResumed?: (sessionId: string) => void;
 }
 
 type Action = 'dismiss' | 'resume';
 
-const RESUME_ERRORS: Record<string, string> = {
-  session_not_found: 'The session no longer exists.',
-  folder_not_found: 'The project folder does not exist.',
-};
-const RESUME_FAILED = 'Could not resume the session.';
 const DISMISS_FAILED = 'Could not dismiss the session.';
 
-export function EndedEntryActions({ sessionId, resumable, open = false, onResumed }: EndedEntryActionsProps) {
+export function EndedEntryActions({ sessionId, resumable, open = false, buttons = true, onResumed }: EndedEntryActionsProps) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const url = `/api/sessions/${encodeURIComponent(sessionId)}`;
 
-  const run = async (action: Action, request: () => Promise<void>, failure: string) => {
+  const run = async (action: Action, request: () => Promise<void>) => {
     if (busy) return;
     setError(null);
     setBusy(action);
-    try {
-      await request();
-    } catch {
-      setError(failure);
-    } finally {
-      setBusy(null);
-    }
+    await request();
+    setBusy(null);
   };
 
   const dismiss = () =>
-    run(
-      'dismiss',
-      async () => {
-        const response = await fetch(`${url}/dismiss`, { method: 'POST' });
-        if (!response.ok) setError(DISMISS_FAILED);
-      },
-      DISMISS_FAILED,
-    );
+    run('dismiss', async () => {
+      const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/dismiss`, { method: 'POST' }).catch(() => null);
+      if (!response?.ok) setError(DISMISS_FAILED);
+    });
 
   const resume = (force: boolean) =>
-    run(
-      'resume',
-      async () => {
-        const response = await fetch(`${url}/resume`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(force ? { force: true } : {}),
-        });
-        const body = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
-        if (response.ok && typeof body?.id === 'string') onResumed?.(body.id);
-        else if (response.status === 409 && body?.error === 'running_elsewhere' && !force) setWarning(true);
-        else setError(RESUME_ERRORS[body?.error ?? ''] ?? RESUME_FAILED);
-      },
-      RESUME_FAILED,
-    );
+    run('resume', async () => {
+      const outcome = await requestResume(sessionId, force);
+      if (outcome.kind === 'resumed') onResumed?.(outcome.sessionId);
+      else if (outcome.kind === 'running-elsewhere') setWarning(true);
+      else setError(outcome.message);
+    });
 
   useSessionCommand('dismiss', () => void dismiss(), open);
   useSessionCommand('resume', () => void resume(false), open && resumable);
 
   return (
     <>
-      <div className={busy || warning ? 'ended-entry-actions shown' : 'ended-entry-actions'}>
-        {resumable && (
+      {buttons && (
+        <div className={busy || warning ? 'ended-entry-actions shown' : 'ended-entry-actions'}>
+          {resumable && (
+            <button
+              type="button"
+              className="ended-entry-action"
+              aria-label="Resume"
+              title="Resume"
+              aria-disabled={busy !== null || undefined}
+              aria-busy={busy === 'resume' || undefined}
+              onClick={() => void resume(false)}
+            >
+              {busy === 'resume' ? <Spinner /> : <HistoryIcon />}
+            </button>
+          )}
           <button
             type="button"
             className="ended-entry-action"
-            aria-label="Resume"
-            title="Resume"
+            aria-label="Dismiss"
+            title="Dismiss"
             aria-disabled={busy !== null || undefined}
-            aria-busy={busy === 'resume' || undefined}
-            onClick={() => void resume(false)}
+            aria-busy={busy === 'dismiss' || undefined}
+            onClick={() => void dismiss()}
           >
-            {busy === 'resume' ? <Spinner /> : <HistoryIcon />}
+            {busy === 'dismiss' ? <Spinner /> : <XIcon />}
           </button>
-        )}
-        <button
-          type="button"
-          className="ended-entry-action"
-          aria-label="Dismiss"
-          title="Dismiss"
-          aria-disabled={busy !== null || undefined}
-          aria-busy={busy === 'dismiss' || undefined}
-          onClick={() => void dismiss()}
-        >
-          {busy === 'dismiss' ? <Spinner /> : <XIcon />}
-        </button>
-      </div>
+        </div>
+      )}
       {error && <ErrorMessage className="ended-entry-error">{error}</ErrorMessage>}
       <ExitPresence>
         {warning &&

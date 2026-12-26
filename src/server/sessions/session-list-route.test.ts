@@ -74,8 +74,8 @@ describe('GET /api/sessions, needs input', () => {
     await needsApp.close();
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22: a hosted session waiting for a permission carries its tool, the others carry none
-  it('gives the waiting tool of a hosted session in needs input, and no waiting tool to the others', async () => {
+  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-unified_ui/REQ-67: a hosted session waiting for a permission carries its tool and its open request, the others carry none
+  it('gives the waiting tool and the open request of a hosted session in needs input, and none to the others', async () => {
     needsTracker.track({ id: 'asks', cwd: '/projects/web-dashboard', onExit: () => {} });
     needsTracker.applyHookEvent('asks', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
     needsTracker.track({ id: 'works', cwd: '/projects/billing-api', onExit: () => {} });
@@ -91,9 +91,11 @@ describe('GET /api/sessions, needs input', () => {
       state: 'needs_input',
       lastActivity: now.toISOString(),
       waitingTool: 'Bash',
+      openRequest: { kind: 'permission', list: expect.any(Number) as number, options: [] },
     });
     expect(byId.get('works')).toMatchObject({ state: 'working' });
     expect(byId.get('works')).not.toHaveProperty('waitingTool');
+    expect(byId.get('works')).not.toHaveProperty('openRequest');
   });
 
   // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-17, REQ-25: an external session that waits for the user is in needs input

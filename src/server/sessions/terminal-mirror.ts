@@ -26,10 +26,24 @@ export class TerminalMirror {
     this.#terminal.resize(cols, rows);
   }
 
+  /** Parsing is asynchronous: an empty write resolves once all earlier data is parsed. */
+  parsed(): Promise<void> {
+    return new Promise((resolve) => this.#terminal.write('', resolve));
+  }
+
   snapshot(): Promise<string> {
-    // Parsing is asynchronous: an empty write resolves once all earlier data is parsed.
+    // Serialized inside the callback: after an `await`, xterm has already parsed the data written after this call too.
     return new Promise((resolve) => {
       this.#terminal.write('', () => resolve(this.#serializer.serialize()));
     });
+  }
+
+  screen(): string[] {
+    const { active } = this.#terminal.buffer;
+    return Array.from({ length: this.#terminal.rows }, (_, row) => active.getLine(active.baseY + row)?.translateToString(true) ?? '');
+  }
+
+  get bracketedPaste(): boolean {
+    return this.#terminal.modes.bracketedPasteMode;
   }
 }

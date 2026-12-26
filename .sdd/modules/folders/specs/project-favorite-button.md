@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- a bare star: a 20 px button with no background and no border, star icon 13 px. ProjectList places it right after the folder name of the row. An error shows under the row.
+- a bare star: a button 20 px wide and 16 px high, with no background and no border, star icon 15 px. It stays above the middle of the row, so a click there chooses the project. In the phone layout: 44 px square, before the menu button. ProjectList places it right after the folder name of the row. An error shows under the row.
 - its look comes from the shared star classes (`star-button`, with `marked` and `pop`), that the session star reuses. The row that holds it carries `star-host`.
 
 Props:
@@ -33,6 +33,7 @@ Actions:
   - `204` → nothing more: the change reaches the row through ProjectMarkLiveStore.
   - any other answer, or a network error → the error above.
 - Enter or Space on the focused button presses it.
+- `toggle()` on its ref (ProjectFavoriteHandle) → the same as a press. The menu of the project uses it.
 
 ## Rules and invariants
 
@@ -49,3 +50,4 @@ Actions:
 
 - `plan-project_list_actions/REQ-23`, `plan-project_list_actions/REQ-31`, `plan-project_list_actions/REQ-32`
 - `plan-ui_restyle/REQ-14`, `plan-ui_restyle/REQ-15`, `plan-ui_restyle/REQ-16`, `plan-ui_restyle/REQ-17`, `plan-ui_restyle/REQ-18`, `plan-ui_restyle/REQ-24`, `plan-ui_restyle/REQ-25`, `plan-ui_restyle/REQ-26`, `plan-ui_restyle/REQ-27`, `plan-ui_restyle/REQ-28`
+- `plan-unified_ui/REQ-39`, `plan-unified_ui/REQ-40`, `plan-unified_ui/REQ-89`

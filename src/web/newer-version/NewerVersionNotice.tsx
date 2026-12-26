@@ -38,7 +38,7 @@ export function NewerVersionNotice({ version, onClose }: NewerVersionNoticeProps
           View Release
         </a>
       </div>
-      <button type="button" className="update-notice-close" aria-label="Close Update Notice" onClick={leaving ? undefined : onClose}>
+      <button type="button" className="icon-button update-notice-close" aria-label="Close Update Notice" onClick={leaving ? undefined : onClose}>
         <XIcon />
       </button>
     </section>

@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { settled } from './motion';
+import { chooseInSessionMenu } from './session-menu';
 import { chooseInSettings } from './settings';
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -49,6 +51,7 @@ const place = (page: Page, folder: string) => footer(page).getByTitle(folder, { 
 const contextChip = (page: Page) => footer(page).locator('.session-figure-context');
 const tokensChip = (page: Page) => footer(page).locator('.session-figure-tokens');
 const costChip = (page: Page) => footer(page).locator('.session-figure-cost');
+const labelChip = (page: Page) => header(page).locator('.session-header-label');
 const zoomControls = (page: Page) => footer(page).getByRole('group', { name: 'Terminal text size' });
 const tooltip = (page: Page) => page.getByRole('tooltip');
 /** The label of the session in `folder`, as the session list gives it. */
@@ -66,17 +69,6 @@ async function box(locator: Locator): Promise<Box> {
   expect(b, 'element is rendered').not.toBeNull();
   return b!;
 }
-
-/** The computed colour of a theme variable, e.g. `--rose-400`. */
-const colourOf = (page: Page, variable: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, variable);
 
 /** Resizes the window until the main area is `width` px wide. */
 async function mainAreaWidth(page: Page, width: number): Promise<void> {
@@ -162,10 +154,9 @@ async function runInTerminal(sessionId: string, folder: string): Promise<void> {
   await writeFile(file, JSON.stringify({ pid, sessionId, cwd: folder, kind: 'interactive', status: 'busy', updatedAt: Date.now() }));
 }
 
-/** The header keeps one 44 px row (plan-dark_blue_theme/REQ-25): every item inside it, side by side, with no overlap. */
+/** The header keeps one row: every item inside it, side by side, with no overlap. */
 async function expectOneRow(page: Page, items: Locator[]): Promise<void> {
   const head = await box(header(page));
-  near(head.height, 44, 'header height');
   const boxes = (await Promise.all(items.map((item) => box(item)))).sort((a, b) => a.x - b.x);
   for (const [n, item] of boxes.entries()) {
     expect(item.y, `item ${n} below the header top`).toBeGreaterThanOrEqual(head.y - TOLERANCE);
@@ -189,25 +180,26 @@ test.describe('Header and footer of an open session', () => {
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
     await page.mouse.move(0, 0);
 
-    // The header: folder name, label, state, "Subagents", "Search", "Interrupt" and "Terminate", and nothing else.
+    // plan-unified_ui/REQ-45: name, state, label, "Subagents", "Search", "Interrupt" and "More actions", and nothing else.
     const name = path.basename(folder);
     await expect(header(page).getByRole('heading', { level: 2 })).toHaveText(name);
-    await expect(header(page)).toHaveText(new RegExp(`^\\s*${name}\\s*Idle\\s*${label}\\s*■?\\s*Interrupt\\s*■?\\s*Terminate\\s*$`));
-    await expect(header(page).getByRole('button')).toHaveText(['', '', /Interrupt/, /Terminate/]);
-    await expect(header(page).getByRole('button').nth(0)).toHaveAccessibleName('Subagents');
-    await expect(header(page).getByRole('button').nth(1)).toHaveAccessibleName('Search');
+    await expect(header(page)).toHaveText(new RegExp(`^\\s*${name}\\s*Idle\\s*${label}\\s*Interrupt\\s*$`));
+    for (const [n, button] of ['Subagents', 'Search', 'Interrupt', 'More actions'].entries()) {
+      await expect(header(page).getByRole('button').nth(n)).toHaveAccessibleName(button);
+    }
+    await expect(header(page).getByRole('button')).toHaveCount(4);
     await expectOneRow(page, [
       header(page).getByRole('heading', { level: 2 }),
-      header(page).locator('.mono-chip').filter({ hasText: label }),
+      labelChip(page).filter({ hasText: label }),
       header(page).getByText('Idle', { exact: true }),
       ...(await header(page).getByRole('button').all()),
     ]);
 
-    // The footer: path, context, total tokens, cost, then the text size controls at the right end; no key hint.
+    // plan-unified_ui/REQ-53: path, context, total tokens, cost, then the text size controls.
     const foot = await box(footer(page));
-    near(foot.height, 32, 'footer height');
     await expect(place(page, folder)).toHaveText(folder);
-    await expect(contextChip(page)).toHaveText(/^\s*Context\s*45\.2k \/ 200k · 23%\s*$/);
+    await expect(contextChip(page)).toHaveText(/^\s*Context\s*23% of 200k\s*$/);
+    await expect(contextChip(page)).toHaveAttribute('title', 'Context: 45.2k / 200k');
     await expect(tokensChip(page)).toHaveText(/^\s*47\.2k tokens/);
     await expect(costChip(page)).toHaveText(/^\s*<?\$\d+\.\d\d\s*$/);
     await expect(costChip(page).getByTitle(COST_TOOLTIP, { exact: true })).toBeVisible();
@@ -218,15 +210,10 @@ test.describe('Header and footer of an open session', () => {
       const next = boxes[n + 1];
       if (next) expect(item.x + item.width, `footer item ${n} before the next one`).toBeLessThanOrEqual(next.x + TOLERANCE);
     }
-    const zoom = boxes[4]!;
-    // SessionFooter "Shows" (plan-dark_blue_theme): 14 px side padding.
-    near(zoom.x + zoom.width, foot.x + foot.width - 14, 'text size controls at the right end');
-    await expect(footer(page).locator('kbd')).toHaveCount(0);
-    await expect(mainArea(page)).not.toContainText('back to the list');
   });
 
-  // plan-session_list_width/REQ-23, REQ-24 — scenario "The user sees the token parts and the context warning in the footer"
-  test('the token parts show on keyboard focus and on hover, and 92% of context shows in the error colour', async ({ page, request }) => {
+  // plan-session_list_width/REQ-23 — scenario "The user sees the token parts and the context warning in the footer"
+  test('the token parts show on keyboard focus and on hover', async ({ page, request }) => {
     const folder = await newFolder('full-context');
     await hosted(request, folder, 'Explain the code', [response({ input: 4_000, output: 2_000, cacheWrite: 30_000, cacheRead: 150_000 })]);
     await page.goto('/');
@@ -242,11 +229,10 @@ test.describe('Header and footer of an open session', () => {
     await expect(tooltip(page)).toBeVisible();
     await expect(tooltip(page)).toHaveText(/^\s*Input\s*4k\s*Output\s*2k\s*Cache write\s*30k\s*Cache read\s*150k\s*$/);
     await expect(tokensChip(page)).toHaveAttribute('aria-describedby', (await tooltip(page).getAttribute('id'))!);
-    near((await box(footer(page))).height, 32, 'footer height with the tooltip open');
     const chip = await box(tokensChip(page));
     const tip = await box(tooltip(page));
-    expect(tip.y + tip.height, 'the tooltip sits above the chip').toBeLessThanOrEqual(chip.y + TOLERANCE);
-    near(tip.x + tip.width, chip.x + chip.width, 'tooltip aligned to the right edge of the chip');
+    expect(tip.y + tip.height, 'the tooltip does not cover the figure').toBeLessThanOrEqual(chip.y + TOLERANCE);
+    await expect(tooltip(page)).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Tab');
     await expect(tooltip(page)).toBeHidden();
 
@@ -254,11 +240,6 @@ test.describe('Header and footer of an open session', () => {
     await expect(tooltip(page)).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(tooltip(page)).toBeHidden();
-
-    const rose = await colourOf(page, '--rose-400');
-    const value = contextChip(page).getByText(/92%/);
-    await expect(value).toHaveText('184k / 200k · 92%');
-    await expect(value).toHaveCSS('color', rose);
   });
 
   // plan-session_list_width/REQ-16, REQ-19, REQ-20, REQ-21 — scenario "The user opens an external session"
@@ -278,10 +259,9 @@ test.describe('Header and footer of an open session', () => {
     await expect(header(page)).not.toContainText('Open in Another Terminal');
 
     await expect(place(page, folder)).toHaveText(`Open in Another Terminal · ${folder}`);
-    await expect(contextChip(page)).toHaveText(/^\s*Context\s*45\.2k \/ 200k · 23%\s*$/);
+    await expect(contextChip(page)).toHaveText(/^\s*Context\s*23% of 200k\s*$/);
     await expect(tokensChip(page)).toHaveText(/^\s*47\.2k tokens/);
     await expect(costChip(page)).toHaveText(/^\s*<?\$\d+\.\d\d\s*$/);
-    near((await box(footer(page))).height, 32, 'footer height');
     await expect(zoomControls(page)).toHaveCount(0);
   });
 
@@ -298,7 +278,7 @@ test.describe('Header and footer of an open session', () => {
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
     await page.mouse.move(0, 0);
 
-    const line = header(page).locator('.mono-chip').filter({ hasText: label.slice(0, 30) });
+    const line = labelChip(page).filter({ hasText: label.slice(0, 30) });
     await expect(line).toHaveCount(1);
     expect(await isCutWithEllipsis(line), 'the label ends with "…"').toBe(true);
     await expectOneRow(page, [
@@ -315,7 +295,6 @@ test.describe('Header and footer of an open session', () => {
     await expect(tooltip(page)).toBeVisible();
     await expect(tooltip(page)).toHaveText(label);
     await expect(line).toHaveAttribute('aria-describedby', (await tooltip(page).getAttribute('id'))!);
-    near((await box(header(page))).height, 44, 'header height with the tooltip open');
     await page.mouse.move(0, 0);
     await expect(tooltip(page)).toBeHidden();
 
@@ -330,7 +309,6 @@ test.describe('Header and footer of an open session', () => {
     // The path in the footer: cut with "…", the full path as tooltip, the figures whole.
     await expect(place(page, folder)).toHaveText(folder);
     expect(await isCutWithEllipsis(place(page, folder)), 'the path ends with "…"').toBe(true);
-    near((await box(footer(page))).height, 32, 'footer height');
     for (const figure of [contextChip(page), tokensChip(page), costChip(page), zoomControls(page)]) {
       await expect(figure).toBeInViewport({ ratio: 1 });
       expect(await figure.evaluate((el) => el.scrollWidth <= el.clientWidth), 'figure not cut').toBe(true);
@@ -352,22 +330,22 @@ test.describe('Header and footer of an open session', () => {
   });
 
   // plan-session_list_width/REQ-27 — scenario "An ended session keeps its last figures"
-  test('a session terminated from the header keeps its figures in the footer', async ({ page, request }) => {
+  test('a terminated session keeps its figures in the footer', async ({ page, request }) => {
     const folder = await newFolder('ended');
     await hosted(request, folder, 'Explain the code', [response(SOME_RESPONSES)], { working: true });
     await page.goto('/');
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
-    await expect(contextChip(page)).toHaveText(/45\.2k \/ 200k · 23%/);
+    await expect(contextChip(page)).toHaveText(/23% of 200k/);
     await expect(tokensChip(page)).toHaveText(/^\s*47\.2k tokens/);
     const cost = (await costChip(page).innerText()).trim();
     expect(cost).toMatch(/^<?\$\d+\.\d\d$/);
 
-    await header(page).getByRole('button', { name: 'Terminate' }).click();
+    await chooseInSessionMenu(page, 'Terminate session');
     const confirmation = page.getByRole('alertdialog', { name: 'Terminate the Session?' });
     await confirmation.getByRole('button', { name: 'Terminate' }).click();
     await expect(header(page).getByText('Ended', { exact: true })).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1_500);
-    await expect(contextChip(page)).toHaveText(/45\.2k \/ 200k · 23%/);
+    await expect(contextChip(page)).toHaveText(/23% of 200k/);
     await expect(tokensChip(page)).toHaveText(/^\s*47\.2k tokens/);
     await expect(costChip(page)).toHaveText(cost);
   });
@@ -390,30 +368,14 @@ const contrast = (one: Rgba, two: Rgba) => {
   const [hi, lo] = [luminance(one), luminance(two)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 };
-/** OKLab coordinates of an opaque colour. */
-const oklab = ([r, g, b]: Rgba): [number, number, number] => {
-  const [lr, lg, lb] = [linear(r), linear(g), linear(b)];
-  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
-  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
-  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  ];
-};
-// OKLab distance: about 0.02 is the smallest visible difference; 0.05 makes two colours clearly apart.
-const CLEARLY_APART = 0.05;
-const distance = (one: Rgba, two: Rgba) => Math.hypot(...oklab(one).map((v, i) => v - oklab(two)[i]!));
 
 const actionButton = (page: Page, name: string) => header(page).getByRole('button', { name, exact: true });
 const statePill = (page: Page, name: string) => header(page).locator('.status-pill').filter({ hasText: name });
 const style = (locator: Locator, property: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
 
-test.describe('Order and look of the header actions of a hosted session', () => {
-  // plan-session_list_width/REQ-30, REQ-31, REQ-32, REQ-36 — scenario "The user finds "Search", the state, "Interrupt" and "Terminate" in this order"
-  // plan-dark_blue_theme/REQ-52: the state pill moved to the left group, before the line pill; plan-subagent_panel/REQ-21: "Subagents" before "Search"
-  test('the state, then "Subagents", "Search", "Interrupt" and "Terminate" show in this order, and the buttons take the focus in this order', async ({ page, request }) => {
+test.describe('Header actions of a hosted session', () => {
+  // plan-unified_ui/REQ-45, REQ-88
+  test('the state, then "Subagents", "Search", "Interrupt" and "More actions" show in this order, and the buttons take the focus in this order', async ({ page, request }) => {
     const folder = await newFolder('order');
     const label = 'Add the invoice export';
     await hosted(request, folder, label, [response(SOME_RESPONSES)], { working: true });
@@ -425,43 +387,19 @@ test.describe('Order and look of the header actions of a hosted session', () => 
     const turnPanel = actionButton(page, 'Subagents');
     const search = actionButton(page, 'Search');
     const interrupt = actionButton(page, 'Interrupt');
-    const stop = actionButton(page, 'Terminate');
+    const more = actionButton(page, 'More actions');
     const pill = statePill(page, 'Running');
     await expect(pill).toBeVisible();
-    const xs = await Promise.all([pill, turnPanel, search, interrupt, stop].map(async (item) => (await box(item)).x));
-    expect([...xs].sort((a, b) => a - b), 'state, Subagents, Search, Interrupt, Terminate from left to right').toEqual(xs);
-    await expectOneRow(page, [turnPanel, search, pill, interrupt, stop]);
+    const xs = await Promise.all([pill, turnPanel, search, interrupt, more].map(async (item) => (await box(item)).x));
+    expect([...xs].sort((a, b) => a - b), 'state, Subagents, Search, Interrupt, More actions from left to right').toEqual(xs);
+    await expectOneRow(page, [turnPanel, search, pill, interrupt, more]);
 
-    // Tab from the label chip: "Subagents", "Search", then "Interrupt", then "Terminate"; the state takes no focus.
-    await header(page).locator('.mono-chip').filter({ hasText: label }).focus();
-    for (const next of [turnPanel, search, interrupt, stop]) {
+    // Tab from the label chip goes over the buttons; the state takes no focus.
+    await labelChip(page).filter({ hasText: label }).focus();
+    for (const next of [turnPanel, search, interrupt, more]) {
       await page.keyboard.press('Tab');
       await expect(next).toBeFocused();
     }
-
-    // "Interrupt": orange pause icon and text, no "■".
-    const orange = await colourOf(page, '--orange-400');
-    await expect(interrupt).toHaveCSS('color', orange);
-    await expect(interrupt).not.toContainText('■');
-    const icon = interrupt.locator('svg');
-    await expect(icon).toHaveCount(1);
-    await expect(icon).toBeVisible();
-    await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    expect(await style(icon, 'stroke'), 'the icon is drawn in orange').toBe(orange);
-    const iconBox = await box(icon);
-    const textLeft = await interrupt.evaluate((el) => {
-      const node = [...el.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.includes('Interrupt'));
-      const range = document.createRange();
-      range.selectNodeContents(node!);
-      return range.getBoundingClientRect().x;
-    });
-    expect(iconBox.x + iconBox.width, 'the icon comes before the text').toBeLessThanOrEqual(textLeft + TOLERANCE);
-
-    // "Terminate": the rose look of the stop button, with its "■".
-    await expect(stop).toHaveCSS('background-color', await colourOf(page, '--rose-500-15'));
-    await expect(stop).toHaveCSS('color', await colourOf(page, '--rose-400'));
-    await expect(stop).toHaveCSS('border-top-color', await colourOf(page, '--rose-500-30'));
-    await expect(stop.getByText('■', { exact: true })).toHaveAttribute('aria-hidden', 'true');
   });
 
   // plan-session_list_width/REQ-33 — scenario ""Interrupt" stops Claude's turn as before"
@@ -484,43 +422,24 @@ test.describe('Order and look of the header actions of a hosted session', () => 
     await expect(tooltip(page)).toHaveCount(0);
   });
 
-  // plan-session_list_width/REQ-34, REQ-35 — scenario "The orange of "Interrupt" stays apart from the amber of needs input".
-  // In Light plan-cool_slate_light/REQ-5 replaces it: "Interrupt" takes the amber of needs input.
-  test('"Interrupt" is orange and apart from the amber of needs input in Dark, amber in Light, and readable on the header', async ({ page, request }) => {
+  // plan-unified_ui/REQ-87
+  test('"Interrupt" is readable on the header in the three themes, also with the pointer over it', async ({ page, request }) => {
     const folder = await newFolder('needs-input');
-    const id = await hosted(request, folder, 'Explain the code', [], { working: true });
-    await hookEvent(request, id, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
+    await hosted(request, folder, 'Explain the code', [], { working: true });
     await page.goto('/');
     await entry(page, folder).getByTitle(folder, { exact: true }).click();
     const interrupt = actionButton(page, 'Interrupt');
-    const pill = statePill(page, 'Needs Input');
-    await expect(pill).toBeVisible();
+    await expect(interrupt).toBeVisible();
 
-    for (const theme of ['dark', 'light'] as const) {
-      if (theme === 'light') {
-        await chooseInSettings(page, 'Light');
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-      }
-      await page.mouse.move(0, 0);
-      const orange = await colourOf(page, '--orange-400');
-      await expect(interrupt, `${theme}: orange text`).toHaveCSS('color', orange);
-      expect(await style(interrupt.locator('svg'), 'stroke'), `${theme}: orange icon`).toBe(orange);
-      const amber = rgbaOf(await style(pill, 'color'));
-      if (theme === 'dark') expect(distance(rgbaOf(orange), amber), `${theme}: orange apart from the amber state`).toBeGreaterThanOrEqual(CLEARLY_APART);
-      else expect(orange, 'light: "Interrupt" takes the amber of needs input').toBe(await colourOf(page, '--amber-400'));
-
-      const surface = rgbaOf(await style(header(page), 'background-color'));
-      const restingFill = await colourOf(page, '--orange-500-15');
-      await expect(interrupt, `${theme}: orange fill`).toHaveCSS('background-color', restingFill);
-      await expect(interrupt, `${theme}: orange border`).toHaveCSS('border-top-color', await colourOf(page, '--orange-500-30'));
-      const resting = over(rgbaOf(restingFill), surface);
-      const hoverFill = await colourOf(page, '--orange-500-25');
-      await interrupt.hover();
-      await expect(interrupt, `${theme}: hover fill`).toHaveCSS('background-color', hoverFill);
-      const hovered = over(rgbaOf(hoverFill), surface);
-      for (const [where, background] of [['header', surface], ['button', resting], ['hovered button', hovered]] as const) {
-        expect(contrast(rgbaOf(orange), background), `${theme}: icon on the ${where}`).toBeGreaterThanOrEqual(3);
-        expect(contrast(rgbaOf(orange), background), `${theme}: text on the ${where}`).toBeGreaterThanOrEqual(4.5);
+    for (const theme of ['Dark', 'Dark Blue', 'Light'] as const) {
+      await chooseInSettings(page, theme);
+      for (const place of ['resting', 'hovered'] as const) {
+        if (place === 'hovered') await interrupt.hover();
+        else await page.mouse.move(0, 0);
+        await settled(interrupt);
+        const surface = rgbaOf(await style(header(page), 'background-color'));
+        const fill = over(rgbaOf(await style(interrupt, 'background-color')), surface);
+        expect(contrast(rgbaOf(await style(interrupt, 'color')), fill), `${theme}, ${place}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

@@ -3,18 +3,19 @@ import { ArrowLeftIcon } from '../icons/Icons';
 import { ReloadButton } from '../remote/ReloadButton';
 import { folderNameOf } from './Avatar';
 import type { SessionSummary } from './live-session-store';
+import { ContextPill } from './SessionFigures';
 import { StateBadge } from './StateBadge';
 
-export type SessionHeaderSummary = Pick<SessionSummary, 'folder' | 'label' | 'state' | 'usage'>;
+export type SessionHeaderSummary = Pick<SessionSummary, 'folder' | 'label' | 'state' | 'usage' | 'resumable'>;
 
-function LineChip({ text }: { text: string }) {
+function LabelChip({ text }: { text: string }) {
   const tooltipId = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const open = hovered || focused;
   return (
     <span
-      className="mono-chip vx-surface-2 session-header-subtitle"
+      className="session-header-label"
       tabIndex={0}
       aria-describedby={open ? tooltipId : undefined}
       onMouseEnter={() => setHovered(true)}
@@ -22,9 +23,9 @@ function LineChip({ text }: { text: string }) {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <span className="session-header-subtitle-text">{text}</span>
+      <span className="session-header-label-text">{text}</span>
       {open && (
-        <span className="session-header-subtitle-tooltip vx-popup-glass" id={tooltipId} role="tooltip">
+        <span className="session-header-label-tooltip vx-popup-glass" id={tooltipId} role="tooltip">
           {text}
         </span>
       )}
@@ -38,36 +39,41 @@ interface SessionHeaderProps {
   leadingActions?: ReactNode;
   notice?: ReactNode;
   line?: string;
+  /** The "⋯" button: the last one, after the reload button. */
+  menu?: ReactNode;
   /** Given in the phone layout only. */
   onBackToList?: () => void;
 }
 
-export function SessionHeader({ session, actions, leadingActions, notice, line, onBackToList }: SessionHeaderProps) {
+export function SessionHeader({ session, actions, leadingActions, notice, line, menu, onBackToList }: SessionHeaderProps) {
+  const phone = onBackToList !== undefined;
   const name = session && folderNameOf(session.folder);
-  const subtitle = session && (line ?? session.label);
+  const label = session && (line ?? session.label);
   return (
     <header className="session-header">
+      {phone && (
+        <button type="button" className="icon-button" aria-label="Back to the List" onClick={onBackToList}>
+          <ArrowLeftIcon />
+        </button>
+      )}
       <div className="session-header-info">
-        {onBackToList && (
-          <button type="button" className="session-search-button session-header-back" aria-label="Back to the List" onClick={onBackToList}>
-            <ArrowLeftIcon />
-          </button>
-        )}
         {session && (
           <>
             <h2 className="session-header-name" title={name}>
               {name}
             </h2>
             <StateBadge state={session.state} variant="chip" />
-            {subtitle && <LineChip text={subtitle} />}
+            {!phone && label && <LabelChip text={label} />}
+            {phone && session.usage?.context && <ContextPill context={session.usage.context} />}
           </>
         )}
-        {onBackToList && <ReloadButton className="session-search-button" />}
       </div>
       <div className="session-header-actions">
         {leadingActions}
         {notice}
         {actions}
+        {phone && <ReloadButton className="icon-button" />}
+        {menu}
       </div>
     </header>
   );

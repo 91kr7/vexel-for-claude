@@ -3,6 +3,11 @@ import type { RepositoryLookupState } from './repository-lookup-store';
 
 const NAME = 'Git Explorer';
 
+/** Whether the session has a Git explorer to open. */
+export function hasGitExplorer(lookup: RepositoryLookupState): boolean {
+  return lookup.status === 'repositories' || lookup.status === 'error';
+}
+
 interface GitExplorerButtonProps {
   lookup: RepositoryLookupState;
   open: boolean;
@@ -10,11 +15,11 @@ interface GitExplorerButtonProps {
 }
 
 export function GitExplorerButton({ lookup, open, onToggle }: GitExplorerButtonProps) {
-  if (lookup.status !== 'repositories' && lookup.status !== 'error') return null;
+  if (!hasGitExplorer(lookup)) return null;
   return (
     <button
       type="button"
-      className={open ? 'session-search-button git-explorer-button open' : 'session-search-button git-explorer-button'}
+      className={open ? 'icon-button git-explorer-button open' : 'icon-button git-explorer-button'}
       aria-label={NAME}
       title={NAME}
       aria-expanded={open}

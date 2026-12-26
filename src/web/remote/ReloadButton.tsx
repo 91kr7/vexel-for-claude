@@ -1,5 +1,5 @@
 import { Spinner } from '../feedback/ProgressIndicator';
-import { RefreshCwIcon } from '../icons/Icons';
+import { RotateCwIcon } from '../icons/Icons';
 import { useInstalledApp } from './installed-app';
 import { useSafeReload } from './safe-reload';
 
@@ -18,7 +18,7 @@ export function ReloadButton({ className }: { className: string }) {
       onMouseDown={(event) => event.preventDefault()}
       onClick={reload}
     >
-      {busy ? <Spinner /> : <RefreshCwIcon />}
+      {busy ? <Spinner /> : <RotateCwIcon />}
     </button>
   );
 }

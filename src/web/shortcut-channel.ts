@@ -22,9 +22,13 @@ export function useSessionCommand(command: SessionCommand, run: () => void, enab
   }, [command, enabled]);
 }
 
-export function sendSessionCommand(command: SessionCommand): void {
+/** Whether a component on the page ran the command. */
+export function sendSessionCommand(command: SessionCommand): boolean {
   for (let index = subscribers.length - 1; index >= 0; index--) {
     const subscriber = subscribers[index];
-    if (subscriber?.command === command) return subscriber.run();
+    if (subscriber?.command !== command) continue;
+    subscriber.run();
+    return true;
   }
+  return false;
 }

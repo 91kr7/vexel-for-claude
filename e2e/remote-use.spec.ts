@@ -8,11 +8,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Page, expect, test } from '@playwright/test';
 import { currentView } from './motion';
+import { chooseInSessionMenu } from './session-menu';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', import.meta.url));
 const PASSWORD = 'correct horse battery';
-const PHONE = { width: 390, height: 844 };
+// In landscape a phone has the PC interface (plan-unified_ui/REQ-17): the list and the session show together.
+const PHONE = { width: 844, height: 390 };
 const LOST = 'Connection to the session lost.';
 const RECOVERY = { timeout: 30_000 };
 
@@ -212,7 +214,7 @@ test('REQ-34, REQ-35: the phone starts, stops and resumes a session, and each st
   await railButton(phone, 'Sessions').click();
   for (const page of [phone, pc]) await expect(entry(page)).toContainText('Idle');
 
-  await button(phone, 'Terminate').click();
+  await chooseInSessionMenu(phone, 'Terminate session');
   for (const page of [phone, pc]) await expect(entry(page)).toContainText('Ended');
 
   await railButton(phone, 'Resume').click();

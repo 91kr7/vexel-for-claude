@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- a region named "Subagent Conversation" (`section` with `aria-label`) on `--role-list`. A bar on top, the ConversationBody below it, filling the rest.
+- a region named "Subagent Conversation" (`section` with `aria-label`) with no fill of its own. A bar on top, the ConversationBody below it, filling the rest.
 
 Props:
 - `sessionId` → the hosted or external session.
@@ -20,11 +20,11 @@ Props:
 - `onBack()` → called by "Back" and by Esc.
 
 Shows:
-- the bar → padding 8 × 16 px, 8 px gaps, a 1 px `--role-border-subtle` line below. In this order:
+- the bar → padding 8 × 12 px, 8 px gaps, a 1 px `--role-border-subtle` line below. In this order:
   - the button "Back" (`button-neutral`, arrow-left icon).
   - the type as a mono chip, cut with an ellipsis, full text as tooltip. No type → no chip.
-  - the description → one line, 12/16 px, weight 600, cut with an ellipsis, full text as tooltip.
-  - at the right end, the state pill of SubagentCard: "Running", "Finished" or "Stopped". With `leftList` → no state pill.
+  - the description → a line of its own under the other parts, 12.5/18 px, weight 600, cut with an ellipsis, full text as tooltip.
+  - at the right end of the first line, the state pill of SubagentCard: "Running", "Finished" or "Stopped". With `leftList` → no state pill.
 - the ConversationBody on SubagentConversationRoute and SubagentItemContentRoute of `sessionId` and `subagent.id`, with the user items named "Task" and the avatar "T". So it shows as the conversation of an external session.
 
 Actions:
@@ -47,3 +47,4 @@ Actions:
 
 - `plan-session_activity/REQ-49`, `plan-session_activity/REQ-50`, `plan-session_activity/REQ-54`, `plan-session_activity/REQ-55`
 - `plan-subagent_panel/REQ-22`
+- `plan-unified_ui/REQ-65`, `plan-unified_ui/REQ-89`

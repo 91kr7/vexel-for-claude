@@ -15,12 +15,12 @@ Props:
 - `onClose()` → called by the close button.
 
 Shows:
-- a `role="status"` box on the popup glass (`.vx-popup-glass`) named "Update Available". It is fixed 12 px under the top bar and 20 px from the right edge of the window, above the page (z-index 50) and below the popovers and the dialogs. It looks like the NeedsInputSnackbar: padding 8 × 14 px, `--radius-frame`, 1 px `--role-border-strong` border, top line and `--shadow-frame`, mono 12/16 px in `--text-primary`.
-- the title "Update Available", in bold (mono 500).
+- a `role="status"` box on the popup glass (`.vx-popup-glass`) named "Update Available". It is fixed 12 px under the top bar and 20 px from the right edge of the window, above the page (z-index 50) and below the popovers and the dialogs. `--radius-popover`, 1 px `--role-border-strong` border, `--shadow-frame`, 13/19 px in `--text-primary`.
+- the title "Update Available", in 15/22 px weight 600.
 - the text "Version <newerVersion> is available." and, on a new line, "You have <installedVersion>."
-- the changelog area, under that text, only when `changelogs` has at least one entry. One block per entry, in the given order (newest first), each named and headed "Version <version>" (heading in mono 500), then its `text` through ChangelogText. An entry without `text` shows the heading alone.
-- the link "View Release" to `releaseUrl`, with `target="_blank"` and `rel="noopener noreferrer"`. Text link in `--accent-primary`, underlined on hover.
-- the icon button "Close Update Notice" (X icon).
+- the changelog area, under that text, only when `changelogs` has at least one entry. One block per entry, in the given order (newest first), each named and headed "Version <version>" (heading in weight 600), then its `text` through ChangelogText. An entry without `text` shows the heading alone.
+- the link "View Release" to `releaseUrl`, with `target="_blank"` and `rel="noopener noreferrer"`. Text link in `--accent-text`, underlined on hover.
+- the icon button "Close Update Notice" (X icon). In the phone layout it and the link are 44 px high.
 
 Actions:
 - "View Release" → the browser opens the release page in a new tab. The desktop window sends it to the system browser.
@@ -55,3 +55,4 @@ Motion (MotionTokens):
 - `plan-dark_blue_theme/REQ-3`
 - `plan-ui_transitions/REQ-3`, `plan-ui_transitions/REQ-4`, `plan-ui_transitions/REQ-26`
 - `plan-popup_glass/REQ-3`, `plan-popup_glass/REQ-10`
+- `plan-unified_ui/REQ-7`, `plan-unified_ui/REQ-88`

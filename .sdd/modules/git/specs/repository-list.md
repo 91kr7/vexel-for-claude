@@ -6,7 +6,7 @@ type: UI component
 
 # RepositoryList
 
-**Purpose** → names the covered repositories in the header of the git explorer panel, and lets the user filter them.
+**Purpose** → names the covered repositories at the top of the git explorer panel, and lets the user filter them.
 
 ## Contract
 
@@ -21,11 +21,11 @@ Shows:
   - a round colour mark → `repositoryColor(<position in the list>)`;
   - the name;
   - the relative path, in the mono font;
-  - the branch chip (the `git-branch` icon and the branch name, or "detached <short hash>");
+  - the branch chip at the right end (the branch name, or "detached <short hash>"; cut with an ellipsis, full text as tooltip);
   - or, for an entry with `error`, the git message in the error colour in place of the chip.
-- with many entries the list scrolls inside the header. A shown scrollbar is as far from the right edge of the entries as the header edge is from their left edge (ListStyles `.list-scroll`, module app).
-- each entry → a 24 px card of ListStyles (`.list-card`), with its hover; a pressed entry is the active card (`.list-active`).
-- "All repositories" pressed → a stronger background.
+- with many entries the list scrolls inside its own area, about 4 entries high. A shown scrollbar is as far from the right edge of the entries as the panel edge is from their left edge (ListStyles `.list-scroll`, module app).
+- each entry → a 32 px card (44 px in the phone layout) of ListStyles (`.list-card`), with its hover; a pressed entry is the active card (`.list-active`).
+- "All repositories" → a chip; pressed → the accent tint, border and text.
 
 Actions:
 - click on an entry → `onToggle(<its root>)`.
@@ -43,3 +43,4 @@ Also exports:
 
 - `plan-multi_repo_workspace/REQ-7`, `plan-multi_repo_workspace/REQ-9`, `plan-multi_repo_workspace/REQ-28`, `plan-multi_repo_workspace/REQ-30`
 - `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-45`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-49`
+- `plan-unified_ui/REQ-61`, `plan-unified_ui/REQ-89`

@@ -263,6 +263,15 @@ export function ArrowDownIcon() {
   );
 }
 
+export function ArrowUpIcon() {
+  return (
+    <LucideIcon>
+      <path d="M12 19V5" />
+      <path d="m5 12 7-7 7 7" />
+    </LucideIcon>
+  );
+}
+
 export function ArrowLeftIcon() {
   return (
     <LucideIcon>
@@ -349,8 +358,9 @@ export function MoonStarIcon() {
 export function SettingsIcon() {
   return (
     <LucideIcon>
-      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
-      <circle cx="12" cy="12" r="3" />
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2.4" />
+      <circle cx="8" cy="17" r="2.4" />
     </LucideIcon>
   );
 }
@@ -392,6 +402,42 @@ export function ListTreeIcon() {
       <path d="M13 19h8" />
       <path d="M3 10a2 2 0 0 0 2 2h3" />
       <path d="M3 5v12a2 2 0 0 0 2 2h3" />
+    </LucideIcon>
+  );
+}
+
+export function NetworkIcon() {
+  return (
+    <LucideIcon>
+      <rect x="9" y="2" width="6" height="6" rx="1.5" />
+      <rect x="2" y="16" width="6" height="6" rx="1.5" />
+      <rect x="16" y="16" width="6" height="6" rx="1.5" />
+      <path d="M12 8v4M5 16v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2" />
+    </LucideIcon>
+  );
+}
+
+export function StopIcon() {
+  return (
+    <LucideIcon filled>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </LucideIcon>
+  );
+}
+
+export function EllipsisIcon() {
+  return (
+    <LucideIcon>
+      <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />
+    </LucideIcon>
+  );
+}
+
+export function RotateCwIcon() {
+  return (
+    <LucideIcon>
+      <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+      <path d="M21 3v5h-5" />
     </LucideIcon>
   );
 }

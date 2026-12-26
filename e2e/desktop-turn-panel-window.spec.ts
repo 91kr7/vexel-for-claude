@@ -170,7 +170,7 @@ test.describe('Subagents panel in the desktop app', () => {
     await expect(entry(page, externalFolder)).toBeVisible({ timeout: 20_000 });
     await entry(page, externalFolder).getByTitle(externalFolder, { exact: true }).click();
     await expect(page.locator('.conversation-view')).toContainText('Looking at the batch');
-    await header(page).locator('.mono-chip').first().focus();
+    await header(page).locator('.session-header-label').focus();
     for (let i = 0; i < 200 && !(await turnButton(page).evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press('Tab');
     await expect(turnButton(page), 'reached with Tab').toBeFocused();
     expect(await focusedShowsRing(page), '"Subagents" shows the focus ring').toBe(true);

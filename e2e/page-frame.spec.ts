@@ -32,12 +32,7 @@ const topBar = (page: Page) => page.getByRole('banner');
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Main Navigation' });
 const railButton = (page: Page, name: string) => rail(page).getByRole('button', { name, exact: true });
 const panel = (page: Page) => page.getByRole('region', { name: 'Session List' });
-const mainArea = (page: Page) => page.getByRole('main');
-// plan-session_list_improvements/REQ-25, plan-favorite_session/REQ-2: every entry also has a favorite button and a "Rename" button, which are not entries.
-const entries = (page: Page) =>
-  panel(page)
-    .getByRole('button')
-    .and(page.locator(':not([aria-label="Rename"]):not([aria-label="Mark as Favorite"]):not([aria-label="Remove Favorite"])'));
+const entries = (page: Page) => panel(page).locator('.session-entry');
 const entry = (page: Page, folder: string) => entries(page).filter({ has: page.getByTitle(folder, { exact: true }) });
 const chip = (page: Page) => panel(page).getByRole('status').filter({ hasText: /needs? input/ });
 const badge = (page: Page) => railButton(page, 'Sessions').locator('.nav-rail-badge');
@@ -114,8 +109,6 @@ async function computedColour(page: Page, cssValue: string): Promise<string> {
   }, cssValue);
 }
 
-const style = (target: Locator, property: string) => target.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
-
 /** Whether the focused element draws the focus ring colour as an outline or a box-shadow. */
 async function focusedShowsRing(page: Page): Promise<boolean> {
   const ring = await computedColour(page, 'var(--color-focus-ring)');
@@ -153,36 +146,6 @@ test.describe('rail and list panel', () => {
     await expect(history(page)).toBeVisible();
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-53; AppLayout "Description": rail, list panel and main area side by side
-  test('the rail sits at the left edge, then the list panel, then the main area', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
-    const railBox = await box(rail(page));
-    const panelBox = await box(panel(page));
-    const mainBox = await box(mainArea(page));
-    expect(railBox.x).toBeCloseTo(0, 0);
-    expect(railBox.width, 'rail width').toBeCloseTo(52, 0);
-    expect(railBox.x + railBox.width).toBeLessThanOrEqual(panelBox.x + 0.5);
-    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(mainBox.x + 0.5);
-    expect(panelBox.width, 'panel 260 px wide (plan-dark_blue_theme/REQ-16)').toBeCloseTo(260, 0);
-    expect(mainBox.x + mainBox.width).toBeCloseTo(1440, 0);
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-6, plan-dark_blue_theme/REQ-9, REQ-10, NavigationRail "Shows": "New Claude Code Session" as `.vx-rail-fab`
-  test('the rail "New Claude Code Session" is the 32 px square tinted with the accent, with the 16 px plus icon in the accent', async ({ page }) => {
-    await page.goto('/');
-    const fab = railButton(page, 'New Claude Code Session');
-    await page.mouse.move(0, 899);
-    const fabBox = await box(fab);
-    expect([fabBox.width, fabBox.height]).toEqual([32, 32]);
-    expect(await style(fab, 'border-radius')).toBe('8px');
-    expect(await style(fab, 'background-image')).toBe('none');
-    expect(await style(fab, 'background-color')).toBe(await computedColour(page, 'color-mix(in srgb, var(--role-accent) 20%, transparent)'));
-    expect(await style(fab, 'border-top-color')).toBe(await computedColour(page, 'var(--role-accent-border)'));
-    expect(await style(fab, 'color')).toBe(await computedColour(page, 'var(--role-accent)'));
-    expect(await fab.locator('svg').evaluate((svg) => [svg.getBoundingClientRect().width, svg.getBoundingClientRect().height])).toEqual([16, 16]);
-  });
-
   // NavigationRail "Shows": "Sessions" is always the current page, "Resume" never
   test('"Sessions" carries aria-current="page" and "Resume" does not', async ({ page }) => {
     await page.goto('/');
@@ -194,28 +157,6 @@ test.describe('rail and list panel', () => {
     await expect(railButton(page, 'Sessions')).toHaveAttribute('aria-current', 'page');
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-13, REQ-14, REQ-16; AppLayout and TopBar "Shows": the flat list panel, and the brand in the top bar
-  test('the list panel is flat on surface 1 with the subtle right line, and the top bar shows "Vexel" then "for Claude"', async ({ page }) => {
-    await page.goto('/');
-    expect(await style(panel(page), 'border-radius')).toBe('0px');
-    expect(await style(panel(page), 'background-color')).toBe(await computedColour(page, 'var(--bg-surface-1)'));
-    expect(await style(panel(page), 'border-right-color')).toBe(await computedColour(page, 'var(--border-subtle)'));
-
-    const brand = topBar(page).getByText('Vexel', { exact: true });
-    const forClaude = topBar(page).getByText('for Claude', { exact: true });
-    const title = panel(page).getByRole('heading', { level: 1, name: 'Sessions', exact: true });
-    expect(await style(brand, 'font-size'), 'TopBar "Shows" (plan-dark_blue_theme): 13 px').toBe('13px');
-    expect(await style(brand, 'font-weight')).toBe('600');
-    expect(await style(forClaude, 'color')).toBe(await computedColour(page, 'var(--text-muted)'));
-    expect(await style(forClaude, 'font-size')).toBe('10px');
-    const brandBox = await box(brand);
-    const forBox = await box(forClaude);
-    expect(forBox.x, '"for Claude" follows "Vexel"').toBeGreaterThan(brandBox.x + brandBox.width - 0.5);
-    const bar = await box(topBar(page));
-    expect((await box(title)).y, 'the title row is below the top bar').toBeGreaterThanOrEqual(bar.y + bar.height - 0.5);
-    expect(await title.evaluate((el) => getComputedStyle(el).marginTop + ' ' + getComputedStyle(el).marginBottom)).toBe('0px 0px');
-  });
-
   // AppLayout rule: the list panel has no "New Session" or "Resume Session" button
   test('the list panel holds no "New Session" or "Resume Session" button and there is no complementary sidebar', async ({ page }) => {
     await showOnlyOwnSessions(page);
@@ -224,6 +165,23 @@ test.describe('rail and list panel', () => {
     for (const name of ['New Session', 'Resume Session', 'Resume']) await expect(panel(page).getByRole('button', { name, exact: true })).toHaveCount(0);
     await expect(page.getByRole('complementary')).toHaveCount(0);
   });
+});
+
+// plan-unified_ui/REQ-8, REQ-10, REQ-11 — scenario "The user moves between the lists with a session open"
+test('"Projects" and "Sessions" change the list only, and the open session stays beside it', async ({ page, request }) => {
+  await showOnlyOwnSessions(page);
+  const folder = await newFolder('stays-open');
+  await startViaApi(request, folder);
+  await page.goto('/');
+  await openFromList(page, folder);
+  await currentView(page).locator('.xterm').evaluate((el) => el.setAttribute('data-same-terminal', ''));
+  const title = panel(page).getByRole('heading', { level: 1 });
+  for (const name of ['Projects', 'Sessions']) {
+    await railButton(page, name).click();
+    await expect(title).toHaveText(name);
+    await expect(currentView(page).locator('.xterm[data-same-terminal]')).toBeVisible();
+    await expect(terminal(page)).toContainText(`CWD:${folder}`);
+  }
 });
 
 test.describe('needs-input badge and chip', () => {
@@ -255,23 +213,6 @@ test.describe('needs-input badge and chip', () => {
     await expect(chip(page)).toHaveCount(0);
     await expect(badge(page)).toHaveCount(0);
     await expect(railButton(page, 'Sessions')).toHaveText('Sessions');
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-20, REQ-21: the amber tinted pill with its dot, and the amber badge
-  test('the chip is the amber tinted pill with its dot and the badge is amber-400 with canvas text', async ({ page, request }) => {
-    await showOnlyOwnSessions(page);
-    await askPermission(request, await startViaApi(request, await newFolder('colours')));
-    await page.goto('/');
-    await expect(chip(page)).toHaveText('1 needs input');
-
-    const pill = chip(page).locator(':scope > *').first();
-    expect(await style(pill, 'background-color')).toBe('rgba(245, 158, 11, 0.15)');
-    expect(await style(pill, 'color')).toBe('rgb(251, 191, 36)');
-    await expect(pill.locator('svg')).toHaveCount(0);
-    await expect(pill.locator('[aria-hidden="true"]')).toHaveCount(1);
-    expect(await style(badge(page), 'background-color')).toBe('rgb(251, 191, 36)');
-    expect(await style(badge(page), 'color')).toBe(await computedColour(page, 'var(--bg-canvas)'));
-    await expect(badge(page)).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
@@ -361,8 +302,8 @@ test.describe('needs-input snackbar', () => {
     await expect(snackbar(page)).toHaveCount(0);
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-42; AppLayout "Shows": fixed at the bottom right of the window, above the content
-  test('the snackbar sits 20 px from the bottom right of the window, above the open session', async ({ page, request }) => {
+  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-42; AppLayout "Shows": above the content
+  test('the snackbar sits inside the window, above the open session', async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await showOnlyOwnSessions(page);
     const open = await newFolder('place-open');
@@ -376,33 +317,13 @@ test.describe('needs-input snackbar', () => {
     await settled(snackbar(page));
 
     const bar = await box(snackbar(page));
-    expect(1440 - (bar.x + bar.width), 'gap to the right edge of the window').toBeCloseTo(20, 0);
-    expect(900 - (bar.y + bar.height), 'gap to the bottom edge of the window').toBeCloseTo(20, 0);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(1440);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(900);
     const onTop = await snackbar(page).evaluate((el) => {
       const r = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(r.left + 8, r.top + r.height / 2));
     });
     expect(onTop, 'nothing covers the snackbar').toBe(true);
-  });
-
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-41, NeedsInputSnackbar "Shows": the glass toast
-  test('the snackbar is the glass toast with mono text and the accent "Open"', async ({ page, request }) => {
-    await showOnlyOwnSessions(page);
-    const waitingId = await startViaApi(request, await newFolder('look-waiting'));
-    await page.goto('/');
-    await expect(entries(page)).toHaveCount(1);
-    await askPermission(request, waitingId);
-    await expect(snackbar(page)).toBeVisible();
-
-    // plan-popup_glass/REQ-3: the popup glass in place of .vx-glass
-    expect(await style(snackbar(page), 'background-color')).toBe(await computedColour(page, 'var(--popup-glass-bg)'));
-    expect(await style(snackbar(page), 'color')).toBe(await computedColour(page, 'var(--text-primary)'));
-    expect(await style(snackbar(page), 'border-radius')).toBe('8px');
-    expect(await style(snackbar(page), 'font-size')).toBe('12px');
-    expect(await style(snackbar(page), 'font-family')).toMatch(/^["']?Roboto Mono["']?/);
-    await expect(snackbar(page).locator('b')).toHaveText('look-waiting');
-    const open = snackbar(page).getByRole('button', { name: 'Open', exact: true });
-    expect(await style(open, 'color')).toBe(await computedColour(page, 'var(--accent-primary)'));
   });
 
   // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-15: the snackbar hides when that session no longer needs input

@@ -54,6 +54,15 @@ export interface LiveActivity {
   waitingFor?: WaitingFor;
 }
 
+/** What Claude waits for, on a hosted session: the answer to a permission request, or to a question. */
+export interface OpenRequest {
+  kind: 'permission' | 'question';
+  /** Changes with each new list of answers on the screen. */
+  list: number;
+  /** Texts of the options of a permission, from number 1. Empty when none could be read. */
+  options: string[];
+}
+
 export interface SessionSummary {
   id: string;
   folder: string;
@@ -62,6 +71,7 @@ export interface SessionSummary {
   lastActivity: string;
   external?: true;
   waitingTool?: string;
+  openRequest?: OpenRequest;
   resumable?: true;
   favorite?: true;
   runningTool?: RunningTool;

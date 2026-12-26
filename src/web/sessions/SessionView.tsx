@@ -2,6 +2,7 @@ import { type DragEvent, type Ref, useEffect, useImperativeHandle, useRef, useSt
 import { type IBufferRange, type ITheme, Terminal } from '@xterm/xterm';
 import { type ISearchOptions, SearchAddon } from '@xterm/addon-search';
 import '@xterm/xterm/css/xterm.css';
+import { SubagentsStrip } from '../activity/SubagentsStrip';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { desktopFilePathLookup } from '../desktop-bridge';
@@ -10,19 +11,24 @@ import { isMacEditingKey } from '../shortcut-keys';
 import { rowKeysText, shortcutCommandOf, terminalShortcutOf } from '../shortcut-map';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
-import { GitExplorerButton } from '../git/GitExplorerButton';
+import { GitExplorerButton, hasGitExplorer } from '../git/GitExplorerButton';
 import { GitExplorerPanel } from '../git/GitExplorerPanel';
 import { ExitPresence } from '../motion/ExitPresence';
 import { useRepositoryLookup } from '../git/repository-lookup-store';
 import { onWake } from '../remote/wake-signal';
-import { CirclePauseIcon, SearchIcon } from '../icons/Icons';
+import { SearchIcon, StopIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
 import { droppedPathsText } from './dropped-paths-text';
 import { keepLinksFresh } from './fresh-links';
+import { resizeWithSelection } from './kept-selection';
 import { openLink } from './link-opener';
 import { SessionFooter } from './SessionFooter';
 import type { SessionSummary } from './live-session-store';
+import { MessageField } from './MessageField';
 import { SessionHeader, type SessionHeaderSummary } from './SessionHeader';
+import { ResumeSessionButton, useSessionResume } from './ResumeSessionButton';
+import { SessionMenu } from './SessionMenu';
+import { snapshotForAnyHeight } from './snapshot-replay';
 import { StopSessionButton } from './StopSessionButton';
 import { pageTerminalFontSizeStore, useTerminalFontSize } from './terminal-font-size-store';
 import { pageThemeStore } from '../theme/theme-store';
@@ -50,9 +56,10 @@ const GLYPH_MEASURE_REPEAT = 256;
 
 interface SessionViewProps {
   sessionId: string;
-  session?: SessionHeaderSummary;
+  session?: SessionHeaderSummary & Pick<SessionSummary, 'openRequest'>;
   sessions?: readonly SessionSummary[];
   onLeaveTerminal: () => void;
+  onResumed?: (sessionId: string) => void;
   /** Given in the phone layout only. */
   onBackToList?: () => void;
   focusRef?: Ref<{ focus(): void }>;
@@ -61,6 +68,10 @@ interface SessionViewProps {
 interface TerminalSearch {
   addon: SearchAddon;
   options: ISearchOptions;
+  /** The selection is the current match. */
+  active: boolean;
+  /** The terminal changed size after the last search: the add-on still holds the old cells of the matches. */
+  outdated: boolean;
 }
 
 interface LinkTooltip {
@@ -238,11 +249,12 @@ function fittedSize(terminal: Terminal, panel: Element): { cols: number; rows: n
   };
 }
 
-export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onBackToList, focusRef }: SessionViewProps) {
+export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onResumed, onBackToList, focusRef }: SessionViewProps) {
   const phone = onBackToList !== undefined;
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const sendSizeRef = useRef<(() => void) | null>(null);
   const searchRef = useRef<TerminalSearch | null>(null);
   const searchFieldRef = useRef<HTMLInputElement>(null);
   const onLeaveTerminalRef = useRef(onLeaveTerminal);
@@ -261,7 +273,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
   const [gitRevision, setGitRevision] = useState(0);
   const repository = useRepositoryLookup(session?.folder, gitRevision);
   const [gitOpen, setGitOpen] = useState(false);
-  const gitShown = gitOpen && (repository.status === 'repositories' || repository.status === 'error');
+  const gitShown = gitOpen && hasGitExplorer(repository);
   const [turnOpen, setTurnOpen] = useState(false);
   const refreshGit = () => setGitRevision((revision) => revision + 1);
   const toggleGit = () => {
@@ -275,6 +287,10 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     if (!turnOpen) setGitOpen(false);
     setTurnOpen(!turnOpen);
   };
+  const folderName = session && folderNameOf(session.folder);
+  const [stopping, setStopping] = useState(false);
+  const resume = useSessionResume(sessionId, onResumed);
+  const resumable = session?.state === 'ended' && session.resumable === true;
   useImperativeHandle(focusRef, () => ({ focus: () => terminalRef.current?.focus() }), []);
 
   useEffect(() => {
@@ -327,7 +343,13 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     const panel = container.closest('.session-terminal-panel') ?? container;
     const fit = () => {
       const size = fittedSize(terminal, panel);
-      if (size) terminal.resize(size.cols, size.rows);
+      const search = searchRef.current;
+      if (size && search?.active) {
+        if (size.cols !== terminal.cols || size.rows !== terminal.rows) search.outdated = true;
+        resizeWithSelection(terminal, size.cols, size.rows);
+      } else if (size) {
+        terminal.resize(size.cols, size.rows);
+      }
       if (isTouchTerminal()) moveFieldToCursor(terminal);
     };
     const webAddressLinks = loadWebAddressLinks(terminal, openOnModifierClick);
@@ -342,7 +364,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     measureGlyphsExactly(terminal);
     fit();
     terminalRef.current = terminal;
-    searchRef.current = { addon: searchAddon, options: searchOptions(container) };
+    searchRef.current = { addon: searchAddon, options: searchOptions(container), active: false, outdated: false };
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -357,6 +379,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
     };
     const sendSize = () => send({ type: 'resize', cols: terminal.cols, rows: terminal.rows });
+    sendSizeRef.current = sendSize;
     // Input typed while the connection opens goes out, in order, once it is open.
     let pendingInput: string[] = [];
     const sendInput = (data: string) => {
@@ -389,7 +412,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
             terminal.reset();
             setConnectionError(null);
           }
-          terminal.write(event.data);
+          terminal.write(snapshotShown ? event.data : snapshotForAnyHeight(event.data));
           if (snapshotShown) return;
           snapshotShown = true;
           lossShown = false;
@@ -516,9 +539,26 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
       setLinkTooltip(null);
       terminalRef.current = null;
       socketRef.current = null;
+      sendSizeRef.current = null;
       searchRef.current = null;
     };
   }
+
+  // The server sends the digit only when this list is still on the screen.
+  const sendAnswer = async (list: number, option: number) => {
+    const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/answer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ list, option }),
+    }).catch(() => undefined);
+    if (response?.ok) inputSent();
+  };
+
+  // A message or an answer counts as use of this terminal, as typed input does: the session takes its size.
+  const inputSent = () => {
+    sendSizeRef.current?.();
+    terminalRef.current?.scrollToBottom();
+  };
 
   const interrupt = () => {
     const socket = socketRef.current;
@@ -539,23 +579,37 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
   };
 
   const clearSearch = () => {
+    if (searchRef.current) searchRef.current.active = false;
     searchRef.current?.addon.clearDecorations();
     terminalRef.current?.clearSelection();
     setSearchResults(null);
   };
 
+  const search = (query: string, direction: 'findNext' | 'findPrevious') => {
+    const current = searchRef.current;
+    if (!current) return;
+    if (current.outdated && query === searchQuery && terminalRef.current?.hasSelection()) {
+      // Without its remembered text the add-on reads the matches again and stays on the current one.
+      current.addon.clearDecorations();
+      current.addon.findPrevious(query, current.options);
+    }
+    current.active = true;
+    current.outdated = false;
+    current.addon[direction](query, current.options);
+  };
+
   const changeSearchQuery = (query: string) => {
     setSearchQuery(query);
     if (query === '') clearSearch();
-    else searchRef.current?.addon.findNext(query, searchRef.current.options);
+    else search(query, 'findNext');
   };
 
   const findNext = () => {
-    if (searchQuery !== '') searchRef.current?.addon.findNext(searchQuery, searchRef.current.options);
+    if (searchQuery !== '') search(searchQuery, 'findNext');
   };
 
   const findPrevious = () => {
-    if (searchQuery !== '') searchRef.current?.addon.findPrevious(searchQuery, searchRef.current.options);
+    if (searchQuery !== '') search(searchQuery, 'findPrevious');
   };
 
   const closeSearch = () => {
@@ -594,6 +648,15 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     terminal.focus();
   };
 
+  const zoomControls = (
+    <TerminalZoomControls
+      size={fontSize}
+      onSmaller={() => fontSizeStore.smaller()}
+      onReset={() => fontSizeStore.reset()}
+      onLarger={() => fontSizeStore.larger()}
+    />
+  );
+
   return (
     <div className="session-view">
       <SessionHeader
@@ -601,47 +664,55 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
         onBackToList={onBackToList}
         leadingActions={
           <>
-            <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />
-            <TurnPanelButton open={turnOpen} onToggle={toggleTurn} />
-            <button type="button" className="session-search-button" aria-label="Search" title={`Search (${rowKeysText('terminal-search')})`} onClick={openSearch}>
+            {!phone && <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />}
+            {!phone && <TurnPanelButton open={turnOpen} onToggle={toggleTurn} />}
+            <button type="button" className="icon-button" aria-label="Search" title={`Search (${rowKeysText('terminal-search')})`} onClick={openSearch}>
               <SearchIcon />
             </button>
           </>
         }
         actions={
-          <>
-            {session?.state !== 'ended' && (
-              <button type="button" className="button-interrupt session-interrupt" onClick={interrupt}>
-                <CirclePauseIcon />
-                Interrupt
-              </button>
-            )}
-            <StopSessionButton sessionId={sessionId} state={session?.state} folderName={session && folderNameOf(session.folder)} />
-          </>
+          session?.state !== 'ended' && (
+            <button type="button" className="button-interrupt session-interrupt" onClick={interrupt}>
+              <StopIcon />
+              <span className="button-text">Interrupt</span>
+            </button>
+          )
+        }
+        menu={
+          <SessionMenu
+            sessionId={sessionId}
+            session={session}
+            stopping={stopping}
+            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, textSize: zoomControls } : undefined}
+          />
         }
       />
+      {searchOpen && (
+        <TerminalSearchBox
+          query={searchQuery}
+          results={searchResults}
+          inputRef={searchFieldRef}
+          onQueryChange={changeSearchQuery}
+          onNext={findNext}
+          onPrevious={findPrevious}
+          onClose={closeSearch}
+        />
+      )}
       {connectionError && <ErrorMessage className="session-alert">{connectionError}</ErrorMessage>}
+      <StopSessionButton sessionId={sessionId} state={session?.state} folderName={folderName} onBusyChange={setStopping} />
+      {resume.error && <ErrorMessage className="session-alert">{resume.error}</ErrorMessage>}
+      {resume.warning}
       <div className="session-workspace">
         <div
           className={dropTarget ? 'session-terminal-panel drop-target' : 'session-terminal-panel'}
           role="region"
-          aria-label={session ? `Terminal: ${folderNameOf(session.folder)}` : 'Terminal'}
+          aria-label={folderName ? `Terminal: ${folderName}` : 'Terminal'}
           onDragOver={dragOver}
           onDragLeave={dragLeave}
           onDrop={drop}
         >
           <div className="session-terminal" ref={containerRef} />
-          {searchOpen && (
-            <TerminalSearchBox
-              query={searchQuery}
-              results={searchResults}
-              inputRef={searchFieldRef}
-              onQueryChange={changeSearchQuery}
-              onNext={findNext}
-              onPrevious={findPrevious}
-              onClose={closeSearch}
-            />
-          )}
           {dropNotice > 0 && (
             <div className="terminal-drop-notice" role="status">
               Paths can be dropped only in the desktop app.
@@ -653,41 +724,46 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
             </div>
           )}
         </div>
+        {phone && <SubagentsStrip open={turnOpen} onOpen={toggleTurn} />}
         {phone && session?.state !== 'ended' && (
-          <TerminalKeyBar
-            applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
-            onKey={(data) => terminalRef.current?.input(data)}
-          />
+          <div className="phone-writing">
+            <TerminalKeyBar
+              applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
+              answers={session?.openRequest?.kind === 'permission' ? session.openRequest : undefined}
+              onAnswer={(list, option) => void sendAnswer(list, option)}
+              onKey={(data) => terminalRef.current?.input(data)}
+            />
+            <MessageField key={sessionId} sessionId={sessionId} openRequest={session?.openRequest} onSent={inputSent} />
+          </div>
+        )}
+        {phone && resumable && (
+          <div className="session-bottom">
+            <ResumeSessionButton resume={resume} />
+          </div>
         )}
         <ExitPresence>
           {gitShown && (
-            <GitExplorerPanel
-              lookup={repository}
-              folder={session?.folder}
-              onRefresh={refreshGit}
-              sessions={sessions}
-              onClose={phone ? toggleGit : undefined}
-            />
+            <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} onClose={toggleGit} />
           )}
         </ExitPresence>
-        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={phone ? toggleTurn : undefined} />}</ExitPresence>
+        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={toggleTurn} />}</ExitPresence>
       </div>
       {linkTooltip && (
         <div className="terminal-link-tooltip vx-popup-glass" role="tooltip" style={{ left: linkTooltip.left, top: linkTooltip.top }}>
           {linkTooltip.address}
         </div>
       )}
-      <SessionFooter
-        session={session}
-        end={
-          <TerminalZoomControls
-            size={fontSize}
-            onSmaller={() => fontSizeStore.smaller()}
-            onReset={() => fontSizeStore.reset()}
-            onLarger={() => fontSizeStore.larger()}
-          />
-        }
-      />
+      {!phone && (
+        <SessionFooter
+          session={session}
+          end={
+            <>
+              {resumable && <ResumeSessionButton resume={resume} />}
+              {zoomControls}
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

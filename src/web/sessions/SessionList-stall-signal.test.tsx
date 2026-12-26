@@ -127,8 +127,8 @@ describe('SessionList, stall signal', () => {
     expect(textOf(html)).not.toContain('No activity');
   });
 
-  // session-list spec and requirements "Both lines on one entry": under the tool line and the latest-text line, above the progress bar and line 3
-  it('shows together with the latest-text line, under it and above the progress bar and line 3', () => {
+  // session-list spec "Rows of a card": latest text, tool, no activity, progress bar, figures
+  it('shows together with the latest text and the tool, under them and above the progress bar and the figures', () => {
     const html = renderList([
       session('h', 'working', {
         runningTool: { name: 'Bash', argument: 'mvn test', others: 0 },
@@ -141,9 +141,9 @@ describe('SessionList, stall signal', () => {
     const stall = entry.indexOf('session-entry-stall');
     const bar = entry.indexOf('progress-bar');
     const metrics = entry.indexOf('session-entry-metrics');
-    expect(tool).toBeGreaterThan(-1);
-    expect(latest).toBeGreaterThan(tool);
-    expect(stall).toBeGreaterThan(latest);
+    expect(latest).toBeGreaterThan(-1);
+    expect(tool).toBeGreaterThan(latest);
+    expect(stall).toBeGreaterThan(tool);
     expect(bar).toBeGreaterThan(stall);
     expect(metrics).toBeGreaterThan(bar);
     expect(elementOf(entry, 'session-entry-latest')?.text).toBe('Running the tests · 9 min');

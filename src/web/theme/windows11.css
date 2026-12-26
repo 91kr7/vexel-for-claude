@@ -1,4 +1,4 @@
-/* Windows 11 look: applies on top of any theme through data-look on the root. */
+/* Windows 11 look: its font, corners and window buttons, on top of the colours of any theme. */
 
 :root[data-look='windows11'] {
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Selawik', system-ui, sans-serif;
@@ -9,10 +9,17 @@
   --radius-control: 4px;
   --radius-overlay: 8px;
 
-  /* The mock's shapes keep the Windows corners. The role tokens follow the levels below. */
   --radius-pill: var(--radius-control);
+  --radius-key: var(--radius-control);
+  --radius-icon-button: var(--radius-control);
+  --radius-button: var(--radius-control);
+  --radius-field: var(--radius-control);
+  --radius-row: var(--radius-control);
+  --radius-choice: var(--radius-overlay);
   --radius-card: var(--radius-overlay);
+  --radius-popover: var(--radius-overlay);
   --radius-frame: var(--radius-overlay);
+  --radius-sheet: var(--radius-overlay);
 }
 
 :root[data-look='windows11']:not([data-theme='light']) {
@@ -20,123 +27,37 @@
   --caption-pressed: rgba(255, 255, 255, 0.05);
 }
 
-/* Dark Blue keeps its own colours in this look. */
-:root[data-look='windows11'][data-theme='dark'] {
-  --bg-canvas: #1c1c1c;
-  --bg-surface-1: #202020;
-  --bg-surface-2: #2b2b2b;
-  --bg-surface-3: #323232;
-  --bg-glass: rgba(44, 44, 44, 0.92);
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --specular-top: rgba(255, 255, 255, 0.05);
-  --text-primary: #ffffff;
-  --text-secondary: #c8c8c8;
-  --text-muted: #9d9d9d;
-
-  --accent-primary: #60cdff;
-  --accent-deep: #0078d4;
-  --accent-glow: rgba(96, 205, 255, 0.14);
-  --accent-border: rgba(96, 205, 255, 0.4);
-  --accent-selection: rgba(96, 205, 255, 0.3);
-  --on-accent: #000000;
-
-  /* Lightened for 4.5:1 on the rose and zinc tints over surface 3. */
-  --rose-400: #fb8092;
-  --zinc-400: #a6a6ae;
-}
-
 :root[data-look='windows11'][data-theme='light'] {
-  --bg-canvas: #eeeeee;
-  --bg-surface-1: #f3f3f3;
-  --bg-surface-2: #fafafa;
-  --bg-surface-3: #e9e9e9;
-  --bg-glass: rgba(252, 252, 252, 0.92);
-  --border-subtle: rgba(0, 0, 0, 0.07);
-  --border-strong: rgba(0, 0, 0, 0.14);
-  --specular-top: rgba(255, 255, 255, 0.7);
-  --text-primary: #1a1a1a;
-  --text-secondary: #5d5d5d;
-  --text-muted: #616161;
-
-  --accent-primary: #005fb8;
-  --accent-deep: #0078d4;
-  --accent-glow: rgba(0, 95, 184, 0.1);
-  --accent-border: rgba(0, 95, 184, 0.35);
-  --accent-selection: rgba(0, 95, 184, 0.3);
-  --on-accent: #ffffff;
-
-  /* Darkened for 4.5:1 on the orange tints over surface 1. */
-  --orange-400: #b32912;
-
-  /* The role tokens of the Light set follow the levels above. */
-  --role-rail: var(--role-canvas);
-  --role-hover: var(--bg-surface-3);
-  --role-card-active: var(--bg-surface-3);
-  --role-pill: var(--role-raised);
-  --role-track: var(--bg-surface-3);
-  --role-context-bg: var(--role-pill);
-  --role-context-text: var(--text-secondary);
-  --role-context-border: var(--role-border-strong);
-
   --caption-hover: rgba(0, 0, 0, 0.05);
   --caption-pressed: rgba(0, 0, 0, 0.03);
 }
 
 :root[data-look='windows11'] :is(
-    .button-neutral,
-    .button-primary,
-    .button-interrupt,
     .logo-mark,
-    .theme-switch,
-    .plan-usage-close,
-    .update-notice-close,
     .vx-rail-fab,
     .vx-rail-btn,
     .vx-tooltip,
     .list-card,
     .list-row,
-    .project-row,
-    .project-row-go,
-    .session-name-project,
     .session-figure-tokens-tooltip,
+    .terminal-zoom-button,
     .terminal-zoom-size,
-    .terminal-search-input,
-    .terminal-search-button,
+    .session-header-label,
     .terminal-link-tooltip,
-    .message-avatar-claude,
+    .message-avatar,
+    .past-session-folder .avatar,
     .message-user .message-text,
-    .field-input,
-    .search-field-clear,
-    .favorites-filter,
-    .dialog-row,
-    .dialog-row-icon,
-    .settings-menu-item,
-    .shortcuts-row-button,
-    .area-state-compact,
-    .area-state-compact .area-state-tile
+    .search-field-clear
   ) {
   border-radius: var(--radius-control);
 }
 
 :root[data-look='windows11'] :is(
-    .area-state-full,
-    .area-state-full .area-state-tile,
-    .plan-usage-popover,
-    .snackbar,
-    .update-notice,
-    .short-message,
     .session-card,
-    .session-terminal-panel,
     .terminal-drop-notice,
-    .terminal-search,
     .tool-card,
     .new-messages,
-    .modal,
-    .dialog-banner,
-    .settings-card,
-    .updates-card,
-    .sound-card
+    .nav-rail
   ) {
   border-radius: var(--radius-overlay);
 }
@@ -144,14 +65,6 @@
 /* Outside :is(), which matches no pseudo-element. */
 :root[data-look='windows11'] .session-card > .session-entry::after {
   border-radius: var(--radius-overlay);
-}
-
-:root[data-look='windows11'] .button-primary {
-  box-shadow: inset 0 -1px 0 0 rgba(0, 0, 0, 0.2);
-}
-
-:root[data-look='windows11'] .button-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
 }
 
 :root[data-look='windows11'] .top-bar-name {
@@ -172,7 +85,8 @@
   bottom: 0;
   z-index: 120;
   display: flex;
-  background-color: var(--role-chrome);
+  /* As the top bar over the page, light included: a fixed layer is placed on the window. */
+  background: linear-gradient(var(--bg-glass), var(--bg-glass)), radial-gradient(900px 420px at 70% -8%, var(--page-glow), transparent) fixed, var(--role-canvas);
 }
 
 .caption-button {
@@ -208,13 +122,4 @@
   width: 10px;
   height: 10px;
   flex: none;
-}
-
-:root[data-look='windows11'] .theme-preview {
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-}
-
-:root[data-look='windows11'] .settings-menu-item.selected {
-  background-color: var(--bg-surface-3);
-  color: var(--text-primary);
 }

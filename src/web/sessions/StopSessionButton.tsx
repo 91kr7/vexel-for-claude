@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { WarningDialog } from '../dialogs/WarningDialog';
 import { ErrorMessage } from '../feedback/ErrorMessage';
-import { Spinner } from '../feedback/ProgressIndicator';
 import { useSessionCommand } from '../shortcut-channel';
 import type { SessionState } from './live-session-store';
 import { ExitPresence } from '../motion/ExitPresence';
@@ -12,23 +11,31 @@ interface StopSessionButtonProps {
   sessionId: string;
   state: SessionState | undefined;
   folderName?: string | undefined;
+  /** A stop has left, or has failed. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function StopSessionButton({ sessionId, state, folderName }: StopSessionButtonProps) {
+/** The terminate action of an open session: it goes on, and shows its error, when the menu that starts it is closed. */
+export function StopSessionButton({ sessionId, state, folderName, onBusyChange }: StopSessionButtonProps) {
   const [confirming, setConfirming] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const changeBusy = (busy: boolean) => {
+    setStopping(busy);
+    onBusyChange?.(busy);
+  };
+
   const stop = async () => {
     setConfirming(false);
     setFailed(false);
-    setStopping(true);
-    // On success the button stays busy until the state becomes "ended".
+    changeBusy(true);
+    // On success the action stays busy until the state becomes "ended".
     try {
       const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/stop`, { method: 'POST' });
       if (!response.ok) throw new Error(String(response.status));
     } catch {
-      setStopping(false);
+      changeBusy(false);
       setFailed(true);
     }
   };
@@ -40,23 +47,7 @@ export function StopSessionButton({ sessionId, state, folderName }: StopSessionB
 
   return (
     <>
-      <button
-        type="button"
-        className="button-danger stop-session-button"
-        disabled={stopping}
-        aria-busy={stopping || undefined}
-        onClick={terminate}
-      >
-        {stopping ? (
-          <Spinner />
-        ) : (
-          <span className="stop-glyph" aria-hidden="true">
-            ■
-          </span>
-        )}
-        Terminate
-      </button>
-      {failed && <ErrorMessage>Could not terminate the session.</ErrorMessage>}
+      {failed && <ErrorMessage className="session-alert">Could not terminate the session.</ErrorMessage>}
       <ExitPresence>
         {confirming && (
           <WarningDialog

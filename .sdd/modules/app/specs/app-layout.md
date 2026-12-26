@@ -6,22 +6,25 @@ type: UI page
 
 # AppLayout
 
-**Purpose** → the page: top bar, navigation rail, list panel and main area with the open session. It copies "MAIN VEXEL APPLICATION SHELL" of `.sdd/mockups/studio-dark/mock.html`, without the outer margin and the rounded frame.
+**Purpose** → the page: top bar, navigation rail, list panel and main area with the open session. Its grid comes from `.ui`, `.list` and `.main` of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
 Description:
-- the page fills the window edge to edge, on `--bg-surface-1`. From top: the TopBar, then one row with the NavigationRail, the list panel and the main area.
+- the page fills the window edge to edge, on `--role-canvas` with a soft `--page-glow` light at the top. From top: the TopBar, then one row with the NavigationRail, the list panel and the main area.
 - the side view → `sessions` or `projects`; `sessions` at page load. It sets the content of the list panel and the `shownView` of the NavigationRail.
-- the list panel → a `section` with the label "Session List", in both views. Padding 10 px, on the "session list" role surface (`--role-list`), 1 px `--role-border-subtle` line on the right. One column with a 10 px gap. View `projects` → the ProjectList. View `sessions` →
-  - the title row (padding 0 × 6 px, centred, space between) → the `h1` "Sessions" in `.section-label` on the left, the NeedsInputCounter on the right.
+- the list panel → a `section` with the label "Session List", in both views. Padding 12 px, no surface and no border of its own. One column with a 10 px gap. The rows scroll down to the window edge, with 14 px under the last one. View `projects` → the ProjectList. View `sessions` →
+  - the title row → the `h1` "Sessions" (17/24 px, weight 700), with the hidden status of the NeedsInputCounter.
+  - the SessionFilterBar.
   - the SessionList.
+- the session filter → `all` at page load, not saved. It stays through a change of side view. A session started or resumed in this page sets it back to `all`; nothing else does. It narrows only the SessionList: the rail badge, the open session, the snackbar and the navigation shortcuts use the whole list.
+- the project filter → `all` at page load, not saved. It stays through a change of side view and each time "Projects" opens.
 - the list panel width → `shownListWidth` of the ListWidthStore width and the window width: the stored width, narrowed so that the main area keeps 700 px, never under 180 px. A window resize computes it again; the stored width does not change.
 - the ListPanelEdge on the right border of the list panel, after the list in the Tab order → it gets the shown width and `listWidthLimit` of the window width. A drag move calls the store `preview`; the end of a drag and an arrow key call `commit`.
-- the main area (`main`) → takes the rest of the width, with the `.vx-dot-grid` background.
+- the main area (`main`) → a frame that takes the rest of the width, 12 px from everything around it: `--role-chrome`, 1 px `--role-border-subtle` border, `--radius-frame` corners, `--shadow-frame`. Its content is cut at the corners.
 
 Shows:
-- the rail badge always, in both views. The counter and the list in the `sessions` view. All three stay also while a session is open. All follow LiveSessionStore (`useLiveSessions`). The rail badge gets `countNeedsInput` of the list. The list also gets its load status, and the order of `useSessionOrder` for the live sessions and their status. Its `onReorder` is the `move` of the same hook.
+- the rail badge always, in both views. The filters and the list in the `sessions` view. All three stay also while a session is open. All follow LiveSessionStore (`useLiveSessions`). The rail badge gets `countNeedsInput` of the list. The list also gets its load status, and the order of `useSessionOrder` for the live sessions and their status. Its `onReorder` is the `move` of the same hook.
 - no open session → the EmptyState in the main area.
 - an open hosted session → its SessionView, with the summary (folder, label, state) of that session from LiveSessionStore. No summary while the store does not list it yet. The SessionView and the ConversationView also get the whole session list.
 - an open session, hosted or external, that the store listed and then no longer lists (dismissed, or resumed in the client) → no open session: the EmptyState. Only that session closes: a session that became the open one in the meantime (e.g. the new hosted session of a resume in the client) stays open, whatever the order of the list update and of its opening.
@@ -39,10 +42,11 @@ Actions:
 - "Resume" in the rail, or "Resume Session" in the EmptyState → opens ResumeDialog.
 - ResumeDialog resumes a session → the dialog closes and the resumed session becomes the open one.
 - ResumeDialog cancelled → the dialog closes; the open session does not change.
-- ProjectList `onChoose(project)` → opens SessionNameDialog for that project.
+- ProjectList `onChoose(project)`, from the row or from its menu → opens SessionNameDialog for that project.
+- ProjectList `onResume()` → opens ResumeDialog, as "Resume" in the rail does.
 - SessionNameDialog starts a session → the dialog closes and the new session becomes the open one. The side view does not change.
-- SessionNameDialog cancelled → the dialog closes; the open session does not change. The focus goes back to the project row (Dialog).
-- "Resume" on an ended entry of SessionList (`onResumed`) → the new hosted session becomes the open one.
+- SessionNameDialog cancelled → the dialog closes; the open session does not change. The focus goes back to the project row or to its menu button (Dialog).
+- "Resume" on an ended entry of SessionList, or "Resume session" of the SessionView (`onResumed`) → the new hosted session becomes the open one.
 - click on a SessionList entry → that session becomes the open one. The other sessions keep running.
 - "Projects" in the rail → the side view becomes `projects`, and ProjectListStore `load()` runs on the page store. The ProjectList shows with an empty search, at each press, also when the view is already `projects`. Then the focus moves to the first project row, with the focus ring also after a mouse click. With no row on screen, the focus does not move.
 - "Sessions" in the rail, or Ctrl+Shift+L in the terminal of the open SessionView → the side view becomes `sessions`. Then the focus moves to a list entry:
@@ -59,8 +63,8 @@ else → "New Claude Code Session" in the rail
 - "open this session" from the desktop app (useDesktopBridge) → when LiveSessionStore lists the session, it becomes the open one, hosted or external as for a list click. Else nothing changes.
 - each change of the open session is reported to the desktop app (useDesktopBridge).
 - a sound request of the desktop app → the needs-input sound plays (useNeedsInputSound, mounted once for the page). Nothing changes on screen.
-- the SettingsButton at the bottom of the NavigationRail (`onOpenSettings`) → opens the SettingsDialog on the "Appearance" menu. The popup closes ("[Esc]", "Close", Esc) → it goes; the focus goes back to where it was before it opened (Dialog). The side view, the open session and the list scroll do not change.
-- the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, the rail shows "Log Out". A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
+- the SettingsButton at the bottom of the NavigationRail (`onOpenSettings`) → opens the SettingsDialog on the "Appearance" menu. The popup closes (its close button or Esc) → it goes; the focus goes back to where it was before it opened (Dialog). The side view, the open session and the list scroll do not change.
+- the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, "Log Out" shows: in the rail on the PC, in the "Appearance" menu of the SettingsDialog in the phone layout. A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
 - a remote client whose login is over → the login page replaces the page (useAccessKind). The local client never does this.
 - the access kind also goes to `useWakeSignal`, so the wake signal works only in a remote client.
 - when the access kind is `remote`, the page declares the manifest of InstallInformation, so Chrome on Android can install Vexel. The local client never declares it.
@@ -85,13 +89,14 @@ Shortcuts (useShortcutKeys, while the page is mounted):
 
 Phone layout (PhoneLayout), in place of the frame above:
 - one view at a time: the list view or the session view. `data-phone-view` on the page root says which one (`list` or `session`). On the PC the attribute is absent.
-- the list view → the TopBar, the list panel at full width with no ListPanelEdge, and the NavigationRail as a bar at the bottom. It shows at page load and whenever no session is open. So the EmptyState never shows.
+- the list view → the TopBar with the title of the shown list, the list panel at full width with no ListPanelEdge and no title of its own, and the NavigationRail as a floating bar at the bottom. The last row of the list scrolls free of the bar, and a focused row is never under it. It shows at page load and whenever no session is open. So the EmptyState never shows.
 - the session view → the SessionView or the ConversationView takes the page. The TopBar, the list panel and the rail are hidden.
 - a session that becomes the open one, from any place, or a tap on the entry of the open session → the session view.
 - "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
 - a change of view plays no cross-fade.
 - the snackbar → a row at the top of the page, above the view: it covers nothing. Its text is one line, cut with "…". While the on-screen keyboard is open it is hidden.
-- the toast → under the top bar. It takes no tap.
+- the toast → under the top bar, above any dialog, so the error of "Log Out" shows. It takes no tap.
+- a change between the phone layout and the PC layout (a rotation) → the open session stays open and mounted, and its terminal takes the new size.
 - the page height follows VisibleHeight.
 
 Installed app (InstalledApp, module remote):
@@ -101,7 +106,8 @@ Installed app (InstalledApp, module remote):
 ## Rules and invariants
 
 - the top bar, the rail and the head of the list panel stay in place. Only the SessionList, or the rows of the ProjectList, scroll when they do not fit.
-- at 1440 × 900 px with no saved width → top bar 38 px high, rail 52 px wide, list panel 260 px wide.
+- at 1440 × 900 px with no saved width → top bar 44 px high, rail 72 px wide with 12 px on its left, list panel 316 px wide.
+- a window at most 420 px high → 8 px above and below the rail and the main area.
 - the first frame already shows the stored width: no jump at start or after a reload.
 - from 1280 px to 3840 px of window width → no horizontal scroll and no overlapping elements, except the snackbar and the NewerVersionNotice, which may cover part of the main area.
 - the list panel has no brand, no "New Session", no "Resume Session" and no settings button.
@@ -117,7 +123,7 @@ Installed app (InstalledApp, module remote):
 - ExitPresence, PhoneLayout, VisibleHeight
 - FolderChooser, ProjectList, ProjectListStore, SessionNameDialog (module folders)
 - ResumeDialog (module history)
-- SessionView, SessionList, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
+- SessionView, SessionList, SessionFilterBar, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
 - ConversationView (module external)
 - useAccessKind, WakeSignal, InstallInformation, InstalledApp, ReachCheck, UnreachableMessage (module remote)
 
@@ -145,3 +151,7 @@ Installed app (InstalledApp, module remote):
 - `plan-input_sound/REQ-1`
 - `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
 - `plan-android_install/REQ-1`, `plan-android_install/REQ-5`, `plan-android_install/REQ-14`
+- `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-11`, `plan-unified_ui/REQ-14`, `plan-unified_ui/REQ-15`, `plan-unified_ui/REQ-17`, `plan-unified_ui/REQ-86`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`
+- `plan-unified_ui/REQ-52`
+- `plan-unified_ui/REQ-26`, `plan-unified_ui/REQ-27`, `plan-unified_ui/REQ-35`
+- `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-43`

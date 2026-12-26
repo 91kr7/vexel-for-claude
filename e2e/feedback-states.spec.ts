@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type Route, type WebSocketRoute, expect, test } from '@playwright/test';
 import { clientKey } from './client-keys';
+import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -158,23 +159,12 @@ function painted(page: Page, layers: string[]): Promise<Rgba> {
   }, layers);
 }
 
-/** Icon in `iconToken`, text in `textToken` when given, and the text at AA contrast on its background. */
-async function expectLook(page: Page, target: Locator, iconToken: string, textToken?: string): Promise<void> {
+/** The text is at AA contrast on its background. */
+async function expectReadable(page: Page, target: Locator): Promise<void> {
   const look = await colours(target);
-  expect(await resolved(page, look.icon), `icon in ${iconToken}`).toEqual(await resolved(page, await token(page, iconToken)));
-  if (textToken) expect(await resolved(page, look.text), `text in ${textToken}`).toEqual(await resolved(page, await token(page, textToken)));
   const ratio = contrast(await resolved(page, look.text), await painted(page, look.background));
   expect(ratio, `contrast of the text on ${look.background.join(' over ')}`).toBeGreaterThanOrEqual(4.5);
 }
-
-/** The animations of every element inside the target: name and duration. */
-const animations = (target: Locator) =>
-  target.evaluate((el) =>
-    [el, ...el.querySelectorAll('*')].map((node) => {
-      const style = getComputedStyle(node);
-      return { name: style.animationName, duration: parseFloat(style.animationDuration), state: style.animationPlayState };
-    }),
-  );
 
 /** Colours of the focus marks (visible outline or box-shadow) on the focused element and its ancestors, up to the body. */
 const focusMarkColours = (page: Page) =>
@@ -268,7 +258,7 @@ test.describe('session list', () => {
 
     await expect(loading(list(page))).toBeVisible();
     await expect(list(page)).not.toContainText('No sessions.');
-    await expect(list(page).getByRole('button')).toHaveCount(0);
+    await expect(list(page).locator('.session-entry')).toHaveCount(0);
 
     held.release();
 
@@ -444,7 +434,7 @@ test.describe('open session', () => {
     await button(chooser(page), 'Start Session').click();
     createdIds.push(((await (await started).json()) as { id: string }).id);
     await expect(terminal(page)).toContainText('READY');
-    await expect(list(page).getByRole('button')).toHaveCount(0);
+    await expect(list(page).locator('.session-entry')).toHaveCount(0);
     await page.locator('.xterm-screen').click();
 
     await page.keyboard.press(clientKey('Control+Shift+L'));
@@ -486,53 +476,57 @@ test.describe('open session', () => {
 
 test.describe('stop', () => {
   // plan-claude_sessions_client-ui_redesign/REQ-31, REQ-32: the human acceptance scenario of the stop
-  test('"Terminate" shows the stop in progress, then the header shows "Ended" and "Terminate" is gone', async ({ page, request }) => {
+  test('a stop in progress shows on "More actions" and in its menu, then the header shows "Ended"', async ({ page, request }) => {
     const { id, folder } = await openSession(page, request, 'stop-progress');
     await expect(entry(page, folder)).toContainText('Idle');
     const held = await hold(page, `**/api/sessions/${id}/stop`, 'POST');
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
     await expect.poll(held.seen).toBe(1);
-    await isBusy(button(header(page), 'Terminate'));
+    await expect(moreActions(page)).toHaveAttribute('aria-busy', 'true');
+    await expect(sessionMenu(page)).toHaveCount(0);
+    await openSessionMenu(page);
+    await isBusy(button(sessionMenu(page), 'Terminate session'));
 
     held.release();
 
     await expect(header(page)).toContainText('Ended');
-    await expect(button(page.locator('body'), 'Terminate')).toHaveCount(0);
+    await expect(button(sessionMenu(page), 'Terminate session')).toHaveCount(0);
+    await expect(moreActions(page)).not.toHaveAttribute('aria-busy', 'true');
   });
 
   // StopSessionButton: busy stays after a 2xx answer until the state is ended
-  test('"Terminate" stays busy after the server accepts the stop, until the session has ended', async ({ page, request }) => {
+  test('"More actions" stays busy after the server accepts the stop, until the session has ended', async ({ page, request }) => {
     const { id } = await openSession(page, request, 'stop-accepted');
     await page.route(`**/api/sessions/${id}/stop`, (route) => route.fulfill({ status: 202, body: '' }));
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
     await page.waitForTimeout(800);
 
-    await isBusy(button(header(page), 'Terminate'));
+    await expect(moreActions(page)).toHaveAttribute('aria-busy', 'true');
     await expect(header(page)).not.toContainText('Ended');
 
     await page.unroute(`**/api/sessions/${id}/stop`);
     expect((await request.post(`/api/sessions/${id}/stop`)).status()).toBe(202);
 
     await expect(header(page)).toContainText('Ended');
-    await expect(button(page.locator('body'), 'Terminate')).toHaveCount(0);
+    await expect(moreActions(page)).not.toHaveAttribute('aria-busy', 'true');
   });
 
   // plan-claude_sessions_client-ui_redesign/REQ-30, REQ-32, StopSessionButton: a failed stop, then the next request hides its message
-  test('a failed stop shows its error next to an enabled "Terminate", and the next stop request hides it', async ({ page, request }) => {
+  test('a failed stop shows its error, and the next stop request hides it', async ({ page, request }) => {
     const { id } = await openSession(page, request, 'stop-failed');
     await page.route(`**/api/sessions/${id}/stop`, fail(500));
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
-    await expect(header(page).getByRole('alert')).toHaveText('Could not terminate the session.');
-    await isNotBusy(button(header(page), 'Terminate'));
+    await expect(mainArea(page).getByRole('alert')).toHaveText('Could not terminate the session.');
+    await isNotBusy(moreActions(page));
 
     await page.unroute(`**/api/sessions/${id}/stop`);
     const held = await hold(page, `**/api/sessions/${id}/stop`, 'POST');
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
     await expect.poll(held.seen).toBe(1);
 
     await expect(mainArea(page).getByRole('alert')).toHaveCount(0);
@@ -545,16 +539,16 @@ test.describe('stop', () => {
     const { id } = await openSession(page, request, 'stop-network');
     await page.route(`**/api/sessions/${id}/stop`, (route) => route.abort());
 
-    await button(header(page), 'Terminate').click();
+    await chooseInSessionMenu(page, 'Terminate session');
 
-    await expect(header(page).getByRole('alert')).toHaveText('Could not terminate the session.');
-    await isNotBusy(button(header(page), 'Terminate'));
+    await expect(mainArea(page).getByRole('alert')).toHaveText('Could not terminate the session.');
+    await isNotBusy(moreActions(page));
   });
 });
 
 test.describe('folder chooser', () => {
   // plan-claude_sessions_client-ui_redesign/REQ-30, REQ-32: the human acceptance scenario of a failed start
-  test('a start in a folder that does not exist keeps the chooser open with "The folder does not exist." in the error look', async ({ page }) => {
+  test('a start in a folder that does not exist keeps the chooser open with "The folder does not exist."', async ({ page }) => {
     await page.goto('/');
     await openChooser(page);
     // The field shows the current folder once the first listing is in: typing earlier races it.
@@ -567,7 +561,7 @@ test.describe('folder chooser', () => {
     await expect(alert).toHaveText('The folder does not exist.');
     await expect(chooser(page)).toBeVisible();
     await expect(alert.locator('svg')).toHaveCount(1);
-    await expectLook(page, alert, '--color-error', '--color-error');
+    await expectReadable(page, alert);
   });
 
   // plan-claude_sessions_client-ui_redesign/REQ-29, FolderChooser: "Loading…" under the list on every listing
@@ -748,30 +742,17 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {
     test.use({ colorScheme: scheme });
 
-    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51, AreaState: accent icon, AA text and a rotating icon
-    test('the loading state has its icon in the accent, its text with AA contrast, and its icon rotates', async ({ page }) => {
-      const held = await hold(page, '**/api/sessions', 'GET');
-      await page.goto('/');
-      const indicator = loading(list(page));
-      await expect(indicator).toBeVisible();
-
-      await expectLook(page, indicator, '--accent-primary');
-      const running = (await animations(indicator)).filter((a) => a.name !== 'none' && a.duration > 0 && a.state === 'running');
-      expect(running.length, 'an element of the indicator rotates').toBeGreaterThan(0);
-      held.release();
-    });
-
-    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51: rose icon in the list error block, rose inline error in a dialog, AA contrast
-    test('an error has the rose icon and AA contrast in the list panel, and is rose text in a dialog', async ({ page }) => {
+    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51: errors at AA contrast
+    test('an error has AA contrast in the list panel and in a dialog', async ({ page }) => {
       await page.route('**/api/sessions', (route) => (route.request().method() === 'GET' ? fail(500)(route) : route.fallback()));
       await page.goto('/');
       await expect(list(page).getByRole('alert')).toHaveText(LOST_SERVER);
-      await expectLook(page, list(page).getByRole('alert'), '--color-error');
+      await expectReadable(page, list(page).getByRole('alert'));
 
       await page.route('**/api/past-sessions', fail(500));
       await button(rail(page), 'Resume').click();
       await expect(history(page).getByRole('alert')).toBeVisible();
-      await expectLook(page, history(page).getByRole('alert'), '--color-error', '--color-error');
+      await expectReadable(page, history(page).getByRole('alert'));
     });
 
     // plan-claude_sessions_client-ui_redesign/REQ-4, REQ-5: the human acceptance scenario of the keyboard walk through the client
@@ -833,10 +814,16 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await pressUntilFocused(page, button(header(page), 'Interrupt'));
       await expectFocusMarked(page, '"Interrupt"');
-      await pressUntilFocused(page, button(header(page), 'Terminate'));
-      await expectFocusMarked(page, '"Terminate"');
+      await pressUntilFocused(page, moreActions(page));
+      await expectFocusMarked(page, '"More actions"');
+      await page.keyboard.press('Enter');
+      await expect(button(sessionMenu(page), 'Rename session')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(button(sessionMenu(page), 'Terminate session')).toBeFocused();
+      await expectFocusMarked(page, '"Terminate session"');
       await page.keyboard.press('Enter');
       await expect(header(page)).toContainText('Ended');
+      await expect(moreActions(page)).toBeFocused();
 
       await pressUntilFocused(page, button(rail(page), 'Resume'), 'Shift+Tab');
       await expectFocusMarked(page, '"Resume"');

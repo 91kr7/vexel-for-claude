@@ -2,11 +2,12 @@ import { useSyncExternalStore } from 'react';
 
 export const MIN_LIST_WIDTH = 180;
 export const MAX_LIST_WIDTH = 480;
-export const DEFAULT_LIST_WIDTH = 260;
+export const DEFAULT_LIST_WIDTH = 316;
 export const MIN_MAIN_AREA_WIDTH = 700;
 export const LIST_WIDTH_KEY = 'ai-client.list-width';
 
-const RAIL_WIDTH = 52;
+const RAIL_WIDTH = 84;
+const MAIN_AREA_MARGINS = 24;
 
 type ListWidthStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -25,7 +26,7 @@ function readListWidth(storage: ListWidthStorage | undefined): number {
 }
 
 export function listWidthLimit(windowWidth: number): number {
-  return keptInLimits(windowWidth - RAIL_WIDTH - MIN_MAIN_AREA_WIDTH);
+  return keptInLimits(windowWidth - RAIL_WIDTH - MAIN_AREA_MARGINS - MIN_MAIN_AREA_WIDTH);
 }
 
 export function shownListWidth(width: number, windowWidth: number): number {
