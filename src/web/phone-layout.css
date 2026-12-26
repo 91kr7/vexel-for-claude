@@ -460,44 +460,101 @@
     padding: 12px;
   }
 
-  /* A side panel covers the session content, key bar included. */
-  .git-explorer-panel,
-  .turn-panel {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    min-width: 0;
-    border-left: 0;
-    animation-name: vx-phone-panel-in;
-  }
-
-  .git-explorer-panel.is-leaving,
-  .turn-panel.is-leaving {
-    animation-name: vx-phone-panel-out;
-  }
-
-  .git-explorer-header,
-  .turn-panel-header {
-    height: 48px;
-    padding: 0 8px 0 16px;
-  }
-
-  .git-explorer-header.several {
-    padding: 2px 8px 2px 16px;
-  }
-
-  :is(.git-explorer-header, .turn-panel-header) .session-search-button {
+  .subagents-strip {
     flex: none;
-    width: var(--touch-size);
+    width: 100%;
+    min-height: var(--touch-size);
+    padding: 0 14px;
+    justify-content: flex-start;
+    gap: 8px;
+    border-top: 1px solid var(--role-border-subtle);
+    background-color: var(--role-raised);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .subagents-strip .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .subagents-strip-hint {
+    margin-left: auto;
+    color: var(--text-muted);
+  }
+
+  /* The few rows above the keyboard belong to the terminal. */
+  :root[data-keyboard] .session-view .subagents-strip {
+    display: none;
+  }
+
+  .subagents-strip:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  /* Git and Subagents are sheets over the session, which keeps its size. */
+  .side-panel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background-color: var(--color-backdrop);
+    animation: vx-backdrop-in var(--motion-duration-enter) var(--motion-ease-enter) both;
+  }
+
+  .side-panel-backdrop.is-leaving {
+    pointer-events: none;
+    animation: vx-backdrop-out var(--motion-duration-exit) var(--motion-ease-exit) both;
+  }
+
+  .side-panel {
+    position: fixed;
+    top: calc(var(--page-height) * 0.1);
+    left: 0;
+    right: 0;
+    z-index: 100;
+    height: calc(var(--page-height) * 0.9);
+    padding-bottom: var(--safe-area-bottom);
+    border: 0;
+    border-top: 1px solid var(--role-border-strong);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background-color: var(--popup-glass-bg);
+    animation: vx-phone-sheet-in var(--motion-duration-enter) var(--motion-ease-enter) backwards;
+  }
+
+  .side-panel.is-leaving {
+    animation: vx-phone-sheet-out var(--motion-duration-exit) var(--motion-ease-exit) both;
+  }
+
+  /* The frame takes the focus on open, but it is no action. */
+  .side-panel:focus {
+    outline: none;
+  }
+
+  .git-explorer-tabs {
+    padding: 10px 14px;
+  }
+
+  .git-explorer-tab,
+  .git-repository-all,
+  .history-more .button-neutral,
+  :is(.commit-detail-bar, .subagent-conversation-bar) .button-neutral,
+  .new-messages {
     height: var(--touch-size);
   }
 
-  .git-explorer-branch {
-    flex-shrink: 1;
+  .git-repository-entry {
+    flex: none;
+    height: var(--touch-size);
   }
 
-  .turn-panel-close {
-    margin-left: auto;
+  .git-repository-list {
+    max-height: 148px;
+  }
+
+  .changes-item,
+  .tool-card-toggle {
+    min-height: var(--touch-size);
   }
 
   .icon-button {
@@ -650,17 +707,5 @@
 @keyframes vx-phone-sheet-out {
   to {
     transform: translateY(100%);
-  }
-}
-
-@keyframes vx-phone-panel-in {
-  from {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes vx-phone-panel-out {
-  to {
-    transform: translateX(100%);
   }
 }

@@ -23,6 +23,7 @@ Shows:
 
 Actions:
 - click → `onToggle()`.
+- the phone layout has no such button: "Git changes" of the SessionMenu opens the panel.
 
 ## Rules and invariants
 
@@ -38,3 +39,4 @@ Actions:
 - `plan-git_explorer/REQ-3`
 - `plan-multi_repo_workspace/REQ-5`, `plan-multi_repo_workspace/REQ-6`
 - `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-50`
+- `plan-unified_ui/REQ-60`

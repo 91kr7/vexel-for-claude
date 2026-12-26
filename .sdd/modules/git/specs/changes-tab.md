@@ -11,7 +11,9 @@ type: UI component
 ## Contract
 
 Description:
-- the file list on top (at most 40 % of the height, own scroll), the diff below it filling the rest.
+- the file list on top with its own scroll, at most 40 % of the height while a diff shows. The diff below it is a bordered box as high as its lines, up to the rest of the height.
+- when a diff opens, the list keeps the chosen file in view.
+- a window at most 420 px high → the list and the diff share one scroll, and the chosen file goes to the top.
 
 Props:
 - `repositories` → the covered repositories (CoveredRepository of useRepositoryLookup), in list order.
@@ -36,7 +38,7 @@ Shows, with `several`:
 
 A file list:
 - drawn by the open-source list component, with the group "Staged", then the group "Unstaged" (each a group named after its title, with the title as header); a group with no entries is not shown.
-- each entry as an option, a dense row of ListStyles (`.list-row`, 6 px in from the list sides), with its hover: the path in mono, then the kind label "Added", "Modified", "Deleted", "Renamed" or "Untracked". A rename shows "<old path> → <new path>". The full path text is the tooltip.
+- each entry as an option, a dense row of ListStyles (`.list-row`, 34 px high, 44 px in the phone layout), with its hover: the path in mono, then the kind label "Added", "Modified", "Deleted", "Renamed" or "Untracked". A rename shows "<old path> → <new path>". The full path text is the tooltip.
 - a file with staged and unstaged changes appears in both groups.
 
 The diff area, after a click:
@@ -70,3 +72,4 @@ After a refresh (new states):
 - `plan-git_explorer/REQ-9`, `plan-git_explorer/REQ-10`, `plan-git_explorer/REQ-11`, `plan-git_explorer/REQ-12`, `plan-git_explorer/REQ-26`
 - `plan-multi_repo_workspace/REQ-14`, `plan-multi_repo_workspace/REQ-15`, `plan-multi_repo_workspace/REQ-16`, `plan-multi_repo_workspace/REQ-17`, `plan-multi_repo_workspace/REQ-18`, `plan-multi_repo_workspace/REQ-19`, `plan-multi_repo_workspace/REQ-20`, `plan-multi_repo_workspace/REQ-29`
 - `plan-dark_blue_theme/REQ-47`
+- `plan-unified_ui/REQ-61`, `plan-unified_ui/REQ-89`

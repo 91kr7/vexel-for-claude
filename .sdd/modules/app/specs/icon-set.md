@@ -36,10 +36,10 @@ Components and where the client uses them today:
 - `CaptionMinimizeGlyph`, `CaptionMaximizeGlyph`, `CaptionRestoreGlyph`, `CaptionCloseGlyph` → the WindowButtons in the Windows 11 look. Drawn for the client on a 10 × 10 grid with a 1 px line, class `caption-glyph` instead of `icon`
 - `GaugeIcon` → the PlanUsageButton
 - `SettingsIcon` (two sliders, drawn by `.sdd/mockups/unified_ui/mock.html`) → the SettingsButton
-- `GitBranchIcon` → the GitExplorerButton, "Git changes" of the SessionMenu and the branch chip of the GitExplorerPanel (module git)
+- `GitBranchIcon` → the GitExplorerButton, "Git changes" of the SessionMenu
 - `RotateCwIcon` (Lucide "rotate-cw", path of `.sdd/mockups/unified_ui/mock.html`) → the ReloadButton (module remote)
 - `RefreshCwIcon` → "Refresh" in the GitExplorerPanel (module git)
-- `NetworkIcon` (path of `.sdd/mockups/unified_ui/mock.html`) → the TurnPanelButton (module activity) and "Subagents" of the SessionMenu
+- `NetworkIcon` (path of `.sdd/mockups/unified_ui/mock.html`) → the TurnPanelButton and the SubagentsStrip (module activity)
 - `EllipsisIcon` (path of the same mock) → "More actions" of the SessionMenu
 - `StopIcon` (a filled square, same mock) → "Interrupt" of the SessionView and "Terminate session" of the SessionMenu
 - `PencilIcon` → "Rename" of a list entry, "Change Keys" of a ShortcutsSection row

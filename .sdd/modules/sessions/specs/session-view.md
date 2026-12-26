@@ -108,6 +108,7 @@ Actions:
 - GitExplorerButton → shown when useRepositoryLookup gives `repository` or `error` for the session folder (one lookup when the folder is known, and one more at each opening of the panel and each refresh). A click opens the GitExplorerPanel; a second click closes it. The panel is closed when the view opens, so no slide plays then. The panel is mounted through ExitPresence: it slides in on open and out on close. A click during a slide reverses it, and the panel ends in the state of the last click.
 - the GitExplorerPanel gets the session list of the `sessions` prop. Each opening of the panel, and each refresh the panel asks for (`onRefresh`), reads the repository again. While a lookup of a refresh is in flight, the button and the panel stay as they are.
 - TurnPanelButton → shown for every session. A click opens the TurnPanel of `sessionId`; a second click closes it. The panel is closed when the view opens. It is mounted through ExitPresence and slides in and out as the GitExplorerPanel.
+- the close button of a side panel (SidePanel) → closes it, as a second click on its header button.
 - one side panel at a time → opening the TurnPanel closes the GitExplorerPanel, and opening the GitExplorerPanel closes the TurnPanel. The closed one slides out while the other slides in.
 - "Interrupt" → sends Esc (`\x1b`) as `input`, then gives focus back to the terminal.
 - the box inside the panel padding changes size (window resize, maximize or restore, list panel edge drag or arrow keys, GitExplorerPanel or TurnPanel open or close) → the terminal fits it ("Fit" in the rules) and sends the new `resize`. It also sends a `resize` as soon as it connects.
@@ -117,9 +118,10 @@ Actions:
 - during the cross-fade of a session switch (AppLayout) → both views keep the size of the main area, so the rows and columns of neither session change. The leaving view keeps its connection and sends no `resize`. The new view opens only its own connection and sends its `resize` when it connects, as on any open. A fit skipped during the fade runs once when it ends; it sends a `resize` only if its rows or columns changed. The focus rules of an open stay the same: the new terminal takes the focus when it opens.
 
 Phone layout (PhoneLayout):
-- no footer. Its figures and the text size control are in the SessionMenu, with Git and Subagents.
+- no footer. Its figures and the text size control are in the SessionMenu, with Git.
 - an `ended` session with `resumable` → the ResumeSessionButton at the bottom, 50 px high and full width.
-- the TerminalKeyBar under the terminal panel, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
+- the SubagentsStrip under the terminal panel, in every state. It opens the TurnPanel. It hides while the on-screen keyboard is open. The terminal fits once for the keyboard and the strip together.
+- the TerminalKeyBar under the strip, while `state` is not `ended` (`undefined` included). A tap sends its key as a key typed in the terminal, also while the connection opens. While `openRequest` is a permission it has the answer keys. A tap on one goes to AnswerRoute, so the digit goes out only when that list is still on the screen. A refused tap does nothing.
 - the MessageField under the TerminalKeyBar, in the same states. The terminal fits the room they leave, also when a problem shows above the field.
 - after a sent message or answer the view sends its `resize`, so the session takes the size of this phone, as after typed input. The terminal scrolls to its last row.
 - the padding of the terminal panel is 12 px above and below, 14 px at the left; at the right only the scrollbar.
@@ -129,7 +131,7 @@ Phone layout (PhoneLayout):
 - no text the user types, a composition included, scrolls the terminal out of its panel: no container of the terminal can scroll.
 - the field of the terminal has autocorrection, automatic capitals, spelling check and suggestions off. Each typed text reaches the session once.
 - a vertical swipe of one finger → the text follows the finger, row by row. When Claude Code reads the mouse or draws on the alternate screen, it gets one wheel step per row instead, as with the wheel of a mouse. Two fingers zoom the page.
-- the GitExplorerPanel and the TurnPanel cover the terminal and the key bar, each with its close button. The terminal keeps its size.
+- the GitExplorerPanel and the TurnPanel are sheets over the session (SidePanel), one at a time. The terminal keeps its size.
 
 Installed app (InstalledApp, module remote) outside the phone layout, e.g. in landscape:
 - the page gets lower when the keyboard opens → the terminal fits the new box, and the cursor row stays on screen. The SessionHeader and the footer hide until the keyboard closes, and the padding of the terminal panel is 4 px.
@@ -165,7 +167,7 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, SessionMenu, ResumeSessionButton, Avatar (`folderNameOf`)
 - useRepositoryLookup, GitExplorerButton, GitExplorerPanel (module git)
-- TurnPanelButton, TurnPanel (module activity)
+- TurnPanelButton, SubagentsStrip, TurnPanel (module activity)
 - ExitPresence (module app)
 - ProgressIndicator, ErrorMessage, IconSet, ThemeTokens, ThemeStore, WebEntry, BundledFont (module app)
 
@@ -194,3 +196,4 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - `plan-remote_access/REQ-23`, `plan-remote_access/REQ-35`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-43`, `plan-remote_access/REQ-44`
 - `plan-android_install/REQ-5`
 - `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-47`, `plan-unified_ui/REQ-51`, `plan-unified_ui/REQ-52`, `plan-unified_ui/REQ-53`, `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-66`, `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-69`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-76`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`, `plan-unified_ui/REQ-93`
+- `plan-unified_ui/REQ-57`, `plan-unified_ui/REQ-58`, `plan-unified_ui/REQ-59`, `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-92`

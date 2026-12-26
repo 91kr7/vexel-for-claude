@@ -36,7 +36,7 @@ interface SubagentCardProps {
 export function SubagentCard({ subagent, onOpen }: SubagentCardProps) {
   const { type, description, model, state, latestText } = subagent;
   return (
-    <article className="subagent-card" aria-label={type ? `Subagent: ${type}` : 'Subagent'}>
+    <article className={`subagent-card subagent-card-${state}`} aria-label={type ? `Subagent: ${type}` : 'Subagent'}>
       <button
         type="button"
         className="subagent-card-open"
@@ -44,7 +44,7 @@ export function SubagentCard({ subagent, onOpen }: SubagentCardProps) {
         onClick={(event) => onOpen?.(subagent, event.currentTarget)}
       >
         <span className="subagent-card-head">
-          <span className={type ? 'mono-chip subagent-card-type' : 'subagent-card-type'} title={type}>
+          <span className="subagent-card-type" title={type}>
             {type}
           </span>
           <SubagentStatePill state={state} />

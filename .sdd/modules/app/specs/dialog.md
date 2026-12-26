@@ -52,6 +52,9 @@ Keyboard:
 Actions:
 - the close button, named "Close (Esc)" → `onCancel()`, as "Cancel".
 
+Also exports:
+- `keepFocusInside(event)` → the Tab rule above for another modal frame (SidePanel).
+
 Focus:
 - on open → `cancel` focuses "Cancel". `dialog` keeps the focus on a content element that takes it on mount (e.g. `autoFocus`); otherwise it focuses the dialog itself.
 - a click on the backdrop does not move the focus out of the dialog, and closes it only with `closeOnBackdrop`.

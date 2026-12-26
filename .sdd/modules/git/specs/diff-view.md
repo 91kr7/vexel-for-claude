@@ -17,10 +17,10 @@ Props:
 - `diff` → `{ binary, cut, lines }`.
 
 Shows:
-- `added` line → "+" and its text, in the success colour (`--emerald-400`) on a light tint of it.
-- `removed` line → "-" and its text, in the error colour (`--color-error`) on a light tint of it.
-- `context` line → a space and its text, in the normal text colour.
-- `hunk` line → its text in a row of its own, muted (`--text-muted`). Lines before any hunk line show with no header row.
+- `added` line → "+" and its text, in `--text-primary` on a green tint.
+- `removed` line → "-" and its text, in `--text-primary` on a red tint.
+- `context` line → a space and its text, in `--text-muted`.
+- `hunk` line → its text in a row of its own, muted (`--text-muted`), on `--role-raised`. Lines before any hunk line show with no header row.
 - every colour comes from the theme tokens, so the view follows the light and the dark theme.
 - `binary` → only the note "Binary file, no diff shown".
 - `cut` → after the lines, the note "Diff cut at 5,000 lines" (also when the 5 MB cap cut it first).
@@ -34,3 +34,4 @@ Shows:
 
 - `plan-git_graph/REQ-1`, `plan-git_graph/REQ-2`, `plan-git_graph/REQ-4`
 - `plan-git_explorer/REQ-12`, `plan-git_explorer/REQ-14`, `plan-git_explorer/REQ-15`
+- `plan-unified_ui/REQ-61`, `plan-unified_ui/REQ-87`

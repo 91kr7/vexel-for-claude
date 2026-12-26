@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- one scrolling area that fills the panel under its header, padding 12 × 16 px. It is in the Tab order and shows the focus ring inside its edge. It never scrolls sideways.
+- one scrolling area that fills the panel under its header, padding 12 px. It is in the Tab order and shows the focus ring inside its edge. It never scrolls sideways.
 
 Props:
 - `turn` → the `TurnTree` of useTurn.
@@ -27,12 +27,12 @@ Shows, top to bottom, 8 px apart:
 Levels and width:
 - a group of `groups` is at level 0. A group in the `groups` of a row of level n is at level n + 1. Its rows are at its level.
 - every level starts with a gutter of 14 px, level 0 included. A row of level n starts n + 1 gutters from the left edge of the content and ends at its right edge.
-- so, at the smallest width of the panel (360 px), a row of level 3 is at least 240 px wide.
+- so, at the full width of the panel (400 px), a row of level 3 is at least 300 px wide.
 - a row is never wider than its place, at any depth.
 
 Mark of a group:
 - a group of two or more shown rows → one vertical line in the middle of the gutter of its level, from the tick of its first row to the tick of its last row. Between two members it also runs beside the rows nested under the first one.
-- a tick → a short horizontal line from the line to the left edge of a member row, 19 px below the top of the row (the middle of its first line).
+- a tick → a short horizontal line from the line to the left edge of a member row, 22 px below the top of the row (the middle of its first line).
 - the rows nested under a member have no tick on that line: they start one level further right.
 - a group of one shown row → no line and no tick. Its gutter stays empty, so the rows of one level line up.
 - line and tick → 1 px, `--role-border-strong` (`--border-pill`). They are hidden from assistive technologies.
@@ -61,3 +61,4 @@ Scrolling:
 - `plan-subagent_panel/REQ-1`, `plan-subagent_panel/REQ-3`
 - `plan-subagent_panel/REQ-8`, `plan-subagent_panel/REQ-9`, `plan-subagent_panel/REQ-10`, `plan-subagent_panel/REQ-11`, `plan-subagent_panel/REQ-13`
 - `plan-subagent_panel/REQ-14`, `plan-subagent_panel/REQ-15`, `plan-subagent_panel/REQ-18`, `plan-subagent_panel/REQ-19`, `plan-subagent_panel/REQ-20`
+- `plan-unified_ui/REQ-57`

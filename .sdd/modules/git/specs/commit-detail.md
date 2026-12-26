@@ -11,7 +11,7 @@ type: UI component
 ## Contract
 
 Description:
-- on top (at most 40 % of the height, own scroll): a "Back" button with the short hash chip, the message, the author line and the file list. The diff below it fills the rest.
+- on top, always in view: a "Back" button with the short hash chip. Below it the message, the author line and the file list, then the diff, with the heights and the scrolls of ChangesTab.
 
 Props:
 - `root` → the repository root.
@@ -33,6 +33,7 @@ Shows:
   - error → its message in an ErrorMessage.
 
 Actions:
+- on mount → the focus goes to "Back".
 - click on a file, or arrow keys and Enter/Space in the list → it becomes the selected option (`aria-selected`, the active look of ListStyles) and its diff loads. Once a file is selected, the selection cannot be emptied.
 - "Back" → `onBack()`.
 
@@ -47,3 +48,4 @@ Actions:
 - `plan-git_explorer/REQ-18`, `plan-git_explorer/REQ-19`, `plan-git_explorer/REQ-22`
 - `plan-git_graph/REQ-14`, `plan-git_graph/REQ-15`, `plan-git_graph/REQ-16`
 - `plan-dark_blue_theme/REQ-47`
+- `plan-unified_ui/REQ-61`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-89`

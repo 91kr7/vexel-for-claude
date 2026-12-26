@@ -61,3 +61,7 @@
 | 2026-12-26 | dev | behaviours of the numbered keys | decided | Accepted: keys 1, 2, 3 without the screen check when no option could be read; a refused tap shows nothing; 500 ms also after an answer |
 | 2026-12-26 | dev | G4 phone-writing | pass | Build green; options read right on the 16 recorded permissions; 20 requests opened and closed in the replay |
 | 2026-12-26 | dev | G5 phone-writing | pass | 120 new tests, no defect. Accidental acceptance proven impossible on both routes in the tests; two test faults corrected |
+| 2026-12-26 | dev | question developer, strip with the keyboard open | decided | Hidden: the terminal needs the rows. It comes back when the keyboard closes |
+| 2026-12-26 | dev | question developer, "Show" in the strip | decided | Added: look of the mock |
+| 2026-12-26 | dev | divergences of git-and-subagents | decided | Accepted: smallest width of the panel, repository name as title, no line numbers in the diff (`plan-git_graph/REQ-2`) |
+| 2026-12-26 | dev | G4 git-and-subagents | pass | Vite build green; the type check has two errors in `SessionMenu.test.tsx` only, on a removed menu entry: first task of the tester. Pictures compared with the mock |

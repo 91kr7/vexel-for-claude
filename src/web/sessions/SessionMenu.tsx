@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Spinner } from '../feedback/ProgressIndicator';
-import { EllipsisIcon, GitBranchIcon, NetworkIcon, StopIcon } from '../icons/Icons';
+import { EllipsisIcon, GitBranchIcon, StopIcon } from '../icons/Icons';
 import { ActionMenu, MenuItem, MenuRow } from '../menu/ActionMenu';
 import { ExitPresence } from '../motion/ExitPresence';
 import { sendSessionCommand } from '../shortcut-channel';
@@ -13,7 +13,6 @@ import type { SessionHeaderSummary } from './SessionHeader';
 export interface PhoneMenuParts {
   /** Absent when the session has no Git button. */
   onToggleGit?: (() => void) | undefined;
-  onToggleSubagents: () => void;
   textSize?: ReactNode;
 }
 
@@ -66,11 +65,6 @@ export function SessionMenu({ sessionId, session, stopping, phoneParts }: Sessio
             {phoneParts?.onToggleGit && (
               <MenuItem icon={<GitBranchIcon />} onChoose={phoneParts.onToggleGit}>
                 Git changes
-              </MenuItem>
-            )}
-            {phoneParts && (
-              <MenuItem icon={<NetworkIcon />} onChoose={phoneParts.onToggleSubagents}>
-                Subagents
               </MenuItem>
             )}
             {phoneParts?.textSize && <MenuRow label="Text size">{phoneParts.textSize}</MenuRow>}

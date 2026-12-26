@@ -19,7 +19,7 @@ type: configuration
   - with no scrollbar, the entries end `--list-scroll-gap` minus `--list-scroll-reach` before the box edge.
   - the list panel of AppLayout → gap and reach 12 px (14 px in the phone layout, with no scrollbar shown). The cards are as wide as the title row, and the scrollbar sits at the panel edge, clear of the resize handle (ListPanelEdge).
   - the Dialog body → gap 12 px, reach 12 px (14 px in the phone layout): the scrollbar touches the dialog edge, the rows keep their width.
-  - the header of the git explorer with several repositories → gap 16 px, reach 8 px: the scrollbar stays 2 px clear of the refresh button column.
+  - the repository list of the git explorer → gap 12 px, reach 12 px: the scrollbar touches the panel edge.
   - elsewhere both are 0, so the class changes nothing.
 - `.list-number` → mono font (`--font-mono`) with tabular figures.
 - Windows 11 look → `.list-card` and `.list-row` take `--radius-control` (4 px), as the other list rows of that look (Windows11Look).

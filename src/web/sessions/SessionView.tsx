@@ -2,6 +2,7 @@ import { type DragEvent, type Ref, useEffect, useImperativeHandle, useRef, useSt
 import { type IBufferRange, type ITheme, Terminal } from '@xterm/xterm';
 import { type ISearchOptions, SearchAddon } from '@xterm/addon-search';
 import '@xterm/xterm/css/xterm.css';
+import { SubagentsStrip } from '../activity/SubagentsStrip';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { desktopFilePathLookup } from '../desktop-bridge';
@@ -683,11 +684,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
             sessionId={sessionId}
             session={session}
             stopping={stopping}
-            phoneParts={
-              phone
-                ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, onToggleSubagents: toggleTurn, textSize: zoomControls }
-                : undefined
-            }
+            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, textSize: zoomControls } : undefined}
           />
         }
       />
@@ -727,6 +724,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
             </div>
           )}
         </div>
+        {phone && <SubagentsStrip open={turnOpen} onOpen={toggleTurn} />}
         {phone && session?.state !== 'ended' && (
           <div className="phone-writing">
             <TerminalKeyBar
@@ -745,16 +743,10 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
         )}
         <ExitPresence>
           {gitShown && (
-            <GitExplorerPanel
-              lookup={repository}
-              folder={session?.folder}
-              onRefresh={refreshGit}
-              sessions={sessions}
-              onClose={phone ? toggleGit : undefined}
-            />
+            <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} onClose={toggleGit} />
           )}
         </ExitPresence>
-        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={phone ? toggleTurn : undefined} />}</ExitPresence>
+        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={toggleTurn} />}</ExitPresence>
       </div>
       {linkTooltip && (
         <div className="terminal-link-tooltip vx-popup-glass" role="tooltip" style={{ left: linkTooltip.left, top: linkTooltip.top }}>

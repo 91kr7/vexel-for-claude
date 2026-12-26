@@ -1,4 +1,5 @@
 import { type Ref, useState } from 'react';
+import { SubagentsStrip } from '../activity/SubagentsStrip';
 import { TurnPanel } from '../activity/TurnPanel';
 import { TurnPanelButton } from '../activity/TurnPanelButton';
 import { GitExplorerButton, hasGitExplorer } from '../git/GitExplorerButton';
@@ -66,7 +67,7 @@ export function ConversationView({ sessionId, session, sessions, onResumed, onBa
           <SessionMenu
             sessionId={sessionId}
             session={session}
-            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, onToggleSubagents: toggleTurn } : undefined}
+            phoneParts={phone ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined } : undefined}
           />
         }
         notice={
@@ -79,6 +80,7 @@ export function ConversationView({ sessionId, session, sessions, onResumed, onBa
       {resumeError && <ErrorMessage className="session-alert">{resumeError}</ErrorMessage>}
       <div className="session-workspace">
         <ConversationBody streamPath={`${apiPath}/conversation`} contentPath={`${apiPath}/items`} focusRef={focusRef} />
+        {phone && <SubagentsStrip open={turnOpen} onOpen={toggleTurn} />}
         {phone && (
           <div className="session-bottom">
             <span className="session-bottom-text">Open in Another Terminal</span>
@@ -87,16 +89,10 @@ export function ConversationView({ sessionId, session, sessions, onResumed, onBa
         )}
         <ExitPresence>
           {gitShown && (
-            <GitExplorerPanel
-              lookup={repository}
-              folder={session?.folder}
-              onRefresh={refreshGit}
-              sessions={sessions}
-              onClose={phone ? toggleGit : undefined}
-            />
+            <GitExplorerPanel lookup={repository} folder={session?.folder} onRefresh={refreshGit} sessions={sessions} onClose={toggleGit} />
           )}
         </ExitPresence>
-        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={phone ? toggleTurn : undefined} />}</ExitPresence>
+        <ExitPresence>{turnOpen && <TurnPanel sessionId={sessionId} onClose={toggleTurn} />}</ExitPresence>
       </div>
       {!phone && <SessionFooter session={session} lead="Open in Another Terminal · " />}
     </div>
