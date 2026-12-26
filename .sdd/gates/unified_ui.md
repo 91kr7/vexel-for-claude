@@ -87,3 +87,6 @@
 | 2026-12-26 | dev | G5 projects-and-start | pass | Complete e2e run 1053 of 1054; the failure is a fault of the test (it read the scroll place before the click), proved and corrected, not a second complete run. Unit 6531, then 907 after the menu fix. Removed tests reviewed by title |
 | 2026-12-26 | closing | CI of the pull request 65 | sent back | Regression of the branch: `TerminalMirror.snapshot()` serializes after an `await`, so output that comes in between shows twice. The local runs passed because the case depends on timing |
 | 2026-12-26 | closing | snapshot regression | pass | Fixed, with a test that does not depend on timing and fails on the old code. Unit 6537, e2e 84 of the specs it can touch |
+| 2026-12-26 | fix | type of the request | human decision | "Come bugfix!!": the analysis and the plan of `unified_ui` are corrected in place, on the branch `fix/unified_ui` |
+| 2026-12-26 | fix | one place to write on the phone | decided | A tap on the terminal writes in the field; only while a request or a panel is open, typing goes to the terminal. The human asked for an improvement, and was told of the choice |
+| 2026-12-26 | fix | G1 analysis | pass | Both raw requests kept; every point covered; web findings in Constraints |

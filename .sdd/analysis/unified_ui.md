@@ -1,7 +1,7 @@
 ---
 request_slug: unified_ui
 date: 2026-12-26
-type: evolution
+type: fix
 size: broad
 reference: .sdd/analysis/ui_restyle.md
 ---
@@ -22,6 +22,12 @@ Pictures in the same folder:
 - `desktop-light-menu.png` → the Light theme and the "⋯" menu of a session.
 - `phone.png` → six phone screens.
 
+Fix requested on 2026-12-26, after use of the installed application on an Android phone. The text was dictated: "Pixel" means Vexel, and "set di dati" means SDD.
+
+> Usa il set di dati in modalità bug fix per apportare le seguenti modifiche: - Se possibile, vorrei che la parte di schermo che contiene ora, notifiche, batteria e via dicendo prenda il colore della schermata di Pixel. Attualmente se Pixel è bianca quella parte a me rimane nera. Non so se si può fare nell'applicazione installate da Google, ma valuta se è possibile farlo. - Nella schermata di home, la barra sotto la voglio in stile Android, quindi non una barra flottante, ma una barra che va a congiungersi alla parte bassa dello schermo dove c'è il pill per chiudere le applicazioni. Le barre classiche di Android, praticamente. Questa è più stile iOS, però la voglio di Android, quindi larga al 100% senza quello stile flottante. Fai in modo che io non possa ruotare il monitor e che l'applicazione non risponda alla rotazione e che non risponda neanche alla gesture di zoom, perché attualmente posso di fatto usare lo zoom nell'applicazione e viene fuori uno schifo. All'interno della sessione, i tastini per ricerca, stop e ricarica li metterei nel menù, quindi nel menù in sostanza, perché occupano troppo spazio.
+
+> Nelle chat in alcune sessioni mi hai aggiunto un input text per scriverci dentro un messaggio a Claude. È un po' ridondante perché se io attualmente non ci clicco dentro, il messaggio viene scritto direttamente all'interno del terminale. Quindi cerca di migliorare almeno una cosa perché ad oggi non ha senso quell'input text messo così, perché appunto ci devo cliccare dentro io e non ha più senso. Se mi dimentico il testo va direttamente nel terminale e l'input è completamente bypassato.
+
 ## Reference
 
 [ui_restyle.md](ui_restyle.md) → the last general restyle of the client. Other analyses hold the behaviour that this request keeps or changes. They are cited where they apply.
@@ -30,6 +36,13 @@ Changes:
 - Desktop and phone share one style and one structure. The phone layout covers every screen, not only the main flow of [remote_access.md](remote_access.md) (lines 95-100, 121). The layout on the PC changes too.
 - New: the "Message Claude" field and the keys 1, 2, 3, Tab and Enter on the phone, the session filters, the "Favorites" filter on projects.
 - Moved: "Terminate" and the project actions go into "⋯" menus.
+
+Changes of the fix, on the phone only:
+- The Android status bar takes the colour of Vexel.
+- The bottom bar is attached to the screen edges, and no longer floats.
+- The installed application stays in portrait, and the zoom gesture has no effect.
+- Search, "Interrupt" and reload move from the header of an open session to its "⋯" menu.
+- Typed text goes to the "Message Claude" field, also after a tap on the terminal.
 
 ## Summary
 
@@ -46,7 +59,7 @@ On 2026-12-26:
 - **Plan usage** → a button only, as today. No percentage in the top bar.
 - **Windows and menus** → today's glass, on the shapes and positions of the mock.
 - **Click on a project** → asks for the session name first, as today.
-- **Phone in landscape** → the PC interface, as today.
+- **Phone in landscape** → the PC interface, as today. The fix replaces this choice for the installed application, which no longer rotates.
 
 ## What in the mock does not hold
 
@@ -63,7 +76,9 @@ On 2026-12-26:
 | Number of running subagents on the button and on the phone's strip | "Subagents" with no number, as today |
 | Number of changed files in the phone's "⋯" menu | The "Git changes" entry only |
 | Sections and fields of Settings | Today's, except the place of "Log out" on the phone |
-| When the reload action shows | Where it shows today |
+| When the reload action shows | Where it shows today, except in an open session on the phone: there it is in the "⋯" menu |
+| Floating bottom bar on the phone | A bar attached to the sides and the bottom of the screen |
+| Search and "Interrupt" in the phone header | Entries of the phone's "⋯" menu |
 | No pencil on the cards | The pencil stays |
 | No clickable star on the project row | The star stays clickable |
 | No "Enter" key on the phone | "Enter" is in the key row |
@@ -94,11 +109,16 @@ Structure on the desktop
 
 Structure on the phone, in portrait
 - The navigation must be a bar at the bottom with the same five entries and "+" in the middle.
+- The bottom bar must take the full width and reach the bottom edge of the screen, behind the Android gesture pill, with no space around it.
+- In the installed application, the Android status bar must have the colour of the top of the Vexel screen, in each theme, with a readable clock and icons.
+- After a change of theme, the status bar must take the new colour, at the latest when the application opens again.
 - The list and the open session must be two separate views. A tap on a session must open it, and a back button must return to the list.
 - The bottom bar must not show inside an open session.
 - Every window and menu must rise from the bottom as a sheet.
-- The reload action must show where it shows today, with the look of the mock.
-- In landscape, the phone must show the PC interface, as today.
+- The reload action must show where it shows today, with the look of the mock. In an open session it must be only in the "⋯" menu.
+- The application installed on the phone must stay in portrait when the phone rotates.
+- In a browser page in landscape, the phone must show the PC interface, as today.
+- The zoom gesture must not enlarge the page on the phone, in the installed application and in the browser.
 
 Session list
 - The list must offer four filters: "All", "Needs input", "Running" and favourites (★). The first three must show their count.
@@ -121,7 +141,8 @@ Project list
 
 Open session
 - The desktop header must show, in this order: name, state, label, Git, Subagents, search, "Interrupt", "⋯".
-- The phone header must show: back, state dot, name, context percentage, search, "Interrupt", "⋯".
+- The phone header must show: back, state dot, name, context percentage, "⋯". The dot must keep showing when Claude works.
+- On the phone, search, "Interrupt" and reload must be entries of the "⋯" menu, and each must do what its button does today.
 - "Interrupt" must be available in the same states as today.
 - The "⋯" menu must offer "Rename session", and "Terminate session" on a hosted session that has not ended.
 - "Terminate session" must follow today's confirmation rule, and must have today's result, on the desktop and on the phone.
@@ -149,7 +170,11 @@ Writing from the phone, in portrait
 - A message from the field must never choose a permission answer by accident, for example a text that starts with "1".
 - After the key 3, the user must be able to write from the same field what Claude must do instead.
 - A message that could not be sent must stay in the field.
-- Typing directly in the terminal must stay possible.
+- A tap on the terminal must start the writing in the field, so typed text never goes to the terminal by mistake.
+- Only while a request or a panel of Claude is open and the field cannot send, a tap on the terminal must let the user type in the terminal. Free answers and searches in panels need this.
+- When that request or panel closes, typed text must go to the field again.
+- A request that arrives while the user writes in the field must not move the writing to the terminal.
+- The key row must keep acting on the terminal, whatever text is in the field.
 - The key row and the field must not show on the PC interface, nor on an ended or external session.
 
 Other windows
@@ -179,10 +204,22 @@ Gatekeeper decisions:
 - The keyboard shortcuts work as today, whatever filter is on.
 - The star stays on the project row, because the human asked for it in [ui_restyle.md](ui_restyle.md).
 - The phone interface keeps today's condition: a width of at most 600px and touch as the main pointer. A narrow window on a PC keeps the PC interface.
+- Fix: the field is the one place to write on the phone interface. This replaces "typing directly in the terminal stays possible".
+- Fix: the rotation is refused only in the installed application, because a browser page cannot always refuse it.
+- Fix: search, "Interrupt" and reload move on the phone only. The PC header does not change.
+- Fix: the text size of the terminal stays adjustable from the "⋯" menu, so the zoom gesture is not needed.
 
 Analyst defaults:
+- A request that arrives during the writing does not move it, because the rest of the text could answer the request by accident.
 - The session filter is not saved. It is "All" after a reload.
 - Reordering by drag and drop is available only with the filter "All", because a filtered list hides some positions.
+
+## Constraints
+
+What Android allows, for the fix:
+- **Status bar** → possible: an installed application can set its colour, and a page can replace the default colour ([MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Customize_your_app_colors)). No source found confirms that Chrome applies a new colour while the application is open.
+- **Rotation** → possible in the installed application, but the system treats it as a preference. A browser page may not be able to do it ([MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/orientation)).
+- **Zoom** → possible: Chrome on Android lets a page turn the gesture off, unless the user turned on "Force enable zoom" in the accessibility settings of Chrome ([QuirksMode, 2020](https://www.quirksmode.org/blog/archives/2020/12/userscalableno.html)).
 
 ## Risks
 
@@ -191,7 +228,9 @@ Analyst defaults:
 - The Git panel is narrow beside the terminal. The history graph and the diffs can be hard to read there.
 - With the list and a side panel open, a small window leaves few columns to the terminal.
 - Glass surfaces can make text hard to read over the terminal, mostly on the full-width sheets of the phone.
-- A rotation of the phone changes the interface. Text in the message field can get lost at that moment.
+- An application already installed can keep the old rotation and colour for some time. Chrome updates it only when it is closed, with the phone charging and on Wi-Fi ([web.dev](https://web.dev/articles/manifest-updates)). A new installation can be necessary.
+- "Interrupt" in the menu needs one more tap to stop Claude. Esc and Ctrl+C stay in the key row.
+- In the browser, a rotation of the phone changes the interface. Text in the message field can get lost at that moment.
 - A permission request can have fewer or more than three answers, or arrive while the user writes a message.
 - The final check on the phone needs the human's real device.
 
@@ -201,11 +240,13 @@ In scope:
 - The look and the layout of the mock on every screen, for the desktop and the phone in portrait, in the three themes.
 - The new functions: message field, keys 1, 2, 3, Tab and Enter, session filters, "Favorites" filter on projects.
 - The "⋯" menus, and the side panel for Git and Subagents.
+- The fix on the phone: status bar colour, attached bottom bar, no rotation, no zoom gesture, shorter session header, one place to write.
 - The update of the tests that these changes affect.
 
 Out of scope:
 - Everything listed in "What in the mock does not hold".
 - A phone interface for landscape, and a layout of its own for tablets.
+- A rotation lock in a browser page, and any change of the fix to the PC interface.
 - Changes to the output of Claude Code in the terminal.
 - New fonts, new themes, new settings and new shortcuts.
 - Changes to remote access, login, notifications and the way usage is read.
