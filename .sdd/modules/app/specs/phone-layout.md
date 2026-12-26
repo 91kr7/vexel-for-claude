@@ -20,9 +20,9 @@ Styles common to every screen in the phone layout:
 - every text field has 16 px text, the hidden field of the terminal included, so iOS does not zoom the page.
 - a double tap does not zoom. A pinch does.
 - a tap opens no tooltip: the tooltips of the rail, of the footer figures and of the terminal links never show.
-- the buttons that need a hover on the PC (favorite, rename, resume, dismiss, remove project) always show.
+- the buttons that need a hover on the PC (favorite, rename, resume, dismiss) always show.
 - every window (Dialog) is a sheet that rises from the bottom.
-- an `.icon-button` is 44 px square and a field 44 px high.
+- an `.icon-button` is 44 px square and a field 44 px high. "Clear Search" of a search bar is 44 px square too.
 - the safe areas of the iPhone stay free: the top one above the page, the bottom one under the navigation bar, the session view and the dialogs. With the on-screen keyboard open the bottom one is 0.
 
 ## Rules and invariants

@@ -36,8 +36,8 @@ type: configuration
 | `--on-accent` (text on an accent fill) | | `#06101d` | as Dark | `#ffffff` |
 | `--role-card-active` | tint over surface | `#1b2a3f` | `#16324c` | `#ebf1fd` |
 | `--emerald-400` (working) | ok | `#22c55e` | `#22c65e` (adjusted) | `#137337` (adjusted) |
-| `--amber-300`, `--amber-400` (warning) | warn | `#f59e0b` | as Dark | `#a24a08` (adjusted) |
-| `--rose-300`, `--rose-400` (danger) | bad | `#fb7185` | `--rose-400` `#fb7488` (adjusted) | `#be123c` |
+| `--amber-400` (warning) | warn | `#f59e0b` | as Dark | `#a24a08` (adjusted) |
+| `--rose-400` (danger) | bad | `#fb7185` | `--rose-400` `#fb7488` (adjusted) | `#be123c` |
 | `--term-bg` | term | `#070a10` | `#060b16` | `#ffffff` |
 
 - "Adjusted" → the mock colour fails 4.5:1. The value is the smallest lightness step that passes, with the same hue and saturation.
@@ -91,7 +91,6 @@ type: configuration
 | `--role-track` | `--border-strong` |
 | `--role-border-subtle`, `--role-border-strong` | the borders |
 | `--role-accent`, `--role-accent-glow`, `--role-accent-border` | the accent |
-| `--role-context-bg` / `-text` / `-border` | `--role-pill` / `--text-secondary` / `--role-border-strong` |
 
 - Popup glass: `--popup-glass-bg` → `--bg-surface-1` at 60 %, `--popup-glass-blur` → 8 px.
 - Light only, inside any `.vx-popup-glass`: `--bg-surface-2`, `--role-card`, `--role-raised` and `--field-bg` take `--popup-inner-fill` (white at 50 %), so cards, rows, fields and neutral buttons are a soft tint over the glass.
@@ -99,11 +98,11 @@ type: configuration
 
 | Token | Dark | Dark Blue | Light |
 |-------|------|-----------|-------|
-| `--text-muted`, `--zinc-400` | `#99a6ba` | `#9aaac3` | `#424a5a` |
-| `--accent-text` | `#5da9ff` | `#38bdf8` | `#1040ab` |
-| `--emerald-400` | `#25d565` | `#25d967` | `#0d5026` |
-| `--amber-300`, `--amber-400`, `--orange-400` | `#f6a823` | `#f6ac2d` | `#713406` |
-| `--rose-300`, `--rose-400`, `--color-error` | `#fc8899` | `#fc8d9d` | `#830c29` |
+| `--text-muted`, `--zinc-400` | `#99a6ba` | `#9aaac3` | `#343b48` |
+| `--accent-text` | `#5da9ff` | `#38bdf8` | `#0d348a` |
+| `--emerald-400` | `#25d565` | `#25d967` | `#0b4420` |
+| `--amber-400`, `--orange-400` | `#f6a823` | `#f6ac2d` | `#602c05` |
+| `--rose-400`, `--color-error` | `#fc8899` | `#fc8d9d` | `#770b25` |
 
 - Native parts: `--scrollbar-thumb` → `--border-strong`, `--scrollbar-thumb-hover` → `--text-muted`, `--field-bg` → `--role-raised`, `--field-border` → `--role-border-strong`, `--field-focus-ring` → `--role-accent`.
 
@@ -124,12 +123,12 @@ type: configuration
 | `--border-pill` | 1 px `--role-border-strong` | border of pills and buttons |
 | `--shadow-frame` | `0 14px 36px`, black at 47 %; in Light `#0f172a` at 15 % | floating panels |
 | `--shadow-window` | `0 30px 80px`, black at 60 % | windows and the plan usage view |
-| `--shadow-card`, `--shadow-card-active` | none | cards |
+| `--shadow-card` | none | cards |
 
 ### Same in every set
 
 - Theme preview, so each card of ThemeSection shows its own theme: `--preview-<theme>-canvas`, `-surface` and `-panel`. Light `#eef2f8`, `#ffffff`, `#cfe0ff`; Dark `#0b0e14`, `#1c2433`, `#111620`; Dark Blue `#0b1220`, `#243658`, `#101a2e`.
-- `--font-ui` (Roboto Flex), `--font-mono` (Roboto Mono), `--focus-ring-width` and `--focus-ring-offset` (2 px), the Tailwind shadows.
+- `--font-ui` (Roboto Flex), `--font-mono` (Roboto Mono), `--focus-ring-width` and `--focus-ring-offset` (2 px).
 - Window button tokens, the Golden Gate dots, the same in every set (fill, darker border shade, dark symbol shade):
   - red → `--window-close` `#fa6e64`, `--window-close-border` `#c4241b`, `--window-close-symbol` `#9a0000`
   - yellow → `--window-minimize` `#f9bb2c`, `--window-minimize-border` `#b0690a`, `--window-minimize-symbol` `#b03f00`
@@ -145,6 +144,7 @@ type: configuration
 - Shadow below a dot at rest: `--window-shadow` `rgb(0 0 0 / 0.1)`.
 - Grey dots of an inactive window: `--window-inactive` `#545459` and `--window-inactive-border` `#404045`; in Light `#d4d4d4` and `#b4b4b4`.
 - Repository colours: `--repo-color-1` to `-6`, `#7dd3fc`, `#34d399`, `#fbbf24`, `#fb7185`, `#a3e635`, `#60a5fa`; in Light `#0369a1`, `#047857`, `#9a6700`, `#e11d48`, `#4d7c0f`, `#1d4ed8`.
+- Avatar colours: `--avatar-color-1` to `-6`, `#38bdf8`, `#f59e0b`, `#22c55e`, `#c084fc`, `#fb7185`, `#a3b1c4` (mock `#94a3b8`, adjusted). The same in every set.
 
 ## Rules and invariants
 

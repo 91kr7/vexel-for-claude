@@ -4,6 +4,7 @@ import { EmptyState } from './EmptyState';
 import { ConversationView } from './external/ConversationView';
 import { FolderChooser } from './folders/FolderChooser';
 import { pageProjectListStore, type Project } from './folders/project-list-store';
+import type { ProjectFilter } from './folders/ProjectFilterBar';
 import { ProjectList } from './folders/ProjectList';
 import { SessionNameDialog } from './folders/SessionNameDialog';
 import { ResumeDialog } from './history/ResumeDialog';
@@ -130,6 +131,7 @@ export function AppLayout() {
   const [resuming, setResuming] = useState(false);
   const [sideView, setSideView] = useState<SideView>('sessions');
   const [sessionFilter, setSessionFilter] = useState<SessionFilter>('all');
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
   const [focusRequest, setFocusRequest] = useState<{ view: SideView } | null>(null);
   const [projectsOpening, setProjectsOpening] = useState(0);
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
@@ -299,7 +301,13 @@ export function AppLayout() {
         />
         <ListPanel panelRef={listPanelRef} phone={phone}>
           {sideView === 'projects' ? (
-            <ProjectList key={projectsOpening} onChoose={setNamingProject} />
+            <ProjectList
+              key={projectsOpening}
+              filter={projectFilter}
+              onFilter={setProjectFilter}
+              onChoose={setNamingProject}
+              onResume={() => setResuming(true)}
+            />
           ) : (
             <>
               <div className="list-panel-title">

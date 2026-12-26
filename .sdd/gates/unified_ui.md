@@ -73,3 +73,9 @@
 | 2026-12-26 | dev | G5 session-list | sent back | On narrow cards the request box loses its time, and "Resume" and "Dismiss" cover the cost on hover |
 | 2026-12-26 | dev | G4 session-list, fixes | pass | The time has its own part in the request box; the buttons take the place of the time only. Build green |
 | 2026-12-26 | dev | G5 session-list | pass | Two defects fixed. Unit 740, e2e 194 passed in the second round; removed tests reviewed by title, all on the look or on the pill |
+| 2026-12-26 | dev | divergences of projects-and-start | decided | Accepted: avatar in the heading of a Resume group, grey avatar for a missing folder, filters hidden with no project, darker texts on Light glass for contrast |
+| 2026-12-26 | dev | star of a project on the phone | decided | At the right, before "⋯": next to the name its touch area covered the middle of the row |
+| 2026-12-26 | dev | G4 projects-and-start | sent back | Text readable through the sticky heading of Resume, star area in the row on the phone, name cut to one letter in a narrow list, focus ring of "Git Explorer" not checked |
+| 2026-12-26 | dev | G4 projects-and-start, second round | sent back | The opaque heading of Resume, asked by the gatekeeper, went against the human decision of 2026-11-20 (`cool_slate_light.md`). Back to blur only, stronger. The other three points pass; the focus rings were there |
+| 2026-12-26 | dev | question developer, Resume heading in a browser with no GPU | decided | Accepted: row text can show near the edges there; a background goes against the human decision of 2026-11-20 |
+| 2026-12-26 | dev | G4 projects-and-start, third round | pass | Heading with no background, 20px blur, no slower frame in the measures; build green; pictures compared with the mock |

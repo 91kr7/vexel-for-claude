@@ -6,7 +6,7 @@ type: UI component
 
 # ResumeDialog
 
-**Purpose** → a modal dialog to choose a past session and resume it in the client. It uses the rows and headings of FolderChooser.
+**Purpose** → a modal dialog to choose a past session and resume it in the client. Its look is `.sheet`, `.find`, `.gh` and `.rr` of `.sdd/mockups/unified_ui/mock.html`. It uses the rows of FolderChooser.
 
 ## Contract
 
@@ -14,9 +14,10 @@ Description:
 - a Dialog with the title "Resume Session" and no description. In the body, a search bar with the toggle "Only Favorites" on its right, then one scrolling area with the past sessions grouped by folder. Then the footer with "Cancel" and "Resume" (primary action).
 
 Size (shared with FolderChooser, module folders, which has the same size and place):
-- width → 672 px, about 1.5 times the 448 px of the other dialogs. Never wider than the backdrop: in a narrower window the frame takes the backdrop width, inside its 16 px padding.
-- height → follows the content, capped at 70 % of the window height, but never below 280 px and never taller than the backdrop. With many sessions the frame stops at that cap, with clear space above and below it.
-- at the cap → the header, the search bar, the toggle and the footer stay in view. Only the past sessions area scrolls, and it keeps at least 56 px, room for one row.
+- width → 680 px, or the backdrop width inside its 16 px padding when that is less.
+- height → 560 px, or 88 % of the backdrop when that is less, but at least 280 px and never taller than the backdrop. It does not depend on the content.
+- phone layout → a sheet. This one is 90 % high; FolderChooser follows its content, up to 90 %.
+- the header, the search bar, the toggle and the footer always stay in view. Only the past sessions area scrolls, and it keeps at least 56 px, room for one row.
 
 Props:
 - `onResumed(sessionId)` → called with the id of the new hosted session.
@@ -29,22 +30,23 @@ Shows:
   - on open → empty, with the keyboard focus.
   - while it has text → the icon button "Clear Search" (accessible name and tooltip) with `XIcon`, inside on the right.
 - the toggle "Only Favorites", right of the search bar, always shown:
-  - an icon button with `StarIcon`, as tall as the search bar, with the field border. "Only Favorites" is its accessible name and its tooltip.
-  - off → outline star in `--text-muted`, `aria-pressed="false"`.
-  - on → filled star in amber, `aria-pressed="true"`, pressed look (accent border, active card background). The state never shows by colour alone.
+  - an `.icon-button` with `StarIcon`, no border and no fill. "Only Favorites" is its accessible name and its tooltip.
+  - off → outline star, `aria-pressed="false"`.
+  - on → filled star in amber, `aria-pressed="true"`. The state never shows by colour alone.
   - on open → off. It does not take the focus.
 - on open → loads PastSessionListRoute. While it loads → a compact AreaState `loading` "Loading…".
 - the past sessions → one `radiogroup` named "Past Sessions". When the content is taller than the dialog allows, only this area scrolls. A shown scrollbar is as far from the right edge of the rows as the dialog edge is from their left edge (ListStyles `.list-scroll`, module app).
-- one section per visible group, in the order of the route, named by the full folder path. Its heading is the folder path in `.section-label .section-label-path`: mono 10 px, `--text-muted`, not uppercase.
-  - while the rows of its group scroll, the heading sticks to the top of the past sessions area. It has no background colour, only the `--popup-glass-blur` backdrop blur, in every theme: the rows pass under it, blurred. Gatekeeper decision, 2026-11-20, on the human's request.
+- one section per visible group, in the order of the route, named by the full folder path. Its heading is `.gh` of `.sdd/mockups/unified_ui/mock.html`: a 26 px Avatar of the folder, then the folder path in 14 px weight 600.
+  - while the rows of its group scroll, the heading sticks to the top of the past sessions area. It has no background colour, only a backdrop blur, in every theme: the rows pass under it, blurred. Gatekeeper decision, 2026-11-20, on the human's request. The blur is 20 px, stronger than `--popup-glass-blur`, so that no text of a row can be read through it. A browser that draws the page without a GPU can still show such text near the edges.
+  - the path and the initials of the heading reach 4.5:1 also with a row under them. In Dark and Dark Blue the initials are mixed with `--text-primary` for this.
   - always one line. A path that does not fit starts with an ellipsis: its last folders stay visible. The tooltip of the heading is the full path.
-- one radio row per visible session, in the order of the route, drawn as a "Recent" row of FolderChooser: the Avatar of the folder, the label (12 px) above its date and time ("DD/MM/YYYY HH:MM:SS", 24-hour clock, mono 11 px with tabular figures, `--text-muted`), and the radio.
+- one radio row per visible session, in the order of the route, drawn as a "Recent" row of FolderChooser: the label (14 px) above its date and time ("DD/MM/YYYY HH:MM:SS", 24-hour clock, mono 11.5 px with tabular figures, `--text-muted`), then the star and the radio. No Avatar: the heading has it.
   - the radio is named by the label and described by the date and time.
-  - a FavoriteButton (with `pastSession`) right after the label, on the same line, outside the radio's label. Marked → the filled star, always shown. Not marked → the outline star, shown while the pointer is over the row or the keyboard focus is visible in the row. Its error "Could not change the favorite mark." shows under the row.
+  - a FavoriteButton (with `pastSession`) before the radio, outside the radio's label. In the phone layout its touch area is 44 px square. Marked → the filled star, always shown. Not marked → the outline star, shown while the pointer is over the row or the keyboard focus is visible in the row. Its error "Could not change the favorite mark." shows under the row.
   - a session with `favorite` → the radio is also described by "Favorite". The mark is read when the dialog opens.
   - a session with `runningElsewhere` → the amber pill "Running in a terminal" (the StateBadge `chip` look in amber, with `TerminalIcon` at 12 px), 4 px under the date. The radio is also described by the pill.
-  - each row, search results included, is a card of ListStyles (`.list-card`), 6 px apart, with its hover.
-  - the selected session → its radio is checked and its row is the active card of ListStyles (`.list-active`), weight 600. On open no session is selected.
+  - each row, search results included, is a card of ListStyles (`.list-card`), 8 px apart, with its hover.
+  - the selected session → its radio is checked and its row is the active card of ListStyles (`.list-active`). On open no session is selected.
 - "Resume" → disabled while no session is selected. While a resume runs it is busy (Dialog `primaryBusy`): Spinner, disabled, same name.
 - no group → a compact AreaState `empty` "No sessions to resume." with the history icon, and no radiogroup.
 - groups exist but no session is visible → a compact AreaState `empty` with the history icon, and no radiogroup:
@@ -104,7 +106,7 @@ Errors (an ErrorMessage under the scrolling area, the dialog stays open):
 
 - Dialog, AreaState, ErrorMessage, IconSet (`HistoryIcon`, `TerminalIcon`, `SearchIcon`, `StarIcon`, `XIcon`), ThemeTokens, ListStyles, WebEntry (module app)
 - Avatar, FavoriteButton (module sessions)
-- FolderChooser (module folders), for the row and heading look
+- FolderChooser (module folders), for the row look
 - RunningElsewhereWarning, PastSessionListRoute, ResumeSessionRoute, PastSessionFavoriteRoute
 
 ## Requirements served
@@ -118,3 +120,4 @@ Errors (an ErrorMessage under the scrolling area, the dialog stays open):
 - `plan-dark_blue_theme/REQ-3`, `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-45`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-48`, `plan-dark_blue_theme/REQ-49`
 - `plan-resume_favorites/REQ-1`, `plan-resume_favorites/REQ-2`, `plan-resume_favorites/REQ-3`, `plan-resume_favorites/REQ-4`, `plan-resume_favorites/REQ-5`, `plan-resume_favorites/REQ-6`, `plan-resume_favorites/REQ-7`, `plan-resume_favorites/REQ-9`, `plan-resume_favorites/REQ-10`, `plan-resume_favorites/REQ-11`, `plan-resume_favorites/REQ-12`, `plan-resume_favorites/REQ-13`, `plan-resume_favorites/REQ-14`, `plan-resume_favorites/REQ-15`, `plan-resume_favorites/REQ-16`, `plan-resume_favorites/REQ-17`, `plan-resume_favorites/REQ-18`, `plan-resume_favorites/REQ-19`, `plan-resume_favorites/REQ-20`, `plan-resume_favorites/REQ-21`
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-11`
+- `plan-unified_ui/REQ-6`, `plan-unified_ui/REQ-18`, `plan-unified_ui/REQ-19`, `plan-unified_ui/REQ-43`, `plan-unified_ui/REQ-79`, `plan-unified_ui/REQ-80`, `plan-unified_ui/REQ-81`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-89`

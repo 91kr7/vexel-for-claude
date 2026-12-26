@@ -18,6 +18,7 @@ Description:
   - the SessionFilterBar.
   - the SessionList.
 - the session filter → `all` at page load, not saved. It stays through a change of side view. A session started or resumed in this page sets it back to `all`; nothing else does. It narrows only the SessionList: the rail badge, the open session, the snackbar and the navigation shortcuts use the whole list.
+- the project filter → `all` at page load, not saved. It stays through a change of side view and each time "Projects" opens.
 - the list panel width → `shownListWidth` of the ListWidthStore width and the window width: the stored width, narrowed so that the main area keeps 700 px, never under 180 px. A window resize computes it again; the stored width does not change.
 - the ListPanelEdge on the right border of the list panel, after the list in the Tab order → it gets the shown width and `listWidthLimit` of the window width. A drag move calls the store `preview`; the end of a drag and an arrow key call `commit`.
 - the main area (`main`) → a frame that takes the rest of the width, 12 px from everything around it: `--role-chrome`, 1 px `--role-border-subtle` border, `--radius-frame` corners, `--shadow-frame`. Its content is cut at the corners.
@@ -41,9 +42,10 @@ Actions:
 - "Resume" in the rail, or "Resume Session" in the EmptyState → opens ResumeDialog.
 - ResumeDialog resumes a session → the dialog closes and the resumed session becomes the open one.
 - ResumeDialog cancelled → the dialog closes; the open session does not change.
-- ProjectList `onChoose(project)` → opens SessionNameDialog for that project.
+- ProjectList `onChoose(project)`, from the row or from its menu → opens SessionNameDialog for that project.
+- ProjectList `onResume()` → opens ResumeDialog, as "Resume" in the rail does.
 - SessionNameDialog starts a session → the dialog closes and the new session becomes the open one. The side view does not change.
-- SessionNameDialog cancelled → the dialog closes; the open session does not change. The focus goes back to the project row (Dialog).
+- SessionNameDialog cancelled → the dialog closes; the open session does not change. The focus goes back to the project row or to its menu button (Dialog).
 - "Resume" on an ended entry of SessionList, or "Resume session" of the SessionView (`onResumed`) → the new hosted session becomes the open one.
 - click on a SessionList entry → that session becomes the open one. The other sessions keep running.
 - "Projects" in the rail → the side view becomes `projects`, and ProjectListStore `load()` runs on the page store. The ProjectList shows with an empty search, at each press, also when the view is already `projects`. Then the focus moves to the first project row, with the focus ring also after a mouse click. With no row on screen, the focus does not move.
@@ -152,3 +154,4 @@ Installed app (InstalledApp, module remote):
 - `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-11`, `plan-unified_ui/REQ-14`, `plan-unified_ui/REQ-15`, `plan-unified_ui/REQ-17`, `plan-unified_ui/REQ-86`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`
 - `plan-unified_ui/REQ-52`
 - `plan-unified_ui/REQ-26`, `plan-unified_ui/REQ-27`, `plan-unified_ui/REQ-35`
+- `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-43`

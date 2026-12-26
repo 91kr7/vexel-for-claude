@@ -39,19 +39,15 @@
     .vx-tooltip,
     .list-card,
     .list-row,
-    .project-row,
-    .project-row-go,
-    .session-name-project,
     .session-figure-tokens-tooltip,
     .terminal-zoom-button,
     .terminal-zoom-size,
     .session-header-label,
     .terminal-link-tooltip,
-    .message-avatar-claude,
+    .message-avatar,
+    .past-session-folder .avatar,
     .message-user .message-text,
-    .search-field-clear,
-    .dialog-row,
-    .dialog-row-icon
+    .search-field-clear
   ) {
   border-radius: var(--radius-control);
 }

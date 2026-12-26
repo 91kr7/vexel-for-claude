@@ -157,7 +157,7 @@ function MessageBlock({ item, userName, userAvatar }: { item: UserItem | Assista
   const time = item.kind === 'user' && item.timestamp !== undefined ? formatMessageTime(item.timestamp, new Date()) : '';
   return (
     <article className={claude ? 'message message-claude' : 'message message-user'} aria-label={name}>
-      <span className={claude ? 'message-avatar message-avatar-claude' : 'avatar message-avatar'} aria-hidden="true">
+      <span className={claude ? 'message-avatar message-avatar-claude' : 'message-avatar'} aria-hidden="true">
         {claude ? '✦' : userAvatar}
       </span>
       <div className="message-body">

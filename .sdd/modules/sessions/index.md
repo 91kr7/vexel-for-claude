@@ -70,6 +70,6 @@
 | SessionFilterBar | UI component | `src/web/sessions/SessionFilterBar.tsx` | The four filter buttons over the session list, with their counts and the pressed state | `specs/session-filter-bar.md` |
 | NeedsInputCounter | UI component | `src/web/sessions/NeedsInputCounter.tsx` | Count of the sessions that need input for the rail badge, and its hidden status text for assistive technology | `specs/needs-input-counter.md` |
 | StateBadge | UI component | `src/web/sessions/StateBadge.tsx` | State of a session as a dot (soft glow when working), a pill with the name alone or a pill with a dot, in the status colours | `specs/state-badge.md` |
-| Avatar | UI component | `src/web/sessions/Avatar.tsx` | Neutral 24 px square with the folder initials, and the folder-name helpers | `specs/avatar.md` |
+| Avatar | UI component | `src/web/sessions/Avatar.tsx` | Coloured square with the folder initials, one colour per folder path, and the folder-name helpers | `specs/avatar.md` |
 | RelativeTime | UI component | `src/web/sessions/RelativeTime.tsx` | "Just now", "Nm ago", `HH:MM` or date of a last activity, refreshed every 30 s | `specs/relative-time.md` |
 | ProgressBar | UI component | `src/web/sessions/ProgressBar.tsx` | Thin emerald indeterminate bar of a working entry | `specs/progress-bar.md` |

@@ -51,11 +51,11 @@ function FolderRow({ id, name, path, onOpen }: FolderRowProps) {
   return (
     <li>
       <button type="button" className="dialog-row list-card" aria-labelledby={`${id}-name`} aria-describedby={`${id}-path`} onClick={onOpen}>
-        <span className="dialog-row-icon vx-surface-3">
+        <span className="dialog-row-icon">
           <FolderIcon />
         </span>
         <span className="dialog-row-text">
-          <span id={`${id}-name`} className="dialog-row-title">
+          <span id={`${id}-name`} className="dialog-row-title dialog-row-name">
             {name}
           </span>
           <span id={`${id}-path`} className="dialog-row-detail">
@@ -186,16 +186,16 @@ export function FolderChooser({ onStarted, onCancel }: FolderChooserProps) {
       <div className="dialog-scroll list-scroll">
         {recentFolders.length > 0 && (
           <>
-            <p className="section-label dialog-section-heading">Recent</p>
+            <p className="dialog-section-heading">Recent</p>
             <div className="dialog-rows" role="radiogroup" aria-label="Recent Projects">
               {recentFolders.map((folder, index) => {
                 const checked = pathInput.trim() === folder;
                 const id = `${rowId}-recent-${index}`;
                 return (
-                  <label key={folder} className={checked ? 'dialog-row list-card list-active dialog-row-checked' : 'dialog-row list-card'}>
+                  <label key={folder} className={checked ? 'dialog-row list-card list-active' : 'dialog-row list-card'}>
                     <Avatar folder={folder} />
                     <span className="dialog-row-text">
-                      <span id={`${id}-name`} className="dialog-row-title">
+                      <span id={`${id}-name`} className="dialog-row-title dialog-row-name">
                         {folderNameOf(folder)}
                       </span>
                       <span id={`${id}-path`} className="dialog-row-detail">
@@ -217,8 +217,8 @@ export function FolderChooser({ onStarted, onCancel }: FolderChooserProps) {
             </div>
           </>
         )}
-        <p className="section-label dialog-section-heading">Folders</p>
-        <ul className="dialog-rows folder-list" ref={listRef}>
+        <p className="dialog-section-heading">Folders</p>
+        <ul className="dialog-rows" ref={listRef}>
           {listing?.parent != null && (
             <FolderRow id={`${rowId}-parent`} name=".." path={listing.parent} onOpen={() => void browse(listing.parent ?? undefined)} />
           )}

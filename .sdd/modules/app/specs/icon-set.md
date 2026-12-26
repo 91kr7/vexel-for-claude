@@ -40,14 +40,14 @@ Components and where the client uses them today:
 - `RotateCwIcon` (Lucide "rotate-cw", path of `.sdd/mockups/unified_ui/mock.html`) → the ReloadButton (module remote)
 - `RefreshCwIcon` → "Refresh" in the GitExplorerPanel (module git)
 - `NetworkIcon` (path of `.sdd/mockups/unified_ui/mock.html`) → the TurnPanelButton and the SubagentsStrip (module activity)
-- `EllipsisIcon` (path of the same mock) → "More actions" of the SessionMenu
+- `EllipsisIcon` (path of the same mock) → "More actions" of the SessionMenu, "Actions for <project>" of the ProjectMenu
 - `StopIcon` (a filled square, same mock) → "Interrupt" of the SessionView and "Terminate session" of the SessionMenu
 - `PencilIcon` → "Rename" of a list entry, "Change Keys" of a ShortcutsSection row
 - `RotateCcwIcon` (Lucide "rotate-ccw") → "Restore Default" of a ShortcutsSection row
 - `SunIcon`, `MoonIcon`, `MoonStarIcon` → the "Light", "Dark" and "Dark Blue" cards of ThemeSection; `MacWindowIcon`, `WindowsLogoIcon` → the "macOS" and "Windows 11" cards of LookSection
 - `MacWindowIcon` and `WindowsLogoIcon` are drawn for the client, not Lucide icons: a window with three dots, and four rounded squares.
 - `CheckIcon` → the mark of the active card in ThemeSection and LookSection
-- `StarIcon` → "Mark as Favorite" and "Remove Favorite" of a list entry (FavoriteButton), and the FavoriteIndicator. It has a filled variant (`filled`): the SVG has the class `icon-filled` and its computed `fill` is `currentColor`; the other icons keep `fill: none`
+- `StarIcon` → "Mark as Favorite" and "Remove Favorite" of a list entry (FavoriteButton) and of a project (ProjectFavoriteButton, ProjectMenu), and the FavoriteIndicator. It has a filled variant (`filled`): the SVG has the class `icon-filled` and its computed `fill` is `currentColor`; the other icons keep `fill: none`
 - `ClockIcon` (Lucide "clock") → the stall signal of a list entry (SessionList, module sessions)
 - no user since the unified UI → `CirclePauseIcon`, `ListTreeIcon`
 - no user since the Golden Gate dots → `Maximize2Icon`, `Minimize2Icon`

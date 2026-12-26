@@ -28,7 +28,7 @@ Shows:
   - `user` item (`aria-label` = `userName`) and `assistant` item (`aria-label` "Claude") → both on the left. A 24 px avatar 2 px lower, 12 px gap, then:
     - the name line, 8 px gap → `userName` or "Claude" (12/16 px, weight 600); for a user item with a valid `timestamp`, the time (mono 10 px, `--text-muted`).
     - the text, 14 px, line height 1.625, `--text-primary`. A user text sits in a `.vx-surface-2` box with a `--role-border-strong` border, `--radius-card` and 12 px padding, 4 px under the name line. A Claude text is 10 px under the name line, with no box.
-  - user avatar → the neutral square of Avatar with `userAvatar`. Claude avatar → a 24 px square, 6 px radius, `--accent-primary` fill, "✦" in mono 11 px and `--on-accent`. Both decorative.
+  - user avatar → a neutral 24 px square, 6 px radius, `--bg-surface-3`, 1 px `--border-strong` border, with `userAvatar`. Claude avatar → a 24 px square, 6 px radius, `--accent-primary` fill, "✦" in mono 11 px and `--on-accent`. Both decorative.
   - in Claude text, text between single backticks on one line shows without the backticks as a mono chip: 12 px, padding 2 × 6 px, `--radius-key`, `--role-raised`, `--border-pill`.
   - tool card → see "Tool cards".
 - user and Claude text keeps its line breaks.

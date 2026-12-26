@@ -34,23 +34,18 @@ Mock classes, the same as the `<style>` block of the mock:
 | Class | Look |
 |-------|------|
 | `.vx-surface-1` / `-2` | `--role-chrome` / `--role-raised`, 1 px `--role-border-subtle` border |
-| `.vx-surface-3` | `--role-card-active`, 1 px `--role-border-strong` border |
 | `.vx-glass` | `--bg-glass`, 14 px backdrop blur, 1 px `--border-strong` border and `0 12px 32px -8px` black at 35 % |
 | `.vx-popup-glass` | the popup glass: `--popup-glass-bg` background and a `--popup-glass-blur` backdrop blur, nothing else. Without backdrop blur the background stays at 60 %. In Light, the raised, card and field fills of its content take `--popup-inner-fill` (ThemeTokens). On the Dialog frame the glass and the border sit on a layer behind the content, so a blur inside the frame also sees the page; it looks the same |
 | `.kbd-badge` | mono 12 px, padding 2 × 7 px, `--radius-key`, `--role-chrome`, `--border-pill`, `--accent-text` |
-| `.accent-pill` | `--radius-pill`, `--role-accent-glow` background, `--accent-text` text, `--role-accent-border` border |
-| `.vx-pulse` | Tailwind `animate-pulse`: opacity to 0.5 and back every 2 s |
 
 Client classes, with the shapes of `.sdd/mockups/unified_ui/mock.html`:
 
 | Class | Look |
 |-------|-------------------|
 | `.section-label` | mono 10 px, uppercase, letter spacing 0.05em, `--text-muted` ("Orchestrated Sessions") |
-| `.section-label-path` | with `.section-label`: no uppercase, long text wraps |
 | `.mono-chip` | pill in mono 11 px, padding 2 × 8 px, `--radius-pill`, `--role-pill`, no visible border, `--text-muted` |
 | `.button-neutral` | 36 px high, padding 0 × 14 px, `--radius-button`, 13.5 px weight 500, 14 px icon, `--role-raised`, `--border-pill`, `--text-primary`; hover → `--role-hover` |
 | `.button-primary` | the same shape, weight 600, `--primary-fill`, `--on-primary` text, no border; hover → `--primary-fill-hover` |
-| `.button-bar` | with `.button-primary`: scaled to 95 % while pressed (e.g. "Resume Here") |
 | `.button-danger` | the same shape: rose-500 at 15 % fill, rose-400 text, 1 px `--rose-500-30` border; hover → border in the text colour |
 | `.button-attn` | `.button-danger` in amber |
 | `.button-interrupt` | `.button-danger` in the warning colours. "Interrupt" of SessionView |
@@ -61,7 +56,7 @@ Client classes, with the shapes of `.sdd/mockups/unified_ui/mock.html`:
 | `.field`, `.field-label`, `.field-input` | label 14 px `--text-muted`, 6 px above the input. Input 38 px high (44 in the phone layout), mono 12.5 px, padding 0 × 12 px, `--radius-field`, `--field-bg`, 1 px `--field-border` border; on focus the border becomes `--role-accent` with a 1 px `--field-focus-ring` ring around it |
 
 - the font is Roboto Mono wherever the mock uses JetBrains Mono, and Roboto Flex wherever it uses Plus Jakarta Sans or Instrument Serif. Where the mock asks mono 600 or 700, the client uses 500.
-- with `prefers-reduced-motion: reduce`, the pulse, the spinner and the progress bar do not move, and the motion durations (MotionTokens) are 0 ms.
+- with `prefers-reduced-motion: reduce`, the spinner and the progress bar do not move, no style change has a transition, and the motion durations (MotionTokens) are 0 ms.
 
 - the phone styles of PhoneLayout load after the global styles.
 

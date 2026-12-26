@@ -1,10 +1,20 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { StarIcon } from '../icons/Icons';
 
 const FAVORITE_FAILED = 'Could not change the favorite mark.';
 
-export function ProjectFavoriteButton({ folder, favorite }: { folder: string; favorite: boolean }) {
+/** Lets the menu of the project do what a press of the star does. */
+export interface ProjectFavoriteHandle {
+  toggle: () => void;
+}
+
+interface ProjectFavoriteButtonProps {
+  folder: string;
+  favorite: boolean;
+}
+
+export const ProjectFavoriteButton = forwardRef<ProjectFavoriteHandle, ProjectFavoriteButtonProps>(function ProjectFavoriteButton({ folder, favorite }, ref) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [pop, setPop] = useState(false);
@@ -40,6 +50,8 @@ export function ProjectFavoriteButton({ folder, favorite }: { folder: string; fa
     }
   };
 
+  useImperativeHandle(ref, () => ({ toggle: () => void toggle() }));
+
   return (
     <>
       <button
@@ -57,4 +69,4 @@ export function ProjectFavoriteButton({ folder, favorite }: { folder: string; fa
       {error && <ErrorMessage className="entry-favorite-error">{FAVORITE_FAILED}</ErrorMessage>}
     </>
   );
-}
+});

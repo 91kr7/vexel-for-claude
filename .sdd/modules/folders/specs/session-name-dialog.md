@@ -6,7 +6,7 @@ type: UI component
 
 # SessionNameDialog
 
-**Purpose** → the name dialog: asks for the name of a new session in a chosen project, then starts the session in its folder. It copies step "2 · Nome della sessione" of `.sdd/mockups/recent_projects/mock.html`.
+**Purpose** → the name dialog: asks for the name of a new session in a chosen project, then starts the session in its folder. It has the fields and the frame of `.sdd/mockups/unified_ui/mock.html`.
 
 ## Contract
 
@@ -19,7 +19,7 @@ Description:
 - a Dialog with the title "New session" and the primary action "Start Session".
 
 Shows:
-- the project box → the Avatar of the folder, the folder name (`folderNameOf`) and the full path in mono. Background `--bg-surface-1`, 1 px `--border-subtle` border, 10 px radius.
+- the project box → the Avatar of the folder, the folder name (`folderNameOf`, weight 600) and the full path in mono, which wraps. The look of a window row: `--role-card`, 1 px border, `--radius-row`.
 - the field "Session name" → a text input, empty at open, with the focus. At most 200 characters: a longer text, typed or pasted, keeps its first 200.
 - under the field, the hint "Leave it empty to use the default name. Enter starts, Esc cancels." in `--text-muted`.
 - a failed start → the ErrorMessage "Could not start the session." under the field.
@@ -50,3 +50,4 @@ Focus:
 ## Requirements served
 
 - `plan-recent_projects/REQ-14`, `plan-recent_projects/REQ-16`, `plan-recent_projects/REQ-18`, `plan-recent_projects/REQ-19`, `plan-recent_projects/REQ-20`, `plan-recent_projects/REQ-21`, `plan-recent_projects/REQ-22`, `plan-recent_projects/REQ-23`, `plan-recent_projects/REQ-24`
+- `plan-unified_ui/REQ-6`, `plan-unified_ui/REQ-42`

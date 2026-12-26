@@ -44,8 +44,7 @@
   /* No hover to reveal them. On iOS a reveal also takes the first tap. */
   .star-button,
   .entry-rename,
-  .ended-entry-actions,
-  .project-remove {
+  .ended-entry-actions {
     opacity: 1;
   }
 
@@ -176,6 +175,45 @@
     opacity: 1 !important;
   }
 
+  /* Beside the menu button, so a tap on the row never lands on the star. */
+  .project-list li > .project-favorite {
+    position-anchor: --project-row;
+    top: calc(anchor(center) - var(--touch-size) / 2);
+    left: auto;
+    right: calc(6px + var(--touch-size));
+    width: var(--touch-size);
+    height: var(--touch-size);
+  }
+
+  .project-row {
+    padding-right: calc(6px + 2 * var(--touch-size));
+  }
+
+  .project-row-star-slot {
+    display: none;
+  }
+
+  @container (max-width: 330px) {
+    .project-row-time {
+      grid-area: auto / 1 / auto / -1;
+    }
+  }
+
+  .project-menu-button {
+    top: calc(anchor(center) - var(--touch-size) / 2);
+  }
+
+  .past-session-star-slot {
+    width: var(--touch-size);
+    height: var(--touch-size);
+    margin: -12px;
+  }
+
+  .past-session-row > .entry-favorite {
+    width: var(--touch-size);
+    height: var(--touch-size);
+  }
+
   .session-card-reply {
     height: var(--touch-size);
   }
@@ -275,7 +313,7 @@
   .plan-usage-button::after {
     content: '';
     position: absolute;
-    inset: calc((36px - var(--touch-size)) / 2) 0;
+    inset: calc((36px - var(--touch-size)) / 2 - 1px) 0;
   }
 
   .session-view,
@@ -403,6 +441,21 @@
   }
 
   .terminal-search-field {
+    height: var(--touch-size);
+  }
+
+  .terminal-search-input {
+    align-self: stretch;
+    margin-block: -1px;
+  }
+
+  .search-field-input {
+    padding-right: var(--touch-size);
+  }
+
+  .search-field-clear {
+    right: 0;
+    width: var(--touch-size);
     height: var(--touch-size);
   }
 
@@ -653,9 +706,7 @@
     padding: var(--safe-area-top) 0 0;
   }
 
-  .modal,
-  .resume-dialog,
-  .folder-chooser {
+  .modal {
     max-width: none;
     max-height: 90%;
     border-width: 1px 0 0;
@@ -687,8 +738,13 @@
     animation: none;
   }
 
-  .settings-dialog {
+  .settings-dialog,
+  .resume-dialog {
     height: 90%;
+  }
+
+  .folder-chooser {
+    height: auto;
   }
 
   .dialog-handle {
