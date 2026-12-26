@@ -14,6 +14,18 @@ describe('TerminalMirror', () => {
     expect(snapshot).toContain('just-written');
   });
 
+  it.each([1, 100, 5_000])('snapshot after %i writes leaves out what is written right after the call, and the next one holds it', async (writes) => {
+    const mirror = new TerminalMirror(80, 24);
+    for (let n = 1; n <= writes; n += 1) mirror.write(`${numbered(n)}\r\n`);
+    const pending = mirror.snapshot();
+    mirror.write('written-after');
+    const snapshot = await pending;
+    expect(snapshot).toContain(numbered(1));
+    expect(snapshot).toContain(numbered(writes));
+    expect(snapshot).not.toContain('written-after');
+    expect(await mirror.snapshot()).toContain('written-after');
+  });
+
   it('replaying the snapshot into an empty terminal of the same size reproduces the screen', async () => {
     const mirror = new TerminalMirror(40, 10);
     const output =
