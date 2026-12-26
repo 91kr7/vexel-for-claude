@@ -10,12 +10,12 @@ import { isMacEditingKey } from '../shortcut-keys';
 import { rowKeysText, shortcutCommandOf, terminalShortcutOf } from '../shortcut-map';
 import { ErrorMessage } from '../feedback/ErrorMessage';
 import { ProgressIndicator } from '../feedback/ProgressIndicator';
-import { GitExplorerButton } from '../git/GitExplorerButton';
+import { GitExplorerButton, hasGitExplorer } from '../git/GitExplorerButton';
 import { GitExplorerPanel } from '../git/GitExplorerPanel';
 import { ExitPresence } from '../motion/ExitPresence';
 import { useRepositoryLookup } from '../git/repository-lookup-store';
 import { onWake } from '../remote/wake-signal';
-import { CirclePauseIcon, SearchIcon } from '../icons/Icons';
+import { SearchIcon, StopIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
 import { droppedPathsText } from './dropped-paths-text';
 import { keepLinksFresh } from './fresh-links';
@@ -23,6 +23,9 @@ import { openLink } from './link-opener';
 import { SessionFooter } from './SessionFooter';
 import type { SessionSummary } from './live-session-store';
 import { SessionHeader, type SessionHeaderSummary } from './SessionHeader';
+import { ResumeSessionButton, useSessionResume } from './ResumeSessionButton';
+import { SessionMenu } from './SessionMenu';
+import { snapshotForAnyHeight } from './snapshot-replay';
 import { StopSessionButton } from './StopSessionButton';
 import { pageTerminalFontSizeStore, useTerminalFontSize } from './terminal-font-size-store';
 import { pageThemeStore } from '../theme/theme-store';
@@ -53,6 +56,7 @@ interface SessionViewProps {
   session?: SessionHeaderSummary;
   sessions?: readonly SessionSummary[];
   onLeaveTerminal: () => void;
+  onResumed?: (sessionId: string) => void;
   /** Given in the phone layout only. */
   onBackToList?: () => void;
   focusRef?: Ref<{ focus(): void }>;
@@ -238,7 +242,7 @@ function fittedSize(terminal: Terminal, panel: Element): { cols: number; rows: n
   };
 }
 
-export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onBackToList, focusRef }: SessionViewProps) {
+export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onResumed, onBackToList, focusRef }: SessionViewProps) {
   const phone = onBackToList !== undefined;
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
@@ -261,7 +265,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
   const [gitRevision, setGitRevision] = useState(0);
   const repository = useRepositoryLookup(session?.folder, gitRevision);
   const [gitOpen, setGitOpen] = useState(false);
-  const gitShown = gitOpen && (repository.status === 'repositories' || repository.status === 'error');
+  const gitShown = gitOpen && hasGitExplorer(repository);
   const [turnOpen, setTurnOpen] = useState(false);
   const refreshGit = () => setGitRevision((revision) => revision + 1);
   const toggleGit = () => {
@@ -275,6 +279,10 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     if (!turnOpen) setGitOpen(false);
     setTurnOpen(!turnOpen);
   };
+  const folderName = session && folderNameOf(session.folder);
+  const [stopping, setStopping] = useState(false);
+  const resume = useSessionResume(sessionId, onResumed);
+  const resumable = session?.state === 'ended' && session.resumable === true;
   useImperativeHandle(focusRef, () => ({ focus: () => terminalRef.current?.focus() }), []);
 
   useEffect(() => {
@@ -389,7 +397,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
             terminal.reset();
             setConnectionError(null);
           }
-          terminal.write(event.data);
+          terminal.write(snapshotShown ? event.data : snapshotForAnyHeight(event.data));
           if (snapshotShown) return;
           snapshotShown = true;
           lossShown = false;
@@ -594,6 +602,15 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
     terminal.focus();
   };
 
+  const zoomControls = (
+    <TerminalZoomControls
+      size={fontSize}
+      onSmaller={() => fontSizeStore.smaller()}
+      onReset={() => fontSizeStore.reset()}
+      onLarger={() => fontSizeStore.larger()}
+    />
+  );
+
   return (
     <div className="session-view">
       <SessionHeader
@@ -601,47 +618,59 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
         onBackToList={onBackToList}
         leadingActions={
           <>
-            <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />
-            <TurnPanelButton open={turnOpen} onToggle={toggleTurn} />
-            <button type="button" className="session-search-button" aria-label="Search" title={`Search (${rowKeysText('terminal-search')})`} onClick={openSearch}>
+            {!phone && <GitExplorerButton lookup={repository} open={gitShown} onToggle={toggleGit} />}
+            {!phone && <TurnPanelButton open={turnOpen} onToggle={toggleTurn} />}
+            <button type="button" className="icon-button" aria-label="Search" title={`Search (${rowKeysText('terminal-search')})`} onClick={openSearch}>
               <SearchIcon />
             </button>
           </>
         }
         actions={
-          <>
-            {session?.state !== 'ended' && (
-              <button type="button" className="button-interrupt session-interrupt" onClick={interrupt}>
-                <CirclePauseIcon />
-                Interrupt
-              </button>
-            )}
-            <StopSessionButton sessionId={sessionId} state={session?.state} folderName={session && folderNameOf(session.folder)} />
-          </>
+          session?.state !== 'ended' && (
+            <button type="button" className="button-interrupt session-interrupt" onClick={interrupt}>
+              <StopIcon />
+              <span className="button-text">Interrupt</span>
+            </button>
+          )
+        }
+        menu={
+          <SessionMenu
+            sessionId={sessionId}
+            session={session}
+            stopping={stopping}
+            phoneParts={
+              phone
+                ? { onToggleGit: hasGitExplorer(repository) ? toggleGit : undefined, onToggleSubagents: toggleTurn, textSize: zoomControls }
+                : undefined
+            }
+          />
         }
       />
+      {searchOpen && (
+        <TerminalSearchBox
+          query={searchQuery}
+          results={searchResults}
+          inputRef={searchFieldRef}
+          onQueryChange={changeSearchQuery}
+          onNext={findNext}
+          onPrevious={findPrevious}
+          onClose={closeSearch}
+        />
+      )}
       {connectionError && <ErrorMessage className="session-alert">{connectionError}</ErrorMessage>}
+      <StopSessionButton sessionId={sessionId} state={session?.state} folderName={folderName} onBusyChange={setStopping} />
+      {resume.error && <ErrorMessage className="session-alert">{resume.error}</ErrorMessage>}
+      {resume.warning}
       <div className="session-workspace">
         <div
           className={dropTarget ? 'session-terminal-panel drop-target' : 'session-terminal-panel'}
           role="region"
-          aria-label={session ? `Terminal: ${folderNameOf(session.folder)}` : 'Terminal'}
+          aria-label={folderName ? `Terminal: ${folderName}` : 'Terminal'}
           onDragOver={dragOver}
           onDragLeave={dragLeave}
           onDrop={drop}
         >
           <div className="session-terminal" ref={containerRef} />
-          {searchOpen && (
-            <TerminalSearchBox
-              query={searchQuery}
-              results={searchResults}
-              inputRef={searchFieldRef}
-              onQueryChange={changeSearchQuery}
-              onNext={findNext}
-              onPrevious={findPrevious}
-              onClose={closeSearch}
-            />
-          )}
           {dropNotice > 0 && (
             <div className="terminal-drop-notice" role="status">
               Paths can be dropped only in the desktop app.
@@ -658,6 +687,11 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
             applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
             onKey={(data) => terminalRef.current?.input(data)}
           />
+        )}
+        {phone && resumable && (
+          <div className="session-bottom">
+            <ResumeSessionButton resume={resume} />
+          </div>
         )}
         <ExitPresence>
           {gitShown && (
@@ -677,17 +711,17 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onB
           {linkTooltip.address}
         </div>
       )}
-      <SessionFooter
-        session={session}
-        end={
-          <TerminalZoomControls
-            size={fontSize}
-            onSmaller={() => fontSizeStore.smaller()}
-            onReset={() => fontSizeStore.reset()}
-            onLarger={() => fontSizeStore.larger()}
-          />
-        }
-      />
+      {!phone && (
+        <SessionFooter
+          session={session}
+          end={
+            <>
+              {resumable && <ResumeSessionButton resume={resume} />}
+              {zoomControls}
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

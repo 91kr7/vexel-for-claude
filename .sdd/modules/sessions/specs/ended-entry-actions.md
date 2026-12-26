@@ -50,7 +50,7 @@ Actions:
 
 - ErrorMessage, ProgressIndicator (`Spinner`), IconSet, ShortcutChannel (module app)
 - RunningElsewhereWarning (module history)
-- DismissSessionRoute, ResumeEndedSessionRoute
+- DismissSessionRoute, ResumeEndedSessionRoute, ResumeSessionButton (the shared resume request)
 
 ## Requirements served
 

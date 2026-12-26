@@ -55,7 +55,7 @@ type: configuration
 
 ### Terminal
 
-- `--term-fg` is the main text colour of the set, `--term-cursor` the accent, `--term-selection` the accent at 30 % (20 % in Light). `--term-frame` → `--role-border-strong`. `--term-size` 12 px.
+- `--term-fg` is the main text colour of the set, `--term-cursor` the accent, `--term-selection` the accent at 30 % (20 % in Light). `--term-size` 12 px.
 - Search tokens, in `#RRGGBB` form:
 
 | Token | Dark | Dark Blue | Light |

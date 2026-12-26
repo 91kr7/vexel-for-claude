@@ -43,9 +43,9 @@
     .project-row-go,
     .session-name-project,
     .session-figure-tokens-tooltip,
+    .terminal-zoom-button,
     .terminal-zoom-size,
-    .terminal-search-input,
-    .terminal-search-button,
+    .session-header-label,
     .terminal-link-tooltip,
     .message-avatar-claude,
     .message-user .message-text,
@@ -58,9 +58,7 @@
 
 :root[data-look='windows11'] :is(
     .session-card,
-    .session-terminal-panel,
     .terminal-drop-notice,
-    .terminal-search,
     .tool-card,
     .new-messages,
     .nav-rail
@@ -91,7 +89,8 @@
   bottom: 0;
   z-index: 120;
   display: flex;
-  background: linear-gradient(var(--bg-glass), var(--bg-glass)), var(--role-canvas);
+  /* As the top bar over the page, light included: a fixed layer is placed on the window. */
+  background: linear-gradient(var(--bg-glass), var(--bg-glass)), radial-gradient(900px 420px at 70% -8%, var(--page-glow), transparent) fixed, var(--role-canvas);
 }
 
 .caption-button {

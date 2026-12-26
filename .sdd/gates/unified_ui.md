@@ -45,3 +45,6 @@
 | 2026-12-26 | dev | question tester, colour behind the Windows buttons | decided | Small fix in batch open-session: the row takes the background of the bar, as its spec says |
 | 2026-12-26 | dev | removal of superfluous tests, navigation | pass | 54 e2e removed, read by title; the five files edited by script read in full or by diff; no test without checks |
 | 2026-12-26 | dev | G5 navigation | pass | Unit 110 and 1092 passed; e2e green after the edits, in several runs. The closing run repeats everything at once |
+| 2026-12-26 | dev | question developer, snapshot made at the size of the viewer (server change) | decided | Not in this plan: the human limited it to graphics and two groups of functions. Older defect, to be proposed to the human in the final report |
+| 2026-12-26 | dev | divergences of open-session | decided | Accepted: "Subagents" in the phone menu until its batch, used context in the tooltip, items hidden by width in narrow windows |
+| 2026-12-26 | dev | G4 open-session | pass | Build green, pictures compared with the mock, lost last row fixed on the client, header whole at 667px |

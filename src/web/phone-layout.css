@@ -205,63 +205,93 @@
     inset: calc((36px - var(--touch-size)) / 2) 0;
   }
 
+  .session-view,
+  .conversation-view {
+    padding-bottom: var(--safe-area-bottom);
+    background-color: var(--role-chrome);
+  }
+
   .session-header {
-    height: auto;
-    padding: 0 8px 4px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
+    padding: 0 4px;
+    gap: 2px;
   }
 
   .session-header-info {
-    flex: none;
-    min-height: var(--touch-size);
-    gap: 6px;
-  }
-
-  .session-header-subtitle {
-    display: none;
-  }
-
-  .session-header-back {
-    flex: none;
+    gap: 7px;
   }
 
   .session-header-actions {
-    container-type: inline-size;
-    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  /* The state is a dot before the name. Its text stays for assistive technology. */
+  .session-header .status-pill {
+    order: -1;
+    gap: 0;
+    padding: 0;
+    background: none;
+    font-size: 0;
+  }
+
+  .session-header .status-pill .state-dot {
+    display: block;
+    width: 7px;
+    height: 7px;
+  }
+
+  .session-header-context {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background-color: var(--role-accent-glow);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+  }
+
+  .session-header-context.usage-warning {
+    background-color: var(--amber-500-15);
+    color: var(--amber-400);
+  }
+
+  .session-header-context.usage-error {
+    background-color: var(--rose-500-15);
+    color: var(--rose-400);
+  }
+
+  .read-only-chip {
     gap: 4px;
   }
 
-  .session-header .session-search-button {
+  .read-only-chip .button-text {
+    font-size: 11px;
+  }
+
+  /* With the reload button: the name keeps the space. */
+  .session-header:has(.reload-button) .read-only-chip {
+    gap: 0;
+  }
+
+  .session-header:has(.reload-button) .read-only-chip .button-text {
+    font-size: 0;
+  }
+
+  .session-header .button-interrupt {
     width: var(--touch-size);
-    height: 40px;
+    height: var(--touch-size);
+    padding: 0;
+    gap: 0;
+    border: 0;
+    border-radius: var(--radius-row);
+    background: none;
+    color: var(--text-secondary);
   }
 
-  .session-header .session-search-button .icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .session-header-actions :is(.button-interrupt, .button-danger, .button-primary) {
-    min-width: var(--touch-size);
-    height: 40px;
-  }
-
-  .session-header-actions .button-interrupt {
-    margin-left: auto;
-  }
-
-  .session-header-actions .error-message {
-    flex-basis: 100%;
-  }
-
-  /* Too narrow for the text: icons only. The text stays as the accessible name. */
-  @container (max-width: 350px) {
-    .session-header-actions :is(.button-interrupt, .button-danger) {
-      gap: 0;
-      font-size: 0;
-    }
+  .session-header .button-interrupt .icon {
+    width: 19px;
+    height: 19px;
   }
 
   .session-workspace {
@@ -270,8 +300,13 @@
   }
 
   .session-terminal-panel {
-    margin: 4px;
-    padding: 4px;
+    padding: 12px 0 12px 14px;
+  }
+
+  .session-bottom button {
+    height: 50px;
+    border-radius: var(--radius-card);
+    font-size: 15px;
   }
 
   /* Nothing around the terminal can scroll: the browser scrolls a hidden overflow to the field where the user types. */
@@ -290,27 +325,19 @@
   }
 
   .terminal-search {
-    left: 4px;
-    right: 4px;
-    top: 4px;
+    gap: 2px;
+    padding: 4px 4px 4px 12px;
   }
 
-  .terminal-search-input {
-    flex: 1;
-    min-width: 0;
-    width: 0;
-  }
-
-  .terminal-search-button {
-    width: 36px;
-    height: 36px;
+  .terminal-search-field {
+    height: var(--touch-size);
   }
 
   .terminal-key-bar {
     flex: none;
     display: flex;
     gap: 4px;
-    padding: 0 4px 4px;
+    padding: 4px;
   }
 
   .terminal-key {
@@ -324,32 +351,30 @@
     -webkit-user-select: none;
   }
 
-  .session-footer {
-    height: calc(36px + var(--safe-area-bottom));
-    padding: 0 8px var(--safe-area-bottom);
-    gap: 8px;
-  }
-
-  .session-footer-place {
-    flex: 0 1000 auto;
-    min-width: 72px;
-  }
-
-  .session-figures {
-    flex: 0 1 auto;
-    min-width: 0;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .terminal-zoom .terminal-zoom-button {
-    width: 32px;
-    height: 28px;
-  }
-
+  .terminal-zoom .terminal-zoom-button,
   .terminal-zoom .terminal-zoom-size {
-    height: 28px;
+    min-width: var(--touch-size);
+    height: var(--touch-size);
+  }
+
+  .modal-backdrop:has(> .action-menu) {
+    background-color: var(--color-backdrop);
+  }
+
+  .modal.action-menu.vx-popup-glass {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    max-height: 90%;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+
+  .modal.action-menu {
+    animation: vx-phone-sheet-in var(--motion-duration-enter) var(--motion-ease-enter) backwards;
+  }
+
+  .menu-item {
+    min-height: 52px;
   }
 
   .conversation-column {

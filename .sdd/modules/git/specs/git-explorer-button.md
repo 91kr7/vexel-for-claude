@@ -17,8 +17,9 @@ Props:
 
 Shows:
 - nothing while `lookup` is `loading` or `none`.
-- with `repositories` (at least one) or `error` → a 26 px icon button with the `git-branch` icon, as "Search" of the header: accessible name "Git Explorer", tooltip "Git Explorer", the global focus ring on keyboard focus.
-- `aria-expanded` follows `open`. While open, the button has the surface 3 background and the accent colour.
+- with `repositories` (at least one) or `error` → an `.icon-button` with the `git-branch` icon, as "Search" of the header: accessible name "Git Explorer", tooltip "Git Explorer", the global focus ring on keyboard focus.
+- `aria-expanded` follows `open`. While open, the button has the accent glow, line and colour.
+- `hasGitExplorer(lookup)` → whether the button shows. The phone layout uses it for "Git changes" of the SessionMenu.
 
 Actions:
 - click → `onToggle()`.
@@ -36,3 +37,4 @@ Actions:
 
 - `plan-git_explorer/REQ-3`
 - `plan-multi_repo_workspace/REQ-5`, `plan-multi_repo_workspace/REQ-6`
+- `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-50`

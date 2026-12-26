@@ -6,12 +6,13 @@ type: UI component
 
 # TerminalSearchBox
 
-**Purpose** → the search box at the top right of the terminal panel of SessionView: the field, the match count, "previous", "next" and "close".
+**Purpose** → the search row of SessionView, as `.seek` of `.sdd/mockups/unified_ui/mock.html`: the field, the match count, "previous", "next" and "close".
 
 ## Contract
 
 Description:
-- one row over the top right corner of the terminal panel, 8 px from its top and right edges, above the terminal text. The popup glass (`.vx-popup-glass` of WebEntry, module app): the terminal text behind it shows blurred. 1 px `--border-strong` border, 8 px radius, shadow.
+- one row under the session header, over the full width, on `--role-chrome` with a 1 px line below. It covers no terminal text: the terminal gets lower.
+- the field frame, 38 px high (44 px in the phone layout), holds the icon, the field and the count. It shows the accent border while the field has the focus.
 
 Props:
 - `query` → the text of the field.
@@ -22,8 +23,8 @@ Props:
 
 Shows, in order:
 - a decorative search icon.
-- the field → a text box named "Search in terminal", placeholder "Search", mono 12 px. It takes the focus when the box mounts.
-- the count (`role="status"`), mono 11 px:
+- the field → a text box named "Search in terminal", placeholder "Find in terminal", mono 12.5 px. It takes the focus when the box mounts.
+- the count (`role="status"`), mono 11.5 px, at the right end of the frame:
   - `query` empty or `results` null → empty.
   - `total` 0 → "No results".
   - `index` from 0 → "<index + 1> of <total>", e.g. "3 of 12".
@@ -50,3 +51,4 @@ Actions:
 
 - `plan-terminal_addons/REQ-24`, `plan-terminal_addons/REQ-25`, `plan-terminal_addons/REQ-26`, `plan-terminal_addons/REQ-27`, `plan-terminal_addons/REQ-28`, `plan-terminal_addons/REQ-30`
 - `plan-popup_glass/REQ-1`, `plan-popup_glass/REQ-2`, `plan-popup_glass/REQ-6`
+- `plan-unified_ui/REQ-55`, `plan-unified_ui/REQ-87`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-89`

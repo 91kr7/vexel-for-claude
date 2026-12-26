@@ -264,6 +264,7 @@ export function AppLayout() {
         session={session}
         sessions={sessions}
         onLeaveTerminal={showSessions}
+        onResumed={openHosted}
         onBackToList={onBackToList}
         focusRef={focusRef}
       />

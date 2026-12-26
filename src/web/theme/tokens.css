@@ -67,7 +67,6 @@
   --term-match-bg: #66450e;
   --term-match-current-bg: #92400e;
   --term-match-current-border: #fcd34d;
-  --term-frame: var(--role-border-strong);
   /* Tool output block of external sessions. */
   --tool-output-bg: var(--role-canvas);
   --tool-output-text: var(--text-secondary);

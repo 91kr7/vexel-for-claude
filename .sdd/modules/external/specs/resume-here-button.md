@@ -13,11 +13,12 @@ type: UI component
 Props:
 - `sessionId` → the Claude Code session id of the external session.
 - `onResumed(id)` → called with the id of the new hosted session.
+- `onError(message)` → called with the text of a failed request, and with `null` when a new one starts. The view shows it.
 - `ended` → optional, default `false`. `true` when the session has ended (its terminal closed).
 
 Shows:
-- the button "Resume Here" → `.button-primary .button-bar` (32 px high, 8 px radius, 12 px weight 500, `--on-accent` text on `--accent-primary`) with the log-in icon at 14 px. While the request runs it shows the Spinner (ProgressIndicator) in place of its icon, is disabled and has `aria-busy="true"`.
-- an ErrorMessage after a failed request:
+- the button "Resume Here" → `.button-primary` with the log-in icon. While the request runs it shows the Spinner (ProgressIndicator) in place of its icon, is disabled and has `aria-busy="true"`.
+- the text of a failed request, for `onError`:
   - `404` `session_not_found` → "The session no longer exists."
   - `404` `folder_not_found` → "The project folder does not exist."
   - any other failure → "Could not resume the session."
@@ -37,7 +38,7 @@ Actions:
 ## Dependencies
 
 - RunningElsewhereWarning, ResumeSessionRoute (module history)
-- ProgressIndicator, ErrorMessage, ShortcutChannel, WebEntry (module app)
+- ProgressIndicator, ShortcutChannel, WebEntry (module app)
 
 ## Requirements served
 
@@ -48,3 +49,4 @@ Actions:
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-3`, `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui/REQ-5`
 - `plan-keyboard_shortcuts/REQ-19`, `plan-keyboard_shortcuts/REQ-20`
 - `plan-wsl_support/REQ-11`, `plan-wsl_support/REQ-13`
+- `plan-unified_ui/REQ-54`

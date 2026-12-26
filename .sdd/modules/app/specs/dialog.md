@@ -18,6 +18,7 @@ Props:
 - `primaryDisabled` → the primary action is disabled. Default `false`.
 - `primaryBusy` → the primary action runs: its button shows the Spinner (ProgressIndicator), is disabled and has `aria-busy="true"`. Its name does not change. Default `false`.
 - `onCancel()` → called by "Cancel", by the close button and by the Esc key.
+- `closeOnBackdrop` → a click on the backdrop calls `onCancel()`. Default `false`.
 - `initialFocus` → `dialog` (default) or `cancel` (the "Cancel" button).
 - `formName` → optional accessible name of the form that holds the body and the footer.
 - `className` → extra class of the frame.
@@ -53,7 +54,7 @@ Actions:
 
 Focus:
 - on open → `cancel` focuses "Cancel". `dialog` keeps the focus on a content element that takes it on mount (e.g. `autoFocus`); otherwise it focuses the dialog itself.
-- a click on the backdrop does not move the focus out of the dialog.
+- a click on the backdrop does not move the focus out of the dialog, and closes it only with `closeOnBackdrop`.
 - on close, or when it starts to leave → the focus goes back to the element that had it before the dialog opened, if that element is still on the page.
 
 Phone layout (PhoneLayout):
@@ -96,3 +97,4 @@ Phone layout (PhoneLayout):
 - `plan-cool_slate_light/REQ-1`, `plan-cool_slate_light/REQ-11`
 - `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`
 - `plan-unified_ui/REQ-4`, `plan-unified_ui/REQ-5`, `plan-unified_ui/REQ-18`, `plan-unified_ui/REQ-19`, `plan-unified_ui/REQ-88`
+- `plan-unified_ui/REQ-48`

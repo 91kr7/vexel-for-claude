@@ -397,6 +397,33 @@ export function ListTreeIcon() {
   );
 }
 
+export function NetworkIcon() {
+  return (
+    <LucideIcon>
+      <rect x="9" y="2" width="6" height="6" rx="1.5" />
+      <rect x="2" y="16" width="6" height="6" rx="1.5" />
+      <rect x="16" y="16" width="6" height="6" rx="1.5" />
+      <path d="M12 8v4M5 16v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2" />
+    </LucideIcon>
+  );
+}
+
+export function StopIcon() {
+  return (
+    <LucideIcon filled>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </LucideIcon>
+  );
+}
+
+export function EllipsisIcon() {
+  return (
+    <LucideIcon>
+      <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />
+    </LucideIcon>
+  );
+}
+
 export function RotateCwIcon() {
   return (
     <LucideIcon>

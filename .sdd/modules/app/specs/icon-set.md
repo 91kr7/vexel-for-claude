@@ -16,7 +16,7 @@ Shows:
 Components and where the client uses them today:
 - `PlusIcon` → "New Session" in the top bar and the EmptyState, "New Claude Code Session" in the rail, "Larger text" in the TerminalZoomControls
 - `MinusIcon` → "Smaller text" in the TerminalZoomControls
-- `HistoryIcon` → "Resume Session" in the EmptyState, "Resume" in the rail, the empty state of the ResumeDialog
+- `HistoryIcon` → "Resume Session" in the EmptyState, "Resume" in the rail, "Resume session" in a very narrow footer, the empty state of the ResumeDialog
 - `SquareTerminalIcon` → the tile of an empty AreaState
 - `LogInIcon` → "Resume Here"
 - `LogOutIcon` (Lucide "log-out") → "Log Out" in the rail and in the SettingsDialog
@@ -28,25 +28,27 @@ Components and where the client uses them today:
 - `ArrowLeftIcon` (Lucide "arrow-left") → "Back" of the SubagentConversation (module activity)
 - `TriangleAlertIcon` → the amber banner of a WarningDialog (RunningElsewhereWarning)
 - `FolderIcon` → the "Folders" rows of the FolderChooser
-- `SearchIcon` → the search bar of the ResumeDialog, "Search" in the SessionView subbar, the TerminalSearchBox
+- `SearchIcon` → the search bar of the ResumeDialog, "Search" of the SessionView, the TerminalSearchBox
 - `XIcon` → "Clear Search" in the search bar of the ResumeDialog, "Close search" in the TerminalSearchBox
 - `ChevronUpIcon`, `ChevronDownIcon` → "Previous match" and "Next match" in the TerminalSearchBox
 - `DotCloseGlyph`, `DotMinimizeGlyph`, `DotMaximizeGlyph`, `DotRestoreGlyph` → the red, yellow and green WindowButtons dots in the current look. Drawn for the client after the Golden Gate symbols, on an 8 × 8 grid, class `dot-glyph` instead of `icon`: a cross and a minus with a 1.75 line and round ends; two filled right triangles on the diagonal, with their right angles at the outer corners (maximize, they point out) or at the centre (restore, they point in)
 - `CaptionMinimizeGlyph`, `CaptionMaximizeGlyph`, `CaptionRestoreGlyph`, `CaptionCloseGlyph` → the WindowButtons in the Windows 11 look. Drawn for the client on a 10 × 10 grid with a 1 px line, class `caption-glyph` instead of `icon`
 - `GaugeIcon` → the PlanUsageButton
 - `SettingsIcon` (two sliders, drawn by `.sdd/mockups/unified_ui/mock.html`) → the SettingsButton
-- `GitBranchIcon` → the GitExplorerButton and the branch chip of the GitExplorerPanel (module git)
+- `GitBranchIcon` → the GitExplorerButton, "Git changes" of the SessionMenu and the branch chip of the GitExplorerPanel (module git)
 - `RotateCwIcon` (Lucide "rotate-cw", path of `.sdd/mockups/unified_ui/mock.html`) → the ReloadButton (module remote)
 - `RefreshCwIcon` → "Refresh" in the GitExplorerPanel (module git)
-- `ListTreeIcon` (Lucide "list-tree") → the TurnPanelButton (module activity)
+- `NetworkIcon` (path of `.sdd/mockups/unified_ui/mock.html`) → the TurnPanelButton (module activity) and "Subagents" of the SessionMenu
+- `EllipsisIcon` (path of the same mock) → "More actions" of the SessionMenu
+- `StopIcon` (a filled square, same mock) → "Interrupt" of the SessionView and "Terminate session" of the SessionMenu
 - `PencilIcon` → "Rename" of a list entry, "Change Keys" of a ShortcutsSection row
 - `RotateCcwIcon` (Lucide "rotate-ccw") → "Restore Default" of a ShortcutsSection row
 - `SunIcon`, `MoonIcon`, `MoonStarIcon` → the "Light", "Dark" and "Dark Blue" cards of ThemeSection; `MacWindowIcon`, `WindowsLogoIcon` → the "macOS" and "Windows 11" cards of LookSection
 - `MacWindowIcon` and `WindowsLogoIcon` are drawn for the client, not Lucide icons: a window with three dots, and four rounded squares.
 - `CheckIcon` → the mark of the active card in ThemeSection and LookSection
 - `StarIcon` → "Mark as Favorite" and "Remove Favorite" of a list entry (FavoriteButton), and the FavoriteIndicator. It has a filled variant (`filled`): the SVG has the class `icon-filled` and its computed `fill` is `currentColor`; the other icons keep `fill: none`
-- `CirclePauseIcon` → "Interrupt" in the SessionView subbar
 - `ClockIcon` (Lucide "clock") → the stall signal of a list entry (SessionList, module sessions)
+- no user since the unified UI → `CirclePauseIcon`, `ListTreeIcon`
 - no user since the Golden Gate dots → `Maximize2Icon`, `Minimize2Icon`
 - no user since the dark Studio restyle → `FolderPlusIcon`, `CircleStopIcon`, `PowerIcon`, `CircleAlertIcon`, `CircleOffIcon`, `CircleMinusIcon`, `WrenchIcon`, `ChevronRightIcon`, and `SparkIcon` (the ember four-point star, mock artwork and not a Lucide icon: a filled shape with the class `spark`, painted with `currentColor`)
 
@@ -79,3 +81,4 @@ Components and where the client uses them today:
 - `plan-session_activity/REQ-24`, `plan-session_activity/REQ-27`, `plan-session_activity/REQ-54`
 - `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-6`
 - `plan-unified_ui/REQ-8`, `plan-unified_ui/REQ-16`
+- `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`

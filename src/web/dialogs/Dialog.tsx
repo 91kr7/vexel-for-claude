@@ -18,6 +18,7 @@ export interface DialogProps {
   className?: string;
   tone?: 'default' | 'warning';
   accent?: 'error' | 'attn';
+  closeOnBackdrop?: boolean;
 }
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
@@ -47,6 +48,7 @@ export function Dialog({
   className,
   tone = 'default',
   accent = 'error',
+  closeOnBackdrop = false,
 }: DialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -134,6 +136,9 @@ export function Dialog({
       aria-hidden={leaving || undefined}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) event.preventDefault();
+      }}
+      onClick={(event) => {
+        if (closeOnBackdrop && !leaving && event.target === event.currentTarget) onCancel();
       }}
     >
       <div

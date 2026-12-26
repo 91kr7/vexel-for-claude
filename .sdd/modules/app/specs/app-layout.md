@@ -42,7 +42,7 @@ Actions:
 - ProjectList `onChoose(project)` → opens SessionNameDialog for that project.
 - SessionNameDialog starts a session → the dialog closes and the new session becomes the open one. The side view does not change.
 - SessionNameDialog cancelled → the dialog closes; the open session does not change. The focus goes back to the project row (Dialog).
-- "Resume" on an ended entry of SessionList (`onResumed`) → the new hosted session becomes the open one.
+- "Resume" on an ended entry of SessionList, or "Resume session" of the SessionView (`onResumed`) → the new hosted session becomes the open one.
 - click on a SessionList entry → that session becomes the open one. The other sessions keep running.
 - "Projects" in the rail → the side view becomes `projects`, and ProjectListStore `load()` runs on the page store. The ProjectList shows with an empty search, at each press, also when the view is already `projects`. Then the focus moves to the first project row, with the focus ring also after a mouse click. With no row on screen, the focus does not move.
 - "Sessions" in the rail, or Ctrl+Shift+L in the terminal of the open SessionView → the side view becomes `sessions`. Then the focus moves to a list entry:
@@ -148,3 +148,4 @@ Installed app (InstalledApp, module remote):
 - `plan-remote_access/REQ-31`, `plan-remote_access/REQ-32`, `plan-remote_access/REQ-36`, `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
 - `plan-android_install/REQ-1`, `plan-android_install/REQ-5`, `plan-android_install/REQ-14`
 - `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-11`, `plan-unified_ui/REQ-14`, `plan-unified_ui/REQ-15`, `plan-unified_ui/REQ-17`, `plan-unified_ui/REQ-86`, `plan-unified_ui/REQ-91`, `plan-unified_ui/REQ-92`
+- `plan-unified_ui/REQ-52`

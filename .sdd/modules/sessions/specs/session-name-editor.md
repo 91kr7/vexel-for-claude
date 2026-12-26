@@ -40,7 +40,7 @@ Actions:
 
 ## Dependencies
 
-- RenameSessionRoute
+- RenameSessionRoute, RenameSessionDialog (the shared rename request)
 - ErrorMessage (module app)
 
 ## Requirements served

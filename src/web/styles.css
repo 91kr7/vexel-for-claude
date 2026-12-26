@@ -110,6 +110,23 @@ p {
   height: 17px;
 }
 
+/* A button that shows an open panel. */
+.icon-button.open {
+  background-color: var(--role-accent-glow);
+  box-shadow: inset 0 0 0 1px var(--role-accent);
+  color: var(--accent-text);
+}
+
+/* The text stays the accessible name. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 button {
   display: inline-flex;
   align-items: center;
@@ -612,11 +629,6 @@ input {
 /* The installed app only: a touch area of 44 px. */
 .icon-button.reload-button {
   width: 44px;
-}
-
-.session-header-info .reload-button {
-  flex: none;
-  margin-left: auto;
 }
 
 .plan-usage-button {
@@ -2113,20 +2125,27 @@ input {
   background-color: color-mix(in srgb, var(--bg-canvas) 75%, transparent);
 }
 
+/* Its items follow its own width: the list panel and a side panel change it, not only the window. */
+.session-header,
+.session-footer {
+  container-type: inline-size;
+  position: relative;
+  z-index: 2;
+}
+
 .session-header {
   flex: none;
-  height: 44px;
-  padding: 0 16px;
+  height: 52px;
+  padding: 0 10px 0 16px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   background-color: var(--role-chrome);
   border-bottom: 1px solid var(--role-border-subtle);
 }
 
 .session-header-info {
-  flex: 1 1 280px;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -2139,29 +2158,39 @@ input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13.5px;
-  line-height: 18px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
-.session-header-subtitle {
+.session-header .status-pill .state-dot {
+  display: none;
+}
+
+.session-header-label {
   position: relative;
   flex: 0 1000 auto;
-  min-width: 0;
-  max-width: 420px;
-  padding: 2px 10px;
-  font-size: 11px;
-  line-height: 16px;
+  min-width: 40px;
+  max-width: 300px;
+  display: flex;
+  padding: 3px 9px;
+  border: 1px solid var(--role-border-strong);
+  border-radius: 8px;
+  background-color: var(--role-raised);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
-.session-header-subtitle-text {
+.session-header-label-text {
   min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.session-header-subtitle-tooltip {
+.session-header-label-tooltip {
   top: calc(100% + 6px);
   left: 0;
   width: max-content;
@@ -2170,7 +2199,7 @@ input {
   overflow-wrap: anywhere;
 }
 
-.session-header-subtitle-tooltip,
+.session-header-label-tooltip,
 .session-figure-tokens-tooltip {
   position: absolute;
   z-index: 60;
@@ -2185,42 +2214,81 @@ input {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* Icons only: the text stays as the accessible name. */
+@container (max-width: 620px) {
+  .session-header-actions {
+    gap: 4px;
+  }
+
+  .session-header-actions button .button-text {
+    font-size: 0;
+  }
+
+  .session-header-actions :is(.button-interrupt, .button-primary) {
+    gap: 0;
+    padding: 0 10px;
+  }
+}
+
+@container (max-width: 480px) {
+  .read-only-chip {
+    gap: 0;
+  }
+
+  .read-only-chip .button-text {
+    font-size: 0;
+  }
+}
+
+@container (max-width: 380px) {
+  .session-header-info {
+    gap: 7px;
+  }
+
+  .session-header-label {
+    display: none;
+  }
+
+  .session-header .status-pill {
+    order: -1;
+    gap: 0;
+    padding: 0;
+    background: none;
+    font-size: 0;
+  }
+
+  .session-header .status-pill .state-dot {
+    display: block;
+    width: 7px;
+    height: 7px;
+  }
 }
 
 .session-footer {
   flex: none;
-  height: 32px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 10px 0 16px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   background-color: var(--role-chrome);
   border-top: 1px solid var(--role-border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .session-footer-place {
   flex: 0 1 auto;
   min-width: 0;
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  border: var(--border-pill);
-  background-color: var(--role-pill);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 10.5px;
-  line-height: 15px;
-}
-
-.session-footer-lead {
-  color: var(--text-muted);
-}
-
-.session-footer-path {
-  font-family: var(--font-mono);
-  color: var(--text-secondary);
 }
 
 .session-footer-end {
@@ -2228,50 +2296,61 @@ input {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+
+.resume-session-button[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.session-footer .resume-session-button {
+  height: 28px;
+}
+
+/* The icon shows only in place of the text. */
+.resume-session-button > .icon {
+  display: none;
 }
 
 .session-figures {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-variant-numeric: tabular-nums;
+  gap: 14px;
 }
 
-.session-figures .mono-chip {
-  padding: 2px 10px;
-  font-size: 10.5px;
+.session-figure {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.session-figure-context {
-  position: relative;
+.session-figure b {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.session-figure-bar {
+  width: 80px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--role-track);
   overflow: hidden;
-  border-color: var(--role-context-border);
-  background-color: var(--role-context-bg);
-  color: var(--role-context-text);
 }
 
-.session-figure-context > :not(.session-figure-context-fill) {
-  position: relative;
+.session-figure-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--role-accent);
 }
 
-.session-figure-context-fill {
-  --fill-colour: var(--role-accent);
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background-color: color-mix(in srgb, var(--fill-colour) 25%, transparent);
-  border-right: 1px solid color-mix(in srgb, var(--fill-colour) 45%, transparent);
+.session-figure-bar-fill.usage-warning {
+  background-color: var(--warning-fill);
 }
 
-.session-figure-context-fill.usage-warning {
-  --fill-colour: var(--amber-400);
-}
-
-.session-figure-context-fill.usage-error {
-  --fill-colour: var(--rose-400);
+.session-figure-bar-fill.usage-error {
+  background-color: var(--danger-fill);
 }
 
 .session-figure-label {
@@ -2305,8 +2384,154 @@ input {
   gap: 16px;
 }
 
-.stop-glyph {
-  font-size: 11px;
+/* The path shrinks first, then figures go: the controls are never cut. */
+@container (max-width: 680px) {
+  .session-figure-window {
+    display: none;
+  }
+
+  .session-figure-bar {
+    width: 40px;
+  }
+}
+
+@container (max-width: 600px) {
+  .session-footer:has(.resume-session-button) .session-figure-tokens {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .session-footer-place,
+  .session-footer:has(.resume-session-button) .session-figure-cost {
+    display: none;
+  }
+}
+
+@container (max-width: 430px) {
+  .session-figure-tokens {
+    display: none;
+  }
+}
+
+@container (max-width: 350px) {
+  .session-footer:has(.resume-session-button) .session-figures {
+    display: none;
+  }
+}
+
+@container (max-width: 320px) {
+  .session-figure-cost {
+    display: none;
+  }
+}
+
+@container (max-width: 270px) {
+  .session-footer .resume-session-button {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .resume-session-button > .icon {
+    display: block;
+  }
+}
+
+/* The menus: near their button on the PC, a sheet in the phone layout. */
+.modal-backdrop:has(> .action-menu) {
+  background-color: transparent;
+}
+
+.modal.action-menu.vx-popup-glass {
+  position: fixed;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  max-height: 80%;
+  border-radius: var(--radius-popover);
+}
+
+.modal.action-menu {
+  transform-origin: top right;
+  animation: vx-pop-down var(--motion-duration-enter) var(--motion-ease-spring) backwards;
+}
+
+.modal.action-menu::before,
+.modal.action-menu > * {
+  animation-delay: 0ms;
+}
+
+.action-menu-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menu-item {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  border: 1px solid var(--role-border-strong);
+  border-radius: var(--radius-row);
+  background-color: var(--role-raised);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+button.menu-item:hover:not(:disabled) {
+  background-color: var(--role-hover);
+}
+
+.menu-item .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.menu-item-danger {
+  color: var(--rose-400);
+}
+
+.menu-row-label {
+  flex: 1;
+}
+
+.session-menu-place {
+  padding: 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.session-menu-label {
+  color: var(--text-secondary);
+}
+
+.session-menu-path,
+.session-menu-figures {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.session-menu-figures {
+  display: inline-flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-bottom {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 20px;
+}
+
+.session-bottom-text {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
 }
 
 .session-alert {
@@ -2316,32 +2541,26 @@ input {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* The scrollbar of the terminal, 14 px wide, completes the 20 px at the right. */
 .session-terminal-panel {
   position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  margin: 12px;
-  padding: 12px;
-  border-radius: var(--radius-frame);
-  border: 1px solid var(--term-frame);
+  padding: 16px 6px 16px 20px;
   background-color: var(--term-bg);
   color: var(--term-fg);
-  box-shadow: var(--shadow-frame);
   overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .session-terminal-panel:focus-within {
-  border-color: color-mix(in srgb, var(--role-accent) 75%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--role-accent) 22%, transparent), var(--shadow-frame);
+  box-shadow: inset 0 0 0 1px var(--role-accent);
 }
 
 .session-terminal-panel.drop-target {
-  border-color: var(--accent-primary);
   outline: 2px dashed var(--accent-primary);
-  outline-offset: var(--focus-ring-offset);
+  outline-offset: -4px;
 }
 
 .session-terminal {
@@ -2365,7 +2584,6 @@ input {
   min-width: 0;
 }
 
-/* Stacked above the terminal frame, so the frame shadow does not reach it. */
 .git-explorer-panel,
 .turn-panel {
   position: relative;
@@ -2838,12 +3056,6 @@ input {
   padding: 4px 16px 8px;
 }
 
-.git-explorer-button.open,
-.turn-panel-button.open {
-  background-color: var(--bg-surface-3);
-  color: var(--accent-primary);
-}
-
 .turn-panel-body {
   position: relative;
   flex: 1;
@@ -3106,9 +3318,7 @@ input {
   background-color: var(--bg-surface-2);
 }
 
-.session-search-button,
-.terminal-zoom-button,
-.terminal-zoom-size {
+.session-search-button {
   width: 26px;
   height: 26px;
   border-radius: 6px;
@@ -3116,85 +3326,100 @@ input {
   transition: color 150ms, background-color 150ms;
 }
 
-.session-search-button:hover,
-.terminal-zoom-button:hover:not(:disabled),
-.terminal-zoom-size:hover {
+.session-search-button:hover {
   background-color: var(--role-hover);
   color: var(--text-primary);
 }
 
-.session-search-button .icon,
-.terminal-zoom-button .icon {
+.session-search-button .icon {
   width: 14px;
   height: 14px;
 }
 
 .terminal-zoom {
-  display: flex;
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 4px;
-  border-radius: var(--radius-icon-button);
   border: var(--border-pill);
-  background-color: var(--role-pill);
+  border-radius: var(--radius-icon-button);
+  background-color: var(--role-raised);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
 }
 
-.terminal-zoom .terminal-zoom-button,
-.terminal-zoom .terminal-zoom-size {
-  height: 16px;
-  border-radius: 4px;
+.terminal-zoom-button,
+.terminal-zoom-size {
+  height: 26px;
+  border-radius: 8px;
 }
 
-.terminal-zoom .terminal-zoom-button {
-  width: 16px;
-}
-
-.terminal-zoom .terminal-zoom-button .icon {
-  width: 12px;
-  height: 12px;
+.terminal-zoom-button {
+  width: 28px;
 }
 
 .terminal-zoom-size {
-  width: auto;
-  min-width: 38px;
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 15px;
+  min-width: 42px;
   font-variant-numeric: tabular-nums;
 }
 
-.terminal-search {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 4px 4px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  color: var(--text-secondary);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+.terminal-zoom-button:hover:not(:disabled),
+.terminal-zoom-size:hover {
+  color: var(--accent-text);
 }
 
-.terminal-search > .icon {
+.terminal-zoom .icon {
   width: 14px;
   height: 14px;
+}
+
+.terminal-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: var(--role-chrome);
+  border-bottom: 1px solid var(--role-border-subtle);
+}
+
+.terminal-search-field {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-field);
+  background-color: var(--field-bg);
   color: var(--text-muted);
 }
 
+.terminal-search-field:focus-within {
+  border-color: var(--role-accent);
+  box-shadow: 0 0 0 1px var(--field-focus-ring);
+}
+
+.terminal-search-field .icon {
+  width: 14px;
+  height: 14px;
+}
+
 .terminal-search-input {
-  width: 180px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-canvas);
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
 .terminal-search-input::placeholder {
@@ -3203,26 +3428,9 @@ input {
 }
 
 .terminal-search-count {
-  min-width: 72px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
-}
-
-.terminal-search-button {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-}
-
-.terminal-search-button:hover {
-  background-color: var(--role-hover);
-  color: var(--text-primary);
-}
-
-.terminal-search-button .icon {
-  width: 14px;
-  height: 14px;
 }
 
 .terminal-link-tooltip {
@@ -4783,6 +4991,18 @@ button.dialog-row {
     margin-block: 8px;
   }
 
+  .session-header {
+    height: 44px;
+  }
+
+  .session-footer {
+    height: 32px;
+  }
+
+  .session-terminal-panel {
+    padding-block: 8px;
+  }
+
   .nav-rail {
     gap: 2px;
     margin-block: 8px;
@@ -4875,8 +5095,7 @@ button.dialog-row {
   }
 
   :root[data-installed-app][data-keyboard] .session-terminal-panel {
-    margin: 4px;
-    padding: 4px;
+    padding: 4px 0 4px 4px;
   }
 
   :root[data-installed-app] .snackbar {
