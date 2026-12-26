@@ -13,7 +13,7 @@ type: UI component
 Props:
 - `project` → the chosen Project (ProjectListStore).
 - `onStarted(sessionId)` → called once the session has started.
-- `onCancel()` → called by "Cancel", "[Esc]" and the Esc key.
+- `onCancel()` → called by "Cancel", the close button and the Esc key.
 
 Description:
 - a Dialog with the title "New session" and the primary action "Start Session".
@@ -29,7 +29,7 @@ Actions:
   - while the request runs → "Start Session" is busy (Dialog `primaryBusy`). A second Enter sends nothing.
   - `201` → `onStarted(id)` with the `id` of the body.
   - any other answer, or a network failure → the ErrorMessage shows, and the dialog stays open. A new start hides the old message.
-- Esc, "Cancel" or "[Esc]" → `onCancel()`. No request is sent.
+- Esc, "Cancel" or the close button → `onCancel()`. No request is sent.
 
 Focus:
 - on open → the field. On close → the Dialog rule: back to the element that had the focus before.

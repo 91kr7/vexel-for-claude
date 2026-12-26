@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { createPortal } from 'react-dom';
 import { Spinner } from '../feedback/ProgressIndicator';
 import { useLeaving } from '../motion/ExitPresence';
-import { TriangleAlertIcon } from '../icons/Icons';
+import { TriangleAlertIcon, XIcon } from '../icons/Icons';
 
 export interface DialogProps {
   title: string;
@@ -140,13 +140,13 @@ export function Dialog({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
       >
+        <span className="dialog-handle" aria-hidden="true" />
         <div className="dialog-header">
-          <span className="dialog-dot" aria-hidden="true" />
           <h2 id={titleId} className="dialog-title">
             {title}
           </h2>
-          <button type="button" className="dialog-esc" aria-label="Close (Esc)" onClick={onCancel}>
-            [Esc]
+          <button type="button" className="icon-button dialog-close" aria-label="Close (Esc)" onClick={onCancel}>
+            <XIcon />
           </button>
         </div>
         <form className="dialog-form" aria-label={formName} onSubmit={(event) => event.preventDefault()}>
@@ -161,11 +161,11 @@ export function Dialog({
             )}
             {children}
           </div>
-          <div className="modal-actions">
-            <button type="button" className="button-neutral dialog-cancel" onClick={onCancel} autoFocus={initialFocus === 'cancel'}>
-              {hasPrimary ? 'Cancel' : 'Close'}
-            </button>
-            {hasPrimary && (
+          {hasPrimary && (
+            <div className="modal-actions">
+              <button type="button" className="button-neutral dialog-cancel" onClick={onCancel} autoFocus={initialFocus === 'cancel'}>
+                Cancel
+              </button>
               <button
                 type="button"
                 className={primaryClass(warning, accent)}
@@ -176,8 +176,8 @@ export function Dialog({
                 {primaryBusy && <Spinner />}
                 {primaryLabel}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </form>
       </div>
     </div>

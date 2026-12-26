@@ -27,3 +27,8 @@
 | 2026-12-26 | plan | rename window, "Resume session" button | decided | Accepted: another place for an existing function, with the same rules |
 | 2026-12-26 | plan | G3 coverage | sent back | Only for the number of subagents: REQ-62, REQ-63, INT-1 of git-and-subagents |
 | 2026-12-26 | plan | G3 coverage | pass | 7 batches, 90 REQs |
+| 2026-12-26 | dev | question developer, start page and window background of the desktop app | decided | New colours in this batch, colours only: REQ-7 covers loading states |
+| 2026-12-26 | dev | divergences of look-and-settings | decided | Accepted: token names, no icons and check mark on the theme cards, section titles and actions of Settings kept |
+| 2026-12-26 | dev | G4 look-and-settings | sent back | REQ-87: the Light accent as text is under 4.5:1 on the hover surface and on the window glass |
+| 2026-12-26 | dev | question developer, contrast over a solid black block | decided | Accepted: no Vexel surface in Light is that dark; the alternatives break REQ-4 or the colours of the mock |
+| 2026-12-26 | dev | G4 look-and-settings | pass | Build green, result compared with the mock on screenshots |

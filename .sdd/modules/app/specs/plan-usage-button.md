@@ -6,7 +6,7 @@ type: UI component
 
 # PlanUsageButton
 
-**Purpose** → the gauge icon button of the top bar that opens and closes the PlanUsagePopover. It has the shared look of the top-bar icon buttons (class `theme-switch`).
+**Purpose** → the gauge icon button of the top bar that opens and closes the PlanUsagePopover.
 
 ## Contract
 
@@ -15,7 +15,8 @@ Props:
 - `onToggle()` → called by a press.
 
 Shows:
-- one button with the gauge icon, 32 × 32 px, 8 px radius, `.vx-surface-1`, the icon at 16 px in `--text-secondary`; hover on `--role-hover` with `--border-strong` and `--text-primary`; the focus ring of the page, drawn inside the button edge so the 38 px top bar never cuts it.
+- one round-ended button with the gauge icon and no figure: 30 px high, padding 0 × 11 px, `--radius-pill`, `--role-raised`, 1 px border; hover → `--accent-primary` border. The focus ring sits inside the button edge, so the 38 px top bar never cuts it.
+- phone layout → 36 px high, and its touch area reaches 44 px where the top bar allows it.
 - accessible name "Plan Usage", tooltip (`title`) "Plan Usage".
 - `aria-haspopup="dialog"`, and `aria-expanded` is `open`.
 - desktop window → `no-drag`, as every control of the TopBar.
@@ -38,3 +39,4 @@ Actions:
 
 - `plan-usage_limits/REQ-1`, `plan-usage_limits/REQ-2`, `plan-usage_limits/REQ-15`, `plan-usage_limits/REQ-16`
 - `plan-dark_blue_theme/REQ-4`
+- `plan-unified_ui/REQ-18`, `plan-unified_ui/REQ-20`

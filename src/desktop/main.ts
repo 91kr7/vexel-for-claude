@@ -151,7 +151,7 @@ async function start(serverEnvironment?: Promise<NodeJS.ProcessEnv>): Promise<vo
     height: 800,
     title: 'Vexel for Claude',
     icon: iconPath,
-    backgroundColor: '#0b0b0e',
+    backgroundColor: '#0b0e14',
     autoHideMenuBar: true,
     frame: false,
     ...(mac ? { fullscreenable: false } : {}),

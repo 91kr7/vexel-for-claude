@@ -15,7 +15,7 @@ Description:
 
 Props:
 - `onConfirm()` → called on "Resume Anyway".
-- `onCancel()` → called on "Cancel", "[Esc]" and Esc.
+- `onCancel()` → called on "Cancel", the close button and Esc.
 
 Shows:
 - the title "Session Running in a Terminal".

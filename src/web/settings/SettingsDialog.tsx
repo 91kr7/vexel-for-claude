@@ -128,7 +128,7 @@ export function SettingsDialog({ initialTab = 'appearance', accessKind, onClose,
               aria-controls={panelId(id)}
               tabIndex={tab === id ? 0 : -1}
               autoFocus={tab === id}
-              className={tab === id ? 'settings-menu-item list-row list-active selected' : 'settings-menu-item list-row'}
+              className={tab === id ? 'settings-menu-item selected' : 'settings-menu-item'}
               onClick={() => choose(id)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
             >

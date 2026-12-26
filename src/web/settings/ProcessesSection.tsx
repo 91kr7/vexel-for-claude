@@ -50,7 +50,7 @@ function ProcessItem({ row, now, actions }: { row: ProcessRow; now: number; acti
     row.folder,
   ].filter((detail): detail is string => detail !== undefined);
   return (
-    <li className="processes-row list-row">
+    <li className="settings-row processes-row">
       <span className="processes-row-head">
         <span className="processes-kind">{PROCESS_KIND_TEXTS[row.kind]}</span>
         {row.thisInstance && <span className="mono-chip process-mark process-mark-instance">This instance</span>}

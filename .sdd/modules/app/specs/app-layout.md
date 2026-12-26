@@ -59,7 +59,7 @@ else → "New Claude Code Session" in the rail
 - "open this session" from the desktop app (useDesktopBridge) → when LiveSessionStore lists the session, it becomes the open one, hosted or external as for a list click. Else nothing changes.
 - each change of the open session is reported to the desktop app (useDesktopBridge).
 - a sound request of the desktop app → the needs-input sound plays (useNeedsInputSound, mounted once for the page). Nothing changes on screen.
-- the SettingsButton at the bottom of the NavigationRail (`onOpenSettings`) → opens the SettingsDialog on the "Appearance" menu. The popup closes ("[Esc]", "Close", Esc) → it goes; the focus goes back to where it was before it opened (Dialog). The side view, the open session and the list scroll do not change.
+- the SettingsButton at the bottom of the NavigationRail (`onOpenSettings`) → opens the SettingsDialog on the "Appearance" menu. The popup closes (its close button or Esc) → it goes; the focus goes back to where it was before it opened (Dialog). The side view, the open session and the list scroll do not change.
 - the access kind of useAccessKind, read with the load status of the live sessions, goes to the SettingsDialog. When it is `remote`, the rail shows "Log Out". A press ends the login, then the login page replaces the page. On failure the toast shows "Could not log out. Try again."
 - a remote client whose login is over → the login page replaces the page (useAccessKind). The local client never does this.
 - the access kind also goes to `useWakeSignal`, so the wake signal works only in a remote client.

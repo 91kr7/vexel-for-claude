@@ -1,11 +1,10 @@
-import { type ReactNode, useId } from 'react';
-import { MacWindowIcon, WindowsLogoIcon } from '../icons/Icons';
+import { useId } from 'react';
 import { type Look, type LookStore, useLook } from '../theme/look-store';
 import { ChoiceCard } from './ChoiceCard';
 
-const CHOICES: { look: Look; label: string; icon: ReactNode }[] = [
-  { look: 'vexel', label: 'macOS', icon: <MacWindowIcon /> },
-  { look: 'windows11', label: 'Windows 11', icon: <WindowsLogoIcon /> },
+const CHOICES: { look: Look; label: string }[] = [
+  { look: 'vexel', label: 'macOS' },
+  { look: 'windows11', label: 'Windows 11' },
 ];
 
 function LookPreview({ look }: { look: Look }) {
@@ -36,7 +35,6 @@ export function LookSection({ store }: { store?: LookStore }) {
             key={choice.look}
             name={name}
             label={choice.label}
-            icon={choice.icon}
             preview={<LookPreview look={choice.look} />}
             checked={look === choice.look}
             onChoose={() => {

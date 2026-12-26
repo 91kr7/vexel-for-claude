@@ -44,7 +44,7 @@ Actions:
 - Enter in the path field, the field holds the listed folder → same as "Start Session".
 - Enter on a "Recent" radio → same as "Start Session".
 - "Start Session" → starts a session in the path of the field (StartSessionRoute). Success → `onStarted(id)`.
-- "Cancel", "[Esc]" or Esc → `onCancel()`.
+- "Cancel", the close button or Esc → `onCancel()`.
 
 Focus:
 - a new listing removes the folder button that had the focus → the focus moves to the first entry of the new list.

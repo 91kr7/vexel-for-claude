@@ -129,7 +129,7 @@ export function ShortcutsSection({ store = pageUserShortcutKeys() }: { store?: U
     const message = messages[row.id];
     const messageId = `${groupId}-${row.id}-message`;
     return (
-      <li key={row.id} className={editing === row.id ? 'shortcuts-row list-row editing' : 'shortcuts-row list-row'}>
+      <li key={row.id} className={editing === row.id ? 'settings-row shortcuts-row editing' : 'settings-row shortcuts-row'}>
         <span className="shortcuts-action">{row.action}</span>
         <span className="shortcuts-keys">
           {editing === row.id ? <span className="shortcuts-prompt">Press new keys, Esc to cancel</span> : <RowKeys keys={row.keys} />}
@@ -141,7 +141,7 @@ export function ShortcutsSection({ store = pageUserShortcutKeys() }: { store?: U
               else changeButtons.current.delete(row.id);
             }}
             type="button"
-            className="shortcuts-row-button"
+            className="icon-button shortcuts-row-button"
             aria-label={`Change Keys: ${row.action}`}
             title="Change Keys"
             aria-describedby={message ? messageId : undefined}
@@ -151,7 +151,7 @@ export function ShortcutsSection({ store = pageUserShortcutKeys() }: { store?: U
           </button>
           <button
             type="button"
-            className="shortcuts-row-button"
+            className="icon-button shortcuts-row-button"
             aria-label={`Restore Default: ${row.action}`}
             title="Restore Default"
             disabled={hasDefaultKeys(row.id, store)}

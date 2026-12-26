@@ -14,7 +14,7 @@ Props:
 - `store` → optional SoundSwitchStore. Default: the page store (`pageSoundSwitchStore()`).
 
 Shows:
-- one card with a switch (`role="switch"`) named "Play a sound when a session needs input". The text is on the left, the track on the right.
+- one card with a switch (`role="switch"`) named "Play a sound when a session needs input". The text is on the left, the 42 × 24 px track with its white knob on the right.
 - `aria-checked` and the track follow the store: on → the track is filled with the accent and the knob is on the right; off → a neutral track with the knob on the left.
 
 Actions:
@@ -34,3 +34,4 @@ Keyboard:
 ## Requirements served
 
 - `plan-input_sound/REQ-10`, `plan-input_sound/REQ-11`
+- `plan-unified_ui/REQ-83`

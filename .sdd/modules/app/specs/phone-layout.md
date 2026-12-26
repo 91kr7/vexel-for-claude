@@ -21,6 +21,8 @@ Styles common to every screen in the phone layout:
 - a double tap does not zoom. A pinch does.
 - a tap opens no tooltip: the tooltips of the rail, of the footer figures and of the terminal links never show.
 - the buttons that need a hover on the PC (favorite, rename, resume, dismiss, remove project) always show.
+- every window (Dialog) is a sheet that rises from the bottom.
+- an `.icon-button` is 44 px square and a field 44 px high.
 - the safe areas of the iPhone stay free: the top one above the page, the bottom one under the rail, the session footer and the dialogs. With the on-screen keyboard open the bottom one is 0.
 
 ## Rules and invariants
@@ -32,3 +34,4 @@ Styles common to every screen in the phone layout:
 ## Requirements served
 
 - `plan-remote_access/REQ-41`, `plan-remote_access/REQ-42`, `plan-remote_access/REQ-44`, `plan-remote_access/REQ-45`
+- `plan-unified_ui/REQ-18`, `plan-unified_ui/REQ-19`, `plan-unified_ui/REQ-88`

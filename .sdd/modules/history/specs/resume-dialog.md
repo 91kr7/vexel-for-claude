@@ -81,8 +81,8 @@ Actions:
   - without `runningElsewhere` → resumes it (ResumeSessionRoute). Success → `onResumed(id)`.
   - with `runningElsewhere` → opens RunningElsewhereWarning over the dialog. No request yet.
     - "Resume Anyway" → the warning closes and the session is resumed.
-    - "Cancel", "[Esc]" or Esc → the warning closes. No request. The dialog stays open.
-- "Cancel", "[Esc]" or Esc → `onCancel()`. Esc does it also when the search bar has the focus or contains text.
+    - "Cancel", the close button or Esc → the warning closes. No request. The dialog stays open.
+- "Cancel", the close button or Esc → `onCancel()`. Esc does it also when the search bar has the focus or contains text.
 
 Errors (an ErrorMessage under the scrolling area, the dialog stays open):
 - the session no longer exists → "The session no longer exists."

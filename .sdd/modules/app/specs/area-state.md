@@ -6,7 +6,7 @@ type: UI component
 
 # AreaState
 
-**Purpose** → the one block for an empty, loading or error state that fills an area. It copies `#orchestrator-empty-state` of `.sdd/mockups/studio-dark/mock.html`, without the serif font.
+**Purpose** → the one block for an empty, loading or error state that fills an area.
 
 ## Contract
 
@@ -22,14 +22,14 @@ Props:
 Shows:
 - a `.vx-surface-1` block, items centred in one column, text centred.
 - role: `loading` → `status`, `error` → `alert`, `empty` → none. Its text is `title`, then `text` when given. The tile adds no text.
-- the tile → decorative, `.vx-surface-2`, icon in `--accent-primary`; in `--rose-400` for `error`.
-- `title`, then `text` (12/16 px, `--text-secondary`, at most 448 px wide, 4 px below the title), then `actions` (centred, 8 px apart, 16 px below, buttons padded 8 × 16 px).
+- the tile → decorative, no border, `--role-card-active` with the icon in `--accent-primary`; for `error` `--rose-500-15` with `--rose-400`.
+- `title`, then `text` (13/19 px, `--text-muted`, at most 448 px wide, 4 px below the title), then `actions` (centred, 8 px apart, 16 px below).
 
 | | `full` | `compact` |
 |-|--------|-----------|
-| block | 40 px padding, 12 px radius, at most 528 px wide, centred in its area by auto margins | 16 px padding, 8 px radius |
-| tile | 48 px, 12 px radius, 24 px icon, 12 px below | 32 px, 8 px radius, 16 px icon, 8 px below |
-| title | Roboto Flex 24/32 px, weight 400 | 12/16 px, weight 600 |
+| block | 40 px padding, `--radius-frame`, at most 528 px wide, centred in its area by auto margins | 28 × 10 px padding, `--radius-card` |
+| tile | 48 px, `--radius-card`, 24 px icon, 14 px below | 32 px, `--radius-icon-button`, 16 px icon, 10 px below |
+| title | 17/24 px, weight 700 | 13/18 px, weight 500 |
 
 ## Rules and invariants
 
@@ -43,3 +43,4 @@ Shows:
 ## Requirements served
 
 - `plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50`
+- `plan-unified_ui/REQ-7`

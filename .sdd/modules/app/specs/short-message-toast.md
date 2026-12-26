@@ -21,7 +21,7 @@ Description:
 Shows:
 - fixed at the bottom right of the window, 20 px from the right and bottom edges, at most the window width minus 40 px.
 - while the needs-input snackbar shows → 8 px above it, never over it.
-- padding 8 × 14 px, `--radius-frame` corners, 1 px `--role-border-strong` border, top line and `--shadow-frame`, mono 12 px, `--text-primary`.
+- padding 8 × 16 px, `--radius-frame` corners, 1 px `--accent-border` border, `--shadow-frame`, 13/19 px weight 500 in `--text-primary`.
 - at the level of the needs-input snackbar: above the page, below the dialogs and their backdrop.
 - it does not take the pointer.
 
@@ -44,3 +44,4 @@ Motion (MotionTokens):
 - `plan-dark_blue_theme/REQ-15`
 - `plan-ui_transitions/REQ-3`, `plan-ui_transitions/REQ-4`, `plan-ui_transitions/REQ-28`
 - `plan-popup_glass/REQ-3`, `plan-popup_glass/REQ-10`
+- `plan-unified_ui/REQ-7`

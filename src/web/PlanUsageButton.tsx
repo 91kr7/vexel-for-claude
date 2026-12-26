@@ -17,7 +17,7 @@ export function PlanUsageButton({ open, onToggle }: { open: boolean; onToggle: (
   return (
     <button
       type="button"
-      className="vx-surface-1 theme-switch plan-usage-button"
+      className="plan-usage-button"
       aria-label={NAME}
       title={NAME}
       aria-haspopup="dialog"

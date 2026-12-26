@@ -30,3 +30,4 @@ Actions:
 ## Requirements served
 
 - `plan-android_install/REQ-14`, `plan-android_install/REQ-15`, `plan-android_install/REQ-16`
+- `plan-unified_ui/REQ-7`

@@ -16,7 +16,7 @@ Props:
 Shows:
 - a `header`, 38 px high, padding 0 × 14 px, on `--role-chrome`, 1 px `--role-border-subtle` line at the bottom. Items centred, at the two ends, 12 px apart. Its text cannot be selected.
 - on the left, 8 px apart:
-  - the logo mark → a decorative 20 px square, 6 px radius, a 135° gradient from `--accent-primary` to `--accent-deep`, "VX" in mono 10 px weight 500 and `--on-accent`.
+  - the logo mark → a decorative 20 px square, 6 px radius, `--brand-fill`, "VX" in mono 10 px weight 500 and `--on-primary`.
   - "Vexel" (13/20 px, weight 600, letter spacing −0.025em) and "for Claude" (mono 10 px, `--text-muted`), 8 px apart on the same baseline.
   - the installed version → `v` followed by the version of useInstalledVersion, e.g. `v0.2.2`, right after "for Claude", 8 px apart, on the same baseline, same style as "for Claude". Plain text, not a control. While the version is `null` (loading or failure) → no version text, and the rest of the bar keeps its layout.
 - on the right: the ReloadButton, only in the installed app, then the PlanUsageButton.
