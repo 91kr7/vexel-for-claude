@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { onWake } from '../remote/wake-signal';
+import { pageMessageDraftStore } from './message-draft-store';
 
 export type SessionState = 'working' | 'needs_input' | 'idle' | 'ended';
 
@@ -72,6 +73,10 @@ export interface SessionSummary {
   external?: true;
   waitingTool?: string;
   openRequest?: OpenRequest;
+  /** Claude Code shows a list or a panel. Absent also when the server does not say it. */
+  openPanel?: true;
+  /** Set by this page: a message was refused for a request or a panel, and nothing newer is known. */
+  sendRefused?: true;
   resumable?: true;
   favorite?: true;
   runningTool?: RunningTool;
@@ -174,6 +179,14 @@ export class LiveSessionStore {
     this.#stopCurrent = undefined;
   }
 
+  /** The answer to a message: refused for a request or a panel, or sent. The next event of the session ends the mark. */
+  markSend(sessionId: string, refused: boolean): void {
+    const session = this.#sessions.find(({ id }) => id === sessionId);
+    if (!session || (session.sendRefused === true) === refused) return;
+    const { sendRefused: _previous, ...rest } = session;
+    this.#apply([{ type: 'session', session: refused ? { ...rest, sendRefused: true } : rest }]);
+  }
+
   subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
@@ -209,7 +222,11 @@ export function useLiveSessions(): { sessions: readonly SessionSummary[]; status
   const [store] = useState(() => new LiveSessionStore(window.location.origin));
   useEffect(() => {
     store.start();
-    return () => store.stop();
+    const stopMarks = pageMessageDraftStore().onSendAnswer((sessionId, refused) => store.markSend(sessionId, refused));
+    return () => {
+      stopMarks();
+      store.stop();
+    };
   }, [store]);
   const sessions = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const status = useSyncExternalStore(store.subscribe, store.getStatus);

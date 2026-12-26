@@ -25,7 +25,7 @@ Props:
 - `onLeaveTerminal()` → called when the user presses the keys of the terminal row "Focus the list" (Ctrl+Shift+L by default) in the terminal.
 - `onResumed(id)` → optional, called with the id of the new hosted session after "Resume session".
 - `onBackToList()` → optional, given in the phone layout only. Passed to the SessionHeader. With it the view has its phone parts.
-- `focusRef` → optional. Gets `{ focus() }`: puts the keyboard focus in the terminal. Before the terminal opens it does nothing.
+- `focusRef` → optional. Gets `{ focus() }`: puts the keyboard focus in the terminal, or in the MessageField when WritingPlace gives `field`. Before the terminal opens, the terminal takes no focus.
 - `session` → `{ folder, label, state, usage? }` of the session, optional. It goes to the SessionHeader and the SessionFooter, and its `state` and folder name to StopSessionButton. A change of `session` does not reconnect the terminal.
 
 Shows:
@@ -128,7 +128,13 @@ Phone layout (PhoneLayout):
 - the MessageField under the TerminalKeyBar, in the same states. The terminal fits the room they leave, also when a problem shows above the field.
 - after a sent message or answer the view sends its `resize`, so the session takes the size of this phone, as after typed input. The terminal scrolls to its last row.
 - the padding of the terminal panel is 12 px above and below, 14 px at the left; at the right only the scrollbar.
-- the terminal does not take the focus when it opens: a tap on it gives the focus and opens the on-screen keyboard.
+- the terminal does not take the focus when it opens.
+- the writing place (WritingPlace), while the MessageField shows:
+  - `field` → a tap on the terminal gives the focus to the MessageField, in the same tap, so the on-screen keyboard opens. The terminal can take no focus and refuses pasted text. The key row, the swipe and the automatic reports of the terminal (focus, cursor, mouse, colours) still go to the session.
+  - `terminal` → a tap on the terminal gives it the focus and opens the on-screen keyboard. The text in the field stays.
+  - it becomes `field` → the focus moves to the MessageField only when the terminal has it. The focus never leaves an editable element, so the on-screen keyboard stays open.
+  - it becomes `terminal` → the focus stays where it is.
+  - text of a composition (IME) still open when the hold ends goes to neither place.
 - the page gets lower when the keyboard opens (VisibleHeight) → the terminal fits the new box, and the cursor row stays on screen.
 - after a change of size the hidden field of the terminal is at the cursor, also during a composition (IME). With the cursor scrolled out of view it is at the top of the terminal.
 - no text the user types, a composition included, scrolls the terminal out of its panel: no container of the terminal can scroll.
@@ -138,6 +144,7 @@ Phone layout (PhoneLayout):
 
 Installed app (InstalledApp, module remote) outside the phone layout, e.g. in landscape:
 - the page gets lower when the keyboard opens → the terminal fits the new box, and the cursor row stays on screen. The SessionHeader and the footer hide until the keyboard closes, and the padding of the terminal panel is 4 px.
+- no MessageField, so typed text goes to the terminal.
 - the swipe, the focus only with a tap, the aids of the field that are off, the place of the hidden field and the containers that never scroll → as in the phone layout (TouchTerminal).
 
 ## Rules and invariants
@@ -165,7 +172,7 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText, SnapshotReplay, KeptSelection
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
-- TerminalKeyBar, AnswerRoute, MessageField, TouchTerminal
+- TerminalKeyBar, AnswerRoute, MessageField, WritingPlace, TouchTerminal
 - UnfinishedLayout (module app)
 - PhoneLayout, VisibleHeight (module app)
 - SessionHeader, SessionFooter, StopSessionButton, SessionMenu, ResumeSessionButton, Avatar (`folderNameOf`)
@@ -202,3 +209,4 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 - `plan-unified_ui/REQ-57`, `plan-unified_ui/REQ-58`, `plan-unified_ui/REQ-59`, `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-92`
 - `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-97`, `plan-unified_ui/REQ-98`, `plan-unified_ui/REQ-99`
 - `plan-unified_ui/REQ-63`, `plan-unified_ui/REQ-104`
+- `plan-unified_ui/REQ-100` to `plan-unified_ui/REQ-103`

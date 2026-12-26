@@ -104,3 +104,6 @@
 | 2026-12-26 | phone-app | G5 tests | sent back | StatusBarColor reads `color(srgb …)` as almost black (REQ-94); all the rest green: 1351 unit, 198 browser |
 | 2026-12-26 | phone-app | colour of the login page | decided | It declares the colour seen at the top edge, glow included; source REQ-94 |
 | 2026-12-26 | phone-app | G5 tests, second round | pass | Colour fix checked: 308 unit, 66 browser, all green; the first round had 198 browser tests green |
+| 2026-12-26 | one-place-to-write | rules of the tester | human decision | New `.claude/agents/sdd-tester.md` (commit 0b9d4f9): used from this batch on; the last tester also checks the tests that this fix added in phone-app against "one fact, one test, at one level" |
+| 2026-12-26 | one-place-to-write | word still being composed at the end of a hold | decided | Accepted: only in the half second after an answer; it is in the SessionView spec, and the human checks it on the phone |
+| 2026-12-26 | one-place-to-write | G4 development | pass | Build green; the hold follows the real Claude Code 2.1.358 with no false hold in four long answers |

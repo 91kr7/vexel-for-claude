@@ -12,6 +12,9 @@ export interface MessageDraft {
   problem?: MessageProblem;
 }
 
+/** `held`: the message was refused for an open request or an open panel. Otherwise it was sent. */
+type SendAnswerListener = (sessionId: string, held: boolean) => void;
+
 const EMPTY_DRAFT: MessageDraft = { text: '', sending: false };
 const ANSWER_TIMEOUT_MS = 10_000;
 const HELD = 'Claude is waiting for an answer. Answer first, then send your message.';
@@ -49,6 +52,7 @@ async function requestMessage(sessionId: string, text: string): Promise<MessageP
 export class MessageDraftStore {
   readonly #drafts = new Map<string, MessageDraft>();
   readonly #listeners = new Set<() => void>();
+  readonly #answerListeners = new Set<SendAnswerListener>();
 
   get(sessionId: string): MessageDraft {
     return this.#drafts.get(sessionId) ?? EMPTY_DRAFT;
@@ -65,13 +69,19 @@ export class MessageDraftStore {
     this.#set(sessionId, { text, sending: true });
     const problem = await requestMessage(sessionId, text);
     this.#set(sessionId, problem ? { text, sending: false, problem } : undefined);
+    if (problem?.kind !== 'failed') for (const listener of this.#answerListeners) listener(sessionId, problem !== undefined);
     return problem === undefined;
   }
 
-  /** Claude waits for no answer any more. */
+  /** Claude waits for no answer any more, and shows no panel. */
   release(sessionId: string): void {
     const { problem, ...draft } = this.get(sessionId);
     if (problem?.kind === 'held') this.#set(sessionId, draft);
+  }
+
+  onSendAnswer(listener: SendAnswerListener): () => void {
+    this.#answerListeners.add(listener);
+    return () => this.#answerListeners.delete(listener);
   }
 
   subscribe = (listener: () => void): (() => void) => {

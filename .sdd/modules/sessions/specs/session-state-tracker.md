@@ -11,7 +11,7 @@ type: backend service
 ## Contract
 
 - `new SessionStateTracker(options?)` → `options.now` gives the current time. Default: the system clock. `options.names` → the SessionNameStore. Default: none, so no names. `options.favorites` → the SessionFavoriteStore. Default: none, so no favorites.
-- `track(session)` → `session` is `{ id, cwd, onExit(listener), resumedFrom?, answerList?() }` (a registry Session fits).
+- `track(session)` → `session` is `{ id, cwd, onExit(listener), resumedFrom?, answerList?(), showsAnswerList?(), onScreenChange?(listener) }` (a registry Session fits).
   - adds the session: state `idle`, label = last segment of `cwd`, last activity = now.
   - `resumedFrom` given → Claude Code session id = `resumedFrom.sessionId`. When `resumedFrom.firstUserMessage` gives a non-empty label (label rule below), that is the label and it is final.
   - notifies the new summary.
@@ -19,6 +19,7 @@ type: backend service
 - `applyHookEvent(id, event) → boolean` → `false` when the id is unknown, `true` otherwise (also when the event changes nothing).
 - `applyUserInput(id, data)` → user input typed in the session (see rules).
 - `offersAnswer(id, list, option) → boolean` → whether that list of an open permission is still the one on the screen, and has that option. It reads the screen now.
+- `lookAtScreen(id)` → brings the open panel up to date with the screen (rule below). It also runs after each screen change of the session.
 - `get(id) → SessionSummary | undefined`.
 - `waitingDetail(id) → WaitingDetail | undefined` → a copy of the waiting detail of the session (rule below). `undefined` when the id is unknown or no detail is known.
 - `claudeSessionId(id) → string | undefined` → the Claude Code session id of the session (rule below). `undefined` when the id is unknown or no Claude Code session id is known yet.
@@ -37,17 +38,19 @@ type: backend service
 - `{ type: "hook", hookEventName }` → `applyHookEvent`, with the `hook_event_name` of the event.
 - `{ type: "input" }` → `applyUserInput`.
 - `{ type: "request" }` → the open request closed because its list of answers left the screen, or a permission shows another list (rules below).
+- `{ type: "panel" }` → the open panel appeared or went.
 - `{ type: "exit" }` → the session process exited.
 - `{ type: "name" }` → the label changed because of a name (rules below).
 - `{ type: "favorite" }` → the favorite mark changed (rules below).
 
-`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, openRequest?, resumable?, favorite? }`.
+`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, openRequest?, openPanel?, resumable?, favorite? }`.
 
 - `folder` → the session `cwd`.
 - `state` → `working` | `needs_input` | `idle` | `ended`.
 - `lastActivity` → ISO-8601 UTC string.
 - `waitingTool` → the tool that waits for permission. Present only in `needs_input`, and only when known (rule below).
 - `openRequest` → `{ kind, list, options }`: Claude asks something and has no answer yet (rules below). Absent otherwise. `kind` is `permission` or `question`.
+- `openPanel` → `true` while sendHoldOf gives `panel` (rules below). Absent otherwise, so never beside `openRequest`.
 - `resumable` → `true` when the session has a saved conversation: it was tracked with `resumedFrom.sessionId`, or it got a `UserPromptSubmit` before it ended. Otherwise the field is absent. Once set, it stays.
 - `favorite` → `true` when SessionFavoriteStore has the name key of the session. Otherwise the field is absent.
 
@@ -133,13 +136,20 @@ any other event or notification_type              → no change at all
     - several questions → one PreToolUse, one list after the other, then a list to submit them.
     - two requests in one answer → one after the other. The events of the second one come after the answer to the first, and its list shows 0.2 s after the first one goes.
     - a digit with no option → no answer: the list stays, at most the choice moves to the last option.
+- Open panel, a value apart from the state:
+  - a look that finds a panel sets it at once.
+  - a look that finds none → a second look 250 ms later. Still none → it goes. A screen that is being drawn again can miss its panel for a moment.
+  - an open request or the exit removes it at once.
+  - it notifies only when it changes. It changes no state, last activity, waiting tool or open request.
+  - with no `showsAnswerList` it is never set.
+  - it ends about 0.4 s after the key that closes the panel.
 - `ended` is final: later hook events and input change nothing and notify nothing. Only a name change still changes the label, and only a favorite change still changes `favorite`.
 - Sessions stay in the list until `dismiss` removes them or the server stops. Only ended sessions can be removed.
 - A removed session is unknown from then on: its hook events give `false` and its input changes nothing.
 
 ## Dependencies
 
-- SessionNameStore, SessionFavoriteStore, waitingDetailOf
+- SessionNameStore, SessionFavoriteStore, waitingDetailOf, sendHoldOf
 
 ## Requirements served
 
@@ -150,4 +160,4 @@ any other event or notification_type              → no change at all
 - `plan-favorite_session/REQ-3`, `plan-favorite_session/REQ-7`, `plan-favorite_session/REQ-8`, `plan-favorite_session/REQ-9`
 - `plan-remote_notifications/REQ-31`, `plan-remote_notifications/REQ-32`
 - `plan-session_list_improvements/REQ-26`, `plan-session_list_improvements/REQ-27`, `plan-session_list_improvements/REQ-28`, `plan-session_list_improvements/REQ-36`, `plan-session_list_improvements/REQ-37`
-- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-72`
+- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-72`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-101`

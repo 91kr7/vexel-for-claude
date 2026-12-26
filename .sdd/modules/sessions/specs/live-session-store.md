@@ -23,28 +23,33 @@ type: frontend service
   - `ready` → the list of the current connection arrived and its events socket is open.
   - `error` → the list request fails (network error or a non-2xx answer), or the events socket closes or fails while the store runs.
   - a status change also calls the `subscribe` listeners.
+- `markSend(sessionId, refused)` → the answer to a message of this page.
+  - refused for an open request or an open panel → the entry gets `sendRefused: true`. The next event of the session, or a new list, removes it.
+  - sent → the entry loses it.
+  - an unknown id, or no change → nothing.
 - Reconnection → after each `error`, the store opens a new events socket 2 s later, and again every 2 s while the attempts fail. The status stays `error` during the attempts.
   - a new connection loads `GET /api/sessions` again and replaces the whole list with it. The events received while loading apply after it. Then the status is `ready`.
   - a later failure gives `error` and new attempts again, at every disconnection.
   - `stop()` ends the attempts: no new socket after it.
 - WakeSignal while the store runs → the store replaces its connection at once, also during the 2 s wait, and loads the list again. The list and the status stay as they are until the new connection loads or fails.
-- `useLiveSessions()` → React hook: one store on `window.location.origin`, started on mount, stopped on unmount. Returns `{ sessions, status }`: the current list and the load status.
+- `useLiveSessions()` → React hook: one store on `window.location.origin`, started on mount, stopped on unmount. Returns `{ sessions, status }`: the current list and the load status. While mounted it passes each answer of the MessageDraftStore (`onSendAnswer`) to `markSend`.
 
 ## Rules and invariants
 
-- The list starts empty and holds only data received from the server. A failed load leaves it as it was.
+- The list starts empty and holds only data received from the server, and the mark `sendRefused`. A failed load leaves it as it was.
 - `stop()` does not change the status: a socket closed by `stop()` is not an error.
 - Frames that are not `{ type: "session" }` or `{ type: "session-removed" }` are ignored.
 - Entries keep the `external: true` marker the server gives to external sessions, the `resumable: true` marker of hosted sessions, and the `favorite: true` marker the server gives to a marked session. A later event without `favorite` clears it.
-- Entries keep the `openRequest` of a hosted session (`{ kind, list, options }`). A later event without it clears it.
+- Entries keep the `openRequest` of a hosted session (`{ kind, list, options }`). A later event without it clears it. The same holds for `openPanel`.
+- An entry without `openPanel` → no panel, or a server of an older version that does not say it.
 
 ## Dependencies
 
-- SessionListRoute, SessionEventsRoute, WakeSignal (module remote)
+- SessionListRoute, SessionEventsRoute, MessageDraftStore, WakeSignal (module remote)
 
 ## Requirements served
 
-- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-71`
+- `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-101`
 - `plan-claude_sessions_client/REQ-11`, `plan-claude_sessions_client/REQ-15`, `plan-claude_sessions_client/REQ-20`, `plan-claude_sessions_client/REQ-29`, `plan-claude_sessions_client/REQ-32`
 - `plan-claude_sessions_client-ui_redesign/REQ-29`, `plan-claude_sessions_client-ui_redesign/REQ-30`
 - `plan-claude_sessions_client/REQ-46`, `plan-claude_sessions_client/REQ-47`, `plan-claude_sessions_client/REQ-48`, `plan-claude_sessions_client/REQ-52`, `plan-claude_sessions_client/REQ-53`

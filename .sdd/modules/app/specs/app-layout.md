@@ -74,7 +74,7 @@ else → "New Claude Code Session" in the rail
 
 Shortcuts (useShortcutKeys, while the page is mounted):
 - `focus-list` (Alt+L) → as "Sessions" in the rail: the `sessions` view, then the focus on a list entry.
-- `focus-main-view` (Alt+C) → the focus goes to the main view: the terminal of the open SessionView, or the message area of the open ConversationView. No open session → nothing.
+- `focus-main-view` (Alt+C) → the focus goes to the main view: the terminal of the open SessionView (its writing place on the phone interface), or the message area of the open ConversationView. No open session → nothing.
 - `open-session` → sessionToOpen with the live sessions, the order of `useSessionOrder`, the open session and the target:
   - a session other than the open one → it becomes the open one, hosted or external as for a list click.
   - the open session → nothing changes.

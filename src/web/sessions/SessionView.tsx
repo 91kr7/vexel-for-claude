@@ -1,4 +1,4 @@
-import { type DragEvent, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { type ClipboardEvent, type DragEvent, type MouseEvent as ReactMouseEvent, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { type IBufferRange, type ITheme, Terminal } from '@xterm/xterm';
 import { type ISearchOptions, SearchAddon } from '@xterm/addon-search';
 import '@xterm/xterm/css/xterm.css';
@@ -37,6 +37,7 @@ import { TerminalSearchBox, type TerminalSearchResults } from './TerminalSearchB
 import { TerminalZoomControls } from './TerminalZoomControls';
 import { isTouchTerminal } from './touch-terminal';
 import { loadWebAddressLinks } from './web-address-links';
+import { type HoldFields, isHeld, writingPlaceOf } from './writing-place';
 import { unfinishedLayout } from '../unfinished-layout';
 import { useUserShortcutKeys } from '../user-shortcut-keys';
 
@@ -55,7 +56,7 @@ const GLYPH_MEASURE_REPEAT = 256;
 
 interface SessionViewProps {
   sessionId: string;
-  session?: SessionHeaderSummary & Pick<SessionSummary, 'openRequest'>;
+  session?: SessionHeaderSummary & HoldFields;
   sessions?: readonly SessionSummary[];
   onLeaveTerminal: () => void;
   onResumed?: (sessionId: string) => void;
@@ -257,6 +258,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
   const searchRef = useRef<TerminalSearch | null>(null);
   const searchFieldRef = useRef<HTMLInputElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const messageFieldRef = useRef<{ focus(): void }>(null);
   const onLeaveTerminalRef = useRef(onLeaveTerminal);
   onLeaveTerminalRef.current = onLeaveTerminal;
   const [loading, setLoading] = useState(true);
@@ -291,7 +293,35 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
   const [stopping, setStopping] = useState(false);
   const resume = useSessionResume(sessionId, onResumed);
   const resumable = session?.state === 'ended' && session.resumable === true;
-  useImperativeHandle(focusRef, () => ({ focus: () => terminalRef.current?.focus() }), []);
+  const hasMessageField = phone && session?.state !== 'ended';
+  const writingPlace = writingPlaceOf(session, hasMessageField);
+  const writingPlaceRef = useRef(writingPlace);
+  writingPlaceRef.current = writingPlace;
+  const focusWritingPlace = () => (writingPlaceRef.current === 'field' ? messageFieldRef : terminalRef).current?.focus();
+  useImperativeHandle(focusRef, () => ({ focus: focusWritingPlace }), []);
+
+  // Inert, the hidden field of the terminal takes no typed text, and the reports of the terminal still go out.
+  const applyWritingPlace = () => {
+    const textarea = terminalRef.current?.textarea;
+    if (!textarea) return;
+    const toField = writingPlaceRef.current === 'field';
+    // The focus moves before the field of the terminal goes, or the on-screen keyboard closes.
+    if (toField && document.activeElement === textarea) messageFieldRef.current?.focus();
+    textarea.inert = toField;
+  };
+  useLayoutEffect(applyWritingPlace, [writingPlace]);
+
+  const tapTerminal = (event: ReactMouseEvent) => {
+    if (writingPlace !== 'field') return;
+    event.preventDefault();
+    messageFieldRef.current?.focus();
+  };
+
+  const pasteInTerminal = (event: ClipboardEvent) => {
+    if (writingPlace !== 'field') return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   useEffect(() => {
     if (dropNotice === 0) return;
@@ -364,6 +394,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
     measureGlyphsExactly(terminal);
     fit();
     terminalRef.current = terminal;
+    applyWritingPlace();
     searchRef.current = { addon: searchAddon, options: searchOptions(container), active: false, outdated: false };
 
     const listeners = new AbortController();
@@ -727,7 +758,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
           onDragLeave={dragLeave}
           onDrop={drop}
         >
-          <div className="session-terminal" ref={containerRef} />
+          <div className="session-terminal" ref={containerRef} onMouseDownCapture={tapTerminal} onPasteCapture={pasteInTerminal} />
           {dropNotice > 0 && (
             <div className="terminal-drop-notice" role="status">
               Paths can be dropped only in the desktop app.
@@ -739,7 +770,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
             </div>
           )}
         </div>
-        {phone && session?.state !== 'ended' && (
+        {hasMessageField && (
           <div className="phone-writing">
             <TerminalKeyBar
               applicationCursorKeys={() => terminalRef.current?.modes.applicationCursorKeysMode === true}
@@ -747,7 +778,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
               onAnswer={(list, option) => void sendAnswer(list, option)}
               onKey={(data) => terminalRef.current?.input(data)}
             />
-            <MessageField key={sessionId} sessionId={sessionId} openRequest={session?.openRequest} onSent={inputSent} />
+            <MessageField key={sessionId} sessionId={sessionId} held={isHeld(session)} onSent={inputSent} focusRef={messageFieldRef} />
           </div>
         )}
         {phone && resumable && (

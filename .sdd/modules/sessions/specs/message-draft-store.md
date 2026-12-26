@@ -17,6 +17,7 @@ type: frontend service
   - sent → the draft becomes empty.
   - otherwise → the text stays, with a `problem`.
 - `release(sessionId)` → removes a `held` problem and keeps the text.
+- `onSendAnswer(listener) → unsubscribe` → `listener(sessionId, held)` after each send: `true` with a `held` problem, `false` when it was sent. A `failed` problem calls nothing.
 - `subscribe(listener) → unsubscribe` → after each change.
 - `pageMessageDraftStore()` → the one store of the page. `useMessageDraft(sessionId)` → its draft, as a React hook.
 
@@ -44,4 +45,4 @@ type: frontend service
 
 ## Requirements served
 
-- `plan-unified_ui/REQ-70`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-73`, `plan-unified_ui/REQ-74`
+- `plan-unified_ui/REQ-70`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-73`, `plan-unified_ui/REQ-74`, `plan-unified_ui/REQ-75`

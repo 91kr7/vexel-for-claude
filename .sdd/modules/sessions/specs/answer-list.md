@@ -46,6 +46,7 @@ Version 2.1.358, 2026-12-26, at 100 × 40 and at 40 × 11 (a phone with the keyb
 - Permission → "❯ 1. Yes", the other options, "tab to amend · esc to cancel". On a low screen the top is cut, the options and the hint stay.
 - Question → numbered options and "enter to select · esc to cancel". On a low screen it can show one option and "+4 more options".
 - The last step of several questions → "❯ 1. Submit answers", "2. Cancel".
+- Folder trust question → no numbers, "❯ No, exit" and "enter to confirm · esc to cancel".
 - Plan approval → "▔▔▔" border, numbered options, "esc to cancel".
 - `/help`, `/resume`, `/permissions`, `/mcp`, `/config` → "▔▔▔" border. On a low screen the hint can be out of view and only the border tells it.
 

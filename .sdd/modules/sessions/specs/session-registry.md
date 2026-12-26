@@ -36,6 +36,7 @@ type: backend service
 - `signal` → the number of the signal that ended the process (e.g. `9` for `SIGKILL`). `undefined` while it runs, and when it exited by itself.
 - `stopRequested` → `true` once `stop()` was called while the process was running. Else `false`. It never goes back to `false`.
 - `onExit(listener) → unsubscribe` → `listener()` once, when the process ends. `exitCode` and `signal` are already set when it runs. A listener added after the end is never called.
+- `onScreenChange(listener) → unsubscribe` → `listener()` after new output, once the mirror holds it. Outputs within 100 ms give one call. A session with no output gives none, and an ended one neither.
 - `write(data)` → sends the data to the pty as typed input. No effect after the process ended.
 - `paste(text)` → sends the text as a terminal pastes it: a carriage return for each line end, inside the bracketed paste marks when the CLI turned them on. No Enter is added.
 - `outputRead() → Promise<void>` → resolves once the mirror holds all the output received so far.
@@ -70,3 +71,4 @@ type: backend service
 - `plan-claude_sessions_client/REQ-1`, `plan-claude_sessions_client/REQ-6`, `plan-claude_sessions_client/REQ-7`, `plan-claude_sessions_client/REQ-10`, `plan-claude_sessions_client/REQ-14`, `plan-claude_sessions_client/REQ-23`, `plan-claude_sessions_client/REQ-25`, `plan-claude_sessions_client/REQ-26`, `plan-claude_sessions_client/REQ-29`
 - `plan-session_notifications/REQ-21`, `plan-session_notifications/REQ-22`, `plan-session_notifications/REQ-23`
 - `plan-macos_support/REQ-3`
+- `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-101`
