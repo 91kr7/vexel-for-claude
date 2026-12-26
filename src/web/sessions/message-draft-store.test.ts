@@ -74,12 +74,18 @@ describe('MessageDraftStore', () => {
     ['another answer', () => Promise.resolve(new Response('oops', { status: 500 })), 'failed', 'Could not send the message.'],
   ])('keeps the text and says why after %s', async (_name, answer, kind, text) => {
     server.mockImplementation(answer);
+    const answers: [string, boolean][] = [];
+    store.onSendAnswer((sessionId, held) => answers.push([sessionId, held]));
     store.write('s1', '1 file is missing');
     expect(await store.send('s1')).toBe(false);
     expect(store.get('s1')).toEqual({ text: '1 file is missing', sending: false, problem: { kind, text } });
+    // plan-unified_ui/REQ-75: only a refusal for a request or a panel, or a sent message, says something about the hold
+    const held: [string, boolean][] = kind === 'held' ? [['s1', true]] : [];
+    expect(answers).toEqual(held);
     server.mockImplementation(sent);
     expect(await store.send('s1'), 'the same text goes out later').toBe(true);
     expect(store.get('s1')).toEqual({ text: '', sending: false });
+    expect(answers).toEqual([...held, ['s1', false]]);
   });
 
   // plan-unified_ui/REQ-73: the time limit is the one the store asks for, ended by the test

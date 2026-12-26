@@ -320,7 +320,8 @@ for (const [device, use] of [
         const effects = await played();
         if (reduced) moving.push(...effects.map((effect) => `${step}: ${effect}`));
         else if (/menu|prompt|New session|^Resume$|Appearance|Plan Usage|confirmation/.test(step) && effects.length === 0) quiet.push(step);
-        if (step === 'session' && reduced) {
+        // The cursor blinks only with the focus in the terminal: on the phone a tap gives the focus to the message field.
+        if (step === 'session' && reduced && !phone) {
           await currentView(page).getByRole('region', { name: /^Terminal/ }).click();
           await expect
             .poll(() => terminal(page).locator('.xterm-cursor').evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) > 0 && getComputedStyle(el).animationName !== 'none'), { message: 'the cursor blinks' })

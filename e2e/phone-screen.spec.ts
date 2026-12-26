@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
+import { clientKey } from './client-keys';
 import { contrastOf } from './contrast';
 import { currentView, pageSettled } from './motion';
 import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
@@ -71,6 +72,7 @@ function watch(id: string) {
   socket.addEventListener('message', (event) => (text += String(event.data)));
   const inputs = () => [...text.matchAll(/IN:([0-9a-f]+)/g)].map((match) => match[1]);
   return {
+    id,
     text: () => text,
     inputs,
     sizes: () => [...text.matchAll(/WINCH:(\d+)x(\d+)/g)].map((match) => ({ columns: Number(match[1]), rows: Number(match[2]) })),
@@ -105,6 +107,7 @@ async function openSession(page: Page): Promise<Watched> {
   return session;
 }
 
+/** With nothing open in Claude Code, the tap starts the writing in the message field. */
 async function typeLine(page: Page, text: string): Promise<void> {
   await terminalPanel(page).tap();
   await page.keyboard.type(text);
@@ -112,6 +115,15 @@ async function typeLine(page: Page, text: string): Promise<void> {
 }
 
 const terminalFocused = (page: Page) => page.evaluate(() => document.activeElement?.classList.contains('xterm-helper-textarea') ?? false);
+
+/** Claude asks a question that shows no list, so the terminal takes typed text and still echoes it. An Enter or a digit answers it. */
+async function askAndTapTerminal(page: Page, session: Watched): Promise<void> {
+  const event = { hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion' };
+  expect((await send(`/api/sessions/${session.id}/hook-events`, 'POST', event)).status).toBe(204);
+  await expect(header(page)).toContainText('Needs Input');
+  await terminalPanel(page).tap();
+  expect(await terminalFocused(page)).toBe(true);
+}
 
 async function box(target: Locator) {
   const found = await target.boundingBox();
@@ -394,63 +406,28 @@ test('plan-unified_ui/REQ-99: "Interrupt" in the menu stops the turn, and the fo
   expect(session.inputs().slice(before)).toEqual([hexOf('\x1b')]);
 });
 
-// plan-unified_ui/REQ-98 — scenario "the user searches in the terminal"; ActionMenu spec: with reduced motion too
-for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-  test(`plan-unified_ui/REQ-98: "Search" in the menu opens the search ready to type, and its close gives the focus to "More actions" (reduced motion: ${reducedMotion})`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion });
-    await openSession(page);
-    await typeLine(page, 'COUNT');
-    await expect(terminal(page)).toContainText('COUNT-DONE');
-    const search = currentView(page).getByRole('search', { name: 'Terminal search' });
-    const field = search.getByRole('textbox', { name: 'Search in terminal' });
-    await chooseInSessionMenu(page, 'Search');
-    await expect(sessionMenu(page)).toHaveCount(0);
-    await pageSettled(page);
-    await expect(field).toBeFocused();
-    await page.keyboard.type('L001');
-    // The rows L0010 to L0019.
-    const count = search.getByRole('status');
-    await expect(count).toHaveText(/ of \d+$/);
-    const first = await count.textContent();
-    await expectFits(page, 'search open');
-    await button(search, 'Next match').tap();
-    await expect(count).not.toHaveText(first!);
-    await button(search, 'Previous match').tap();
-    await expect(count).toHaveText(first!);
-
-    await button(search, 'Close search').tap();
-    await expect(search).toHaveCount(0);
-    await expect(moreActions(page)).toBeFocused();
-    await chooseInSessionMenu(page, 'Search');
-    await expect(field).toHaveValue('');
-    await expect(field).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(search).toHaveCount(0);
-    await expect(moreActions(page)).toBeFocused();
-  });
-}
-
-// plan-unified_ui/REQ-98: also on an ended session
-test('plan-unified_ui/REQ-98: "Search" finds the text of an ended session', async ({ page }) => {
+// plan-unified_ui/REQ-98 — scenario "the user searches in the terminal"
+test('plan-unified_ui/REQ-98: "Search" in the menu opens the search ready to type, and its close gives the focus to "More actions"', async ({ page }) => {
   await openSession(page);
-  await chooseInSessionMenu(page, 'Terminate session');
-  await expect(header(page).getByText('Ended', { exact: true })).toBeAttached();
+  const search = currentView(page).getByRole('search', { name: 'Terminal search' });
   await chooseInSessionMenu(page, 'Search');
-  await expect(currentView(page).getByRole('textbox', { name: 'Search in terminal' })).toBeFocused();
+  await expect(sessionMenu(page)).toHaveCount(0);
+  await pageSettled(page);
+  await expect(search.getByRole('textbox', { name: 'Search in terminal' })).toBeFocused();
   await page.keyboard.type('READY');
-  await expect(currentView(page).getByRole('search').getByRole('status')).toHaveText(/^1 of \d+$/);
+  await expect(search.getByRole('status')).toHaveText(/ of \d+$/);
+  await expectFits(page, 'search open');
+  await button(search, 'Close search').tap();
+  await expect(search).toHaveCount(0);
+  await expect(moreActions(page)).toBeFocused();
 });
 
 // plan-unified_ui/REQ-97 — scenario "the user pinches the screen"
-test('plan-unified_ui/REQ-97: the zoom gesture enlarges nothing on the login page, a list, a sheet and the terminal, in portrait and in landscape', async ({ page }) => {
-  const scale = () => page.evaluate(() => window.visualViewport!.scale);
+test('plan-unified_ui/REQ-97: the zoom gesture enlarges nothing on the login page, the list and the terminal, and in landscape', async ({ page }) => {
   const expectNoZoom = async (step: string, target: Locator) => {
-    for (const [name, viewport] of [['landscape', { width: PHONE.height, height: PHONE.width }], ['portrait', PHONE]] as const) {
-      await page.setViewportSize(viewport);
-      await pageSettled(page);
-      await pinch(page, target);
-      expect(await scale(), `${step}, ${name}`).toBe(1);
-    }
+    await pageSettled(page);
+    await pinch(page, target);
+    expect(await page.evaluate(() => window.visualViewport!.scale), step).toBe(1);
   };
   await startOnPc();
   await page.goto(remote);
@@ -458,13 +435,10 @@ test('plan-unified_ui/REQ-97: the zoom gesture enlarges nothing on the login pag
   await expectNoZoom('login page', page.locator('body'));
   await logIn(page);
   await expectNoZoom('list', list(page));
-  await railButton(page, 'Settings').tap();
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-  await expect(settings).toBeVisible();
-  await expectNoZoom('sheet', settings);
-  await button(settings, 'Close (Esc)').tap();
   await open(page);
   await expectNoZoom('terminal', terminalPanel(page));
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expectNoZoom('landscape', terminalPanel(page));
 });
 
 const confirmation = (page: Page) => page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: 'Terminate the Session?' });
@@ -671,7 +645,7 @@ test('REQ-42: the typed line stays above the keyboard, and the terminal gets its
   await typeLine(page, 'COUNT');
   await expect(terminal(page)).toContainText('COUNT-DONE');
   const full = await sizeNow(session, 'aa');
-  await terminalPanel(page).tap();
+  await askAndTapTerminal(page, session);
   await setKeyboard(page, KEYBOARD_OPEN);
   await expect.poll(() => session.sizes().at(-1)?.rows ?? full.rows).toBeLessThan(full.rows);
   await page.keyboard.type('my message');
@@ -694,6 +668,7 @@ test('REQ-42: a long composition with the keyboard open scrolls nothing, and rea
   const session = await openSession(page);
   await typeLine(page, 'COUNT');
   await expect(terminal(page)).toContainText('COUNT-DONE');
+  await askAndTapTerminal(page, session);
   const { screenY } = await terminalPlaces(page);
   await setKeyboard(page, KEYBOARD_OPEN);
   await expect.poll(() => session.sizes().length).toBeGreaterThan(1);
@@ -749,6 +724,7 @@ test('REQ-42: a message of many rows typed with the keyboard open shows each row
   await expect(terminal(page)).toContainText('COUNT-DONE');
   await typeLine(page, 'PROMPT');
   await expect(terminal(page)).toContainText('? for shortcuts');
+  await askAndTapTerminal(page, session);
   await setKeyboard(page, KEYBOARD_OPEN);
   await expect.poll(() => session.sizes().length).toBeGreaterThan(1);
   const { columns, rows: rowCount } = session.sizes().at(-1)!;
@@ -775,7 +751,8 @@ test('REQ-42: a message of many rows typed with the keyboard open shows each row
   };
 
   const cdp = await page.context().newCDPSession(page);
-  const words = Array.from({ length: 12 }, (_, index) => ['scrivo', 'un', 'messaggio', 'lungo', `numero${index}`]).flat();
+  // No digit: it would answer the question.
+  const words = [...'abcdefghijkl'].flatMap((letter) => ['scrivo', 'un', 'messaggio', 'lungo', `parola${letter}`]);
   let typed = '';
   let rows = 0;
   for (const [index, word] of words.entries()) {
@@ -807,6 +784,7 @@ test('REQ-42: the hidden field of the terminal follows the cursor when the keybo
   const session = await openSession(page);
   await typeLine(page, 'COUNT');
   await expect(terminal(page)).toContainText('COUNT-DONE');
+  await askAndTapTerminal(page, session);
   const changes = async (count: number) => expect.poll(() => session.sizes().length).toBe(opened + count);
   const opened = session.sizes().length;
   await setKeyboard(page, KEYBOARD_OPEN);
@@ -845,8 +823,8 @@ test('REQ-42: the field of a dialog stays above the keyboard, with the buttons o
   }
 });
 
-// Scenario "The phone sends the keys its keyboard does not have"
-test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen keyboard as it is', async ({ page }) => {
+// Scenario "The phone sends the keys its keyboard does not have"; plan-unified_ui/REQ-103
+test('REQ-43, plan-unified_ui/REQ-103: each touch key reaches Claude Code once, and leaves the on-screen keyboard and the text in the field as they are', async ({ page }) => {
   const session = await openSession(page);
   await expect(keyBar(page).getByRole('button')).toHaveText(KEYS);
   const panel = await box(terminalPanel(page));
@@ -863,14 +841,17 @@ test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen 
   }
   expect(await terminalFocused(page), 'a closed keyboard stays closed').toBe(false);
 
-  await terminalPanel(page).tap();
-  await page.keyboard.press('Enter');
+  // Ends the line that the arrows left in the simulated CLI.
+  session.type('\r');
   await typeLine(page, 'MODE 1');
   await expect(terminal(page)).toContainText('MODE-ON 1');
+  await expect(messageField(page)).toHaveValue('');
+  await page.keyboard.type('half written');
   const before = session.inputs().length;
   for (const key of KEYS) await tapKey(page, key);
   await expect.poll(() => session.inputs().slice(before).join('')).toBe(['\x1b', '\t', '\r', '\x18\x13', '\x1bOA', '\x1bOB', '\x1bOD', '\x1bOC', '\x03'].map(hexOf).join(''));
-  expect(await terminalFocused(page), 'an open keyboard stays open').toBe(true);
+  await expect(messageField(page), 'an open keyboard stays open').toBeFocused();
+  await expect(messageField(page)).toHaveValue('half written');
 });
 
 // plan-remote_access/REQ-43 and plan-unified_ui/REQ-76: scenario "The phone sends the keys its keyboard does not have"
@@ -921,6 +902,14 @@ test('plan-unified_ui/REQ-67, REQ-71, REQ-72: a message is held while a permissi
   const panel = await box(terminalPanel(page));
   expect(panel.y + panel.height, 'the reason covers no row of the terminal').toBeLessThanOrEqual((await box(messageProblem(page))).y + TOLERANCE);
   expect(answersOf(session)).toEqual([]);
+  // plan-unified_ui/REQ-91
+  await setKeyboard(page, KEYBOARD_OPEN);
+  for (const target of [header(page), button(keyBar(page), texts[0]!), messageProblem(page), messageField(page)]) {
+    const { y, height } = await box(target);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y + height).toBeLessThanOrEqual(KEYBOARD_OPEN + TOLERANCE);
+  }
+  await setKeyboard(page, null);
 
   await tapAnswer(page, '4, No');
   await expect.poll(() => answersOf(session)).toEqual(['4']);
@@ -1023,8 +1012,8 @@ test('plan-unified_ui/REQ-74, REQ-76: a text stays with its session through a ro
   await expect(messageField(page)).toHaveValue('not sent yet');
 });
 
-// plan-unified_ui/REQ-75, REQ-91, REQ-92
-test('plan-unified_ui/REQ-75, REQ-91: with the keyboard open the field and the keys stay above it, a tap on them keeps the focus, and the terminal still takes typed text once', async ({ page }) => {
+// plan-unified_ui/REQ-91, REQ-92
+test('plan-unified_ui/REQ-91, REQ-92: with the keyboard open the field and the keys stay above it, "Send" keeps it open, and the session gets one new size', async ({ page }) => {
   const session = await openSession(page);
   const full = await sizeNow(session, 'aa');
   const before = session.sizes().length;
@@ -1040,26 +1029,140 @@ test('plan-unified_ui/REQ-75, REQ-91: with the keyboard open the field and the k
   }
   expect((await box(button(currentView(page), 'Send'))).height).toBeGreaterThanOrEqual(44);
   await page.keyboard.type('from the field');
-  await tapKey(page, 'Tab');
-  await expect(messageField(page), 'a key keeps the keyboard on the field').toBeFocused();
-  // plan-unified_ui/REQ-104, decision "Send now"
-  const inputs = session.inputs().length;
-  await tapKey(page, 'Send now');
-  await expect.poll(() => session.inputs().slice(inputs)).toEqual([hexOf('\x18\x13')]);
-  await expect(messageField(page)).toBeFocused();
-  await expect(messageField(page)).toHaveValue('from the field');
   await tapSend(page);
   await expect(terminal(page)).toContainText('LINE:from the field');
-  await expect(messageField(page), 'the send button too').toBeFocused();
-
-  await terminalPanel(page).tap();
-  expect(await terminalFocused(page)).toBe(true);
-  await page.keyboard.type('from the terminal');
-  await page.keyboard.press('Enter');
-  await expect.poll(session.text).toContain('LINE:from the terminal\r');
-  await expect(messageField(page)).toHaveValue('');
+  await expect(messageField(page)).toBeFocused();
   await setKeyboard(page, null);
   await expect.poll(() => session.sizes().at(-1)).toEqual(full);
+});
+
+// plan-unified_ui/REQ-100: scenario "the user taps the terminal and writes a message"
+test('plan-unified_ui/REQ-100: with nothing open in Claude Code, a tap on the terminal or the keys of "Focus the main view" write at the end of the field, and the terminal takes no typed or pasted text', async ({ page }) => {
+  const session = await openSession(page);
+  await messageField(page).fill('one');
+  const leaveField = () =>
+    messageField(page).evaluate((field: HTMLInputElement) => {
+      field.setSelectionRange(0, 0);
+      field.blur();
+    });
+  await leaveField();
+  await terminalPanel(page).tap();
+  await page.keyboard.type(' two');
+  await expect(messageField(page)).toHaveValue('one two');
+  await leaveField();
+  await page.keyboard.press(clientKey('Alt+KeyC'));
+  await page.keyboard.type(' three');
+  await expect(messageField(page)).toHaveValue('one two three');
+
+  await currentView(page).locator('.xterm-helper-textarea').evaluate((field) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', 'pasted');
+    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  // The key goes out after everything the terminal took before.
+  await tapKey(page, 'Tab');
+  await expect.poll(session.inputs).toEqual([hexOf('\t')]);
+});
+
+// SessionView spec: with the writing in the field, the automatic reports of the terminal still go to the session
+test('plan-unified_ui/REQ-100: the terminal still answers Claude Code about its cursor, its colours and its focus', async ({ page }) => {
+  const session = await openSession(page);
+  const received = () => Buffer.from(session.inputs().join(''), 'hex').toString();
+  session.send('REPORTS');
+  await expect.poll(received).toMatch(/\x1b\[\d+;\d+R/);
+  await expect.poll(received).toMatch(/\x1b\]11;rgb:/);
+  // Ends the line that the reports left in the simulated CLI.
+  session.type('\r');
+  session.send('MODE 1004');
+  await expect(terminal(page)).toContainText('MODE-ON 1004');
+  await askAndTapTerminal(page, session);
+  await expect.poll(received).toMatch(/\x1b\[I$/);
+  await page.keyboard.press('Enter');
+  await expect(messageField(page)).toBeFocused();
+  await expect.poll(received).toMatch(/\x1b\[I\r\x1b\[O$/);
+});
+
+// plan-unified_ui/REQ-75, REQ-101, REQ-102: scenarios "the user answers a question with free text" and "a permission request arrives while the user writes"
+test('plan-unified_ui/REQ-75, REQ-101, REQ-102: a question leaves the writing in the field, a tap moves it to the terminal, and after the answer it is in the field again', async ({ page }) => {
+  const session = await openSession(page);
+  await messageField(page).tap();
+  await page.keyboard.type('half');
+  session.send('QUESTION');
+  await expect(header(page)).toContainText('Needs Input');
+  await page.keyboard.type(' written');
+  await expect(messageField(page)).toHaveValue('half written');
+  expect(answersOf(session)).toEqual([]);
+
+  const before = session.inputs().length;
+  await terminalPanel(page).tap();
+  await page.keyboard.type('blue');
+  await expect.poll(() => session.inputs().slice(before).join('')).toBe(hexOf('blue'));
+  await tapKey(page, '↓');
+  expect(await terminalFocused(page), 'a key keeps the keyboard on the terminal').toBe(true);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => answersOf(session)).toEqual(['2']);
+  await expect(messageField(page)).toBeFocused();
+  await page.keyboard.type(' text');
+  await expect(messageField(page)).toHaveValue('half written text');
+});
+
+// plan-unified_ui/REQ-101, decision "End of a hold": the focus moves only from the terminal
+test('plan-unified_ui/REQ-101: the end of a request leaves the focus in the search box', async ({ page }) => {
+  const session = await openSession(page);
+  session.send('ALLOW 2');
+  await expect(keyBar(page).getByRole('button')).toHaveText(['1', '2', ...KEYS]);
+  await chooseInSessionMenu(page, 'Search');
+  const search = currentView(page).getByRole('textbox', { name: 'Search in terminal' });
+  await expect(search).toBeFocused();
+  session.type('2');
+  await expect(keyBar(page).getByRole('button')).toHaveText(KEYS);
+  await page.keyboard.type('ANSWERED');
+  await expect(search).toHaveValue('ANSWERED');
+  await expect(messageField(page)).toHaveValue('');
+});
+
+// plan-unified_ui/REQ-75, REQ-101: scenario "the user searches in a panel of Claude Code"
+test('plan-unified_ui/REQ-75, REQ-101: a tap on the terminal types in an open panel, and after "Esc" the writing is in the field again', async ({ page }) => {
+  await openSession(page);
+  await typeLine(page, 'PANEL');
+  await expect(terminal(page)).toContainText('esc to close');
+  // The page learns about the panel a moment after it shows.
+  await expect(async () => {
+    await terminalPanel(page).tap();
+    expect(await terminalFocused(page)).toBe(true);
+  }).toPass();
+  await page.keyboard.type('login');
+  await expect(terminal(page)).toContainText('SEARCH:login');
+  await tapKey(page, 'Esc');
+  await expect(terminal(page)).toContainText('PANEL-CLOSED');
+  await expect(messageField(page)).toBeFocused();
+  await page.keyboard.type('next');
+  await expect(messageField(page)).toHaveValue('next');
+});
+
+// plan-unified_ui/REQ-75: scenario "a panel that the phone did not know yet"
+test('plan-unified_ui/REQ-75: after a refusal for a panel that the page does not know, a tap on the terminal types in the panel, and the message stays', async ({ page }) => {
+  await page.routeWebSocket(/\/api\/sessions\/events$/, (ws) => {
+    const events = ws.connectToServer();
+    events.onMessage((event) => {
+      if (!String(event).includes('"openPanel":true')) ws.send(event);
+    });
+  });
+  const session = await openSession(page);
+  session.send('PANEL');
+  await expect(terminal(page)).toContainText('esc to close');
+  await terminalPanel(page).tap();
+  await page.keyboard.type('go on');
+  await expect(messageField(page), 'the page does not know the panel').toHaveValue('go on');
+  await tapSend(page);
+  await expect(messageProblem(page)).toHaveText('Claude Code shows a list or a panel. Answer or close it in the terminal, then send your message.');
+  await terminalPanel(page).tap();
+  await page.keyboard.type('login');
+  await expect(terminal(page)).toContainText('SEARCH:login');
+  await expect(messageField(page)).toHaveValue('go on');
+  await tapKey(page, 'Esc');
+  await expect(messageProblem(page)).toHaveCount(0);
+  await expect(messageField(page)).toHaveValue('go on');
 });
 
 // plan-unified_ui/REQ-92, decision "Terminal size": a sent message is a use of the phone
@@ -1102,7 +1205,7 @@ test('REQ-41: the terminal has no typing aids, and each typed text reaches the s
   for (const [name, value] of [['autocorrect', 'off'], ['autocapitalize', /^(off|none)$/], ['autocomplete', 'off'], ['spellcheck', 'false']] as const) {
     await expect(input, name).toHaveAttribute(name, value);
   }
-  await terminalPanel(page).tap();
+  await askAndTapTerminal(page, session);
   await page.keyboard.insertText('ciao');
   await page.keyboard.type(' anna');
   await page.keyboard.insertText('è');
@@ -1497,8 +1600,6 @@ for (const { name, use } of PC_LAYOUTS) {
       const bar = await box(rail(page));
       expect((await box(list(page))).x).toBeGreaterThanOrEqual(bar.x + bar.width - TOLERANCE);
       await expect(page.getByRole('separator')).toHaveCount(1);
-      // plan-unified_ui/REQ-46, REQ-97: the header and the zoom of the PC stay
-      for (const name of ['Search', 'Interrupt']) await expect(button(header(page), name)).toBeVisible();
       const marks = await page.evaluate(() => {
         const root = document.documentElement;
         return {

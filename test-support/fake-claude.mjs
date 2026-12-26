@@ -11,7 +11,8 @@
 // PROMPT (an input box that is drawn again at each key, see drawPrompt; Enter prints LINE:<text> and ends it),
 // ROW (an empty row that the keys 1, 2 and 3 write over in place, see writeRow; Enter ends it),
 // ALLOW <n> [<m> ...] (permissions with n options, one after the other, see openList), QUESTION (the same with a question of Claude),
-// TRAP (a permission opens at the next paste), PANEL (a panel that Esc closes),
+// TRAP (a permission opens at the next paste), PANEL (a panel that shows typed text as SEARCH:<text> and that Esc closes),
+// REPORTS (asks the terminal for the place of its cursor and for its background colour),
 // RULER <tag> (rows as wide as the pty, see printRuler), /exit (exits with code 0), /crash <code> (exits with that code), /pid (prints PID:<pid>).
 // With `--settings <file>` it runs the file's hooks like Claude Code: UserPromptSubmit for every line
 // not starting with `/` or `HOOK `, plus TURN (Stop after 1.5 s), WORK (tool use, TICK<n> every 250 ms
@@ -163,6 +164,7 @@ const OPTIONS = {
 let list;
 let trap = false;
 let panelOpen = false;
+let panelText = '';
 
 const clearScreen = () => process.stdout.write('\x1b[2J\x1b[H');
 
@@ -304,7 +306,10 @@ function runLine(text) {
     out('TRAP-ON');
   } else if (text === 'PANEL') {
     panelOpen = true;
+    panelText = '';
     process.stdout.write(`${'▔'.repeat(process.stdout.columns)}\r\n  Help\r\n\r\n  esc to close`);
+  } else if (text === 'REPORTS') {
+    process.stdout.write('\x1b[6n\x1b]11;?\x07');
   } else if (text === 'MENU') {
     fireHook({ hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
     menuChoice = 1;
@@ -322,7 +327,12 @@ process.stdin.on('data', (chunk) => {
   if (rowOpen) return writeRow(chunk);
   if (list) return answerList(chunk);
   if (panelOpen) {
-    if (chunk !== '\x1b') return;
+    if (chunk !== '\x1b') {
+      if (chunk.startsWith('\x1b')) return;
+      panelText += chunk;
+      process.stdout.write(`\r\x1b[2K  esc to close · SEARCH:${panelText}`);
+      return;
+    }
     panelOpen = false;
     clearScreen();
     out('PANEL-CLOSED');

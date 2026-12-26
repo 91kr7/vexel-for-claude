@@ -74,11 +74,12 @@ describe('GET /api/sessions, needs input', () => {
     await needsApp.close();
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-unified_ui/REQ-67: a hosted session waiting for a permission carries its tool and its open request, the others carry none
-  it('gives the waiting tool and the open request of a hosted session in needs input, and none to the others', async () => {
+  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-unified_ui/REQ-67, REQ-75
+  it('gives the waiting tool and the open request of a hosted session in needs input, and the open panel of another one', async () => {
     needsTracker.track({ id: 'asks', cwd: '/projects/web-dashboard', onExit: () => {} });
     needsTracker.applyHookEvent('asks', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
-    needsTracker.track({ id: 'works', cwd: '/projects/billing-api', onExit: () => {} });
+    needsTracker.track({ id: 'works', cwd: '/projects/billing-api', onExit: () => {}, showsAnswerList: () => true });
+    needsTracker.lookAtScreen('works');
     needsTracker.applyHookEvent('works', { hook_event_name: 'PreToolUse', tool_name: 'Edit' });
 
     const response = await needsApp.inject({ method: 'GET', url: '/api/sessions' });
@@ -93,7 +94,7 @@ describe('GET /api/sessions, needs input', () => {
       waitingTool: 'Bash',
       openRequest: { kind: 'permission', list: expect.any(Number) as number, options: [] },
     });
-    expect(byId.get('works')).toMatchObject({ state: 'working' });
+    expect(byId.get('works')).toMatchObject({ state: 'working', openPanel: true });
     expect(byId.get('works')).not.toHaveProperty('waitingTool');
     expect(byId.get('works')).not.toHaveProperty('openRequest');
   });

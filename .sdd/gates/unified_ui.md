@@ -107,3 +107,5 @@
 | 2026-12-26 | one-place-to-write | rules of the tester | human decision | New `.claude/agents/sdd-tester.md` (commit 0b9d4f9): used from this batch on; the last tester also checks the tests that this fix added in phone-app against "one fact, one test, at one level" |
 | 2026-12-26 | one-place-to-write | word still being composed at the end of a hold | decided | Accepted: only in the half second after an answer; it is in the SessionView spec, and the human checks it on the phone |
 | 2026-12-26 | one-place-to-write | G4 development | pass | Build green; the hold follows the real Claude Code 2.1.358 with no false hold in four long answers |
+| 2026-12-26 | one-place-to-write | G5 tests | pass | Complete runs: 6568 unit, 0 failed; 1065 of 1066 browser. The one failure was a test that expected the old behaviour (`every-screen`), corrected, 13 of 13. No source changed after the runs |
+| 2026-12-26 | closing | complete suites | pass | All batches certified; pull request to `main` |

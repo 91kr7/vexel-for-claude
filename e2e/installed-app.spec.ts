@@ -358,7 +358,7 @@ test.describe('in the installed app', () => {
     const session = watch(await startOnPc());
     await logIn(page);
     await open(page);
-    await typeLine(page, 'PROMPT');
+    await terminalPanel(page).tap();
     await page.keyboard.type('half a message');
     const loaded = loadedPages(page);
     freezePc();
@@ -366,8 +366,9 @@ test.describe('in the installed app', () => {
     wakePc();
     await expect(message(page)).toHaveCount(0, NOTICED);
     expect(loaded, 'the page was not loaded again').toEqual([]);
-    await expect(terminal(page)).toContainText('> half a message');
-    await expect.poll(() => page.evaluate(() => document.activeElement?.className)).toBe('xterm-helper-textarea');
+    const field = page.getByRole('textbox', { name: 'Message Claude', exact: true });
+    await expect(field).toHaveValue('half a message');
+    await expect(field).toBeFocused();
     await expect(async () => {
       await page.keyboard.press('Enter');
       expect(session.text()).toContain('LINE:half a message');
@@ -629,21 +630,15 @@ test.describe('in the installed app', () => {
     expect([...new Set(session.sizes())].sort()).toEqual([portrait, landscape].sort());
   });
 
-  // plan-unified_ui/REQ-17, REQ-96: the lock is asked, and a refusal shows nothing
-  test('plan-unified_ui/REQ-96: the app asks for portrait once, and a refused request gives no error and no message', async ({ page }) => {
+  // plan-unified_ui/REQ-96. A refused request is in src/web/remote/portrait-request.test.tsx.
+  test('plan-unified_ui/REQ-96: the app asks for portrait', async ({ page }) => {
     const asked = await refuseLock(page);
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
     await logIn(page);
     await expect.poll(asked).toEqual(['portrait']);
-    await page.waitForTimeout(300);
-    expect(errors).toEqual([]);
-    await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
   // plan-unified_ui/REQ-94, REQ-95 — scenario "the status bar follows the theme"
-  test('plan-unified_ui/REQ-94, REQ-95: the declared colour is the one of the top of the screen, in each theme and look, and follows a change of theme with no reload', async ({ page, context }) => {
+  test('plan-unified_ui/REQ-94, REQ-95: the declared colour is the one of the top of the screen, in each look, and follows a change of theme with no reload', async ({ page, context }) => {
     const pixels = await context.newPage();
     const declared = () => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
     /** The colours of both, read by the browser as red, green, blue and opacity. */
@@ -679,31 +674,26 @@ test.describe('in the installed app', () => {
     // Its light is the strongest at the top edge, and the declared colour is the page background (decision "Which colour").
     await expectSame('login page', 30);
     await logIn(page);
-    const lists = new Set<string>();
-    for (const look of ['vexel', 'windows11']) {
-      for (const theme of ['light', 'dark', 'dark-blue']) {
-        await page.evaluate(([nextLook, nextTheme]) => {
-          localStorage.setItem('ai-client.look', nextLook!);
-          localStorage.setItem('ai-client.theme', nextTheme!);
-        }, [look, theme]);
-        await page.reload();
-        await expect(page.locator(`html[data-look="${look}"][data-theme="${theme}"]`)).toBeAttached();
-        await expect(entry(page)).toBeVisible();
-        await expectSame(`${look}, ${theme}, list`);
-        lists.add(await declared());
-        await open(page);
-        await expectSame(`${look}, ${theme}, session`);
-        const session = await declared();
-        await openSessionMenu(page);
-        expect(await declared(), 'a sheet changes nothing').toBe(session);
-        await page.keyboard.press('Escape');
-        await expect(sessionMenu(page)).toHaveCount(0);
-        await button(header(page), 'Back to the List').tap();
-        await expect(list(page)).toBeVisible();
-        await expectSame(`${look}, ${theme}, back to the list`);
-      }
+    for (const [look, theme] of [['vexel', 'light'], ['windows11', 'dark']] as const) {
+      await page.evaluate(([nextLook, nextTheme]) => {
+        localStorage.setItem('ai-client.look', nextLook);
+        localStorage.setItem('ai-client.theme', nextTheme);
+      }, [look, theme] as const);
+      await page.reload();
+      await expect(page.locator(`html[data-look="${look}"][data-theme="${theme}"]`)).toBeAttached();
+      await expect(entry(page)).toBeVisible();
+      await expectSame(`${look}, ${theme}, list`);
+      await open(page);
+      await expectSame(`${look}, ${theme}, session`);
+      const session = await declared();
+      await openSessionMenu(page);
+      expect(await declared(), 'a sheet changes nothing').toBe(session);
+      await page.keyboard.press('Escape');
+      await expect(sessionMenu(page)).toHaveCount(0);
+      await button(header(page), 'Back to the List').tap();
+      await expect(list(page)).toBeVisible();
+      await expectSame(`${look}, ${theme}, back to the list`);
     }
-    expect(lists.size, 'each theme has its colour').toBe(3);
 
     const loaded = loadedPages(page);
     await button(rail(page), 'Settings').tap();

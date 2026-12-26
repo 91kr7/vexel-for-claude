@@ -264,6 +264,51 @@ describe('Session.onExit', () => {
   });
 });
 
+describe('Session.onScreenChange', () => {
+  // plan-unified_ui/REQ-75, REQ-101: outputs within 100 ms give one call, once the mirror holds them
+  it('calls the listener with the new screen, once for close outputs, and not without output', async () => {
+    const session = startFake();
+    const viewer = await attachReady(session);
+    await delay(300);
+    const looks: boolean[] = [];
+    const stopListening = session.onScreenChange(() => looks.push(session.showsAnswerList()));
+    await delay(300);
+    expect(looks, 'no output').toEqual([]);
+
+    const from = Date.now();
+    const framesBefore = viewer.frames.length;
+    session.write('COUNT\r');
+    await waitFor(() => viewer.text.includes('COUNT-DONE'), 'COUNT-DONE');
+    await delay(300);
+    expect(viewer.frames.length - framesBefore, 'many close outputs').toBeGreaterThan((Date.now() - from) / 100 + 1);
+    expect(looks.length).toBeGreaterThan(0);
+    expect(looks.length).toBeLessThanOrEqual((Date.now() - from) / 100 + 1);
+
+    session.write('PANEL\r');
+    await waitFor(() => looks.includes(true), 'the panel on the screen of a call');
+    await delay(300);
+    stopListening();
+    const count = looks.length;
+    session.write('\x1b');
+    await waitFor(() => viewer.text.includes('PANEL-CLOSED'), 'PANEL-CLOSED');
+    await delay(300);
+    expect(looks, 'after unsubscribe').toHaveLength(count);
+  });
+
+  it('never calls the listener after the process ended', async () => {
+    const session = startFake();
+    await attachReady(session);
+    await delay(300);
+    let afterEnd = 0;
+    session.onScreenChange(() => (afterEnd += session.exited ? 1 : 0));
+    session.write('/exit\r');
+    await waitFor(() => session.exited, 'exit');
+    session.onScreenChange(() => (afterEnd += 1));
+    await delay(300);
+    expect(afterEnd).toBe(0);
+  });
+});
+
 describe('Session input and size', () => {
   it('the registry writes nothing to the pty on its own', async () => {
     const session = startFake();
