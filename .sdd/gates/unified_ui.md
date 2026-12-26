@@ -48,3 +48,7 @@
 | 2026-12-26 | dev | question developer, snapshot made at the size of the viewer (server change) | decided | Not in this plan: the human limited it to graphics and two groups of functions. Older defect, to be proposed to the human in the final report |
 | 2026-12-26 | dev | divergences of open-session | decided | Accepted: "Subagents" in the phone menu until its batch, used context in the tooltip, items hidden by width in narrow windows |
 | 2026-12-26 | dev | G4 open-session | pass | Build green, pictures compared with the mock, lost last row fixed on the client, header whole at 667px |
+| 2026-12-26 | dev | search from `/` by a tester | human decision | Personal folders are off limits: rule `no-personal-folders` in the knowledge base |
+| 2026-12-26 | dev | removal of superfluous tests, open-session | pass | Read by title; no test without checks |
+| 2026-12-26 | dev | G5 open-session | sent back | The terminal search lost its current match at a resize |
+| 2026-12-26 | dev | G4 open-session, fix | pass | Current match kept at every resize, build green |

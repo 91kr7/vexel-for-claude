@@ -96,6 +96,8 @@ Actions:
   - empty text → no highlight, no selection, empty count.
   - otherwise → all matches highlighted. The current match is the first one from the current match (or the buffer start), going down and wrapping. The terminal scrolls to it when it is off screen. The count shows its position and the total, or "No results".
 - Enter or "Next match" → the next match becomes current; after the last one comes the first. Shift+Enter or "Previous match" → the previous one; before the first comes the last. Each one scrolls to it and updates the count. With empty text they do nothing.
+- the terminal changes size while the search has a text (the search row, a side panel, the window, the text size, the on-screen keyboard) → the current match and its count stay the same, also when the rows wrap again. The next search continues from that match.
+  - the match leaves the scrollback with the resize → no current match, and the next search starts from the top.
 - Esc in the box or "Close search" → the box closes, the highlights and the selection go, the text is cleared, and the terminal gets the focus.
 - the search also works on the terminal of an ended session.
 - drop of files on the panel (a drag whose data types include `Files`) → the page default is prevented (the file never opens). Then:
@@ -153,7 +155,7 @@ Installed app (InstalledApp, module remote) outside the phone layout, e.g. in la
 ## Dependencies
 
 - AttachSessionRoute, WakeSignal, InstalledApp (module remote)
-- WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText, SnapshotReplay
+- WebAddressLinks, LinkOpener, TerminalSearchBox, TerminalFontSizeStore, TerminalZoomControls, droppedPathsText, SnapshotReplay, KeptSelection
 - useDesktopBridge `desktopFilePathLookup`, ShortcutMap `shortcutCommandOf`, `terminalShortcutOf`, `rowKeysText`, UserShortcutKeys, useShortcutKeys `isMacEditingKey`, PagePlatform (module app)
 - `@xterm/addon-search`
 - TerminalKeyBar, TouchTerminal

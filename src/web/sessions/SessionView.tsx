@@ -19,6 +19,7 @@ import { SearchIcon, StopIcon } from '../icons/Icons';
 import { folderNameOf } from './Avatar';
 import { droppedPathsText } from './dropped-paths-text';
 import { keepLinksFresh } from './fresh-links';
+import { resizeWithSelection } from './kept-selection';
 import { openLink } from './link-opener';
 import { SessionFooter } from './SessionFooter';
 import type { SessionSummary } from './live-session-store';
@@ -65,6 +66,10 @@ interface SessionViewProps {
 interface TerminalSearch {
   addon: SearchAddon;
   options: ISearchOptions;
+  /** The selection is the current match. */
+  active: boolean;
+  /** The terminal changed size after the last search: the add-on still holds the old cells of the matches. */
+  outdated: boolean;
 }
 
 interface LinkTooltip {
@@ -335,7 +340,13 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
     const panel = container.closest('.session-terminal-panel') ?? container;
     const fit = () => {
       const size = fittedSize(terminal, panel);
-      if (size) terminal.resize(size.cols, size.rows);
+      const search = searchRef.current;
+      if (size && search?.active) {
+        if (size.cols !== terminal.cols || size.rows !== terminal.rows) search.outdated = true;
+        resizeWithSelection(terminal, size.cols, size.rows);
+      } else if (size) {
+        terminal.resize(size.cols, size.rows);
+      }
       if (isTouchTerminal()) moveFieldToCursor(terminal);
     };
     const webAddressLinks = loadWebAddressLinks(terminal, openOnModifierClick);
@@ -350,7 +361,7 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
     measureGlyphsExactly(terminal);
     fit();
     terminalRef.current = terminal;
-    searchRef.current = { addon: searchAddon, options: searchOptions(container) };
+    searchRef.current = { addon: searchAddon, options: searchOptions(container), active: false, outdated: false };
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -547,23 +558,37 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
   };
 
   const clearSearch = () => {
+    if (searchRef.current) searchRef.current.active = false;
     searchRef.current?.addon.clearDecorations();
     terminalRef.current?.clearSelection();
     setSearchResults(null);
   };
 
+  const search = (query: string, direction: 'findNext' | 'findPrevious') => {
+    const current = searchRef.current;
+    if (!current) return;
+    if (current.outdated && query === searchQuery && terminalRef.current?.hasSelection()) {
+      // Without its remembered text the add-on reads the matches again and stays on the current one.
+      current.addon.clearDecorations();
+      current.addon.findPrevious(query, current.options);
+    }
+    current.active = true;
+    current.outdated = false;
+    current.addon[direction](query, current.options);
+  };
+
   const changeSearchQuery = (query: string) => {
     setSearchQuery(query);
     if (query === '') clearSearch();
-    else searchRef.current?.addon.findNext(query, searchRef.current.options);
+    else search(query, 'findNext');
   };
 
   const findNext = () => {
-    if (searchQuery !== '') searchRef.current?.addon.findNext(searchQuery, searchRef.current.options);
+    if (searchQuery !== '') search(searchQuery, 'findNext');
   };
 
   const findPrevious = () => {
-    if (searchQuery !== '') searchRef.current?.addon.findPrevious(searchQuery, searchRef.current.options);
+    if (searchQuery !== '') search(searchQuery, 'findPrevious');
   };
 
   const closeSearch = () => {
