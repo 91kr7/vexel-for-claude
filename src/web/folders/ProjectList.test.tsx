@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { type ReactNode, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type Root, createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FolderIcon } from '../icons/Icons';
+import type { ProjectFilter } from './ProjectFilterBar';
 import { ProjectList } from './ProjectList';
 import { ProjectListStore } from './project-list-store';
 
@@ -44,14 +46,16 @@ async function storeWith(body: unknown | Error) {
 }
 
 // The shell may export NODE_ENV=production, where React has no `act`: flushSync commits the render at once.
-function mount(store: ProjectListStore, onChoose?: (project: unknown) => void) {
+function mountPage(node: ReactNode) {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
   roots.push(root);
-  flushSync(() => root.render(<ProjectList store={store} onChoose={onChoose} />));
+  flushSync(() => root.render(node));
   return host;
 }
+
+const mount = (store: ProjectListStore, onChoose?: (project: unknown) => void) => mountPage(<ProjectList store={store} onChoose={onChoose} />);
 
 const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 const rows = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('button.project-row')];
@@ -222,7 +226,6 @@ describe('ProjectList favorite mark', () => {
     const host = mount(await markedStore(['/home/u/old-api']));
     for (const row of rows(host)) expect(row.querySelector('[role="img"][aria-label="Favorite"]')).toBeNull();
     const item = rowOf(host, '/home/u/old-api').closest('li')!;
-    expect(item.classList.contains('star-host')).toBe(true);
     const star = favoriteButtons(host).find((b) => item.contains(b))!;
     expect(nameOf(star)).toBe('Remove Favorite');
     expect(star.querySelector('svg.icon-filled')).not.toBeNull();
@@ -236,15 +239,15 @@ describe('ProjectList favorite mark', () => {
     expect(rows(host).map(pathTextOf)).toEqual(['/home/u/old-api', '/home/u/web-dashboard']);
   });
 
-  // plan-project_list_actions/REQ-23, REQ-27, REQ-31, plan-ui_restyle/REQ-26: row, then star, then Remove in the tab order
-  it('gives every row a favorite button beside the row button, not inside it, right after it in the tab order', async () => {
+  // plan-project_list_actions/REQ-23, REQ-27, REQ-31, plan-unified_ui/REQ-39: row, then star, then "⋯" in the tab order
+  it('gives every row a favorite button and a menu button beside the row button, not inside it, right after it in the tab order', async () => {
     const host = mount(await markedStore(['/home/u/web-dashboard']));
     const buttons = favoriteButtons(host);
     expect(buttons).toHaveLength(2);
-    for (const button of buttons) expect(button.closest('.project-row')).toBeNull();
-    const focusable = [...host.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.tabIndex >= 0);
+    for (const button of [...buttons, ...menuButtons(host)]) expect(button.closest('.project-row')).toBeNull();
+    const focusable = [...host.querySelectorAll<HTMLButtonElement>('li button')].filter((b) => b.tabIndex >= 0);
     const order = focusable.map((b) => (b.classList.contains('project-row') ? pathTextOf(b) : nameOf(b)));
-    expect(order).toEqual(['/home/u/web-dashboard', 'Remove Favorite', 'Remove from Projects', '/home/u/old-api', 'Mark as Favorite', 'Remove from Projects']);
+    expect(order).toEqual(['/home/u/web-dashboard', 'Remove Favorite', 'Actions for web-dashboard', '/home/u/old-api', 'Mark as Favorite', 'Actions for old-api']);
   });
 
   it('keeps the favorite button of an unavailable row enabled', async () => {
@@ -266,7 +269,14 @@ describe('ProjectList favorite mark', () => {
   });
 });
 
-const removeButtons = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].filter((b) => nameOf(b) === 'Remove from Projects');
+const menuButtons = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].filter((b) => nameOf(b)?.startsWith('Actions for '));
+
+/** Opens the menu of the nth row and presses one of its entries. */
+function chooseInMenu(host: HTMLElement, index: number, entry: string) {
+  flushSync(() => menuButtons(host)[index]!.click());
+  const item = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) => b.textContent?.trim() === entry)!;
+  flushSync(() => item.click());
+}
 
 const threeGroups = [
   { folder: '/home/u/alpha', available: true, sessions: [session('2026-11-10T10:00:00.000Z')] },
@@ -300,28 +310,37 @@ async function removableStore() {
 const shown = (host: HTMLElement) => rows(host).map(pathTextOf);
 
 describe('ProjectList remove action', () => {
-  // plan-project_list_actions/REQ-12, REQ-18, REQ-21: each row, unavailable too, has its remove button beside the row button
-  it('gives every row a remove button beside the row button, not inside it, enabled also on an unavailable row', async () => {
-    const { store } = await removableStore();
-    const host = mount(store);
-    const buttons = removeButtons(host);
-    expect(buttons).toHaveLength(3);
-    for (const button of buttons) {
-      expect(button.closest('.project-row')).toBeNull();
-      expect(button.disabled).toBe(false);
-      expect(button.getAttribute('aria-disabled')).not.toBe('true');
-    }
-    expect(rowOf(host, '/home/u/bravo').getAttribute('aria-disabled')).toBe('true');
-  });
-
-  // plan-ui_restyle/REQ-24
-  it('a press on the remove button does not choose the project', async () => {
+  // plan-unified_ui/REQ-41: the action is in the menu only; plan-ui_restyle/REQ-24: it does not choose the project
+  it('shows no remove button on a row, and a remove from the menu does not choose the project', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     const onChoose = vi.fn();
     const { store } = await removableStore();
     const host = mount(store, onChoose);
-    removeButtons(host)[0]!.click();
+    expect([...host.querySelectorAll<HTMLButtonElement>('li button')].map(nameOf).filter((name) => name?.startsWith('Remove from'))).toEqual([]);
+    chooseInMenu(host, 0, 'Remove from the list');
     expect(onChoose).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  // plan-project_list_actions/REQ-22, plan-unified_ui/REQ-41: the menu is closed by then, so the row shows the error
+  it.each([
+    ['a 500 answer', async () => new Response('', { status: 500 })],
+    ['a 400 answer', async () => new Response('{"error":"invalid_path"}', { status: 400 })],
+    ['a 200 answer', async () => new Response('', { status: 200 })],
+    ['a network error', async () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('shows "Could not remove the project." under its own row after %s, and a new press clears it', async (_name, answer) => {
+    const fetch = vi.fn<() => Promise<Response>>(answer);
+    vi.stubGlobal('fetch', fetch);
+    const { store } = await removableStore();
+    const host = mount(store);
+    chooseInMenu(host, 1, 'Remove from the list');
+    await settle();
+    flushSync(() => {});
+    const alerts = () => [...host.querySelectorAll('li')].map((item) => text(item.querySelector('[role="alert"]')));
+    expect(alerts()).toEqual(['', 'Could not remove the project.', '']);
+    fetch.mockImplementation(() => new Promise(() => {}));
+    chooseInMenu(host, 1, 'Remove from the list');
+    expect(alerts()).toEqual(['', '', '']);
     vi.unstubAllGlobals();
   });
 
@@ -330,7 +349,7 @@ describe('ProjectList remove action', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
     const { store, remove } = await removableStore();
     const host = mount(store);
-    removeButtons(host)[1]!.click();
+    chooseInMenu(host, 1, 'Remove from the list');
     await settle();
     expect(shown(host)).toEqual(['/home/u/alpha', '/home/u/bravo', '/home/u/charlie']);
     await remove('/home/u/bravo');
@@ -342,8 +361,8 @@ describe('ProjectList remove action', () => {
   it('when the row holding the focus leaves, the focus goes to the row button of the next row', async () => {
     const { store, remove } = await removableStore();
     const host = mount(store);
-    removeButtons(host)[1]!.focus();
-    expect(document.activeElement).toBe(removeButtons(host)[1]);
+    menuButtons(host)[1]!.focus();
+    expect(document.activeElement).toBe(menuButtons(host)[1]);
     await remove('/home/u/bravo');
     expect(document.activeElement).toBe(rowOf(host, '/home/u/charlie'));
   });
@@ -359,7 +378,7 @@ describe('ProjectList remove action', () => {
   it('when the last row holding the focus leaves, the focus goes to the previous row', async () => {
     const { store, remove } = await removableStore();
     const host = mount(store);
-    removeButtons(host)[2]!.focus();
+    menuButtons(host)[2]!.focus();
     await remove('/home/u/charlie');
     expect(document.activeElement).toBe(rowOf(host, '/home/u/bravo'));
   });
@@ -367,18 +386,21 @@ describe('ProjectList remove action', () => {
   it('skips the rows that leave together: the focus goes to the next row still in the list', async () => {
     const { store, remove } = await removableStore();
     const host = mount(store);
-    removeButtons(host)[0]!.focus();
+    menuButtons(host)[0]!.focus();
     await remove('/home/u/alpha', '/home/u/bravo');
     expect(document.activeElement).toBe(rowOf(host, '/home/u/charlie'));
   });
 
-  it('does not move the focus when no row is left', async () => {
+  // plan-unified_ui/REQ-41, ProjectList "Focus": next row, else previous row, else the list area
+  it('gives the focus to the list area when no row is left', async () => {
     const { store, remove } = await removableStore();
     const host = mount(store);
-    removeButtons(host)[0]!.focus();
+    menuButtons(host)[0]!.focus();
     await remove('/home/u/alpha', '/home/u/bravo', '/home/u/charlie');
     expect(rows(host)).toHaveLength(0);
-    expect(host.contains(document.activeElement)).toBe(false);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(host.contains(document.activeElement)).toBe(true);
+    expect(text(document.activeElement)).toBe('No projects yet');
   });
 
   it('does not move the focus when it is on another element', async () => {
@@ -426,6 +448,63 @@ async function searchStore(favorites: string[] = []) {
   await settle();
   return { store, fetchGroups };
 }
+
+const filterButtons = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Filter Projects"] button')];
+const pressFilter = (host: HTMLElement, name: string) => flushSync(() => filterButtons(host).find((b) => b.textContent === name)!.click());
+
+/** A page that keeps the filter, as AppLayout does. */
+function mountFiltered(store: ProjectListStore) {
+  function Page() {
+    const [filter, setFilter] = useState<ProjectFilter>('all');
+    return <ProjectList store={store} filter={filter} onFilter={setFilter} />;
+  }
+  return mountPage(<Page />);
+}
+
+// plan-unified_ui/REQ-37
+describe('ProjectList filter', () => {
+  it('shows "All" pressed and "Favorites" not, and a press on "Favorites" keeps the favorite rows only', async () => {
+    const { store, fetchGroups } = await searchStore(['/home/dev/api', '/srv/vexel-docs']);
+    const host = mountFiltered(store);
+    const state = () => filterButtons(host).map((b) => [b.textContent, b.getAttribute('aria-pressed')]);
+    expect(state()).toEqual([['All', 'true'], ['Favorites', 'false']]);
+    expect(shown(host)).toHaveLength(5);
+    pressFilter(host, 'Favorites');
+    expect(state()).toEqual([['All', 'false'], ['Favorites', 'true']]);
+    expect(shown(host)).toEqual(['/home/dev/api', '/srv/vexel-docs']);
+    pressFilter(host, 'All');
+    expect(shown(host)).toHaveLength(5);
+    expect(fetchGroups).toHaveBeenCalledTimes(1);
+  });
+
+  it('combines with the search: the text stays when the filter changes, and both apply', async () => {
+    const { store } = await searchStore(['/home/dev/api', '/srv/vexel-docs']);
+    const host = mountFiltered(store);
+    type(host, 'vexel');
+    pressFilter(host, 'Favorites');
+    expect(searchField(host)!.value).toBe('vexel');
+    expect(shown(host)).toEqual(['/srv/vexel-docs']);
+    pressFilter(host, 'All');
+    expect(shown(host)).toEqual(['/srv/vexel-docs', '/home/dev/work/Vexel-Client']);
+  });
+
+  it('says when no favorite shows, with and without a search text, and keeps the search and the filters', async () => {
+    const { store } = await searchStore();
+    const host = mountFiltered(store);
+    pressFilter(host, 'Favorites');
+    expect(rows(host)).toHaveLength(0);
+    expect(text(host)).toMatch(/No favorite projects$/);
+    type(host, 'api');
+    expect(text(host)).toContain('No favorite projects match "api"');
+    expect(filterButtons(host)).toHaveLength(2);
+  });
+
+  it('shows no filters while loading, on error, or with no project', async () => {
+    for (const store of [controlledStore().store, (await storeWith(new Error('down'))).store, (await storeWith([])).store]) {
+      expect(filterButtons(mount(store))).toEqual([]);
+    }
+  });
+});
 
 describe('ProjectList search', () => {
   // plan-project_list_actions/REQ-1, REQ-11: the bar sits between the title and the rows, empty at mount, in English
@@ -521,15 +600,13 @@ describe('ProjectList search', () => {
     expect(clearButton(host)).toBeUndefined();
   });
 
-  // plan-project_list_actions/REQ-9: Tab reaches the field, then "Clear Search", then the rows
-  it('puts the field, then "Clear Search", before the first row in the tab order', async () => {
+  // plan-project_list_actions/REQ-9, plan-unified_ui/REQ-37: Tab reaches the field, then "Clear Search", the filters, the rows
+  it('puts the field, "Clear Search" and the filters before the first row in the tab order', async () => {
     const { store } = await searchStore();
     const host = mount(store);
     type(host, 'dev');
     const focusable = [...host.querySelectorAll<HTMLElement>('input, button')].filter((el) => el.tabIndex >= 0);
-    expect(focusable[0]).toBe(searchField(host));
-    expect(focusable[1]).toBe(clearButton(host));
-    expect(focusable[2]).toBe(rows(host)[0]);
+    expect(focusable.slice(0, 5)).toEqual([searchField(host), clearButton(host), ...filterButtons(host), rows(host)[0]]);
   });
 
   // plan-project_list_actions/REQ-8: a filtered row chooses its project as in the full list

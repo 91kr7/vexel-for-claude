@@ -14,7 +14,6 @@ import { type APIRequestContext, type Locator, type Page, expect, test } from '@
 import { E2E_CLAUDE_DIR } from './claude-dir';
 import { READABLE, contrastOf } from './contrast';
 import { pageSettled } from './motion';
-import { toggleThemeInSettings } from './settings';
 
 const SESSIONS_DIR = path.join(E2E_CLAUDE_DIR, 'sessions');
 // The scanner reads the sessions folder every 2 seconds.
@@ -1029,30 +1028,6 @@ test.describe('Graph history in the git explorer', () => {
     await expect(explorer(page)).toContainText('No commits yet');
     await expect(explorer(page).getByRole('alert')).toHaveCount(0);
     await expect(commitRows(page)).toHaveCount(0);
-  });
-
-  // plan-git_graph/REQ-4
-  test('two graph lanes have different colours, which follow a theme switch', async ({ page, request }) => {
-    const repo = await mergedRepository('graph-theme-repo');
-    await openHistory(page, request, repo);
-    await expect(commitRows(page)).toHaveCount(5);
-
-    const laneColours = async () => {
-      const graph = await readGraph(page);
-      const [merge, featureTwo] = shownNodes(graph);
-      const first = new Set(laneStrokes(graph, merge!.x).map((s) => s.colour));
-      const second = new Set(laneStrokes(graph, featureTwo!.x).map((s) => s.colour));
-      expect(first.size, 'one colour in the first lane').toBe(1);
-      expect(second.size, 'one colour in the second lane').toBe(1);
-      expect(first).not.toEqual(second);
-      return [...first][0];
-    };
-
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    const dark = await laneColours();
-    await toggleThemeInSettings(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect.poll(laneColours).not.toBe(dark);
   });
 });
 

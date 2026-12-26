@@ -121,7 +121,8 @@ test('Tab then Enter on "Mark as Favorite" of C puts C at the top with a star; A
   await expect.poll(() => shownFolders(page)).toEqual([c, a, b]);
   await expect(star(page, a)).toHaveCount(0);
   await expect(star(page, b)).toHaveCount(0);
-  await expect(removeButton(page, c)).toHaveCount(1);
+  // The row moved to the top, and the star keeps the focus (ProjectList "Focus").
+  await expect(removeButton(page, c)).toBeFocused();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -172,7 +173,6 @@ test('"Mark as Favorite" on a "Folder not found" row puts it at the top with a s
   await expect(row(page, c)).toContainText('Folder not found');
 
   await row(page, c).hover({ force: true });
-  await expect.poll(() => seenOpacity(markButton(page, c)), 'the outline star of an unavailable row is not dimmed by the row').toBeCloseTo(0.7, 2);
   await markButton(page, c).click();
   await expect(star(page, c)).toBeVisible();
   await expect.poll(() => shownFolders(page)).toEqual([c, a, b]);

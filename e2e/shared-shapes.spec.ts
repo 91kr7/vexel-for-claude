@@ -144,6 +144,8 @@ for (const theme of THEMES) {
     await rail(page).getByRole('button', { name: 'Projects', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Session List' }).locator('.project-row')).toHaveCount(1);
     await page.locator('body').click({ position: { x: 1, y: 1 } });
+    // The rows rise in a cascade when the list opens: the rings are measured at rest.
+    await pageSettled(page);
     expect(await tabThrough(page, `${theme} page`), 'Tab reaches some controls').toBeGreaterThan(3);
   });
 

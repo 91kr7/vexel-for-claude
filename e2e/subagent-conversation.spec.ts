@@ -309,11 +309,17 @@ test.describe('Subagent conversation', () => {
     const opener = openButton(page, 'Explore');
     await opener.scrollIntoViewIfNeeded();
     await expect(opener).toBeInViewport();
-    const place = await treeArea(page).evaluate((el) => ({ top: el.scrollTop, atEnd: el.scrollTop + el.clientHeight >= el.scrollHeight - 8 }));
+    // Read at the click itself: Playwright scrolls the tree when it has to try a click again.
+    const tree = await treeArea(page).elementHandle();
+    await tree!.evaluate((el) => {
+      el.addEventListener('click', () => {
+        el.dataset.placeAtClick = JSON.stringify({ top: el.scrollTop, atEnd: el.scrollTop + el.clientHeight >= el.scrollHeight - 8 });
+      }, { capture: true, once: true });
+    });
+    await opener.click();
+    const place = JSON.parse(await tree!.evaluate((el) => el.dataset.placeAtClick!)) as { top: number; atEnd: boolean };
     expect(place.atEnd, 'the tree is scrolled away from its end').toBe(false);
     expect(place.top).toBeGreaterThan(0);
-
-    await opener.click();
     await expect(subConversation(page)).toBeVisible();
     await expect(subConversation(page).getByText('Exploring the middle', { exact: true })).toBeVisible(PROMPTLY);
     await expect(lastCard, 'the tree is hidden').toBeHidden();

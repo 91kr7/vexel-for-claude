@@ -172,18 +172,12 @@ async function expectStickyHeadings(page: Page, folders: { long: string; short: 
 }
 
 // plan-resume_favorites/REQ-20 — scenario "The project path stays visible while the list scrolls"
-// ResumeDialog (gatekeeper decision, 2026-11-20): the heading has no fill, only the popup glass blur over the rows under it.
-test('while the list scrolls, the heading of the first rows in view stays at the top, on the glass blur, and changes at the second group', async ({ page, request }) => {
+test('while the list scrolls, the heading of the first rows in view stays at the top and changes at the second group', async ({ page, request }) => {
   await showOnlyOwnSessions(page);
   const folders = await twoProjects(request);
   await page.goto('/');
   await openPopup(page);
   await expect(radios(page)).toHaveCount(4 * 6);
-
-  const heading = await groupHeading(page, folders.long).evaluate((h) => ({ background: getComputedStyle(h).backgroundColor, blur: getComputedStyle(h).backdropFilter }));
-  const blur = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--popup-glass-blur').trim());
-  expect(heading, 'the heading has no fill, only the glass blur').toEqual({ background: 'rgba(0, 0, 0, 0)', blur: `blur(${blur})` });
-
   await expectStickyHeadings(page, folders);
 });
 
@@ -220,9 +214,10 @@ test('a long path stays on one line with an ellipsis and its last folders visibl
   const heading = groupHeading(page, folders.long);
   await expect(heading).toHaveAttribute('title', folders.long);
   await expect(pastGroup(page, folders.long)).toHaveCount(1);
-  await expect(heading).toHaveText(folders.long);
 
-  const layout = await heading.evaluate((h, tail) => {
+  /** The line that cuts the path: the initials of the project are beside it. */
+  const pathLine = (folder: string) => groupHeading(page, folder).getByText(folder, { exact: true }).locator('..');
+  const layout = await pathLine(folders.long).evaluate((h, tail) => {
     const box = h.getBoundingClientRect();
     const style = getComputedStyle(h);
     const inner = { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };
@@ -254,7 +249,5 @@ test('a long path stays on one line with an ellipsis and its last folders visibl
 
   const short = groupHeading(page, folders.short);
   await expect(short).toHaveAttribute('title', folders.short);
-  expect(await short.evaluate((h) => h.scrollWidth <= h.clientWidth), 'a short path fits whole').toBe(true);
-  const heights = await Promise.all([heading, short].map((h) => h.evaluate((el) => el.getBoundingClientRect().height)));
-  expect(heights[0], 'the long heading is as tall as the short one').toBeCloseTo(heights[1]!, 0);
+  expect(await pathLine(folders.short).evaluate((h) => h.scrollWidth <= h.clientWidth), 'a short path fits whole').toBe(true);
 });

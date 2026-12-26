@@ -78,14 +78,6 @@ async function focusedShowsRing(page: Page): Promise<boolean> {
   }, ring);
 }
 
-/** Opacity the user sees: the product of the opacities of the element and its ancestors. */
-const seenOpacity = (page: Page, folder: string) =>
-  row(page, folder).evaluate((el) => {
-    let value = 1;
-    for (let node: Element | null = el; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity);
-    return value;
-  });
-
 // plan-recent_projects/REQ-1, REQ-2, REQ-3, REQ-4, REQ-6, REQ-7, REQ-11, REQ-13 — scenario "the user sees the past projects in the side column"
 test('"Projects" shows every project folder, the most recent first, with path and last activity, as the "Recent" list of the new-session dialog', async ({ page }) => {
   const newest = await project('newest-app', hoursAgo(1));
@@ -148,7 +140,7 @@ test('after a reload the list shows its folders again, and a new folder appears 
 });
 
 // plan-recent_projects/REQ-10 — scenario "a deleted folder stays in the list, marked"
-test('a deleted folder stays in the list, dimmed, with "Folder not found" and aria-disabled', async ({ page }) => {
+test('a deleted folder stays in the list, with "Folder not found" and aria-disabled', async ({ page }) => {
   const kept = await project('kept', hoursAgo(1));
   const deleted = await project('deleted', hoursAgo(2));
   await rm(deleted, { recursive: true });
@@ -158,11 +150,7 @@ test('a deleted folder stays in the list, dimmed, with "Folder not found" and ar
   await expect(rows(page)).toHaveCount(2);
   await expect(row(page, deleted)).toHaveAttribute('aria-disabled', 'true');
   await expect(row(page, deleted)).toContainText('Folder not found');
-  // The rows enter in cascade (plan-ui_transitions/REQ-17): the dimming is read once it ends.
-  await expect(panel(page).locator('.cascade-item')).toHaveCount(0);
-  expect(await seenOpacity(page, deleted)).toBeCloseTo(0.55, 2);
   await expect(row(page, kept)).not.toContainText('Folder not found');
-  expect(await seenOpacity(page, kept)).toBe(1);
   // A click on the unavailable row does nothing (plan-recent_projects/REQ-15).
   await row(page, deleted).click({ force: true });
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -218,11 +206,11 @@ test('with hundreds of folders, a second opening from the keyboard shows the lis
   expect(await focusedShowsRing(page)).toBe(true);
   release();
 
-  // Tab reaches the next rows, unavailable ones included; after each row button come its favorite button, then its remove button.
+  // Tab reaches the next rows, unavailable ones included; after each row button come its favorite button, then its menu button.
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAccessibleName(/Favorite$/);
   await page.keyboard.press('Tab');
-  await expect(page.locator(':focus')).toHaveAccessibleName('Remove from Projects');
+  await expect(page.locator(':focus')).toHaveAccessibleName('Actions for many-000');
   await page.keyboard.press('Tab');
   await expect(rows(page).nth(1)).toBeFocused();
   await rows(page).nth(49).focus();

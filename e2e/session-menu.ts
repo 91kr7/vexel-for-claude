@@ -1,4 +1,4 @@
-// The "⋯" menu of the open session, for the specs that use one of its entries.
+// The "⋯" menu of the open session and of a project, for the specs that use one of their entries.
 import { type Page, expect } from '@playwright/test';
 import { currentView } from './motion';
 
@@ -12,5 +12,12 @@ export async function openSessionMenu(page: Page): Promise<void> {
 
 export async function chooseInSessionMenu(page: Page, entry: string): Promise<void> {
   await openSessionMenu(page);
+  await sessionMenu(page).getByRole('button', { name: entry, exact: true }).click();
+}
+
+export const projectActions = (page: Page, project: string) => page.getByRole('button', { name: `Actions for ${project}`, exact: true });
+
+export async function chooseInProjectMenu(page: Page, project: string, entry: string): Promise<void> {
+  await projectActions(page, project).click();
   await sessionMenu(page).getByRole('button', { name: entry, exact: true }).click();
 }

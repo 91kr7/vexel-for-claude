@@ -8,7 +8,11 @@ export const contrastOf = (target: Locator, pseudo?: string) =>
   target.evaluate((el, name) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
     const layers = [getComputedStyle(el, name).color];
-    for (let node: Element | null = el; node; node = node.parentElement) layers.push(getComputedStyle(node).backgroundColor);
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      // The glass of a window is painted by a layer behind its content.
+      if (node.matches('.vx-popup-glass')) layers.push(getComputedStyle(node, '::before').backgroundColor);
+      layers.push(getComputedStyle(node).backgroundColor);
+    }
     const luminanceOf = (colours: string[]) => {
       for (const colour of [...colours].reverse()) {
         context.fillStyle = colour;

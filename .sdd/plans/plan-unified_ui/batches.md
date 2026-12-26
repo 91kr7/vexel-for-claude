@@ -16,7 +16,7 @@ Requirements → `requirements.md`. Execution order: look-and-settings → navig
 | [phone-writing](batches/batch-phone-writing.md) | Writing from the phone | REQ-66, REQ-67, REQ-68, REQ-69, REQ-70, REQ-71, REQ-72, REQ-73, REQ-74, REQ-75, REQ-76 | open-session | certified | The user refuses a permission and tells Claude what to do |
 | [git-and-subagents](batches/batch-git-and-subagents.md) | Git and Subagents | REQ-57, REQ-58, REQ-59, REQ-60, REQ-61, REQ-62, REQ-63, REQ-64, REQ-65 | open-session, phone-writing | certified | The user reads the Git changes beside the terminal |
 | [session-list](batches/batch-session-list.md) | Session list | REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-27, REQ-28, REQ-30, REQ-31, REQ-32, REQ-33, REQ-34, REQ-35 | navigation, open-session | certified | The user finds the session that needs input and replies |
-| [projects-and-start](batches/batch-projects-and-start.md) | Projects, New session and Resume | REQ-6, REQ-18, REQ-19, REQ-37, REQ-38, REQ-39, REQ-40, REQ-41, REQ-42, REQ-43, REQ-44, REQ-77, REQ-78, REQ-79, REQ-80, REQ-81, REQ-87, REQ-88, REQ-89, REQ-90, REQ-91, REQ-92, REQ-93 | open-session, session-list | implemented | The user starts a session from a project |
+| [projects-and-start](batches/batch-projects-and-start.md) | Projects, New session and Resume | REQ-6, REQ-18, REQ-19, REQ-37, REQ-38, REQ-39, REQ-40, REQ-41, REQ-42, REQ-43, REQ-44, REQ-77, REQ-78, REQ-79, REQ-80, REQ-81, REQ-87, REQ-88, REQ-89, REQ-90, REQ-91, REQ-92, REQ-93 | open-session, session-list | certified | The user starts a session from a project |
 
 ## Assumptions and decisions
 

@@ -38,6 +38,7 @@ const railButton = (page: Page, name: string) => rail(page).getByRole('button', 
 const panel = (page: Page) => page.getByRole('region', { name: 'Session List' });
 const searchField = (page: Page) => panel(page).getByRole('textbox', { name: 'Search projects', exact: true });
 const clearButton = (page: Page) => panel(page).getByRole('button', { name: 'Clear Search', exact: true });
+const filterButton = (page: Page, name: 'All' | 'Favorites') => panel(page).getByRole('button', { name, exact: true });
 const rows = (page: Page) => panel(page).locator('.project-row');
 const row = (page: Page, folder: string) => rows(page).filter({ has: page.getByText(folder, { exact: true }) });
 const item = (page: Page, folder: string) => panel(page).locator('li').filter({ has: page.locator('.project-row').getByText(folder, { exact: true }) });
@@ -136,10 +137,14 @@ test('with 300 projects, Tab to "Search projects" and "vexel" filter the rows at
   const firstRowBox = (await rows(page).first().boundingBox())!;
   expect(fieldBox.y + fieldBox.height).toBeLessThanOrEqual(firstRowBox.y + 0.5);
 
-  // A new opening puts the focus on the first row; the field is right before it in the tab order.
+  // A new opening puts the focus on the first row; Shift+Tab goes over the two filters back to the field.
   await railButton(page, 'Sessions').click();
   await openProjects(page);
   await expect(rows(page).first()).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(filterButton(page, 'Favorites')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(filterButton(page, 'All')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(searchField(page)).toBeFocused();
   expect(await focusedShowsRing(page), 'focus ring on "Search projects"').toBe(true);
@@ -248,7 +253,11 @@ test('"Clear Search" empties the field, focuses it and brings back the full list
   await expect(searchField(page)).toHaveValue('');
   await expect(searchField(page)).toBeFocused();
   await expect.poll(() => shownFolders(page)).toEqual(all);
-  // With no "Clear Search", Tab goes from the field to the first row.
+  // With no "Clear Search", Tab goes from the field over the two filters to the first row.
+  await page.keyboard.press('Tab');
+  await expect(filterButton(page, 'All')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(filterButton(page, 'Favorites')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(row(page, vexel)).toBeFocused();
 });

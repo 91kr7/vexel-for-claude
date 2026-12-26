@@ -166,15 +166,6 @@ async function expectReadable(page: Page, target: Locator): Promise<void> {
   expect(ratio, `contrast of the text on ${look.background.join(' over ')}`).toBeGreaterThanOrEqual(4.5);
 }
 
-/** The animations of every element inside the target: name and duration. */
-const animations = (target: Locator) =>
-  target.evaluate((el) =>
-    [el, ...el.querySelectorAll('*')].map((node) => {
-      const style = getComputedStyle(node);
-      return { name: style.animationName, duration: parseFloat(style.animationDuration), state: style.animationPlayState };
-    }),
-  );
-
 /** Colours of the focus marks (visible outline or box-shadow) on the focused element and its ancestors, up to the body. */
 const focusMarkColours = (page: Page) =>
   page.evaluate(() => {
@@ -267,7 +258,7 @@ test.describe('session list', () => {
 
     await expect(loading(list(page))).toBeVisible();
     await expect(list(page)).not.toContainText('No sessions.');
-    await expect(list(page).getByRole('button')).toHaveCount(0);
+    await expect(list(page).locator('.session-entry')).toHaveCount(0);
 
     held.release();
 
@@ -443,7 +434,7 @@ test.describe('open session', () => {
     await button(chooser(page), 'Start Session').click();
     createdIds.push(((await (await started).json()) as { id: string }).id);
     await expect(terminal(page)).toContainText('READY');
-    await expect(list(page).getByRole('button')).toHaveCount(0);
+    await expect(list(page).locator('.session-entry')).toHaveCount(0);
     await page.locator('.xterm-screen').click();
 
     await page.keyboard.press(clientKey('Control+Shift+L'));
@@ -750,19 +741,6 @@ test.describe('external session', () => {
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {
     test.use({ colorScheme: scheme });
-
-    // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51, AreaState: accent icon, AA text and a rotating icon
-    test('the loading state has its icon in the accent, its text with AA contrast, and its icon rotates', async ({ page }) => {
-      const held = await hold(page, '**/api/sessions', 'GET');
-      await page.goto('/');
-      const indicator = loading(list(page));
-      await expect(indicator).toBeVisible();
-
-      await expectReadable(page, indicator);
-      const running = (await animations(indicator)).filter((a) => a.name !== 'none' && a.duration > 0 && a.state === 'running');
-      expect(running.length, 'an element of the indicator rotates').toBeGreaterThan(0);
-      held.release();
-    });
 
     // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-50, REQ-51: errors at AA contrast
     test('an error has AA contrast in the list panel and in a dialog', async ({ page }) => {

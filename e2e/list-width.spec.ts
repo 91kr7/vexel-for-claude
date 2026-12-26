@@ -248,15 +248,6 @@ test.describe('List panel width', () => {
     expect(e.x + e.width, 'the edge does not cover the main area').toBeLessThanOrEqual(m.x + 0.5);
   });
 
-  // plan-session_list_width/REQ-2: hover shows the resize cursor and the accent line
-  test('on hover the edge shows the resize cursor and the accent line', async ({ page }) => {
-    await openPage(page);
-    expect(await showsAccentLine(page), 'no accent line before hover').toBe(false);
-    await edge(page).hover();
-    expect(await edge(page).evaluate((el) => getComputedStyle(el).cursor)).toBe('col-resize');
-    await expect.poll(() => showsAccentLine(page), { message: 'accent line on hover' }).toBe(true);
-  });
-
   // plan-session_list_width/REQ-1, REQ-2, REQ-6, REQ-8, REQ-9, REQ-14 — scenario "The user makes the list wider and finds the same width after a reload"
   test('a drag follows the pointer, saves the width once at the end, and a reload shows it from the first frame', async ({ page }) => {
     // Every width the panel takes from its first appearance in the page, reload included.

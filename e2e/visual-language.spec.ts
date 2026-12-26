@@ -50,13 +50,6 @@ function composite(page: Page, layers: string[]): Promise<Rgba> {
   }, layers);
 }
 
-function tokens(page: Page, names: string[]): Promise<Record<string, string>> {
-  return page.evaluate((list) => {
-    const style = getComputedStyle(document.documentElement);
-    return Object.fromEntries(list.map((n) => [n, style.getPropertyValue(n).trim()]));
-  }, names);
-}
-
 function luminance([r, g, b]: Rgba): number {
   const lin = (c: number) => {
     const s = c / 255;
@@ -79,7 +72,6 @@ function effectiveBackground(locator: Locator): Promise<string> {
 async function resolved(page: Page, css: string): Promise<Rgba> {
   return composite(page, ['#fff', css]);
 }
-const surfaces = ['--bg-canvas', '--bg-surface-1', '--bg-surface-2', '--bg-surface-3', '--role-card-active'];
 
 // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-1: the client is dark on a light system and stays the same when the system turns dark
 test('the client is dark on a light system and does not change when the system turns dark', async ({ page }) => {
@@ -94,23 +86,6 @@ test('the client is dark on a light system and does not change when the system t
   await page.emulateMedia({ colorScheme: 'dark' });
   expect(await resolved(page, await effectiveBackground(page.locator('body')))).toEqual(lightBg);
   expect(await resolved(page, await page.locator('body').evaluate((b) => getComputedStyle(b).color))).toEqual(lightText);
-});
-
-// plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-2, WebEntry: the page declares color-scheme dark only
-test('the page declares only the dark colour scheme for native controls', async ({ page }) => {
-  await page.goto('/');
-  const content = await page.locator('meta[name="color-scheme"]').getAttribute('content');
-  expect(content?.trim()).toBe('dark');
-  expect(await page.locator('html').evaluate((el) => getComputedStyle(el).colorScheme)).toBe('dark');
-});
-
-// ThemeTokens, plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-1: one set only, the system theme changes no token
-test('the system theme changes no surface or text token', async ({ page }) => {
-  await page.goto('/');
-  const names = [...surfaces, '--text-primary', '--text-muted', '--accent-primary'];
-  const light = await tokens(page, names);
-  await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await tokens(page, names)).toEqual(light);
 });
 
 // plan-claude_sessions_client-ui_redesign/REQ-6

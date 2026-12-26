@@ -119,7 +119,9 @@ test('the user resumes a session started in the terminal, chosen under its folde
   await page.goto('/');
   await openDialog(page);
   const groups = dialog(page).getByRole('region');
-  await expect(groups.getByRole('heading')).toHaveText([shop, blog]);
+  // The initials of the project come before the path.
+  await expect(groups).toHaveCount(2);
+  await expect(groups.getByRole('heading')).toContainText([shop, blog]);
   const shopEntries = dialog(page).getByRole('region', { name: shop }).getByRole('radio');
   await expect(shopEntries).toHaveCount(2);
   await expect(shopEntries.first()).toHaveAccessibleName(label);

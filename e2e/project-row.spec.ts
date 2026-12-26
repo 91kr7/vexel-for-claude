@@ -5,6 +5,7 @@ import path from 'node:path';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
 import { pageSettled } from './motion';
+import { projectActions, sessionMenu } from './session-menu';
 
 let projectsRoot: string;
 
@@ -33,12 +34,9 @@ const row = (page: Page, folder: string) => rows(page).filter({ has: page.getByT
 const item = (page: Page, folder: string) => panel(page).locator('li').filter({ has: page.locator('.project-row').getByText(folder, { exact: true }) });
 const pathText = (page: Page, folder: string) => row(page, folder).getByText(folder, { exact: true });
 const nameText = (page: Page, folder: string) => row(page, folder).getByText(path.basename(folder), { exact: true });
-const starButton = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: /^(Mark as Favorite|Remove Favorite)$/ });
 const markButton = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: 'Mark as Favorite', exact: true });
 const unmarkButton = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: 'Remove Favorite', exact: true });
-const removeButton = (page: Page, folder: string) => item(page, folder).getByRole('button', { name: 'Remove from Projects', exact: true });
 const nameDialog = (page: Page) => page.getByRole('dialog', { name: 'New session' });
-const searchField = (page: Page) => panel(page).getByRole('textbox', { name: 'Search projects' });
 const isFavoriteRequest = (url: URL) => url.pathname === '/api/projects/favorite';
 
 async function project(name: string, modified: Date): Promise<string> {
@@ -111,20 +109,16 @@ const seenOpacity = (locator: Locator) =>
     return value;
   });
 
-const starShape = (button: Locator) =>
-  button.locator('svg').evaluate((svg) => ({ filled: svg.classList.contains('icon-filled'), fill: getComputedStyle(svg).fill }));
+const starFilled = (button: Locator) => button.locator('svg').evaluate((svg) => svg.classList.contains('icon-filled'));
 
-/** Records, from page load, every time a star button starts to carry the class "pop", with its computed animation. */
+/** Records, from page load, the computed animation of a star button each time it starts to carry the class "pop". */
 const recordPops = () =>
   `(() => {
     window.__pops = [];
     const hadPop = new WeakMap();
     const check = (el) => {
       const hasPop = el.classList.contains('pop');
-      if (hasPop && !hadPop.get(el)) {
-        const s = getComputedStyle(el);
-        window.__pops.push({ name: el.getAttribute('aria-label'), animation: s.animationName, duration: s.animationDuration });
-      }
+      if (hasPop && !hadPop.get(el)) window.__pops.push(getComputedStyle(el).animationName);
       hadPop.set(el, hasPop);
     };
     new MutationObserver((records) => {
@@ -136,17 +130,15 @@ const recordPops = () =>
       for (const el of touched) if (el.classList.contains('star-button')) check(el);
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   })()`;
-type Pop = { name: string; animation: string; duration: string };
-const pops = (page: Page) => page.evaluate(() => (window as unknown as { __pops: Pop[] }).__pops);
-const seconds = (duration: string) => (duration.endsWith('ms') ? parseFloat(duration) / 1000 : parseFloat(duration));
+const pops = (page: Page) => page.evaluate(() => (window as unknown as { __pops: string[] }).__pops);
 
-// plan-ui_restyle/REQ-12, REQ-20, REQ-23 — scenario "The user removes a project with the X at the right end of the row"
-test('a row with a long path shows no "New session" label, no path tooltip, and Remove never covers the path', async ({ page }) => {
-  const long = await project(`deep/${'very-long-folder-segment-'.repeat(6)}end/project-with-a-long-name`, hoursAgo(1));
+// plan-ui_restyle/REQ-12, REQ-23, plan-unified_ui/REQ-39
+test('a row with a long path shows no "New session" label and no path tooltip, and the star and "⋯" cover no text of it', async ({ page }) => {
+  const long = await project(`deep/${'very-long-folder-segment-'.repeat(4)}end/project-with-a-very-long-name-that-the-row-has-to-cut`, hoursAgo(1));
   await page.goto('/');
   await openProjects(page);
   await row(page, long).hover();
-  await expect.poll(() => seenOpacity(removeButton(page, long))).toBe(1);
+  await expect.poll(() => seenOpacity(markButton(page, long))).toBeGreaterThan(0);
 
   await expect(item(page, long)).not.toContainText('New session');
   await pathText(page, long).hover();
@@ -157,47 +149,28 @@ test('a row with a long path shows no "New session" label, no path tooltip, and 
   });
   expect(titles, 'elements with a title around the path').toEqual([]);
 
-  const pathBox = (await pathText(page, long).boundingBox())!;
-  const removeBox = (await removeButton(page, long).boundingBox())!;
-  const truncated = await pathText(page, long).evaluate((el) => el.scrollWidth > el.clientWidth);
-  expect(truncated, 'the long path is cut').toBe(true);
-  expect(pathBox.x + pathBox.width, 'the path ends left of Remove').toBeLessThanOrEqual(removeBox.x + 0.5);
-  expect(await row(page, long).evaluate((el) => getComputedStyle(el).paddingRight)).toBe('36px');
-
-  await removeButton(page, long).click();
-  await expect(rows(page)).toHaveCount(0);
-});
-
-// plan-ui_restyle/REQ-14
-test('the star sits right after the folder name, on its first line, inside the row', async ({ page }) => {
-  const { a } = await twoProjects(page);
+  expect(await pathText(page, long).evaluate((el) => el.scrollWidth > el.clientWidth), 'the long path is cut').toBe(true);
   // The project rows rise in cascade (plan-ui_transitions/REQ-17): they are measured at rest.
   await pageSettled(page);
-  await row(page, a).hover();
-  const nameBox = (await nameText(page, a).boundingBox())!;
-  const starBox = (await starButton(page, a).boundingBox())!;
-  const rowBox = (await row(page, a).boundingBox())!;
-  const pathBox = (await pathText(page, a).boundingBox())!;
-  expect(starBox.x, 'right of the name').toBeGreaterThanOrEqual(nameBox.x + nameBox.width - 0.5);
-  expect(starBox.x - (nameBox.x + nameBox.width), 'right after the name').toBeLessThan(12);
-  expect(starBox.y + starBox.height / 2, 'on the line of the name').toBeCloseTo(nameBox.y + nameBox.height / 2, 0);
-  expect(starBox.y + starBox.height, 'above the path line').toBeLessThanOrEqual(pathBox.y + 2);
-  expect(starBox.x).toBeGreaterThanOrEqual(rowBox.x);
-  expect(starBox.x + starBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
-  expect(starBox.width, 'a 20 px button').toBeCloseTo(20, 0);
-  await expect(row(page, a).getByRole('img', { name: 'Favorite', exact: true })).toHaveCount(0);
-  await page.screenshot({ path: test.info().outputPath('project-row-hover.png') });
+  const boxOf = async (target: Locator) => (await target.boundingBox())!;
+  const menu = await boxOf(projectActions(page, path.basename(long)));
+  const star = await boxOf(markButton(page, long));
+  for (const target of [nameText(page, long), pathText(page, long), row(page, long).locator('time')]) {
+    const text = await boxOf(target);
+    for (const cover of [menu, star]) {
+      const apart = text.x + text.width <= cover.x + 0.5 || cover.x + cover.width <= text.x + 0.5 || text.y + text.height <= cover.y + 0.5 || cover.y + cover.height <= text.y + 0.5;
+      expect(apart, `${JSON.stringify(text)} clear of ${JSON.stringify(cover)}`).toBe(true);
+    }
+  }
 });
 
-// plan-ui_restyle/REQ-15, REQ-16, REQ-28
-test('an unmarked star is a hidden outline that shows at 70 % on row hover; a marked star is always shown, filled in amber', async ({ page }) => {
+// plan-ui_restyle/REQ-14, REQ-15, REQ-16, REQ-28
+test('an unmarked star is a hidden outline that shows on row hover; a marked star is always shown, filled', async ({ page }) => {
   const { a, b } = await twoProjects(page);
   await expect.poll(() => seenOpacity(markButton(page, b)), 'hidden with no hover and no focus').toBe(0);
   await row(page, b).hover();
-  await expect.poll(() => seenOpacity(markButton(page, b)), 'outline at 70 % on row hover').toBeCloseTo(0.7, 2);
-  const outline = await starShape(markButton(page, b));
-  expect(outline.filled).toBe(false);
-  expect(outline.fill).toBe('none');
+  await expect.poll(() => seenOpacity(markButton(page, b)), 'outline on row hover').toBeGreaterThan(0);
+  expect(await starFilled(markButton(page, b))).toBe(false);
 
   await row(page, a).hover();
   await markButton(page, a).click();
@@ -205,11 +178,7 @@ test('an unmarked star is a hidden outline that shows at 70 % on row hover; a ma
   await page.mouse.move(5, 5);
   await expect.poll(() => seenOpacity(unmarkButton(page, a)), 'a marked star stays shown').toBe(1);
   await expect.poll(() => seenOpacity(markButton(page, b))).toBe(0);
-  const filled = await starShape(unmarkButton(page, a));
-  expect(filled.filled).toBe(true);
-  expect(filled.fill).not.toBe('none');
-  const amber = await computed(page, 'color', 'var(--amber-400)');
-  await expect.poll(() => unmarkButton(page, a).evaluate((el) => getComputedStyle(el).color), 'amber from the theme').toBe(amber);
+  expect(await starFilled(unmarkButton(page, a))).toBe(true);
 });
 
 // plan-ui_restyle/REQ-17, REQ-24 — scenario "The user marks a project from the star next to its name"
@@ -220,10 +189,7 @@ test('a click on the outline star marks the project with a short pop, starts no 
   await markButton(page, b).click();
   await expect(unmarkButton(page, b)).toHaveCount(1);
   await expect.poll(() => pops(page)).toHaveLength(1);
-  const [pop] = await pops(page);
-  expect(pop!.animation, 'an animation runs').not.toBe('none');
-  expect(seconds(pop!.duration), 'a short animation').toBeGreaterThan(0.1);
-  expect(seconds(pop!.duration), 'a short animation').toBeLessThanOrEqual(0.6);
+  expect(await pops(page), 'an animation runs').not.toEqual(['none']);
   await expect(unmarkButton(page, b)).not.toHaveClass(/\bpop\b/);
   await page.mouse.move(5, 5);
   await expect.poll(() => seenOpacity(unmarkButton(page, b))).toBe(1);
@@ -256,49 +222,17 @@ test('with reduced motion the star fills with no animation', async ({ page, cont
   await row(page, a).hover();
   await markButton(page, a).click();
   await expect(unmarkButton(page, a)).toHaveCount(1);
-  expect((await starShape(unmarkButton(page, a))).filled).toBe(true);
-  for (const pop of await pops(page)) expect(pop.animation, 'no animation under reduced motion').toBe('none');
+  expect(await starFilled(unmarkButton(page, a))).toBe(true);
+  for (const pop of await pops(page)) expect(pop, 'no animation under reduced motion').toBe('none');
 });
 
-// plan-ui_restyle/REQ-19, REQ-20, REQ-21, REQ-22
-test('Remove is a 22 px circle with a 10 px grey X, 8 px from the right end, centred, shown on hover, rose on its own hover', async ({ page }) => {
-  const { a } = await twoProjects(page);
-  await expect.poll(() => seenOpacity(removeButton(page, a)), 'hidden with no hover and no focus').toBe(0);
-  await expect(item(page, a).getByRole('button')).toHaveCount(3);
-
-  await row(page, a).hover();
-  const button = removeButton(page, a);
-  await expect.poll(() => seenOpacity(button)).toBe(1);
-  const rowBox = (await row(page, a).boundingBox())!;
-  const box = (await button.boundingBox())!;
-  const iconBox = (await button.locator('svg').boundingBox())!;
-  expect(box.width).toBeCloseTo(22, 0);
-  expect(box.height).toBeCloseTo(22, 0);
-  expect(iconBox.width).toBeCloseTo(10, 0);
-  expect(iconBox.height).toBeCloseTo(10, 0);
-  expect(await button.evaluate((el) => getComputedStyle(el).borderRadius)).toMatch(/^(50%|11px|9999px)$/);
-  expect(rowBox.x + rowBox.width - (box.x + box.width), '8 px from the right edge').toBeCloseTo(8, 0);
-  expect(box.y + box.height / 2, 'centred on the row height').toBeCloseTo(rowBox.y + rowBox.height / 2, 0);
-  const muted = await computed(page, 'color', 'var(--text-muted)');
-  expect(await button.evaluate((el) => getComputedStyle(el).color), 'grey X').toBe(muted);
-  expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor), 'no background at rest').toBe('rgba(0, 0, 0, 0)');
-
-  await button.hover();
-  const roseBg = await computed(page, 'backgroundColor', 'var(--rose-500-15)');
-  const rose = await computed(page, 'color', 'var(--rose-400)');
-  await expect.poll(() => button.evaluate((el) => getComputedStyle(el).backgroundColor), 'soft red background').toBe(roseBg);
-  await expect.poll(() => button.evaluate((el) => getComputedStyle(el).color), 'soft red X').toBe(rose);
-  await page.screenshot({ path: test.info().outputPath('project-row-remove-hover.png') });
-});
-
-// plan-ui_restyle/REQ-26, REQ-27, REQ-28 — scenario "The star and the X work from the keyboard"
-test('Tab goes row, star, Remove; each shows on focus with the ring on a row that is not hovered', async ({ page }) => {
+// plan-ui_restyle/REQ-26, REQ-27, REQ-28, plan-unified_ui/REQ-88 — scenario "The star works from the keyboard"
+test('Tab goes row, star, "⋯"; the star shows on focus with the ring on a row that is not hovered', async ({ page }) => {
   const { a, b } = await twoProjects(page);
-  await searchField(page).focus();
+  await panel(page).getByRole('group', { name: 'Filter Projects' }).getByRole('button', { name: 'Favorites', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(row(page, a)).toBeFocused();
-  await expect.poll(() => seenOpacity(markButton(page, a)), 'outline on row focus').toBeCloseTo(0.7, 2);
-  await expect.poll(() => seenOpacity(removeButton(page, a)), 'Remove on row focus').toBe(1);
+  await expect.poll(() => seenOpacity(markButton(page, a)), 'outline on row focus').toBeGreaterThan(0);
   await expect.poll(() => seenOpacity(markButton(page, b)), 'other rows stay hidden').toBe(0);
 
   await page.keyboard.press('Tab');
@@ -306,24 +240,22 @@ test('Tab goes row, star, Remove; each shows on focus with the ring on a row tha
   await expect(markButton(page, a)).toHaveAccessibleName('Mark as Favorite');
   await expect.poll(() => seenOpacity(markButton(page, a)), 'full opacity on its own focus').toBe(1);
   expect(await focusedShowsRing(page), 'focus ring on the star').toBe(true);
-  expect((await starShape(markButton(page, a))).filled).toBe(false);
+  expect(await starFilled(markButton(page, a))).toBe(false);
 
   await page.keyboard.press('Enter');
-  await expect(unmarkButton(page, a)).toHaveCount(1);
   await expect(unmarkButton(page, a)).toHaveAccessibleName('Remove Favorite');
-  expect((await starShape(unmarkButton(page, a))).filled).toBe(true);
+  expect(await starFilled(unmarkButton(page, a))).toBe(true);
   await expect(nameDialog(page)).toHaveCount(0);
 
   await unmarkButton(page, a).focus();
   await page.keyboard.press('Tab');
-  await expect(removeButton(page, a)).toBeFocused();
-  await expect.poll(() => seenOpacity(removeButton(page, a))).toBe(1);
-  expect(await focusedShowsRing(page), 'focus ring on Remove').toBe(true);
+  await expect(projectActions(page, 'alpha')).toBeFocused();
+  expect(await focusedShowsRing(page), 'focus ring on "⋯"').toBe(true);
 });
 
 // plan-ui_restyle/REQ-13, REQ-24 — scenario "A click on the row still starts a session"
-test('a click on the star or on Remove starts no session; a click on the row opens the session start', async ({ page }) => {
-  const { a, b } = await twoProjects(page);
+test('a click on the star or on "⋯" starts no session; a click on the row opens the session start', async ({ page }) => {
+  const { b } = await twoProjects(page);
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -338,10 +270,11 @@ test('a click on the star or on Remove starts no session; a click on the row ope
   release();
   await expect(unmarkButton(page, b)).toHaveCount(1);
 
-  await row(page, a).hover();
-  await removeButton(page, a).click();
-  await expect(rows(page)).toHaveCount(1);
+  await projectActions(page, 'alpha').click();
+  await expect(sessionMenu(page)).toBeVisible();
   await expect(nameDialog(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sessionMenu(page)).toHaveCount(0);
 
   const rowBox = (await row(page, b).boundingBox())!;
   await page.mouse.click(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height - 6);

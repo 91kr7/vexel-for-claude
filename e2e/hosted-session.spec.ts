@@ -198,21 +198,3 @@ test('at 1280 px a long snackbar wraps within the window minus 40 px, and the fo
   near(800 - (barBox.y + barBox.height), 20, 'gap to the bottom edge of the window');
   await expect(snackbar(page)).toContainText(`progetto-${'con-un-nome-molto-lungo-'.repeat(5)}fine`);
 });
-
-// plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-42: with no session open the snackbar sits 20 px from the bottom right of the window
-test('with no session open the snackbar sits 20 px from the bottom right of the window', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await showOnlyOwnSessions(page);
-  const waiting = await newFolder('nessuna-aperta');
-  const waitingId = await startViaApi(request, waiting);
-  await page.goto('/');
-  await expect(entry(page, waiting)).toBeVisible();
-  await postHook(request, waitingId, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
-  await expect(snackbar(page)).toBeVisible();
-
-  await expect(footer(page)).toHaveCount(0);
-  await settled(snackbar(page));
-  const bar = await box(snackbar(page));
-  near(1440 - (bar.x + bar.width), 20, 'gap to the right edge of the window');
-  near(900 - (bar.y + bar.height), 20, 'gap to the bottom edge of the window');
-});

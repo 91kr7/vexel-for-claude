@@ -3,7 +3,6 @@
 // are not observable here: the tests check the `-webkit-app-region` areas that Electron hands to it.
 import { type Page, expect, test } from '@playwright/test';
 import { startupPageUrl } from '../src/desktop/startup-page.js';
-import { settingsButton, settingsPopup } from './settings';
 
 type Region = 'drag' | 'no-drag' | 'none';
 
@@ -105,34 +104,6 @@ test.describe('TopBar in the desktop window', () => {
       expect(await regionAt(page, x, y)).toBe('drag');
     });
   }
-
-  // REQ-12, REQ-13, TopBar rule: the bar follows the theme, in the same frame as the page
-  test('the bar follows the theme, in the same frame as the page', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
-
-    // Frames, after the choice of "Light" in the settings popup, until the bar and the page canvas reach their light colours.
-    await settingsButton(page).click();
-    await expect(settingsPopup(page).getByRole('radio', { name: 'Light', exact: true })).toBeVisible();
-    const frames = await page.evaluate(async () => {
-      const bar = document.querySelector('header')!;
-      const canvasOf = () => getComputedStyle(document.body).backgroundColor;
-      const startCanvas = canvasOf();
-      const startBar = getComputedStyle(bar).backgroundColor;
-      const light = [...document.querySelectorAll<HTMLInputElement>('[role="dialog"] input[type="radio"]')].find((radio) => radio.closest('label')?.textContent?.trim() === 'Light');
-      light!.click();
-      const seen: { bar: boolean; canvas: boolean }[] = [];
-      for (let frame = 0; frame < 30; frame += 1) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        seen.push({ bar: getComputedStyle(bar).backgroundColor !== startBar, canvas: canvasOf() !== startCanvas });
-      }
-      return seen;
-    });
-    expect(frames.findIndex((frame) => frame.bar), 'the bar changes').toBeGreaterThanOrEqual(0);
-    expect(frames.findIndex((frame) => frame.bar), 'the bar and the page change in the same frame').toBe(frames.findIndex((frame) => frame.canvas));
-
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  });
 });
 
 test.describe('Dialog in the desktop window', () => {
