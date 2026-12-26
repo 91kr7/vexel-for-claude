@@ -22,7 +22,7 @@ type: frontend hook
 
 - a sheet, its dark layer, a notice or a message does not change the colour.
 - the colours are read from the page. ThemeTokens is their only source here.
-- no readable colour, or no meta on the page → nothing changes.
+- it reads the computed forms `rgb(…)`, `rgba(…)` and `color(srgb …)`. A colour in another form, no opaque colour, or no meta on the page → nothing changes.
 - the soft light of the page behind the TopBar is left out: it moves a channel by about 1 %.
 
 ## Chrome on Android (checked on 2026-12-26)

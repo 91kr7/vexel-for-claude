@@ -22,7 +22,7 @@ type: REST endpoint
 
 Login page:
 - fields "Username" and "Password" and the button "Log In", with the autofill hints of iOS. It fits a phone in portrait. The fields have 16 px text. The page has the dark colours and the shapes of ThemeTokens (module app), with the system font.
-- with touch as main pointer, it declares its page background as `theme-color`, and the zoom gesture does not enlarge it.
+- with touch as main pointer, it declares as `theme-color` the colour seen at its top edge, the soft light included: one opaque colour, `#101924`, near the middle of the values along that edge. A change of the page background changes it too. The zoom gesture does not enlarge it.
 - `204` → opens `/` in place of the login page.
 - `401` → "Wrong username or password."
 - `429` → "Too many attempts. Try again later."
