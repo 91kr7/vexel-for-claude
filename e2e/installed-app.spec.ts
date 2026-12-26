@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type BrowserContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
 import { currentView, pageSettled } from './motion';
+import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', import.meta.url));
@@ -143,6 +144,22 @@ async function typeLine(page: Page, text: string): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
+/** Replaces the orientation lock of the browser with one that records each request and refuses it, as Chrome does outside full screen. */
+async function refuseLock(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const asked: string[] = [];
+    Object.assign(window, { askedOrientations: asked });
+    Object.defineProperty(ScreenOrientation.prototype, 'lock', {
+      configurable: true,
+      value: (orientation: string) => {
+        asked.push(orientation);
+        return Promise.reject(new DOMException('Refused', 'NotSupportedError'));
+      },
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { askedOrientations: string[] }).askedOrientations);
+}
+
 /** Follows the pages that the phone loads: an error page of the browser is one of them. */
 function loadedPages(page: Page): string[] {
   const loaded: string[] = [];
@@ -225,8 +242,9 @@ test.describe('in the installed app', () => {
       await startOnPc();
       await page.goto(remote);
       const loaded = loadedPages(page);
-      const reloads = async (step: string, address: string, back: Locator) => {
-        await expect(reloadButton(page), step).toHaveCount(1);
+      const reloads = async (step: string, address: string, back: Locator, inMenu = false) => {
+        await expect(reloadButton(page), step).toHaveCount(inMenu ? 0 : 1);
+        if (inMenu) await openSessionMenu(page);
         const { x, width, height } = await box(reloadButton(page));
         expect(width, `${step}: touch area`).toBeGreaterThanOrEqual(44);
         expect(height, step).toBeGreaterThan(0);
@@ -242,24 +260,29 @@ test.describe('in the installed app', () => {
       await logIn(page);
       await reloads('session list', `${remote}/`, list(page));
       await open(page);
-      await reloads('open session', `${remote}/`, list(page));
+      // plan-unified_ui/REQ-16: on the phone interface it is an entry of the "⋯" menu
+      await reloads('open session', `${remote}/`, list(page), viewport === PORTRAIT);
       await expect(topBar(page).getByRole('button', { name: 'Reload' })).toBeVisible();
     });
   }
 
   // Scenario "The user goes back to the list"
-  test('REQ-11, REQ-12: a hosted and an external session have "Back to the List" and "Reload" in the first row, inside the screen', async ({ page }) => {
+  test('REQ-11, plan-unified_ui/REQ-16: a hosted and an external session have "Back to the List" in the first row and "Reload" in the menu, inside the screen', async ({ page }) => {
     await startOnPc();
     await logIn(page);
     const expectFirstRow = async (step: string) => {
-      await expect(reloadButton(page), step).toHaveCount(1);
+      await expect(reloadButton(page), step).toHaveCount(0);
       const back = await box(button(header(page), 'Back to the List'));
-      const reload = await box(button(header(page), 'Reload'));
+      const menuButton = await box(moreActions(page));
       expect(back.x, step).toBeGreaterThanOrEqual(0);
       expect(back.width, step).toBeGreaterThanOrEqual(44);
-      expect(reload.x, step).toBeGreaterThanOrEqual(back.x + back.width - TOLERANCE);
-      expect(Math.abs(reload.y + reload.height / 2 - back.y - back.height / 2), `${step}: same row`).toBeLessThanOrEqual(4);
+      expect(Math.abs(menuButton.y + menuButton.height / 2 - back.y - back.height / 2), `${step}: same row`).toBeLessThanOrEqual(4);
+      await openSessionMenu(page);
+      await pageSettled(page);
+      await expect(button(sessionMenu(page), 'Reload'), step).toBeInViewport({ ratio: 1 });
       expect(await controlsOutside(page, { top: 0, left: 0, bottom: PORTRAIT.height, right: PORTRAIT.width }), step).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(sessionMenu(page), step).toHaveCount(0);
       await button(header(page), 'Back to the List').tap();
       await expect(list(page), step).toBeVisible();
       await expect(rail(page), step).toBeVisible();
@@ -283,6 +306,11 @@ test.describe('in the installed app', () => {
     await expect(currentView(page)).toContainText('Hello from Claude');
     await pageSettled(page);
     await expectFirstRow('external session');
+    await entry(page).tap();
+    await expect(currentView(page)).toBeVisible();
+    const loaded = loadedPages(page);
+    await chooseInSessionMenu(page, 'Reload');
+    await expect.poll(() => loaded).toEqual([`${remote}/`]);
   });
 
   // Scenario "The PC goes off and comes back while the app is open": the PC lost its power, the login is still valid
@@ -480,7 +508,14 @@ test.describe('in the installed app', () => {
       await open(page);
       await expectFree('open session');
       freezePc();
-      await reloadButton(page).tap();
+      if (viewport === PORTRAIT) {
+        // plan-unified_ui/REQ-16: the menu closes, and its button is busy while the check of the PC runs
+        await chooseInSessionMenu(page, 'Reload');
+        await expect(sessionMenu(page)).toHaveCount(0);
+        await expect(moreActions(page)).toHaveAttribute('aria-busy', 'true');
+      } else {
+        await reloadButton(page).tap();
+      }
       await expect(message(page)).toBeVisible(NOTICED);
       await expectFree('message');
       wakePc();
@@ -594,6 +629,95 @@ test.describe('in the installed app', () => {
     expect([...new Set(session.sizes())].sort()).toEqual([portrait, landscape].sort());
   });
 
+  // plan-unified_ui/REQ-17, REQ-96: the lock is asked, and a refusal shows nothing
+  test('plan-unified_ui/REQ-96: the app asks for portrait once, and a refused request gives no error and no message', async ({ page }) => {
+    const asked = await refuseLock(page);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await logIn(page);
+    await expect.poll(asked).toEqual(['portrait']);
+    await page.waitForTimeout(300);
+    expect(errors).toEqual([]);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  // plan-unified_ui/REQ-94, REQ-95 — scenario "the status bar follows the theme"
+  test('plan-unified_ui/REQ-94, REQ-95: the declared colour is the one of the top of the screen, in each theme and look, and follows a change of theme with no reload', async ({ page, context }) => {
+    const pixels = await context.newPage();
+    const declared = () => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
+    /** The colours of both, read by the browser as red, green, blue and opacity. */
+    const colors = async () => {
+      await pageSettled(page);
+      const picture = await page.screenshot({ clip: { x: 0, y: 0, width: PORTRAIT.width, height: 4 } });
+      return pixels.evaluate(
+        async ({ source, color }) => {
+          const image = new Image();
+          image.src = source;
+          await image.decode();
+          const drawing = Object.assign(document.createElement('canvas'), { width: image.naturalWidth, height: 4 }).getContext('2d')!;
+          drawing.drawImage(image, 0, 0);
+          const seen = [4, 120, 370].map((x) => [...drawing.getImageData(x, 2, 1, 1).data]);
+          drawing.clearRect(0, 0, 10, 4);
+          drawing.fillStyle = color;
+          drawing.fillRect(0, 0, 10, 4);
+          return { seen, declared: CSS.supports('color', color) ? [...drawing.getImageData(1, 1, 1, 1).data] : [] };
+        },
+        { source: `data:image/png;base64,${picture.toString('base64')}`, color: await declared() },
+      );
+    };
+    const expectSame = async (step: string, limit = 10) => {
+      const { seen, declared: given } = await colors();
+      expect(given[3], `${step}: an opaque colour`).toBe(255);
+      // The soft light of the page moves a channel by a few units.
+      for (const pixel of seen) expect(Math.max(...pixel.map((channel, index) => Math.abs(channel - given[index]!))), `${step}: declared ${given}, seen ${pixel}`).toBeLessThanOrEqual(limit);
+    };
+
+    await startOnPc();
+    await page.goto(remote);
+    await expect(logInButton(page)).toBeVisible();
+    // Its light is the strongest at the top edge, and the declared colour is the page background (decision "Which colour").
+    await expectSame('login page', 30);
+    await logIn(page);
+    const lists = new Set<string>();
+    for (const look of ['vexel', 'windows11']) {
+      for (const theme of ['light', 'dark', 'dark-blue']) {
+        await page.evaluate(([nextLook, nextTheme]) => {
+          localStorage.setItem('ai-client.look', nextLook!);
+          localStorage.setItem('ai-client.theme', nextTheme!);
+        }, [look, theme]);
+        await page.reload();
+        await expect(page.locator(`html[data-look="${look}"][data-theme="${theme}"]`)).toBeAttached();
+        await expect(entry(page)).toBeVisible();
+        await expectSame(`${look}, ${theme}, list`);
+        lists.add(await declared());
+        await open(page);
+        await expectSame(`${look}, ${theme}, session`);
+        const session = await declared();
+        await openSessionMenu(page);
+        expect(await declared(), 'a sheet changes nothing').toBe(session);
+        await page.keyboard.press('Escape');
+        await expect(sessionMenu(page)).toHaveCount(0);
+        await button(header(page), 'Back to the List').tap();
+        await expect(list(page)).toBeVisible();
+        await expectSame(`${look}, ${theme}, back to the list`);
+      }
+    }
+    expect(lists.size, 'each theme has its colour').toBe(3);
+
+    const loaded = loadedPages(page);
+    await button(rail(page), 'Settings').tap();
+    const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+    const before = await declared();
+    await settings.getByText('Light', { exact: true }).tap();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(declared).not.toBe(before);
+    await button(settings, 'Close (Esc)').tap();
+    await expect(settings).toHaveCount(0);
+    await expectSame('after the change of theme');
+    expect(loaded, 'no reload').toEqual([]);
+  });
+
   // Decision "Pull to reload"
   test('REQ-15: the pull gesture does not load the page again, on the login page and after the login', async ({ page }) => {
     const pull = () => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY);
@@ -609,6 +733,7 @@ test.describe('in the installed app', () => {
 
 // Decision "Where the new controls appear"
 test('REQ-12, REQ-14: the same phone in a browser tab has no "Reload" and no message, on the login page and after the login', async ({ page }) => {
+  const askedOrientations = await refuseLock(page);
   await page.goto(remote);
   await expect(logInButton(page)).toBeVisible();
   await expect(reloadButton(page)).toHaveCount(0);
@@ -618,7 +743,11 @@ test('REQ-12, REQ-14: the same phone in a browser tab has no "Reload" and no mes
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   await expect(reloadButton(page)).toHaveCount(0);
   await open(page);
+  await openSessionMenu(page);
   await expect(reloadButton(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // plan-unified_ui/REQ-17: a browser page turns with the phone
+  expect(await askedOrientations()).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-installed-app'))).toBe(false);
   await page.waitForTimeout(12_000);
   expect(asked, 'no reach check').not.toContain('/api/access-kind');

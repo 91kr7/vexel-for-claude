@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, rerenderLast, run, unmountAll } from '../settings/settings-test-support';
 import { TerminalKeyBar } from './TerminalKeyBar';
 
-const LABELS = ['Esc', 'Tab', 'Enter', '↑', '↓', '←', '→', 'Ctrl+C'];
+const LABELS = ['Esc', 'Tab', 'Enter', 'Send now', '↑', '↓', '←', '→', 'Ctrl+C'];
 const TAP_DELAY_MS = 500;
 
 const onKey = vi.fn();
@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('TerminalKeyBar', () => {
-  // plan-remote_access/REQ-43, plan-unified_ui/REQ-66
+  // plan-remote_access/REQ-43, plan-unified_ui/REQ-66, REQ-104
   it('sends each key once, with the arrows in the cursor mode read at the tap', () => {
     const host = mount(bar());
     expect(labelsOf(host)).toEqual(LABELS);
@@ -40,9 +40,9 @@ describe('TerminalKeyBar', () => {
       for (const button of buttonsOf(host)) tap(button);
       return onKey.mock.calls.map(([data]) => data as string);
     };
-    expect(tapAll()).toEqual(['\x1b', '\t', '\r', '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x03']);
+    expect(tapAll()).toEqual(['\x1b', '\t', '\r', '\x18\x13', '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x03']);
     applicationMode = true;
-    expect(tapAll()).toEqual(['\x1b', '\t', '\r', '\x1bOA', '\x1bOB', '\x1bOD', '\x1bOC', '\x03']);
+    expect(tapAll()).toEqual(['\x1b', '\t', '\r', '\x18\x13', '\x1bOA', '\x1bOB', '\x1bOD', '\x1bOC', '\x03']);
   });
 
   // plan-unified_ui/REQ-67, REQ-68

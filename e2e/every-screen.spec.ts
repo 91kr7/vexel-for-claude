@@ -150,7 +150,8 @@ async function everyScreen(page: Page, phone: boolean, visit: Visit): Promise<vo
   await at('Git Explorer', git);
   await button(git, 'Close Git Explorer').click();
   await expect(git).toHaveCount(0);
-  await button(currentView(page), 'Subagents').click();
+  if (phone) await chooseInSessionMenu(page, 'Subagents');
+  else await button(currentView(page), 'Subagents').click();
   const subagents = currentView(page).locator('section[aria-label="Subagents"]');
   await at('Subagents', subagents);
   await button(subagents, 'Close Subagents').click();

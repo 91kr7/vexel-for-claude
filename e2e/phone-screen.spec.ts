@@ -9,14 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
 import { contrastOf } from './contrast';
 import { currentView, pageSettled } from './motion';
-import { sessionMenu } from './session-menu';
+import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const fakeClaude = fileURLToPath(new URL('../test-support/fake-claude.mjs', import.meta.url));
 const PASSWORD = 'correct horse battery';
 const PHONE = { width: 375, height: 667 };
 const KEYBOARD_OPEN = 360;
-const KEYS = ['Esc', 'Tab', 'Enter', '↑', '↓', '←', '→', 'Ctrl+C'];
+const KEYS = ['Esc', 'Tab', 'Enter', 'Send now', '↑', '↓', '←', '→', 'Ctrl+C'];
 // Longer than the time in which a new answer key takes no tap (spec TerminalKeyBar).
 const ANSWER_KEYS_READY_MS = 700;
 // Rounding of fractional layout sizes.
@@ -42,7 +42,6 @@ const keyBar = (page: Page) => page.getByRole('group', { name: 'Terminal Keys' }
 const tapKey = (page: Page, name: string) => button(keyBar(page), name).tap();
 const messageField = (page: Page) => page.getByRole('textbox', { name: 'Message Claude', exact: true });
 const messageProblem = (page: Page) => currentView(page).getByRole('alert');
-const strip = (page: Page) => button(currentView(page), 'Subagents');
 const sheet = (page: Page, name: 'Git Explorer' | 'Subagents') => currentView(page).getByRole('dialog', { name, exact: true });
 const tapSend = (page: Page) => button(currentView(page), 'Send').tap();
 const hexOf = (text: string) => Buffer.from(text).toString('hex');
@@ -189,6 +188,14 @@ async function swipe(page: Page, fromY: number, toY: number, fingers = 1): Promi
   await cdp.detach();
 }
 
+/** A gesture that opens two fingers over the element, as a phone gets it. */
+async function pinch(page: Page, target: Locator): Promise<void> {
+  const { x, y, width, height } = await box(target);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.synthesizePinchGesture', { x: x + width / 2, y: y + height / 2, scaleFactor: 2, gestureSourceType: 'touch' });
+  await cdp.detach();
+}
+
 /** The places of the terminal and of its hidden field, and every container around the field that has scrolled. */
 const terminalPlaces = (page: Page) =>
   page.evaluate(() => {
@@ -306,6 +313,9 @@ test('REQ-41: the phone shows the list with a bottom bar of five entries, or the
       expect(y, `${screen} px: ${name} is at the bottom`).toBeGreaterThan(PHONE.height / 2);
       edge = x + width;
     }
+    const bar = await box(rail(page));
+    const edges = [bar.x, bar.x + bar.width - screen, bar.y + bar.height - PHONE.height];
+    expect(Math.max(...edges.map(Math.abs)), `${screen} px: the bar is attached to the left, right and bottom edges`).toBeLessThanOrEqual(TOLERANCE);
   }
   await expect(topTitle(page)).toHaveText('Sessions');
   await railButton(page, 'Projects').tap();
@@ -335,14 +345,12 @@ test('plan-unified_ui/REQ-46, REQ-50: the header is one row of touch targets, an
     await page.setViewportSize({ width, height: PHONE.height });
     await expectFits(page, 'open session', width);
     await expect(header(page).getByText('Idle', { exact: true })).toBeAttached();
-    await expect(header(page).getByRole('button')).toHaveCount(4);
+    await expect(header(page).getByRole('button')).toHaveCount(2);
     let edge = 0;
     const middles: number[] = [];
     for (const part of [
       button(header(page), 'Back to the List'),
       header(page).getByRole('heading', { name: path.basename(project) }),
-      button(header(page), 'Search'),
-      button(header(page), 'Interrupt'),
       button(header(page), 'More actions'),
     ]) {
       const { x, y, width: wide, height } = await box(part);
@@ -362,7 +370,9 @@ test('plan-unified_ui/REQ-46, REQ-50: the header is one row of touch targets, an
     await expect(menu).toContainText(label);
     await expect(menu).toContainText(project);
     await expectFits(page, 'session menu', width);
-    for (const name of ['Git changes', 'Smaller text', 'Larger text', 'Rename session', 'Terminate session']) {
+    for (const name of ['Interrupt', 'Search', 'Git changes', 'Subagents', 'Smaller text', 'Larger text', 'Rename session', 'Terminate session']) {
+      // On a low screen the menu scrolls to its last entries.
+      if (name === 'Rename session') await swipe(page, 600, 300);
       await expect(button(menu, name)).toBeInViewport({ ratio: 1 });
       expect((await box(button(menu, name))).height, `${width} px: ${name} is a touch target`).toBeGreaterThanOrEqual(44);
     }
@@ -371,16 +381,103 @@ test('plan-unified_ui/REQ-46, REQ-50: the header is one row of touch targets, an
   }
 });
 
+// plan-unified_ui/REQ-99 — scenario "the user stops Claude from the "⋯" menu"
+test('plan-unified_ui/REQ-99: "Interrupt" in the menu stops the turn, and the focus is on "More actions", not in the terminal', async ({ page }) => {
+  const session = await openSession(page);
+  await typeLine(page, 'WORK');
+  await expect(header(page).getByText('Running', { exact: true })).toBeAttached();
+  const before = session.inputs().length;
+  await chooseInSessionMenu(page, 'Interrupt');
+  await expect(sessionMenu(page)).toHaveCount(0);
+  await expect(header(page).getByText('Idle', { exact: true })).toBeAttached();
+  await expect(moreActions(page)).toBeFocused();
+  expect(session.inputs().slice(before)).toEqual([hexOf('\x1b')]);
+});
+
+// plan-unified_ui/REQ-98 — scenario "the user searches in the terminal"; ActionMenu spec: with reduced motion too
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`plan-unified_ui/REQ-98: "Search" in the menu opens the search ready to type, and its close gives the focus to "More actions" (reduced motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openSession(page);
+    await typeLine(page, 'COUNT');
+    await expect(terminal(page)).toContainText('COUNT-DONE');
+    const search = currentView(page).getByRole('search', { name: 'Terminal search' });
+    const field = search.getByRole('textbox', { name: 'Search in terminal' });
+    await chooseInSessionMenu(page, 'Search');
+    await expect(sessionMenu(page)).toHaveCount(0);
+    await pageSettled(page);
+    await expect(field).toBeFocused();
+    await page.keyboard.type('L001');
+    // The rows L0010 to L0019.
+    const count = search.getByRole('status');
+    await expect(count).toHaveText(/ of \d+$/);
+    const first = await count.textContent();
+    await expectFits(page, 'search open');
+    await button(search, 'Next match').tap();
+    await expect(count).not.toHaveText(first!);
+    await button(search, 'Previous match').tap();
+    await expect(count).toHaveText(first!);
+
+    await button(search, 'Close search').tap();
+    await expect(search).toHaveCount(0);
+    await expect(moreActions(page)).toBeFocused();
+    await chooseInSessionMenu(page, 'Search');
+    await expect(field).toHaveValue('');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(search).toHaveCount(0);
+    await expect(moreActions(page)).toBeFocused();
+  });
+}
+
+// plan-unified_ui/REQ-98: also on an ended session
+test('plan-unified_ui/REQ-98: "Search" finds the text of an ended session', async ({ page }) => {
+  await openSession(page);
+  await chooseInSessionMenu(page, 'Terminate session');
+  await expect(header(page).getByText('Ended', { exact: true })).toBeAttached();
+  await chooseInSessionMenu(page, 'Search');
+  await expect(currentView(page).getByRole('textbox', { name: 'Search in terminal' })).toBeFocused();
+  await page.keyboard.type('READY');
+  await expect(currentView(page).getByRole('search').getByRole('status')).toHaveText(/^1 of \d+$/);
+});
+
+// plan-unified_ui/REQ-97 — scenario "the user pinches the screen"
+test('plan-unified_ui/REQ-97: the zoom gesture enlarges nothing on the login page, a list, a sheet and the terminal, in portrait and in landscape', async ({ page }) => {
+  const scale = () => page.evaluate(() => window.visualViewport!.scale);
+  const expectNoZoom = async (step: string, target: Locator) => {
+    for (const [name, viewport] of [['landscape', { width: PHONE.height, height: PHONE.width }], ['portrait', PHONE]] as const) {
+      await page.setViewportSize(viewport);
+      await pageSettled(page);
+      await pinch(page, target);
+      expect(await scale(), `${step}, ${name}`).toBe(1);
+    }
+  };
+  await startOnPc();
+  await page.goto(remote);
+  await expect(button(page, 'Log In')).toBeVisible();
+  await expectNoZoom('login page', page.locator('body'));
+  await logIn(page);
+  await expectNoZoom('list', list(page));
+  await railButton(page, 'Settings').tap();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await expect(settings).toBeVisible();
+  await expectNoZoom('sheet', settings);
+  await button(settings, 'Close (Esc)').tap();
+  await open(page);
+  await expectNoZoom('terminal', terminalPanel(page));
+});
+
 const confirmation = (page: Page) => page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: 'Terminate the Session?' });
 
 async function expectOpenAsEnded(page: Page): Promise<void> {
   await expect(header(page).getByText('Ended', { exact: true })).toBeAttached();
   await expect(list(page)).toBeHidden();
   await expect(terminalPanel(page)).toBeVisible();
-  await expect(strip(page)).toBeInViewport({ ratio: 1 });
-  await expect(button(header(page), 'Interrupt')).toHaveCount(0);
   await button(header(page), 'More actions').tap();
   await expect(button(sessionMenu(page), 'Rename session')).toBeVisible();
+  // plan-unified_ui/REQ-63, REQ-98, REQ-99
+  for (const name of ['Subagents', 'Search']) await expect(button(sessionMenu(page), name)).toBeVisible();
+  await expect(button(sessionMenu(page), 'Interrupt')).toHaveCount(0);
   await expect(button(sessionMenu(page), 'Terminate session')).toHaveCount(0);
 }
 
@@ -759,7 +856,7 @@ test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen 
   for (const key of KEYS) expect((await box(button(keyBar(page), key))).height, key).toBeGreaterThanOrEqual(44);
   expect(await terminalFocused(page), 'opening a session opens no keyboard').toBe(false);
 
-  const normal = ['\x1b', '\t', '\r', '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x03'].map(hexOf);
+  const normal = ['\x1b', '\t', '\r', '\x18\x13', '\x1b[A', '\x1b[B', '\x1b[D', '\x1b[C', '\x03'].map(hexOf);
   for (const [index, key] of KEYS.entries()) {
     await tapKey(page, key);
     await expect.poll(session.inputs).toEqual(normal.slice(0, index + 1));
@@ -772,7 +869,7 @@ test('REQ-43: each touch key reaches Claude Code once, and leaves the on-screen 
   await expect(terminal(page)).toContainText('MODE-ON 1');
   const before = session.inputs().length;
   for (const key of KEYS) await tapKey(page, key);
-  await expect.poll(() => session.inputs().slice(before).join('')).toBe(['\x1b', '\t', '\r', '\x1bOA', '\x1bOB', '\x1bOD', '\x1bOC', '\x03'].map(hexOf).join(''));
+  await expect.poll(() => session.inputs().slice(before).join('')).toBe(['\x1b', '\t', '\r', '\x18\x13', '\x1bOA', '\x1bOB', '\x1bOD', '\x1bOC', '\x03'].map(hexOf).join(''));
   expect(await terminalFocused(page), 'an open keyboard stays open').toBe(true);
 });
 
@@ -931,16 +1028,11 @@ test('plan-unified_ui/REQ-75, REQ-91: with the keyboard open the field and the k
   const session = await openSession(page);
   const full = await sizeNow(session, 'aa');
   const before = session.sizes().length;
-  // plan-unified_ui/REQ-63: above the keys, and its rows go to the terminal while the user types
-  const row = await box(strip(page));
-  expect(row.height).toBeGreaterThanOrEqual(44);
-  expect(row.y + row.height).toBeLessThanOrEqual((await box(keyBar(page))).y + TOLERANCE);
   await messageField(page).tap();
   await setKeyboard(page, KEYBOARD_OPEN);
   await expect.poll(() => session.sizes().at(-1)?.rows ?? full.rows).toBeLessThan(full.rows);
-  await expect(strip(page)).toBeHidden();
   await page.waitForTimeout(700);
-  expect(session.sizes().slice(before), 'one new size for the keyboard and the strip together').toHaveLength(1);
+  expect(session.sizes().slice(before), 'one new size for the keyboard').toHaveLength(1);
   for (const target of [keyBar(page), messageField(page), button(currentView(page), 'Send')]) {
     const { y, height } = await box(target);
     expect(y).toBeGreaterThanOrEqual(0);
@@ -950,6 +1042,12 @@ test('plan-unified_ui/REQ-75, REQ-91: with the keyboard open the field and the k
   await page.keyboard.type('from the field');
   await tapKey(page, 'Tab');
   await expect(messageField(page), 'a key keeps the keyboard on the field').toBeFocused();
+  // plan-unified_ui/REQ-104, decision "Send now"
+  const inputs = session.inputs().length;
+  await tapKey(page, 'Send now');
+  await expect.poll(() => session.inputs().slice(inputs)).toEqual([hexOf('\x18\x13')]);
+  await expect(messageField(page)).toBeFocused();
+  await expect(messageField(page)).toHaveValue('from the field');
   await tapSend(page);
   await expect(terminal(page)).toContainText('LINE:from the field');
   await expect(messageField(page), 'the send button too').toBeFocused();
@@ -961,7 +1059,6 @@ test('plan-unified_ui/REQ-75, REQ-91: with the keyboard open the field and the k
   await expect.poll(session.text).toContain('LINE:from the terminal\r');
   await expect(messageField(page)).toHaveValue('');
   await setKeyboard(page, null);
-  await expect(strip(page)).toBeInViewport({ ratio: 1 });
   await expect.poll(() => session.sizes().at(-1)).toEqual(full);
 });
 
@@ -992,7 +1089,7 @@ test('plan-unified_ui/REQ-87: the answer keys, the field and its reason are read
     await messageField(page).fill('hello');
     await tapSend(page);
     await expect(messageProblem(page)).toHaveText(HELD);
-    for (const [name, target] of [['strip', strip(page)], ['answer key', button(keyBar(page), '1, Yes')], ['key', button(keyBar(page), 'Esc')], ['typed text', messageField(page)], ['reason', messageProblem(page)]] as const) {
+    for (const [name, target] of [['answer key', button(keyBar(page), '1, Yes')], ['key', button(keyBar(page), 'Esc')], ['typed text', messageField(page)], ['reason', messageProblem(page)]] as const) {
       expect(await contrastOf(target), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
     }
   }
@@ -1128,10 +1225,10 @@ test('REQ-44, plan-unified_ui/REQ-59, REQ-88: "Git changes" and "Subagents" open
   const before = session.sizes().length;
   for (const name of ['Git Explorer', 'Subagents'] as const) {
     const panel = sheet(page, name);
-    const opener = name === 'Subagents' ? strip(page) : button(header(page), 'More actions');
+    const opener = moreActions(page);
     const open = async () => {
       await opener.tap();
-      if (name === 'Git Explorer') await button(sessionMenu(page), 'Git changes').tap();
+      await button(sessionMenu(page), name === 'Subagents' ? name : 'Git changes').tap();
       await expect(panel).toBeVisible();
       await pageSettled(page);
     };
@@ -1208,6 +1305,30 @@ test('plan-unified_ui/REQ-89, REQ-90: each step of the Git sheet has touch targe
   await check('diff of the commit');
 });
 
+// plan-unified_ui/REQ-97, "What must stay": the scroll by swipe
+test('plan-unified_ui/REQ-97: a swipe scrolls a long diff and a long history in the Git sheet', async ({ page }) => {
+  git('init', '-q', '-b', 'main');
+  for (let n = 1; n <= 30; n++) git('commit', '-q', '--allow-empty', '-m', `Commit ${n}`);
+  await writeFile(path.join(project, 'long.txt'), Array.from({ length: 200 }, (_, index) => `row ${index}\n`).join(''));
+  await openSession(page);
+  await chooseInSessionMenu(page, 'Git changes');
+  const panel = sheet(page, 'Git Explorer');
+  const scrolled = () => panel.evaluate((el) => [...el.querySelectorAll('*')].reduce((total, each) => total + each.scrollTop, 0));
+  const expectScrolls = async (step: string) => {
+    await pageSettled(page);
+    const before = await scrolled();
+    const { y, height } = await box(panel);
+    await swipe(page, y + height - 60, y + height / 2);
+    await expect.poll(scrolled, { message: step }).toBeGreaterThan(before + 50);
+  };
+  await panel.getByRole('option').first().tap();
+  await expect(panel).toContainText('row 5');
+  await expectScrolls('diff');
+  await panel.getByRole('tab', { name: 'History' }).tap();
+  await expect(panel.locator('[aria-label="Commits"]').getByRole('button').first()).toBeVisible();
+  await expectScrolls('history');
+});
+
 /** Two running subagents of the session, in the files that Claude Code writes. */
 async function runTwoSubagents(id: string) {
   const claudeSession = 'claude-session-1';
@@ -1239,7 +1360,7 @@ async function runTwoSubagents(id: string) {
 }
 
 // plan-unified_ui/REQ-59, REQ-63, REQ-64, REQ-65 — scenario "The user follows a subagent from the phone"; SidePanel spec: a turned phone keeps the content
-test('plan-unified_ui/REQ-63, REQ-64, REQ-65: a tap on the strip lists the subagents, a tap on one shows its conversation, a turned phone keeps it, and the list stays open when the last one ends', async ({ page }) => {
+test('plan-unified_ui/REQ-63, REQ-64, REQ-65: "Subagents" in the menu lists the subagents, a tap on one shows its conversation, a turned phone keeps it, and the list stays open when the last one ends', async ({ page }) => {
   const id = await startOnPc();
   const subagents = await runTwoSubagents(id);
   const sockets: { path: string; isClosed: () => boolean }[] = [];
@@ -1247,9 +1368,11 @@ test('plan-unified_ui/REQ-63, REQ-64, REQ-65: a tap on the strip lists the subag
   const turnSockets = () => sockets.filter((socket) => socket.path.endsWith('/turn'));
   await logIn(page);
   await open(page);
-  expect(turnSockets(), 'the strip alone reads no subagent').toEqual([]);
+  await openSessionMenu(page);
+  await expect(button(sessionMenu(page), 'Subagents'), 'no number').toHaveText('Subagents');
+  expect(turnSockets(), 'the entry alone reads no subagent').toEqual([]);
 
-  await strip(page).tap();
+  await button(sessionMenu(page), 'Subagents').tap();
   const panel = sheet(page, 'Subagents');
   await expect(panel.getByRole('article')).toHaveCount(2);
   await expectFits(page, 'subagents');
@@ -1279,7 +1402,7 @@ test('plan-unified_ui/REQ-63, REQ-64, REQ-65: a tap on the strip lists the subag
   await expect(panel.getByRole('article')).toHaveCount(0);
   await button(panel, 'Close Subagents').tap();
   await expect(panel).toHaveCount(0);
-  await expect(strip(page)).toBeVisible();
+  await expect(moreActions(page)).toBeFocused();
   await expect.poll(() => turnSockets().every((socket) => socket.isClosed()), 'a closed sheet reads nothing').toBe(true);
 });
 
@@ -1291,7 +1414,7 @@ test('plan-unified_ui/REQ-93: the sheet rises with an effect, and with reduced m
   });
   const sheets = currentView(page).locator('section[aria-label="Subagents"]');
   const moves = () => sheets.evaluate((el) => el.getAnimations().some((animation) => animation.playState === 'running'));
-  await strip(page).tap();
+  await chooseInSessionMenu(page, 'Subagents');
   expect(await moves()).toBe(true);
   await pageSettled(page);
   await page.keyboard.press('Escape');
@@ -1302,7 +1425,7 @@ test('plan-unified_ui/REQ-93: the sheet rises with an effect, and with reduced m
     for (const phase of ['enter', 'exit']) document.documentElement.style.removeProperty(`--motion-duration-${phase}`);
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await strip(page).tap();
+  await chooseInSessionMenu(page, 'Subagents');
   expect(await moves()).toBe(false);
   await page.keyboard.press('Escape');
   expect(await sheets.count()).toBe(0);
@@ -1332,15 +1455,14 @@ test('REQ-44: an external session fits the phone, with "Back to the List" and "R
   await expect(currentView(page)).toContainText('Read-only');
   await expect(currentView(page)).toContainText('Open in Another Terminal');
   // plan-unified_ui/REQ-63
-  const row = await box(strip(page));
-  expect(row.y + row.height, 'the strip is above the bottom block').toBeLessThanOrEqual((await box(currentView(page).getByText('Open in Another Terminal'))).y + TOLERANCE);
-  await strip(page).tap();
+  await chooseInSessionMenu(page, 'Subagents');
   await expect(sheet(page, 'Subagents')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(sheet(page, 'Subagents')).toHaveCount(0);
+  await expect(moreActions(page)).toBeFocused();
   await button(header(page), 'More actions').tap();
   await expect(button(sessionMenu(page), 'Rename session')).toBeVisible();
-  await expect(button(sessionMenu(page), 'Terminate session')).toHaveCount(0);
+  for (const name of ['Terminate session', 'Interrupt', 'Search', 'Reload']) await expect(button(sessionMenu(page), name), name).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(sessionMenu(page)).toHaveCount(0);
   await button(header(page), 'Back to the List').tap();
@@ -1375,16 +1497,19 @@ for (const { name, use } of PC_LAYOUTS) {
       const bar = await box(rail(page));
       expect((await box(list(page))).x).toBeGreaterThanOrEqual(bar.x + bar.width - TOLERANCE);
       await expect(page.getByRole('separator')).toHaveCount(1);
+      // plan-unified_ui/REQ-46, REQ-97: the header and the zoom of the PC stay
+      for (const name of ['Search', 'Interrupt']) await expect(button(header(page), name)).toBeVisible();
       const marks = await page.evaluate(() => {
         const root = document.documentElement;
         return {
           view: document.querySelector('[data-phone-view]') !== null,
           keyboard: root.hasAttribute('data-keyboard'),
           height: root.style.getPropertyValue('--visible-height'),
-          viewport: document.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content,
+          coversEdges: document.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content.includes('viewport-fit'),
+          statusBarColor: matchMedia(document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.media).matches,
         };
       });
-      expect(marks).toEqual({ view: false, keyboard: false, height: '', viewport: 'width=device-width, initial-scale=1.0' });
+      expect(marks).toEqual({ view: false, keyboard: false, height: '', coversEdges: false, statusBarColor: use.hasTouch });
     });
   });
 }

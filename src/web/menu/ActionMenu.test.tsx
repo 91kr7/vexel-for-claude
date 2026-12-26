@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { keydown, mount, run, unmountAll } from '../settings/settings-test-support';
 import { ActionMenu, MenuItem, MenuRow } from './ActionMenu';
@@ -52,6 +53,30 @@ describe('ActionMenu', () => {
     const calls = openMenu();
     run(() => item('First').click());
     expect(calls).toEqual(['close', 'first, focus on the opener']);
+  });
+
+  // plan-unified_ui/REQ-98: the closing menu does not take the focus back
+  it('leaves the focus where the action puts it', () => {
+    function Page() {
+      const buttonRef = useRef<HTMLButtonElement>(null);
+      const fieldRef = useRef<HTMLInputElement>(null);
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button ref={buttonRef} />
+          <input ref={fieldRef} />
+          {open && (
+            <ActionMenu title="billing-api" buttonRef={buttonRef} onClose={() => setOpen(false)}>
+              <MenuItem onChoose={() => fieldRef.current!.focus()}>Search</MenuItem>
+            </ActionMenu>
+          )}
+        </>
+      );
+    }
+    const host = mount(<Page />);
+    run(() => item('Search').click());
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector('input'));
   });
 
   it('runs nothing for a disabled or busy item, and marks the busy one', () => {

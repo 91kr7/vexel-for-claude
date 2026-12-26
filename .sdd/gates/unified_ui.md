@@ -101,3 +101,6 @@
 | 2026-12-26 | phone-app | sequence of the new key | decided | Ctrl+X then Ctrl+S, the default keys of `chat:sendNow`; source: Claude Code docs, interactive mode and keybindings (since 2.1.275). Label "Send now", after "Enter" |
 | 2026-12-26 | phone-app | G1, G2, G3 for the two added points | pass | REQ-63 changed, REQ-104 new, INT-12 to INT-15 |
 | 2026-12-26 | phone-app | G4 development, INT-12 to INT-15 | pass | Build green; screenshots seen; "Send now" tried on the real Claude Code 2.1.358: it never answers an open request |
+| 2026-12-26 | phone-app | G5 tests | sent back | StatusBarColor reads `color(srgb …)` as almost black (REQ-94); all the rest green: 1351 unit, 198 browser |
+| 2026-12-26 | phone-app | colour of the login page | decided | It declares the colour seen at the top edge, glow included; source REQ-94 |
+| 2026-12-26 | phone-app | G5 tests, second round | pass | Colour fix checked: 308 unit, 66 browser, all green; the first round had 198 browser tests green |

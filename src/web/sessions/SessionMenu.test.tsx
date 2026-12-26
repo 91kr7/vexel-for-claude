@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { INSTALLED_APP_QUERY, useInstalledAppRule } from '../remote/installed-app';
 import { mount, run, unmountAll } from '../settings/settings-test-support';
 import { useSessionCommand } from '../shortcut-channel';
 import { SessionMenu } from './SessionMenu';
 
-afterEach(unmountAll);
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+});
 
 const session = {
   folder: '/home/dev/projects/billing-api',
@@ -20,6 +24,16 @@ const choose = (name: string) => run(() => [...menu().querySelectorAll('button')
 function open(props: Partial<Parameters<typeof SessionMenu>[0]> = {}) {
   mount(<SessionMenu sessionId="s1" session={session} {...props} />);
   run(() => opener().click());
+}
+
+/** The page runs as the installed app of a remote client. */
+function inInstalledApp(): void {
+  vi.stubGlobal('matchMedia', (query: string) => Object.assign(new EventTarget(), { matches: query === INSTALLED_APP_QUERY }));
+  const Rule = () => {
+    useInstalledAppRule('remote');
+    return null;
+  };
+  mount(<Rule />);
 }
 
 describe('SessionMenu', () => {
@@ -47,6 +61,33 @@ describe('SessionMenu', () => {
     open({ session: { ...session, usage: undefined }, phoneParts: {} });
     expect(entries()).toEqual(['Rename session']);
     expect(menu().textContent).not.toContain('Tokens and cost');
+  });
+
+  // plan-unified_ui/REQ-16, REQ-63, REQ-98, REQ-99, decision "Order of the menu on the phone"
+  it('on a phone gives "Interrupt", "Search", "Subagents" and, in the installed app, "Reload" at their places', () => {
+    const parts = { onInterrupt: vi.fn(), onSearch: vi.fn(), onToggleGit: vi.fn(), onOpenSubagents: vi.fn() };
+    inInstalledApp();
+    open({ stopping: false, phoneParts: parts });
+    expect(entries()).toEqual(['Interrupt', 'Search', 'Git changes', 'Subagents', 'Reload', 'Rename session', 'Terminate session']);
+    const calls = () => [parts.onInterrupt, parts.onSearch, parts.onOpenSubagents].map((part) => part.mock.calls.length);
+    choose('Interrupt');
+    expect(calls()).toEqual([1, 0, 0]);
+    run(() => opener().click());
+    choose('Search');
+    expect(calls()).toEqual([1, 1, 0]);
+    run(() => opener().click());
+    choose('Subagents');
+    expect(calls()).toEqual([1, 1, 1]);
+  });
+
+  it('in the installed app gives an external session "Subagents", "Reload" and "Rename session" on a phone, and no "Reload" on the PC interface', () => {
+    inInstalledApp();
+    open({ phoneParts: { onOpenSubagents: vi.fn() } });
+    expect(entries()).toEqual(['Subagents', 'Reload', 'Rename session']);
+    unmountAll();
+    inInstalledApp();
+    open();
+    expect(entries()).toEqual(['Rename session']);
   });
 
   // SessionMenu "Actions": on the PC the editor of the card opens; with no card, or on a phone, the window does
