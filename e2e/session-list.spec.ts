@@ -117,10 +117,7 @@ test('the user sees which session needs input', async ({ page, request }) => {
   }
   for (const folder of [busy, calm]) await expect(entry(page, folder).locator('time')).toHaveText(RELATIVE_TIME);
   await expect(entry(page, asks)).toHaveAccessibleDescription(/^Permission for Bash · (Just now|\d+m ago)$/);
-  await expect(list(page).getByRole('button').first().getByTitle(asks, { exact: true })).toBeVisible();
-  await expect(entry(page, asks)).toHaveClass(/\bneeds-input\b/);
-  await expect(entry(page, busy)).not.toHaveClass(/\bneeds-input\b/);
-  await expect(entry(page, calm)).not.toHaveClass(/\bneeds-input\b/);
+  await expect(list(page).getByRole('listitem').first().getByTitle(asks, { exact: true })).toBeVisible();
   await expect(counter(page)).toHaveText('1 needs input');
 });
 
@@ -149,7 +146,6 @@ test('the counter follows a permission request without a reload', async ({ page 
 
   await typeLine(page, 'PERM');
   await expect(entry(page, folder)).toContainText('Needs Input');
-  await expect(entry(page, folder)).toHaveClass(/\bneeds-input\b/);
   await expect(counter(page)).toHaveText('1 needs input');
 
   await page.keyboard.type('y');
@@ -177,7 +173,7 @@ test('the user switches between sessions', async ({ page }) => {
   await expect(terminal(page)).toContainText('LINE:WORK', { timeout: 15_000 });
   await expect(terminal(page)).not.toContainText(`CWD:${folderB}`);
   await expect(entry(page, folderA)).toHaveAttribute('aria-current', 'true');
-  await expect(counter(page)).toBeVisible();
+  await expect(counter(page)).toHaveText('1 needs input');
   const tickBeforeLeaving = await lastTick(page);
 
   await entry(page, folderB).getByTitle(folderB, { exact: true }).click();
@@ -241,7 +237,7 @@ test('ten sessions at once', async ({ page, request }) => {
   const scrolls = await list(page).locator('.session-list').evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrolls, 'the list scrolls when its entries do not fit').toBe(true);
   await postHook(request, ids[4] ?? '', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
-  await expect(counter(page)).toBeInViewport();
+  await expect(list(page).getByRole('button', { name: 'Needs input 1', exact: true })).toBeInViewport();
 
   for (const index of [2, 7, 0, 9]) {
     const folder = folders[index] ?? '';

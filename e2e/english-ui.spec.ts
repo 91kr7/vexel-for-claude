@@ -210,14 +210,16 @@ test('at 1280 px the list shows "2 need input", "Needs Input", "Running" and "Ju
   await expect(working.locator('time')).toHaveText('Just now');
   for (const folder of [asksFirst, asksSecond]) {
     const card = entry(page, folder).locator('xpath=ancestor::*[contains(@class, "session-card")][1]');
-    await expect(card.locator('.perm-tag')).toHaveText('Needs Input');
+    await expect(card.locator('.state-badge')).toHaveText('Needs Input');
     await expect(card.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
     await expect(card).toContainText('Permission for Bash · Just now');
-    await expectFits(card.locator('.perm-tag'), card, `"Needs Input" tag of ${path.basename(folder)}`);
+    await expectFits(card.locator('.state-badge'), card, `"Needs Input" state of ${path.basename(folder)}`);
     await expectFits(card.getByRole('button', { name: 'Reply', exact: true }), card, `"Reply" of ${path.basename(folder)}`);
   }
 
-  await expectFits(counter.locator('.needs-input-chip'), panel(page), '"2 need input" pill');
+  for (const name of ['All 3', 'Needs input 2', 'Running 1', 'Favorites']) {
+    await expectFits(panel(page).getByRole('button', { name, exact: true }), panel(page), `filter "${name}"`);
+  }
   await expectFits(panel(page).getByRole('heading', { name: 'Sessions', exact: true }), panel(page), '"Sessions" title');
   for (const heading of await panel(page).getByRole('heading', { level: 2 }).all()) await expectFits(heading, panel(page), 'group title');
   await expectFits(working.locator('.state-badge'), working, '"Running" badge');

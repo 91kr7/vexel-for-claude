@@ -63,6 +63,16 @@ describe('SessionList, context percentage', () => {
     expect(entry).not.toMatch(/class="[^"]*\bsession-entry-time\b/);
   });
 
+  // plan-unified_ui/REQ-28: the bar draws the percentage of the text, and a screen reader gets the text alone
+  it.each<[SessionState, number, number]>([
+    ['idle', 45_200, 23],
+    ['needs_input', 184_000, 92],
+  ])('on a %s entry %d used tokens fill the context bar at %d %%', (state, tokens, percent) => {
+    const entry = entryOf(renderList([session('b', state, used(tokens))]), 'b');
+    expect(percentOf(entry)?.[2]).toBe(`${percent}%`);
+    expect(entry).toMatch(new RegExp(`<span[^>]*aria-hidden="true"[^>]*><span[^>]*style="width:${percent}%"`));
+  });
+
   // plan-session_usage/REQ-8: normal below 70 %, warning from 70 %, error from 90 %
   it.each([
     [138_000, '69%', 'usage-normal'],
@@ -85,6 +95,7 @@ describe('SessionList, context percentage', () => {
     for (const state of ['working', 'needs_input', 'ended'] as const) {
       const entry = entryOf(renderList([session('z', state, usage)]), 'z');
       expect(percentOf(entry)).toBeNull();
+      expect(entry, 'no context bar').not.toContain('style="width:');
       expect(textOf(entry)).not.toMatch(/\b0%/);
     }
   });

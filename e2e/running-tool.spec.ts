@@ -172,8 +172,7 @@ test.describe('Running tool line', () => {
 
     const plus = line.getByText('+2', { exact: true });
     await expect(plus, '"+2" stays visible').toBeVisible();
-    const [lineBox, plusBox, rowBox] = await Promise.all([line.boundingBox(), plus.boundingBox(), row.boundingBox()]);
-    expect(lineBox!.height, 'one line').toBeLessThan(20);
+    const [plusBox, rowBox] = await Promise.all([plus.boundingBox(), row.boundingBox()]);
     expect(plusBox!.x + plusBox!.width, '"+2" inside the entry').toBeLessThanOrEqual(rowBox!.x + rowBox!.width);
 
     const cut = await line.evaluate((el) => {

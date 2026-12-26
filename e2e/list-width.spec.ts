@@ -177,11 +177,10 @@ const screenColumns = (page: Page) =>
   page.evaluate(() => {
     const screen = document.querySelector('.xterm-screen')!.getBoundingClientRect();
     const ready = [...document.querySelector('.xterm-rows')!.children].find((row) => row.textContent?.trim() === 'READY')!;
-    const node = document.createTreeWalker(ready, NodeFilter.SHOW_TEXT).nextNode()!;
+    // The whole row: the terminal can split its text into several nodes.
     const range = document.createRange();
-    range.setStart(node, 0);
-    range.setEnd(node, 5);
-    return Math.round(screen.width / (range.getBoundingClientRect().width / 5));
+    range.selectNodeContents(ready);
+    return Math.round(screen.width / (range.getBoundingClientRect().width / ready.textContent!.length));
   });
 
 /** REQ-10 checks on one entry: every text stays on one row, nothing sticks out of the entry, and a cut text ends with an ellipsis. */

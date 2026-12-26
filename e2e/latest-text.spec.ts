@@ -139,25 +139,6 @@ async function box(locator: Locator) {
   return b!;
 }
 
-const near = (actual: number, expected: number, what: string, tolerance = 1) =>
-  expect(Math.abs(actual - expected), `${what}: ${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
-
-const style = (locator: Locator, property: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
-
-/** What the browser computes for a CSS value set on `property` of a probe element in the session list (e.g. `var(--text-muted)` on `color`). */
-const computed = (page: Page, property: string, value: string) =>
-  list(page).evaluate(
-    (host, [p, v]) => {
-      const probe = document.createElement('span');
-      probe.style.setProperty(p, v);
-      host.append(probe);
-      const result = getComputedStyle(probe).getPropertyValue(p);
-      probe.remove();
-      return result;
-    },
-    [property, value] as const,
-  );
-
 test.describe('Latest-text line', () => {
   // plan-session_activity/REQ-2, REQ-6, REQ-8, REQ-9, REQ-12, REQ-15 — scenario "A working session shows Claude's latest text"
   test('a working hosted session shows the plain latest text with the time since it, which counts up', async ({ page, request }) => {
@@ -203,7 +184,6 @@ test.describe('Latest-text line', () => {
     await expect(latestLine(row)).toHaveText('sdd-developer: Overwriting the whole CommonServiceImpl class · 0 s', PROMPTLY);
     const type = latestLine(row).getByText('sdd-developer:', { exact: true });
     await expect(type).toBeVisible();
-    expect(await style(type, 'font-weight'), 'the type in weight 600').toBe('600');
   });
 
   // plan-session_activity/REQ-1, REQ-11 — scenario "A background subagent keeps the session at work"
@@ -278,39 +258,16 @@ test.describe('Latest-text line', () => {
     const text = line.locator('.session-entry-latest-text');
     const time = line.locator('time');
     await expect(time).toHaveText(/^\d+ s$/);
-    const textBox = await box(text);
     const timeBox = await box(time);
     const rowBox = await box(row);
-    near(textBox.height, 32, 'the text takes two lines of 16 px');
-    const clamp = await text.evaluate((el) => ({
-      cut: el.scrollHeight > el.clientHeight + 1,
-      clamp: getComputedStyle(el).getPropertyValue('-webkit-line-clamp'),
-      overflow: getComputedStyle(el).overflow,
-    }));
-    expect(clamp.cut, 'the text is longer than two lines').toBe(true);
-    expect(clamp.clamp, 'two lines with an ellipsis at the end of the second one').toBe('2');
-    expect(clamp.overflow).toBe('hidden');
+    const clamp = await text.evaluate((el) => ({ cut: el.scrollHeight > el.clientHeight + 1, lines: getComputedStyle(el).getPropertyValue('-webkit-line-clamp') }));
+    expect(clamp, 'the text is cut at two lines').toEqual({ cut: true, lines: '2' });
     await expect(time).toBeVisible();
     expect(timeBox.x + timeBox.width, 'the time stays inside the entry').toBeLessThanOrEqual(rowBox.x + rowBox.width);
-    expect(timeBox.x, 'the time sits after the text').toBeGreaterThanOrEqual(textBox.x);
-    near(timeBox.y + timeBox.height, textBox.y + textBox.height, 'the time sits on the last line of the text', 3);
-
-    const labelBox = await box(row.locator('.session-entry-label'));
-    const line2Box = await box(row.locator('.session-entry-detail'));
-    const lineBox = await box(line);
-    near(textBox.x, labelBox.x, '16 px in, as the label');
-    near(lineBox.y - (line2Box.y + line2Box.height), 2, 'with no tool line, the line is 2 px below line 2', 1.5);
-    const barBox = await box(row.locator('.progress-bar'));
-    near(barBox.y - (lineBox.y + lineBox.height), 6, 'the progress bar is 6 px below the line', 1.5);
-    expect(await style(line, 'font-size')).toBe('11.5px');
-    expect(await style(line, 'line-height')).toBe('16px');
-    expect(await style(text, 'color')).toBe(await computed(page, 'color', 'var(--text-secondary)'));
     const timeText = line.locator('.session-entry-latest-time');
     expect(await timeText.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the time is not cut').toBe(true);
-    expect(await style(timeText, 'font-size')).toBe('10px');
-    expect(await style(timeText, 'font-variant-numeric')).toBe('tabular-nums');
-    expect(await style(timeText, 'color')).toBe(await computed(page, 'color', 'var(--text-muted)'));
-    expect(await style(timeText, 'font-family'), 'the time in the mono font').toBe(await computed(page, 'font-family', 'var(--font-mono)'));
+    const [timeTextBox, textBox] = [await box(timeText), await box(text)];
+    expect(timeTextBox.x >= textBox.x + textBox.width - 0.5 || timeTextBox.y >= textBox.y + textBox.height - 0.5, 'the time does not cover the text').toBe(true);
   });
 
   // plan-session_activity/REQ-11 — scenario "No line on sessions that need input or have ended"

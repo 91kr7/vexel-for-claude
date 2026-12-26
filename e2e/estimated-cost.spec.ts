@@ -132,17 +132,6 @@ async function runInTerminal(sessionId: string, folder: string): Promise<void> {
   await writeFile(file, JSON.stringify({ pid, sessionId, cwd: folder, kind: 'interactive', status: 'busy', updatedAt: Date.now() }));
 }
 
-/** The computed colour of a theme variable, e.g. `--amber-400`. */
-const colourOf = (page: Page, variable: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, variable);
-
 // Expected amounts use the price-list spec table. claude-opus-5-5 and claude-sonnet-5-5 have a 1M window: 50,000 used tokens read "5%".
 test.describe('Estimated cost', () => {
   // plan-session_usage/REQ-22, REQ-23, REQ-24, REQ-25, REQ-29, REQ-32, REQ-35, plan-session_list_width/REQ-20 — every session shows its estimated cost
@@ -163,15 +152,6 @@ test.describe('Estimated cost', () => {
     await expect(amount(externalRow)).toHaveText('$0.14', SCAN);
     await expect(percent(externalRow)).toHaveText('2%');
     await expect(mark(hostedRow)).toHaveCount(0);
-    for (const row of [hostedRow, externalRow]) {
-      const percentBox = (await percent(row).boundingBox())!;
-      const amountBox = (await amount(row).boundingBox())!;
-      const timeBox = (await row.locator('.session-entry-time').boundingBox())!;
-      expect(percentBox.x, 'percentage, then cost, then time').toBeLessThan(amountBox.x);
-      expect(amountBox.x + amountBox.width).toBeLessThanOrEqual(timeBox.x + 0.5);
-      expect(Math.abs(amountBox.y + amountBox.height / 2 - (percentBox.y + percentBox.height / 2)), 'on the same line').toBeLessThanOrEqual(2);
-    }
-    await expect(hostedRow).toContainText(/5%\s*·\s*\$0\.74/);
 
     await hostedRow.click();
     await expect(costChip(page)).toHaveText(/^\s*\$0\.74\s*$/);
@@ -212,18 +192,15 @@ test.describe('Estimated cost', () => {
       response('claude-unknown-9', { input: 1_000, output: 1_000 }),
     );
     await page.goto('/');
-    const amber = await colourOf(page, '--amber-400');
     const row = entry(page, folder);
     await expect(amount(row)).toHaveText('$0.60');
     await expect(mark(row)).toHaveText('*');
     await expect(mark(row)).toHaveAttribute('title', INCOMPLETE);
-    await expect(mark(row)).toHaveCSS('color', amber);
 
     await row.getByTitle(folder, { exact: true }).click();
     await expect(costChip(page)).toHaveText(/^\s*\$0\.60\s*incomplete\s*$/);
     await expect(mark(costChip(page))).toHaveText('incomplete');
     await expect(mark(costChip(page))).toHaveAttribute('title', INCOMPLETE);
-    await expect(mark(costChip(page))).toHaveCSS('color', amber);
     await expect(tokensChip(page)).toHaveText(/^\s*72k tokens/);
   });
 

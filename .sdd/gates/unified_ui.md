@@ -72,3 +72,4 @@
 | 2026-12-26 | dev | G4 session-list | pass | Build green, pictures compared with the mock, today's content on the cards |
 | 2026-12-26 | dev | G5 session-list | sent back | On narrow cards the request box loses its time, and "Resume" and "Dismiss" cover the cost on hover |
 | 2026-12-26 | dev | G4 session-list, fixes | pass | The time has its own part in the request box; the buttons take the place of the time only. Build green |
+| 2026-12-26 | dev | G5 session-list | pass | Two defects fixed. Unit 740, e2e 194 passed in the second round; removed tests reviewed by title, all on the look or on the pill |

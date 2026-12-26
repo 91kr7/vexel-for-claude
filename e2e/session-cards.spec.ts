@@ -158,47 +158,22 @@ test.describe('list panel width', () => {
 });
 
 test.describe('session cards', () => {
-  // plan-dark_blue_theme/REQ-21, REQ-22 — scenario "the session list shows cards like the mock"
-  test('a working card shows line 1, line 2, the tool line and progress bar, then line 3', async ({ page, request }) => {
-    const folder = await newFolder('cards-lines');
-    await hostedWithUsage(request, folder, 'working');
+  // plan-unified_ui/REQ-28, REQ-33 — scenario "the cards show what they show today"
+  test('the card at work shows its running tool and its latest text, the idle one neither, both the context and the cost', async ({ page, request }) => {
+    const working = await newFolder('cards-working');
+    const idle = await newFolder('cards-idle');
+    await hostedWithUsage(request, working, 'working');
+    await hostedWithUsage(request, idle, 'idle');
     await openIn(page);
-    const card = entry(page, folder);
-    await expect(card.locator('.session-entry-tool')).toContainText('Bash');
-    await expect(card.locator('.session-entry-context')).toHaveText('23%');
-    await expect(card.locator('.session-entry-cost')).toContainText('$');
-    // plan-session_activity: the "Working." text of the transcript is the latest-text line, between the tool line and the bar
-    await expect(card.locator('.session-entry-latest')).toContainText('Working.');
-
-    const dot = await box(dotOf(card));
-    const name = await box(card.getByTitle(folder, { exact: true }));
-    const star = await box(list(page).locator('li').filter({ has: page.getByTitle(folder, { exact: true }) }).getByRole('button', { name: 'Mark as Favorite' }));
-    const stateName = await box(card.getByText('Running', { exact: true }));
-    const label = await box(card.locator('.session-entry-label'));
-    const tool = await box(card.locator('.session-entry-tool'));
-    const bar = await box(card.locator('.progress-bar'));
-    const metrics = card.locator('.session-entry-metrics');
-    const line3 = await box(metrics);
-
-    const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
-    for (const [what, b] of [['folder name', name], ['star', star], ['state name', stateName]] as const) {
-      near(middle(b), middle(dot), `line 1: ${what} on the row of the dot`, 3);
+    await expect(entry(page, working).getByText('Bash: npm test', { exact: true })).toBeVisible();
+    await expect(entry(page, working).getByText('Working.', { exact: true })).toBeVisible();
+    await expect(entry(page, idle).getByText('Idle', { exact: true })).toBeVisible();
+    for (const folder of [working, idle]) {
+      await expect(entry(page, folder).getByText('23%', { exact: true })).toBeVisible();
+      await expect(entry(page, folder).getByTitle('Estimated cost at API list prices')).toHaveText(/^\$\d/);
+      await expect(entry(page, folder).locator('time').last()).toHaveText(/^(Just now|\d+m ago)$/);
     }
-    expect(dot.x, 'dot before the folder name').toBeLessThan(name.x);
-    expect(name.x, 'folder name before the star').toBeLessThan(star.x);
-    expect(star.x + star.width, 'star before the state name').toBeLessThanOrEqual(stateName.x + 1);
-
-    expect(label.y, 'line 2 below line 1').toBeGreaterThanOrEqual(name.y + name.height - 1);
-    const latest = await box(card.locator('.session-entry-latest'));
-    expect(tool.y, 'tool line below line 2').toBeGreaterThanOrEqual(label.y + label.height - 1);
-    expect(latest.y, 'latest-text line below the tool line').toBeGreaterThanOrEqual(tool.y + tool.height - 1);
-    expect(bar.y, 'progress bar below the latest-text line').toBeGreaterThanOrEqual(latest.y + latest.height - 1);
-    expect(line3.y, 'line 3 below the progress bar').toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-    expect(line3.y + line3.height, 'line 3 inside the card').toBeLessThanOrEqual((await box(card)).y + (await box(card)).height);
-
-    for (const part of ['.session-entry-context', '.session-entry-cost', '.session-entry-time']) {
-      await expect(metrics.locator(part).first(), `${part} on line 3`).toBeVisible();
-    }
+    await expect(entry(page, idle)).not.toContainText(/Working\.|npm test/);
   });
 });
 

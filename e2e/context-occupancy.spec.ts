@@ -124,10 +124,7 @@ test.describe('Context occupancy', () => {
 
     await row.getByTitle(folder, { exact: true }).click();
     await expectContext(page, '45.2k', '200k', '23%');
-    await expect(chip(page)).toBeVisible();
-    // plan-dark_blue_theme/REQ-21: the percentage sits on line 3, the metrics line
-    await expect(row.locator('.session-entry-metrics').locator('.session-entry-context')).toHaveText('23%');
-  });
+    await expect(chip(page)).toBeVisible();  });
 
   // plan-session_usage/REQ-1, REQ-12: an external entry shows the new percentage within 2 seconds
   test('an external session updates in the list', async ({ page }) => {

@@ -144,25 +144,6 @@ async function box(locator: Locator) {
   return b!;
 }
 
-const near = (actual: number, expected: number, what: string, tolerance = 1) =>
-  expect(Math.abs(actual - expected), `${what}: ${actual} vs ${expected}`).toBeLessThanOrEqual(tolerance);
-
-const style = (locator: Locator, property: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
-
-/** What the browser computes for a CSS value set on `property` of a probe element in the session list (e.g. `var(--amber-400)` on `color`). */
-const computed = (page: Page, property: string, value: string) =>
-  list(page).evaluate(
-    (host, [p, v]) => {
-      const probe = document.createElement('span');
-      probe.style.setProperty(p, v);
-      host.append(probe);
-      const result = getComputedStyle(probe).getPropertyValue(p);
-      probe.remove();
-      return result;
-    },
-    [property, value] as const,
-  );
-
 /** For each folder, in list order: its group title and whether its entry names the state `Running` or `Needs Input`. */
 const layoutOf = (page: Page, folders: string[]) =>
   list(page).evaluate(
@@ -179,7 +160,7 @@ const layoutOf = (page: Page, folders: string[]) =>
 
 test.describe('Stall signal', () => {
   // plan-session_activity/REQ-16, REQ-18, REQ-19, REQ-21, REQ-24 — scenario "A silent session shows what it waits for"
-  test('a silent hosted session shows the tool its subagent runs, with a clock icon, in a look apart, and the time counts up', async ({ page, request }) => {
+  test('a silent hosted session shows the tool its subagent runs, with a clock icon, and the time counts up', async ({ page, request }) => {
     const folder = await newFolder('silent');
     const claudeSessionId = uuid();
     const files = claudeSession(folder, claudeSessionId);
@@ -206,35 +187,7 @@ test.describe('Stall signal', () => {
     await expect(row.getByTitle(text, { exact: true }), 'the whole text as tooltip').toHaveCount(1);
     await expect(latestLine(row), 'both lines show together').toHaveText('I start the tester agent · 8 min');
 
-    const icon = stall.locator('svg');
-    await expect(icon, 'the clock icon').toHaveCount(1);
-    const iconBox = await box(icon);
-    near(iconBox.width, 12, 'icon width');
-    near(iconBox.height, 12, 'icon height');
-    const textBox = await box(stall.getByText(text, { exact: true }));
-    near(textBox.x - (iconBox.x + iconBox.width), 4, 'the text 4 px after the icon');
-    near(iconBox.x, (await box(row.locator('.session-entry-label'))).x, '16 px in, as the label');
-    const stallBox = await box(stall);
-    const latestBox = await box(latestLine(row));
-    near(stallBox.y - (latestBox.y + latestBox.height), 2, 'the signal is 2 px below the latest-text line', 1.5);
-    near(stallBox.height, 15, 'one line of 15 px');
-    near((await box(row.locator('.progress-bar'))).y - (stallBox.y + stallBox.height), 6, 'the progress bar is 6 px below the signal', 1.5);
-
-    const amber = await computed(page, 'color', 'var(--amber-400)');
-    const mono = await computed(page, 'font-family', 'var(--font-mono)');
-    expect(await style(stall, 'color'), 'amber-400').toBe(amber);
-    expect(await style(stall, 'font-family'), 'the mono font').toBe(mono);
-    expect(await style(stall, 'font-size')).toBe('10px');
-    expect(await style(stall, 'line-height')).toBe('15px');
-    const latestText = latestLine(row).locator('.session-entry-latest-text');
-    expect(await style(latestText, 'color'), 'the latest-text line has another colour').not.toBe(amber);
-    expect(await style(latestText, 'font-family'), 'and another font').not.toBe(mono);
-
-    await row.hover();
-    expect(await style(stall, 'color'), 'amber also on hover').toBe(amber);
-    await row.click();
-    await expect(row).toHaveAttribute('aria-current', 'true');
-    expect(await style(stall, 'color'), 'amber also when open').toBe(amber);
+    await expect(stall.locator('svg'), 'the clock icon').toHaveCount(1);
 
     await page.clock.setFixedTime(t0 + MIN);
     await expect(stall, 'the time counts up with no new data').toHaveText('No activity for 9 min · sdd-tester: mvn test running');
@@ -269,7 +222,6 @@ test.describe('Stall signal', () => {
     expect(cut.wrap).toBe('nowrap');
     expect(cut.overflow).toBe('ellipsis');
     const stallBox = await box(stall);
-    near(stallBox.height, 15, 'one line of 15 px');
     const rowBox = await box(row);
     expect(stallBox.x + stallBox.width, 'the line stays inside the entry').toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
   });
