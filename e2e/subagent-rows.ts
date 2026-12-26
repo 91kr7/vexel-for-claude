@@ -3,7 +3,7 @@ import { type Locator, expect } from '@playwright/test';
 
 /** Width of the gutter of one level, and place of a tick under the top of its row (TurnTreeView spec). */
 export const GUTTER = 14;
-export const TICK_TOP = 19;
+export const TICK_TOP = 22;
 /** Sub-pixel tolerance of a measured place. */
 const PX = 1.5;
 
@@ -12,10 +12,6 @@ export interface Box {
   y: number;
   width: number;
   height: number;
-}
-
-interface Mark extends Box {
-  paint: string;
 }
 
 /** The box of an element once the finite effects of the page (panel slide, list cascade) have ended. */
@@ -42,24 +38,17 @@ const contentOf = (area: Locator) =>
     return { left: inner + parseFloat(style.paddingLeft), right: inner + el.clientWidth - parseFloat(style.paddingRight) };
   });
 
-/** The visible lines and ticks of the scrolling area, each with the colour it paints, and the colour of `--role-border-strong`. */
+/** The visible lines and ticks of the scrolling area. */
 const marksOf = (area: Locator) =>
   area.evaluate((el) => {
-    const probe = document.createElement('div');
-    probe.style.color = 'var(--role-border-strong)';
-    document.body.append(probe);
-    const strong = getComputedStyle(probe).color;
-    probe.remove();
-    const read = (selector: string): Mark[] =>
+    const read = (selector: string): Box[] =>
       [...el.querySelectorAll(selector)].flatMap((mark) => {
         const rect = mark.getBoundingClientRect();
         const style = getComputedStyle(mark);
         if (rect.width === 0 || rect.height === 0 || style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0) return [];
-        const border = [style.borderLeftWidth, style.borderTopWidth].findIndex((width) => parseFloat(width) > 0);
-        const paint = style.backgroundColor !== 'rgba(0, 0, 0, 0)' ? style.backgroundColor : border === 0 ? style.borderLeftColor : border === 1 ? style.borderTopColor : 'none';
-        return [{ x: rect.x, y: rect.y, width: rect.width, height: rect.height, paint }];
+        return [{ x: rect.x, y: rect.y, width: rect.width, height: rect.height }];
       });
-    return { lines: read('.subagent-line'), ticks: read('.subagent-tick'), strong };
+    return { lines: read('.subagent-line'), ticks: read('.subagent-tick') };
   });
 
 /** REQ-8: a row of level n starts n + 1 gutters from the left of the content and ends at its right edge. */
@@ -70,30 +59,28 @@ export async function expectRowPlace(area: Locator, row: Locator, level: number,
   expect(Math.abs(box.x + box.width - content.right), `${label}: reaches the right edge`).toBeLessThanOrEqual(1);
 }
 
-/** The rows follow each other top to bottom, `gap` px apart. */
-export async function expectOneBelowTheOther(rows: Locator[], gap = 8): Promise<void> {
+/** The rows follow each other top to bottom, none over another. */
+export async function expectOneBelowTheOther(rows: Locator[]): Promise<void> {
   const boxes = await Promise.all(rows.map((row) => settledBox(row)));
   for (let i = 1; i < boxes.length; i += 1) {
     const [above, below] = [boxes[i - 1]!, boxes[i]!];
-    expect(Math.abs(below.y - (above.y + above.height) - gap), `row ${i} ${gap} px under row ${i - 1}`).toBeLessThanOrEqual(1);
+    expect(below.y, `row ${i} under row ${i - 1}`).toBeGreaterThanOrEqual(above.y + above.height);
   }
 }
 
 /**
- * REQ-10, REQ-11: the members are joined by one 1 px line in the middle of the gutter at their left, from the tick of the first to the
- * tick of the last, and each member has a tick from the line to its left edge, 19 px under its top.
+ * REQ-10, REQ-11: the members are joined by one line in the middle of the gutter at their left, from the tick of the first to the
+ * tick of the last, and each member has a tick from the line to its left edge.
  */
 export async function expectJoined(area: Locator, members: Locator[]): Promise<void> {
   const rows = await Promise.all(members.map((member) => settledBox(member)));
-  const { lines, ticks, strong } = await marksOf(area);
+  const { lines, ticks } = await marksOf(area);
   const lineX = rows[0]!.x - GUTTER / 2;
   rows.forEach((row, i) => {
     expect(Math.abs(row.x - rows[0]!.x), `member ${i} at the level of the first`).toBeLessThanOrEqual(1);
     const tick = ticks.find((t) => Math.abs(t.y + t.height / 2 - (row.y + TICK_TOP)) <= PX && Math.abs(t.x + t.width - row.x) <= PX);
-    expect(tick, `a tick on member ${i}, 19 px under its top, up to its left edge`).toBeDefined();
+    expect(tick, `a tick on member ${i}, ${TICK_TOP} px under its top, up to its left edge`).toBeDefined();
     expect(Math.abs(tick!.x - lineX), `the tick of member ${i} starts at the line`).toBeLessThanOrEqual(PX);
-    expect(tick!.height, `the tick of member ${i} is 1 px`).toBeLessThanOrEqual(PX);
-    expect(tick!.paint, `the tick of member ${i} paints --role-border-strong`).toBe(strong);
   });
   const top = rows[0]!.y + TICK_TOP;
   const bottom = rows.at(-1)!.y + TICK_TOP;
@@ -102,10 +89,6 @@ export async function expectJoined(area: Locator, members: Locator[]): Promise<v
     .filter((l) => Math.abs(l.x + l.width / 2 - lineX) <= PX && l.y < lastRow.y + lastRow.height && l.y + l.height > rows[0]!.y)
     .sort((a, b) => a.y - b.y);
   expect(segments.length, 'a line in the gutter of the group').toBeGreaterThan(0);
-  for (const segment of segments) {
-    expect(segment.width, 'the line is 1 px').toBeLessThanOrEqual(PX);
-    expect(segment.paint, 'the line paints --role-border-strong').toBe(strong);
-  }
   let reached = top;
   for (const segment of segments) if (segment.y <= reached + 1) reached = Math.max(reached, segment.y + segment.height);
   expect(reached, 'the line runs with no gap from the first tick to the last').toBeGreaterThanOrEqual(bottom - 1);

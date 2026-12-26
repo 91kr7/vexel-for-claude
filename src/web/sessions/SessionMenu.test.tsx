@@ -34,19 +34,18 @@ describe('SessionMenu', () => {
   });
 
   // plan-unified_ui/REQ-50: the phone menu holds what the phone header does not show
-  it('on a phone also shows the label, the path, "Git changes", "Subagents", the text size, the tokens and the cost', () => {
-    const parts = { onToggleGit: vi.fn(), onToggleSubagents: vi.fn(), textSize: <span>13 px</span> };
+  it('on a phone also shows the label, the path, "Git changes", the text size, the tokens and the cost', () => {
+    const parts = { onToggleGit: vi.fn(), textSize: <span>13 px</span> };
     open({ stopping: false, phoneParts: parts });
-    expect(entries()).toEqual(['Git changes', 'Subagents', 'Rename session', 'Terminate session']);
+    expect(entries()).toEqual(['Git changes', 'Rename session', 'Terminate session']);
     for (const shown of [session.label, session.folder, '13 px', '10k', '$1.27']) expect(menu().textContent).toContain(shown);
     choose('Git changes');
     expect(parts.onToggleGit).toHaveBeenCalledTimes(1);
-    expect(parts.onToggleSubagents).not.toHaveBeenCalled();
   });
 
   it('on a phone has no "Git changes" without a repository and no figures row without usage', () => {
-    open({ session: { ...session, usage: undefined }, phoneParts: { onToggleSubagents: () => {} } });
-    expect(entries()).toEqual(['Subagents', 'Rename session']);
+    open({ session: { ...session, usage: undefined }, phoneParts: {} });
+    expect(entries()).toEqual(['Rename session']);
     expect(menu().textContent).not.toContain('Tokens and cost');
   });
 
@@ -62,7 +61,7 @@ describe('SessionMenu', () => {
       return null;
     };
     if (card) mount(<Card />);
-    open(phone ? { phoneParts: { onToggleSubagents: () => {} } } : {});
+    open(phone ? { phoneParts: {} } : {});
     choose('Rename session');
     expect(document.querySelectorAll('input[aria-label="Session Name"]')).toHaveLength(window ? 1 : 0);
     expect(editCard).toHaveBeenCalledTimes(window ? 0 : 1);

@@ -65,3 +65,5 @@
 | 2026-12-26 | dev | question developer, "Show" in the strip | decided | Added: look of the mock |
 | 2026-12-26 | dev | divergences of git-and-subagents | decided | Accepted: smallest width of the panel, repository name as title, no line numbers in the diff (`plan-git_graph/REQ-2`) |
 | 2026-12-26 | dev | G4 git-and-subagents | pass | Vite build green; the type check has two errors in `SessionMenu.test.tsx` only, on a removed menu entry: first task of the tester. Pictures compared with the mock |
+| 2026-12-26 | dev | question tester, diff after the list in windows up to 420px high | decided | Accepted: one shared scroll leaves both usable; the user scrolls to the diff |
+| 2026-12-26 | dev | G5 git-and-subagents | pass | No defect. Unit 726, e2e 187 and 74 passed after the edits by design; type check green again; 2 tests on the look removed |

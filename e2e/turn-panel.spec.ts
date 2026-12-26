@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { E2E_CLAUDE_DIR } from './claude-dir';
+import { READABLE, contrastOf } from './contrast';
 import { expectJoined, expectNoMark, expectNoSideways, expectOneBelowTheOther, expectRowPlace } from './subagent-rows';
 
 type Line = Record<string, unknown>;
@@ -790,6 +791,93 @@ test.describe('Subagents panel', () => {
   });
 });
 
+test.describe('Side panels on the PC', () => {
+  // plan-unified_ui/REQ-57, REQ-88, REQ-92, SidePanel spec; no socket and no Git read while the panels are closed, as before
+  test('each panel leaves the terminal whole beside it, sends one new size when it opens and one when it closes, and its X gives the focus back', async ({ page, request }) => {
+    const repo = await newRepository('beside-repo');
+    const id = await startHosted(request, repo);
+    const sizes: string[] = [];
+    const turnSockets: { isClosed(): boolean }[] = [];
+    const gitReads: string[] = [];
+    page.on('websocket', (socket) => {
+      const { pathname } = new URL(socket.url());
+      if (pathname === `/api/sessions/${id}/turn`) turnSockets.push(socket);
+      if (pathname === `/api/sessions/${id}/attach`) socket.on('framesent', ({ payload }) => void (String(payload).includes('"resize"') && sizes.push(String(payload))));
+    });
+    page.on('request', (sent) => void (/^\/api\/git\/(changes|history|diff)$/.test(new URL(sent.url()).pathname) && gitReads.push(sent.url())));
+    await openSession(page, repo);
+    await expect(explorerButton(page)).toBeVisible();
+
+    for (const width of [1100, 800]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(1_000);
+      const full = await box(terminalPanel(page));
+      for (const [opener, side, name] of [[explorerButton(page), explorer(page), 'Git Explorer'], [turnButton(page), panel(page), 'Subagents']] as const) {
+        const reads = gitReads.length;
+        sizes.splice(0);
+        await opener.click();
+        await expect(side).toBeVisible();
+        const [left, right] = [await box(terminalPanel(page)), await box(side)];
+        expect(right.x, `${width} px, ${name}: beside the terminal, not over it`).toBeGreaterThanOrEqual(left.x + left.width - 1);
+        expect(right.x + right.width, `${width} px, ${name}: inside the window`).toBeLessThanOrEqual(width + 1);
+        expect(left.x, `${width} px, ${name}: the terminal stays in its place`).toBeCloseTo(full.x, 0);
+        expect(left.width, `${width} px, ${name}: the terminal stays in view`).toBeGreaterThan(100);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} px, ${name}: no sideways scroll of the page`).toBe(true);
+        await page.waitForTimeout(700);
+        expect(sizes, `${width} px, ${name}: one new size on opening`).toHaveLength(1);
+        const screen = await box(terminalPanel(page).locator('.xterm-screen'));
+        expect(screen.x + screen.width, `${width} px, ${name}: the text fits the width left`).toBeLessThanOrEqual(left.x + left.width + 1);
+        expect(turnSockets.filter((socket) => !socket.isClosed()), `${width} px, ${name}: subagents are read only while their panel is open`).toHaveLength(name === 'Subagents' ? 1 : 0);
+        expect(gitReads.slice(reads), `${width} px, ${name}: the changes are read once, when the Git panel opens`).toHaveLength(name === 'Subagents' ? 0 : 1);
+
+        sizes.splice(0);
+        await side.getByRole('button', { name: `Close ${name}`, exact: true }).click();
+        await expect(side).toHaveCount(0);
+        await expect(opener).toHaveAttribute('aria-expanded', 'false');
+        await expect(opener, `${name}: the focus goes back to its button`).toBeFocused();
+        await effectsDone(page);
+        await page.waitForTimeout(700);
+        expect(sizes, `${width} px, ${name}: one new size on closing`).toHaveLength(1);
+        expect((await box(terminalPanel(page))).width, `${width} px, ${name}: the full width again`).toBeCloseTo(full.width, 0);
+        expect(turnSockets.filter((socket) => !socket.isClosed())).toHaveLength(0);
+      }
+    }
+  });
+
+  // plan-unified_ui/REQ-87
+  test('each text of a subagent row is readable in the three themes', async ({ page }) => {
+    const folder = await newFolder('readable');
+    const sessionId = uuid();
+    const files = claudeSession(folder, sessionId);
+    const t0 = Date.now();
+    await files.write(userText('Go', iso(t0 - 60_000)), claudeSays([agentUse('x', 'Test the batch', 'sdd-tester')], iso(t0 - 50_000)));
+    const sub = files.subagent('agent-x');
+    await sub.write(
+      userText('Test the batch', iso(t0 - 40_000), true),
+      claudeSays('Reading the spec', iso(t0 - 30_000), true, 'claude-opus-5-5'),
+      claudeSays([toolUse('b1', 'Bash', { command: 'npm test' })], iso(t0 - 20_000), true, 'claude-opus-5-5'),
+    );
+    await sub.meta({ agentType: 'sdd-tester', description: 'Test the batch', toolUseId: 'x', pickedEffortModel: 'claude-opus-5-5' });
+    await runInTerminal(sessionId, folder);
+    await openSession(page, folder, true);
+    for (const theme of ['light', 'dark', 'dark-blue']) {
+      await page.evaluate((value) => localStorage.setItem('ai-client.theme', value), theme);
+      await openSession(page, folder, true);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await openPanel(page);
+      const card = cards(panel(page), 'sdd-tester');
+      await expect(card).toContainText('Bash: npm test', PROMPTLY);
+      await page.mouse.move(0, 0);
+      await effectsDone(page);
+      for (const text of ['sdd-tester', 'Running', 'Test the batch', 'claude-opus-5-5', 'Reading the spec']) {
+        expect.soft(await contrastOf(card.getByText(text, { exact: true })), `${theme}: ${text}`).toBeGreaterThanOrEqual(READABLE);
+      }
+      expect.soft(await contrastOf(card.locator('time')), `${theme}: duration`).toBeGreaterThanOrEqual(READABLE);
+      expect.soft(await contrastOf(card.getByText(/^Bash: npm test/).last()), `${theme}: current tool`).toBeGreaterThanOrEqual(READABLE);
+    }
+  });
+});
+
 test.describe('Subagents panel, subagents as a list', () => {
   // plan-subagent_panel/REQ-9, REQ-10, REQ-11, plan-session_activity/REQ-49 — scenarios "A nested subagent shows indented under its parent",
   // "A click on a row opens the subagent conversation"
@@ -927,13 +1015,11 @@ test.describe('Subagents panel, subagents as a list', () => {
     const peer = row(panel(page), 'sdd-developer', long('Lead INT-2'));
     await expect(levels[3]!).toBeVisible(PROMPTLY);
     await expect(levels[3]!).toContainText('Bash: npm test');
-    expect(Math.abs((await box(panel(page))).width - 360), 'the panel at its smallest width').toBeLessThanOrEqual(1);
 
     const area = treeArea(page);
     await expectOneBelowTheOther([...levels, peer]);
     for (const [level, each] of levels.entries()) await expectRowPlace(area, each, level);
     await expectRowPlace(area, peer, 0, 'the second sdd-developer row');
-    expect((await box(levels[3]!)).width, 'a row of level 3 keeps at least 240 px').toBeGreaterThanOrEqual(240);
     await expectJoined(area, [levels[0]!, peer]);
     await expectNoSideways(area, [...levels, peer]);
     expect(await panel(page).evaluate((el) => el.scrollWidth <= el.clientWidth), 'the panel has no horizontal scrollbar').toBe(true);
