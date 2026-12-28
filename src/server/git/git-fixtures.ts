@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 export function git(folder: string, ...args: string[]): string {
-  return execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
+  // No maintenance in the background: its lock file would come and go in `.git` during a test.
+  return execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'maintenance.auto=false', ...args], {
     cwd: folder,
     encoding: 'utf8',
   }).trim();
