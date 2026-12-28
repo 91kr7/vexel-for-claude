@@ -30,7 +30,7 @@ The `.html` files with the same names show the same screens. The data is invente
 
 Changes:
 - The navigation column and the list stand in one frame.
-- The session cards and the project rows lose their borders.
+- The project rows lose their borders. The session cards take a new look.
 - New: the user can hide the list and show it again.
 
 ## Summary
@@ -44,7 +44,7 @@ On the PC interface, give the session list and the project list the look of the 
 Look of the list
 - The navigation column and the list must stand in one frame, with a line between them.
 - A line must divide the title, the search and the filters from the rows, in both lists.
-- The session cards must have no border, and only the card of the open session must have a permanent fill.
+- Every session card must have a border and a fill. The card of the open session must have a fill and a border of its own. (Changed by the human on 2026-12-28, see below.)
 - The project rows must have no frame around them and no lines between them.
 - The Light, Dark and Dark Blue themes and both window looks must get the new style.
 - The new style must not change any text, order or function of the lists.
@@ -89,6 +89,7 @@ Saved choice
 2026-12-28, after the human tried it:
 - Hiding and showing the list must have a modern transition effect. It follows the rules of [ui_transitions.md](ui_transitions.md): short, off with reduced motion, and it never blocks input.
 - The session area and the block at its left must have the same shadow. Solution: neither has one.
+- The sessions that are not open must keep a card with its border and its background. The mock shows them without.
 
 ## Assumptions
 
