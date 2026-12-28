@@ -216,6 +216,28 @@ test('with a filter that hides the open ended session, Alt+R resumes it once and
   expect(paths(actions)).toEqual([`/api/sessions/${ended.id}/resume`]);
 });
 
+// plan-joined_list/REQ-11, REQ-12
+test('with the project list hidden, a failed Alt+Shift+W shows its error on the screen, Alt+R resumes the open session, and the list stays hidden', async ({ page, request }) => {
+  const ended = await endedSession(request, 'resume-no-list');
+  await page.goto('/');
+  await entry(page, ended.folder).getByTitle(ended.folder, { exact: true }).click();
+  const projects = page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('button', { name: 'Projects', exact: true });
+  await projects.click();
+  await expect(list(page).getByRole('heading', { level: 1 })).toHaveText('Projects');
+  await projects.click();
+  await expect(list(page)).toBeHidden();
+
+  await page.route(`**/api/sessions/${ended.id}/dismiss`, (route) => route.fulfill({ status: 500, body: '' }));
+  await page.keyboard.press(clientKey('Alt+Shift+KeyW'));
+  await expect(page.getByText('Could not dismiss the session.')).toBeVisible();
+
+  const response = resumeResponse(page);
+  await page.keyboard.press(clientKey('Alt+KeyR'));
+  await resumed(response);
+  await expect(terminal(page)).toContainText(`"--resume","${ended.claudeId}"`);
+  await expect(list(page)).toBeHidden();
+});
+
 // plan-unified_ui/REQ-52
 test('"Resume session" in the open ended session resumes it, and the new session is open', async ({ page, request }) => {
   const ended = await endedSession(request, 'resume-button');

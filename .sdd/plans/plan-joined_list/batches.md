@@ -10,7 +10,7 @@ Requirements → `requirements.md`.
 
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
-| [joined-list](batches/batch-joined-list.md) | A joined list that can be hidden | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15 | — | in progress | The user hides the list and gets more room for the terminal |
+| [joined-list](batches/batch-joined-list.md) | A joined list that can be hidden | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15 | — | certified | The user hides the list and gets more room for the terminal |
 
 ## Assumptions and decisions
 

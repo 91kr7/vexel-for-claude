@@ -600,13 +600,15 @@ describe('ProjectList search', () => {
     expect(clearButton(host)).toBeUndefined();
   });
 
-  // plan-project_list_actions/REQ-9, plan-unified_ui/REQ-37: Tab reaches the field, then "Clear Search", the filters, the rows
-  it('puts the field, "Clear Search" and the filters before the first row in the tab order', async () => {
+  // plan-project_list_actions/REQ-9, plan-unified_ui/REQ-37, plan-joined_list/REQ-6: Tab reaches "Hide the list", the field, then "Clear Search", the filters, the rows
+  it('puts "Hide the list", the field, "Clear Search" and the filters before the first row in the tab order', async () => {
     const { store } = await searchStore();
     const host = mount(store);
     type(host, 'dev');
     const focusable = [...host.querySelectorAll<HTMLElement>('input, button')].filter((el) => el.tabIndex >= 0);
-    expect(focusable.slice(0, 5)).toEqual([searchField(host), clearButton(host), ...filterButtons(host), rows(host)[0]]);
+    const hideButton = host.querySelector('button[aria-label="Hide the list"]');
+    expect(hideButton).not.toBeNull();
+    expect(focusable.slice(0, 6)).toEqual([hideButton, searchField(host), clearButton(host), ...filterButtons(host), rows(host)[0]]);
   });
 
   // plan-project_list_actions/REQ-8: a filtered row chooses its project as in the full list

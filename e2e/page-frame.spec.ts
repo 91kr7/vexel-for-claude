@@ -217,8 +217,8 @@ test.describe('needs-input badge and chip', () => {
 });
 
 test.describe('rail "Sessions" moves the focus to the list', () => {
-  // AppLayout "Actions": the open session's entry gets the focus
-  test('with a session open, "Sessions" focuses its entry and shows the focus ring', async ({ page, request }) => {
+  // plan-joined_list/REQ-7, REQ-10; AppLayout "Actions": the open session's entry gets the focus
+  test('with a session open, a press of "Sessions" hides the list, and the next one shows it and focuses the entry of that session with the focus ring', async ({ page, request }) => {
     await showOnlyOwnSessions(page);
     const other = await newFolder('focus-other');
     const opened = await newFolder('focus-open');
@@ -228,18 +228,21 @@ test.describe('rail "Sessions" moves the focus to the list', () => {
     await openFromList(page, opened);
 
     await railButton(page, 'Sessions').click();
+    await expect(panel(page)).toBeHidden();
+    await railButton(page, 'Sessions').click();
     await expect(entry(page, opened)).toBeFocused();
     await expect.poll(() => focusedShowsRing(page), 'the focused entry shows the focus ring').toBe(true);
   });
 
   // AppLayout "Actions": no open session, the first enabled entry gets the focus
-  test('with no session open, "Sessions" focuses the first entry of the list', async ({ page, request }) => {
+  test('with no session open, "Sessions" pressed in the "Projects" view focuses the first entry of the list', async ({ page, request }) => {
     await showOnlyOwnSessions(page);
     await startViaApi(request, await newFolder('first-a'));
     await startViaApi(request, await newFolder('first-b'));
     await page.goto('/');
     await expect(entries(page)).toHaveCount(2);
 
+    await railButton(page, 'Projects').click();
     await railButton(page, 'Sessions').click();
     await expect(entries(page).first()).toBeFocused();
   });
@@ -267,11 +270,12 @@ test.describe('rail "Sessions" moves the focus to the list', () => {
   });
 
   // AppLayout "Actions": with no list entry the focus goes to "New Claude Code Session" in the rail
-  test('with an empty list, "Sessions" focuses "New Claude Code Session" in the rail', async ({ page }) => {
+  test('with an empty list, "Sessions" pressed in the "Projects" view focuses "New Claude Code Session" in the rail', async ({ page }) => {
     await showOnlyOwnSessions(page);
     await page.goto('/');
     await expect(panel(page).getByText('No sessions.')).toBeVisible();
 
+    await railButton(page, 'Projects').click();
     await railButton(page, 'Sessions').click();
     await expect(railButton(page, 'New Claude Code Session')).toBeFocused();
   });

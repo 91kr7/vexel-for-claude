@@ -12,3 +12,5 @@
 | 2026-12-28 | dev | G4 joined-list | pass | Build green in a copy; screenshots compared with the mock |
 | 2026-12-28 | dev | open card in Light | decided | New fill and darker state colours on that card, for REQ-4 and REQ-5 |
 | 2026-12-28 | dev | `onError` of EndedEntryActions | decided | Not named in the batch; needed to show an error with the list hidden (REQ-11) |
+| 2026-12-28 | test | tab order test of ProjectList | decided | "Hide the list" comes first; source REQ-6 and the mock |
+| 2026-12-28 | test | G5 joined-list | pass | Unit 6579 passed, 1 failed; browser e2e 1073 passed, 1 failed. Both failures were outdated tests, updated and green alone |

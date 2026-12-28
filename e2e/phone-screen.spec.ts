@@ -603,6 +603,27 @@ test('plan-unified_ui/REQ-17: a turned phone shows the PC interface with the sam
   await expect.poll(() => session.sizes().at(-1)).toEqual(portrait);
 });
 
+// plan-joined_list/REQ-15 — scenario "The phone interface does not change"
+test('plan-joined_list/REQ-15: a list hidden in landscape shows in portrait, where its entry never hides it, and is still hidden back in landscape', async ({ page }) => {
+  await startOnPc();
+  await logIn(page);
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await button(list(page), 'Hide the list').tap();
+  await expect(list(page)).toBeHidden();
+
+  await page.setViewportSize(PHONE);
+  await expect(entry(page)).toBeVisible();
+  await railButton(page, 'Sessions').tap();
+  await expect(entry(page)).toBeVisible();
+  await railButton(page, 'Projects').tap();
+  await expect(topTitle(page)).toHaveText('Projects');
+  await expect(list(page)).toBeVisible();
+
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expect(rail(page)).toBeVisible();
+  await expect(list(page)).toBeHidden();
+});
+
 // plan-remote_access/REQ-41: decision "One view at a time"
 test('REQ-41: the hidden terminal keeps its size and its connection, and is right when it shows again', async ({ page }) => {
   const session = await openSession(page);
