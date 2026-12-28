@@ -22,7 +22,7 @@ Description:
 - the project filter → `all` at page load, not saved. It stays through a change of side view and each time "Projects" opens.
 - the list panel width → `shownListWidth` of the ListWidthStore width and the window width: the stored width, narrowed so that the main area keeps 700 px, never under 180 px. A window resize computes it again; the stored width does not change.
 - the ListPanelEdge on the right border of the list panel, after the list in the Tab order → it gets the shown width and `listWidthLimit` of the window width. A drag move calls the store `preview`; the end of a drag and an arrow key call `commit`.
-- the main area (`main`) → a frame that takes the rest of the width, 12 px from everything around it: `--role-chrome`, 1 px `--role-border-subtle` border, `--radius-frame` corners, `--shadow-frame`. Its content is cut at the corners.
+- the main area (`main`) → a frame that takes the rest of the width, 12 px from everything around it: `--role-chrome`, 1 px `--role-border-subtle` border, `--radius-frame` corners, no shadow. Its content is cut at the corners.
 
 Shows:
 - the rail badge always, in both views. The filters and the list in the `sessions` view. All three stay also while a session is open. All follow LiveSessionStore (`useLiveSessions`). The rail badge gets `countNeedsInput` of the list. The list also gets its load status, and the order of `useSessionOrder` for the live sessions and their status. Its `onReorder` is the `move` of the same hook.
@@ -60,6 +60,10 @@ else → "New Claude Code Session" in the rail
 
   The focused element shows the focus ring, also after a mouse click.
 - the HideListButton, or a press of the rail entry of the visible list → the list hides. A focus inside the list moves to that entry. The open session stays mounted, with its panels, and its terminal takes the new size.
+- the slide of the list → on the PC, when the user hides or shows it. It slides under the NavigationRail while its content fades, and the main area grows or shrinks with it. It takes `--motion-duration-exit` to hide and `--motion-duration-enter` to show, both with `--motion-ease-enter`. The terminal takes its new size once, at the end (SessionView).
+- during the slide that hides → the rail entry is no longer active, and the list takes no input: no click, no keyboard focus, hidden from assistive technology. At the end it leaves the page.
+- a press during a slide → it ends in the state of the last press.
+- no slide at page load, in the phone layout and with reduced motion: the list goes or comes at once.
 - with the list hidden, "Sessions" or "Projects" in the rail → the list shows with its width and its filter, then the actions above. "Projects" keeps the search text when the view was already `projects`.
 - with the list hidden, only the two entries, `focus-list` and `onLeaveTerminal` show it. No other event does.
 - with the list hidden, the shortcuts rename, resume and dismiss act on the open session, whichever view showed last (SessionList `listHidden`). An error shows in the toast.

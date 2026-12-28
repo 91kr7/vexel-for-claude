@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useDesktopBridge } from './desktop-bridge';
 import { EmptyState } from './EmptyState';
 import { ConversationView } from './external/ConversationView';
@@ -65,20 +65,48 @@ function useManifestLink(accessKind: AccessKind | null): void {
   }, [accessKind]);
 }
 
+type ListMotion = 'entering' | 'leaving';
+
+// The slide of the list panel after the user hides or shows it. None at page load, and none with reduced motion.
+function useListMotion(): [motion: ListMotion | null, start: (motion: ListMotion) => void] {
+  const [running, setRunning] = useState<{ motion: ListMotion; ms: number } | null>(null);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(() => setRunning(null), running.ms);
+    return () => clearTimeout(timer);
+  }, [running]);
+  const start = (motion: ListMotion) => {
+    const ms = motionDurationMs(motion === 'entering' ? '--motion-duration-enter' : '--motion-duration-exit');
+    setRunning(ms > 0 ? { motion, ms } : null);
+  };
+  return [running?.motion ?? null, start];
+}
+
 interface ListPanelProps {
   panelRef: RefObject<HTMLElement>;
   phone: boolean;
   hidden: boolean;
+  motion: ListMotion | null;
   children: ReactNode;
 }
 
-function ListPanel({ panelRef, phone, hidden, children }: ListPanelProps) {
+function ListPanel({ panelRef, phone, hidden, motion, children }: ListPanelProps) {
   const store = pageListWidthStore();
   const width = useListWidth(store);
   const windowWidth = useWindowWidth();
   const shownWidth = shownListWidth(width, windowWidth);
+  const leaving = motion === 'leaving';
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.inert = leaving;
+  }, [panelRef, leaving]);
   return (
-    <section className="list-panel" aria-label="Session List" ref={panelRef} hidden={hidden} style={phone ? undefined : { width: shownWidth }}>
+    <section
+      className={motion ? `list-panel is-${motion}` : 'list-panel'}
+      aria-label="Session List"
+      ref={panelRef}
+      hidden={hidden}
+      style={phone ? undefined : ({ width: shownWidth, '--list-panel-width': `${shownWidth}px` } as CSSProperties)}
+    >
       {children}
       {!phone && (
         <ListPanelEdge
@@ -143,6 +171,10 @@ export function AppLayout() {
   const [sideView, setSideView] = useState<SideView>('sessions');
   const [savedListHidden, setListHidden] = useListHidden();
   const listHidden = savedListHidden && !phone;
+  const [savedListMotion, startListMotion] = useListMotion();
+  const listMotion = phone ? null : savedListMotion;
+  // The list stays on the page until the end of its slide.
+  const listGone = listHidden && listMotion !== 'leaving';
   const [sessionFilter, setSessionFilter] = useState<SessionFilter>('all');
   const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
   const [focusRequest, setFocusRequest] = useState<{ view: SideView } | null>(null);
@@ -223,11 +255,14 @@ export function AppLayout() {
 
   const showList = () => {
     setListOverSession(true);
-    if (!phone) setListHidden(false);
+    if (phone) return;
+    if (listHidden) startListMotion('entering');
+    setListHidden(false);
   };
 
   const hideList = () => {
     if (listPanelRef.current?.contains(document.activeElement)) shownViewRef.current?.focus();
+    startListMotion('leaving');
     setListHidden(true);
   };
 
@@ -321,7 +356,7 @@ export function AppLayout() {
       onResumed={openHosted}
       openSessionId={openSessionId}
       onOpen={openFromList}
-      listHidden={listHidden}
+      listHidden={listGone}
       onHiddenError={shortMessage.show}
     />
   );
@@ -349,7 +384,7 @@ export function AppLayout() {
           shownViewRef={shownViewRef}
           phone={phone}
         />
-        <ListPanel panelRef={listPanelRef} phone={phone} hidden={listHidden}>
+        <ListPanel panelRef={listPanelRef} phone={phone} hidden={listGone} motion={listMotion}>
           {sideView === 'projects' ? (
             <ProjectList
               key={projectsOpening}
@@ -359,7 +394,7 @@ export function AppLayout() {
               onResume={() => setResuming(true)}
               onHide={hideList}
             />
-          ) : listHidden ? null : (
+          ) : listGone ? null : (
             <>
               <div className="list-panel-title">
                 <h1 className="list-panel-heading">Sessions</h1>
@@ -371,7 +406,7 @@ export function AppLayout() {
             </>
           )}
         </ListPanel>
-        {listHidden && sessionList}
+        {listGone && sessionList}
         <main className="session-area" ref={mainRef}>
           {leavingMainView && (
             <MainViewLayer key={mainViewKey(leavingMainView)} state="leaving">

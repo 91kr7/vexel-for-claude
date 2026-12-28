@@ -14,3 +14,5 @@
 | 2026-12-28 | dev | `onError` of EndedEntryActions | decided | Not named in the batch; needed to show an error with the list hidden (REQ-11) |
 | 2026-12-28 | test | tab order test of ProjectList | decided | "Hide the list" comes first; source REQ-6 and the mock |
 | 2026-12-28 | test | G5 joined-list | pass | Unit 6579 passed, 1 failed; browser e2e 1073 passed, 1 failed. Both failures were outdated tests, updated and green alone |
+| 2026-12-28 | after release to main | shadow of the session area | human decision | Same as the block at its left; removed, as the 12 px around it cut it |
+| 2026-12-28 | after release to main | slide of the list | human decision | A modern effect to hide and show the list; supersedes the analyst default "no effect" |
