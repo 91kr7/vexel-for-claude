@@ -6,7 +6,7 @@
 
 - [ ] `npx tsc -b`, `npm run build` and `npm test` pass
 - [ ] I added or updated tests
-- [ ] I updated the spec in `.sdd/modules/` if a component's behaviour changed
+- [ ] I updated the spec in `.wall-e/modules/` if a component's behaviour changed
 - [ ] UI text is in English
 - [ ] I tested it on Linux
 

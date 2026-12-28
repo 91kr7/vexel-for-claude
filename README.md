@@ -148,11 +148,11 @@ src/server/   Fastify backend: sessions, PTYs over WebSocket, git, history, usag
 src/web/      React + Vite client
 src/desktop/  Electron shell: window, tray, notifications
 e2e/          Playwright end-to-end tests
-.sdd/         Specs, plans and analyses the app was built from
+.wall-e/      Specs, plans and analyses the app was built from
 .claude/      The spec-driven development workflow (agents, commands, conventions) used to build it
 ```
 
-The project was developed with a spec-driven workflow: every feature has a written analysis, a plan and component specs under `.sdd/`, and the code is derived from them. They double as documentation of why things work the way they do.
+The project was developed with a spec-driven workflow: every feature has a written analysis, a plan and component specs under `.wall-e/`, and the code is derived from them. They double as documentation of why things work the way they do.
 
 ## Contributing
 
