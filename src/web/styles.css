@@ -737,9 +737,14 @@ input {
   margin: 12px 0 12px 12px;
   padding: 8px 6px;
   border: 1px solid var(--role-border-subtle);
-  border-radius: 20px;
-  background-color: var(--bg-glass);
-  box-shadow: var(--shadow-frame);
+  border-radius: var(--radius-frame);
+  background-color: var(--role-list);
+}
+
+/* One frame with the list: the right border is the line between them. */
+.nav-rail:has(+ .list-panel:not([hidden])) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .vx-rail-fab {
@@ -851,20 +856,44 @@ input {
 
 .list-panel {
   position: relative;
+  /* Above the shadow of the main area. */
+  z-index: 1;
   flex: none;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-block: 12px;
   padding: 12px 12px 0;
+  border: 1px solid var(--role-border-subtle);
+  border-left: 0;
+  border-radius: 0 var(--radius-frame) var(--radius-frame) 0;
+  background-color: var(--role-list);
   --list-scroll-gap: 12px;
   --list-scroll-reach: 12px;
   user-select: none;
 }
 
+.list-panel[hidden] {
+  display: none;
+}
+
+/* As wide as the frame, so its top border divides the filters from the rows. */
 .list-panel .list-scroll {
+  margin-top: 3px;
+  margin-left: -12px;
   padding-bottom: 14px;
+  padding-left: 12px;
+  border-top: 1px solid var(--role-border-subtle);
+  border-bottom-right-radius: calc(var(--radius-frame) - 1px);
+}
+
+.hide-list-button {
+  width: 30px;
+  height: 30px;
+  margin: -3px -5px -3px auto;
+  color: var(--text-muted);
 }
 
 .list-panel-edge {
@@ -927,7 +956,7 @@ input {
 .filter-chip {
   flex: none;
   height: 30px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid var(--role-border-strong);
   border-radius: var(--radius-pill);
   background-color: var(--role-card);
@@ -1216,7 +1245,7 @@ input {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 2px;
+  padding-top: 13px;
   container-type: inline-size;
 }
 
@@ -1230,6 +1259,7 @@ input {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  padding-top: 13px;
   container-type: inline-size;
 }
 
@@ -1242,23 +1272,20 @@ input {
 }
 
 .project-list ul {
-  margin: 0;
+  margin: 0 -6px;
   padding: 0;
-  border: 1px solid var(--role-border-strong);
-  border-radius: var(--radius-card);
-  background-color: var(--role-card);
-  overflow: clip;
   list-style: none;
 }
 
 .project-list li {
   position: relative;
   anchor-scope: --project-row, --project-star;
+  border-radius: var(--radius-row);
   transition: background-color 0.15s ease;
 }
 
 .project-list li + li {
-  border-top: 1px solid var(--border-soft);
+  margin-top: 3px;
 }
 
 .project-list li:hover:not(:has(> .unavailable)) {
@@ -1271,14 +1298,13 @@ input {
   grid-template-columns: 32px minmax(0, 1fr);
   justify-content: stretch;
   gap: 10px;
-  padding: 9px 48px 9px 11px;
+  padding: 7px 48px 7px 8px;
   text-align: left;
   anchor-name: --project-row;
 }
 
-/* The list clips: the ring stays inside the row. */
 .project-row:focus-visible {
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-row);
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
@@ -1528,39 +1554,12 @@ input {
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
-  padding: 11px 12px 11px 15px;
-  border: 1px solid var(--role-border-subtle);
+  padding: 11px 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
-  background-color: var(--role-card);
   color: var(--text-secondary);
   text-align: left;
   transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.session-entry::before,
-.session-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: calc(var(--radius-card) - 1px);
-  background: linear-gradient(
-    to right,
-    var(--card-bar, var(--role-track)) 3px,
-    color-mix(in srgb, var(--card-glow, transparent) 30%, transparent) 3px,
-    transparent 13px
-  );
-  pointer-events: none;
-}
-
-.session-entry.working {
-  --card-bar: var(--emerald-400);
-  --card-glow: var(--emerald-500);
-}
-
-.session-entry.needs-input,
-.session-card {
-  --card-bar: var(--amber-400);
-  --card-glow: var(--amber-500);
 }
 
 .session-entry:hover,
@@ -1571,7 +1570,13 @@ input {
 .session-entry[aria-current='true'],
 .session-card.open {
   background-color: var(--role-card-active);
-  border-color: var(--role-accent);
+}
+
+/* Light: an open fill that differs from the hover fill, with state colours that reach 4.5:1 on it. */
+:root[data-theme='light'] .app:not([data-phone-view]) :is(.session-entry[aria-current='true'], .session-card.open) {
+  --role-card-active: #dbe6fd;
+  --emerald-400: #0f682f;
+  --amber-400: #934207;
 }
 
 .session-entry:focus-visible {
@@ -1585,10 +1590,6 @@ input {
   border: 0;
   border-radius: 0;
   background: none;
-}
-
-.session-card > .session-entry::before {
-  content: none;
 }
 
 /* The whole card opens the session. */
@@ -1930,12 +1931,12 @@ input {
 }
 
 .project-list .entry-favorite-error {
-  padding: 0 11px 9px 53px;
+  padding: 0 11px 9px 50px;
 }
 
 @container (max-width: 230px) {
   .project-list .entry-favorite-error {
-    padding-left: 11px;
+    padding-left: 8px;
   }
 }
 
@@ -2145,8 +2146,7 @@ input {
 }
 
 /* Dark Blue: a gap keeps the ring apart from the accent border of an active entry. */
-:root[data-theme='dark-blue'] :is(.session-entry[aria-current='true'], .list-card.list-active, .list-row.list-active):focus-visible,
-:root[data-theme='dark-blue'] .session-card.open > .session-entry:focus-visible::after {
+:root[data-theme='dark-blue'] :is(.list-card.list-active, .list-row.list-active):focus-visible {
   outline-offset: calc(-2 * var(--focus-ring-width));
 }
 
@@ -5114,6 +5114,10 @@ button.dialog-row {
     gap: 2px;
     margin-block: 8px;
     padding-block: 4px;
+  }
+
+  .list-panel {
+    margin-block: 8px;
   }
 
   .vx-rail-fab {

@@ -208,6 +208,7 @@ test('a removed project comes back after a new session starts in its folder from
   startedIds.push(((await response.json()) as { id: string }).id);
   await expect(chooser).toHaveCount(0);
 
+  await railButton(page, 'Sessions').click();
   await openProjects(page);
   await expect.poll(() => shownFolders(page)).toContain(b);
   await expect(rows(page)).toHaveCount(3);

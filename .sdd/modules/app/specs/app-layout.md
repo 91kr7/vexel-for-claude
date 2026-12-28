@@ -13,8 +13,9 @@ type: UI page
 Description:
 - the page fills the window edge to edge, on `--role-canvas` with a soft `--page-glow` light at the top. From top: the TopBar, then one row with the NavigationRail, the list panel and the main area.
 - the side view → `sessions` or `projects`; `sessions` at page load. It sets the content of the list panel and the `shownView` of the NavigationRail.
-- the list panel → a `section` with the label "Session List", in both views. Padding 12 px, no surface and no border of its own. One column with a 10 px gap. The rows scroll down to the window edge, with 14 px under the last one. View `projects` → the ProjectList. View `sessions` →
-  - the title row → the `h1` "Sessions" (17/24 px, weight 700), with the hidden status of the NeedsInputCounter.
+- the list panel → a `section` with the label "Session List", in both views. It stands in one frame with the NavigationRail: `--role-list`, 1 px `--role-border-subtle` border, `--radius-frame` corners, no shadow, and a line between the two. Padding 12 px, one column with a 10 px gap. A line as wide as the panel divides the title, the search and the filters from the rows, also while the list loads, is empty or has an error. The rows scroll down to the bottom of the frame, with 14 px under the last one.
+- the list hidden (ListHiddenState) → no list panel and no ListPanelEdge: neither on screen, nor in the Tab order, nor for assistive technology. The NavigationRail stays in its place with a frame of its own, and the main area takes the free room. View `projects` → the ProjectList. View `sessions` →
+  - the title row → the `h1` "Sessions" (17/24 px, weight 700), with the HideListButton and the hidden status of the NeedsInputCounter.
   - the SessionFilterBar.
   - the SessionList.
 - the session filter → `all` at page load, not saved. It stays through a change of side view. A session started or resumed in this page sets it back to `all`; nothing else does. It narrows only the SessionList: the rail badge, the open session, the snackbar and the navigation shortcuts use the whole list.
@@ -48,7 +49,7 @@ Actions:
 - SessionNameDialog cancelled → the dialog closes; the open session does not change. The focus goes back to the project row or to its menu button (Dialog).
 - "Resume" on an ended entry of SessionList, or "Resume session" of the SessionView (`onResumed`) → the new hosted session becomes the open one.
 - click on a SessionList entry → that session becomes the open one. The other sessions keep running.
-- "Projects" in the rail → the side view becomes `projects`, and ProjectListStore `load()` runs on the page store. The ProjectList shows with an empty search, at each press, also when the view is already `projects`. Then the focus moves to the first project row, with the focus ring also after a mouse click. With no row on screen, the focus does not move.
+- "Projects" in the rail → the side view becomes `projects`, and ProjectListStore `load()` runs on the page store. From the `sessions` view the ProjectList shows with an empty search. Then the focus moves to the first project row, with the focus ring also after a mouse click. With no row on screen, the focus does not move.
 - "Sessions" in the rail, or Ctrl+Shift+L in the terminal of the open SessionView → the side view becomes `sessions`. Then the focus moves to a list entry:
 
 ```
@@ -58,6 +59,10 @@ else → "New Claude Code Session" in the rail
 ```
 
   The focused element shows the focus ring, also after a mouse click.
+- the HideListButton, or a press of the rail entry of the visible list → the list hides. A focus inside the list moves to that entry. The open session stays mounted, with its panels, and its terminal takes the new size.
+- with the list hidden, "Sessions" or "Projects" in the rail → the list shows with its width and its filter, then the actions above. "Projects" keeps the search text when the view was already `projects`.
+- with the list hidden, only the two entries, `focus-list` and `onLeaveTerminal` show it. No other event does.
+- with the list hidden, the shortcuts rename, resume and dismiss act on the open session, whichever view showed last (SessionList `listHidden`). An error shows in the toast.
 - "Open" in the snackbar → that session becomes the open one, hosted or external as for a list click. The snackbar disappears.
 - ConversationView resumes the session ("Resume Here") → the new hosted session becomes the open one.
 - "open this session" from the desktop app (useDesktopBridge) → when LiveSessionStore lists the session, it becomes the open one, hosted or external as for a list click. Else nothing changes.
@@ -73,7 +78,7 @@ else → "New Claude Code Session" in the rail
 - the PlanUsageButton of the TopBar → opens the PlanUsagePopover, or closes it when it is open. The popover shows the state of `usePlanUsage(open)`: the figures load once when it opens and are not refreshed while it is open. Its close button and Esc close it. It is not a dialog: the open session, its terminal focus and scroll, and any open dialog stay as they are.
 
 Shortcuts (useShortcutKeys, while the page is mounted):
-- `focus-list` (Alt+L) → as "Sessions" in the rail: the `sessions` view, then the focus on a list entry.
+- `focus-list` (Alt+L) → the list shows if it was hidden, in the `sessions` view, then the focus goes to a list entry. It never hides the list.
 - `focus-main-view` (Alt+C) → the focus goes to the main view: the terminal of the open SessionView (its writing place on the phone interface), or the message area of the open ConversationView. No open session → nothing.
 - `open-session` → sessionToOpen with the live sessions, the order of `useSessionOrder`, the open session and the target:
   - a session other than the open one → it becomes the open one, hosted or external as for a list click.
@@ -94,6 +99,7 @@ Phone layout (PhoneLayout), in place of the frame above:
 - a session that becomes the open one, from any place, or a tap on the entry of the open session → the session view.
 - "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
 - a change of view plays no cross-fade.
+- the saved hidden state of the list is neither read nor changed. The list has no frame. "Projects" empties the search at each press, also when the view is already `projects`.
 - the snackbar → a row at the top of the page, above the view: it covers nothing. Its text is one line, cut with "…". While the on-screen keyboard is open it is hidden.
 - the toast → under the top bar, above any dialog, so the error of "Log Out" shows. It takes no tap.
 - a change between the phone layout and the PC layout (a rotation) → the open session stays open and mounted, and its terminal takes the new size.
@@ -109,8 +115,8 @@ Installed app (InstalledApp, module remote):
 
 - the top bar, the rail and the head of the list panel stay in place. Only the SessionList, or the rows of the ProjectList, scroll when they do not fit.
 - at 1440 × 900 px with no saved width → top bar 44 px high, rail 72 px wide with 12 px on its left, list panel 316 px wide.
-- a window at most 420 px high → 8 px above and below the rail and the main area.
-- the first frame already shows the stored width: no jump at start or after a reload.
+- a window at most 420 px high → 8 px above and below the rail, the list panel and the main area.
+- the first frame already shows the stored width and the stored hidden state: no jump at start or after a reload.
 - from 1280 px to 3840 px of window width → no horizontal scroll and no overlapping elements, except the snackbar and the NewerVersionNotice, which may cover part of the main area.
 - the list panel has no brand, no "New Session", no "Resume Session" and no settings button.
 - a change of the main view (another session, a session opened from the EmptyState, or back to the EmptyState) → cross-fade. The old view fades out (`--motion-duration-exit`) while the new one fades in (`--motion-duration-enter`), both in the same place and at the same size. SessionView, ConversationView and EmptyState are all covered. The old view stays mounted, with its state, until the end of the fade; then it goes. No cross-fade at page load, and none with reduced motion: the new view replaces the old one at once.
@@ -120,7 +126,7 @@ Installed app (InstalledApp, module remote):
 
 ## Dependencies
 
-- TopBar, SettingsDialog, PlanUsagePopover, PlanUsageStore, NewerVersionNotice, useNewerVersion, NavigationRail, NeedsInputSnackbar, EmptyState, WebEntry, ExitPresence (`motionDurationMs`), MotionTokens, useDesktopBridge, useNeedsInputSound, ListWidthStore, ListPanelEdge
+- TopBar, SettingsDialog, PlanUsagePopover, PlanUsageStore, NewerVersionNotice, useNewerVersion, NavigationRail, NeedsInputSnackbar, EmptyState, WebEntry, ExitPresence (`motionDurationMs`), MotionTokens, useDesktopBridge, useNeedsInputSound, ListWidthStore, ListPanelEdge, ListHiddenState, HideListButton
 - useShortcutKeys, ShortcutMap, ShortcutChannel, ShortMessageToast, ThemeStore
 - ExitPresence, PhoneLayout, VisibleHeight, StatusBarColor
 - FolderChooser, ProjectList, ProjectListStore, SessionNameDialog (module folders)
@@ -158,3 +164,4 @@ Installed app (InstalledApp, module remote):
 - `plan-unified_ui/REQ-26`, `plan-unified_ui/REQ-27`, `plan-unified_ui/REQ-35`
 - `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-43`
 - `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-95`, `plan-unified_ui/REQ-96`
+- `plan-joined_list/REQ-1`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-6`, `plan-joined_list/REQ-7`, `plan-joined_list/REQ-8`, `plan-joined_list/REQ-9`, `plan-joined_list/REQ-10`, `plan-joined_list/REQ-11`, `plan-joined_list/REQ-12`, `plan-joined_list/REQ-13`, `plan-joined_list/REQ-14`, `plan-joined_list/REQ-15`

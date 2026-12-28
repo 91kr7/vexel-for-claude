@@ -82,6 +82,20 @@ describe('NavigationRail', () => {
     expect(buttons(html).map(nameOf)).toEqual(['Sessions', 'Projects', 'New Claude Code Session', 'Resume', 'Settings']);
   });
 
+  // plan-joined_list/REQ-8, REQ-14, REQ-15: no active entry with the list hidden; aria-expanded on the PC only
+  it.each([
+    { shownView: 'sessions', listHidden: false, phone: false, current: ['Sessions'], expanded: ['true', 'false'] },
+    { shownView: 'projects', listHidden: false, phone: false, current: ['Projects'], expanded: ['false', 'true'] },
+    { shownView: 'projects', listHidden: true, phone: false, current: [], expanded: ['false', 'false'] },
+    { shownView: 'sessions', listHidden: false, phone: true, current: ['Sessions'], expanded: [undefined, undefined] },
+  ] as const)('tells which list is visible: $shownView, listHidden $listHidden, phone $phone', ({ shownView, listHidden, phone, current, expanded }) => {
+    const html = renderToStaticMarkup(
+      <NavigationRail needsInputCount={0} onNewSession={noop} onShowSessions={noop} onShowProjects={noop} onResume={noop} shownView={shownView} listHidden={listHidden} phone={phone} />,
+    );
+    expect(buttons(html).filter((b) => b.attributes.includes('aria-current="page"')).map(nameOf)).toEqual(current);
+    expect(['Sessions', 'Projects'].map((name) => byName(html, name)[0]?.attributes.match(/aria-expanded="(\w+)"/)?.[1])).toEqual(expanded);
+  });
+
   // NavigationRail rules: the icons are decorative
   it('hides every icon of the buttons from assistive technology', () => {
     for (const button of buttons(renderRail(3))) {

@@ -263,6 +263,10 @@ interface SessionListProps {
   order?: SessionOrder;
   onReorder?: (sessionId: string, groupId: SessionGroupId, index: number) => void;
   onResumed?: (sessionId: string) => void;
+  /** The list is hidden: only the shortcuts of the open session are left. */
+  listHidden?: boolean;
+  /** Gets the error of a shortcut while the list is hidden. */
+  onHiddenError?: (message: string) => void;
 }
 
 const sessionKey = (session: SessionSummary) => session.id;
@@ -273,7 +277,18 @@ interface DragState {
   slot: number | null;
 }
 
-export function SessionList({ sessions, openSessionId, onOpen, status = 'ready', filter = 'all', order, onReorder, onResumed }: SessionListProps) {
+export function SessionList({
+  sessions,
+  openSessionId,
+  onOpen,
+  status = 'ready',
+  filter = 'all',
+  order,
+  onReorder,
+  onResumed,
+  listHidden = false,
+  onHiddenError,
+}: SessionListProps) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renamingInWindowId, setRenamingInWindowId] = useState<string | null>(null);
@@ -327,7 +342,7 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
   }, [renamingId]);
 
   const openSession = sessions.find((session) => session.id === openSessionId);
-  const openHidden = openSession !== undefined && !isShown(openSession);
+  const openHidden = openSession !== undefined && (listHidden || !isShown(openSession));
   const renamedInWindow = sessions.find((session) => session.id === renamingInWindowId);
   useSessionCommand(
     'rename',
@@ -362,6 +377,28 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
     onReorder?.(drag.sessionId, draggedGroup.id, drag.slot > currentIndex ? drag.slot - 1 : drag.slot);
   };
 
+  const withoutCard = (
+    <>
+      {openHidden && openSession.state === 'ended' && (
+        <EndedEntryActions
+          key={openSession.id}
+          sessionId={openSession.id}
+          resumable={openSession.resumable === true}
+          open
+          buttons={false}
+          onResumed={onResumed}
+          onError={listHidden ? onHiddenError : undefined}
+        />
+      )}
+      <ExitPresence>
+        {renamedInWindow && (
+          <RenameSessionDialog sessionId={renamedInWindow.id} label={renamedInWindow.label} onClose={() => setRenamingInWindowId(null)} />
+        )}
+      </ExitPresence>
+    </>
+  );
+  if (listHidden) return withoutCard;
+
   return (
     <div
       ref={listRef}
@@ -378,14 +415,7 @@ export function SessionList({ sessions, openSessionId, onOpen, status = 'ready',
       onDragEnd={endDrag}
     >
       {status === 'error' && <AreaState kind="error" size="compact" title="Connection to the server lost. Reload the page." />}
-      {openHidden && openSession.state === 'ended' && (
-        <EndedEntryActions key={openSession.id} sessionId={openSession.id} resumable={openSession.resumable === true} open buttons={false} onResumed={onResumed} />
-      )}
-      <ExitPresence>
-        {renamedInWindow && (
-          <RenameSessionDialog sessionId={renamedInWindow.id} label={renamedInWindow.label} onClose={() => setRenamingInWindowId(null)} />
-        )}
-      </ExitPresence>
+      {withoutCard}
       {status === 'loading' ? (
         <AreaState kind="loading" size="compact" title="Loading…" />
       ) : present.length === 0 ? (

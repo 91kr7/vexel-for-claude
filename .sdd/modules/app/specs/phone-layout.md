@@ -15,6 +15,8 @@ type: frontend service
 - `usePhoneLayout() → boolean` → React hook: the same value. The component renders again after each change. A server render gives `false`.
 - the phone style sheet → every rule sits in one media block with the same query. Only the `vx-phone-*` keyframes sit outside it: only its rules use them, so they have no effect on the PC. It loads after WebEntry's styles, so it wins over them.
 
+Styles of the lists in the phone layout: session cards keep their border, their surface and the state bar, and the project rows stay in one framed card with lines.
+
 Styles common to every screen in the phone layout:
 - the page has the visible height (VisibleHeight) and no sideways scroll. From 320 px of width, no element of the main flow goes past the right edge.
 - every text field has 16 px text, the hidden field of the terminal included, so iOS does not zoom the page.
@@ -38,3 +40,4 @@ Styles common to every screen in the phone layout:
 - `plan-unified_ui/REQ-13`, `plan-unified_ui/REQ-17`, `plan-unified_ui/REQ-90`, `plan-unified_ui/REQ-91`
 - `plan-unified_ui/REQ-46`, `plan-unified_ui/REQ-50`, `plan-unified_ui/REQ-89`
 - `plan-unified_ui/REQ-97`
+- `plan-joined_list/REQ-15`

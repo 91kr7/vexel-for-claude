@@ -15,16 +15,20 @@ interface EndedEntryActionsProps {
   /** `false` when no card shows the session: only the shortcuts, the error and the warning are left. */
   buttons?: boolean;
   onResumed?: (sessionId: string) => void;
+  /** Gets the error of a failed request, which then does not show here. */
+  onError?: ((message: string) => void) | undefined;
 }
 
 type Action = 'dismiss' | 'resume';
 
 const DISMISS_FAILED = 'Could not dismiss the session.';
 
-export function EndedEntryActions({ sessionId, resumable, open = false, buttons = true, onResumed }: EndedEntryActionsProps) {
+export function EndedEntryActions({ sessionId, resumable, open = false, buttons = true, onResumed, onError }: EndedEntryActionsProps) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const showError = onError ?? setError;
 
   const run = async (action: Action, request: () => Promise<void>) => {
     if (busy) return;
@@ -37,7 +41,7 @@ export function EndedEntryActions({ sessionId, resumable, open = false, buttons 
   const dismiss = () =>
     run('dismiss', async () => {
       const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/dismiss`, { method: 'POST' }).catch(() => null);
-      if (!response?.ok) setError(DISMISS_FAILED);
+      if (!response?.ok) showError(DISMISS_FAILED);
     });
 
   const resume = (force: boolean) =>
@@ -45,7 +49,7 @@ export function EndedEntryActions({ sessionId, resumable, open = false, buttons 
       const outcome = await requestResume(sessionId, force);
       if (outcome.kind === 'resumed') onResumed?.(outcome.sessionId);
       else if (outcome.kind === 'running-elsewhere') setWarning(true);
-      else setError(outcome.message);
+      else showError(outcome.message);
     });
 
   useSessionCommand('dismiss', () => void dismiss(), open);

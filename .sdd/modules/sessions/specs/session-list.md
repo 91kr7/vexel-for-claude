@@ -22,6 +22,8 @@ Props:
 - `order` → the order of the sessions inside each group, from SessionOrderStore. Default: no order, so each group is in latest-activity order.
 - `onReorder(sessionId, groupId, index)` → moves a session to place `index` (0-based) of its group, as SessionOrderStore `move`. Optional.
 - `onResumed(id)` → a session was resumed from an ended entry; `id` is the new hosted session. Optional.
+- `listHidden` → the list is hidden: it shows no entry, and only the shortcut commands below stay. Default `false`.
+- `onHiddenError(message)` → gets the error of a shortcut `resume` or `dismiss` while `listHidden`. Optional.
 
 Shows:
 - `loading` → a compact AreaState `loading` "Loading…" in place of the entries.
@@ -31,9 +33,9 @@ Shows:
 - a filter → only its sessions (`matchesFilter`), in their groups and in the same order. A group with none goes. A card whose name is in edit stays until the edit ends.
 - the groups of `groupSessions` with `order`, in its order. Each group is a level-2 heading with the group title (12 px, weight 600, `--text-muted`), 8 px above a list with one item per session. Cards are 8 px apart.
 
-Card (every entry): `--radius-card` corners, 1 px border, `--role-card` surface, padding 11 × 12 px (15 px on the left), 7 px between its rows.
-- a 3 px bar on the left edge → emerald when working, amber when it needs input, both with a soft glow, neutral otherwise.
-- hover → `--role-row-hover`. Open → `--role-card-active` and an accent border; the bar keeps the colour of the state.
+Card (every entry): `--radius-card` corners, no visible border and no surface at rest, 12 px of room around its rows, 7 px between them.
+- hover → `--role-row-hover`. Open → `--role-card-active`, also under the pointer. Keyboard focus → the focus ring inside its edge.
+- phone layout → a 1 px border, the `--role-card` surface, an accent border when open, and a 3 px bar on the left edge: emerald when working, amber when it needs input, both with a soft glow, neutral otherwise.
 
 Rows of a card, from the top. A card is a button with the class `session-entry`:
 
@@ -60,7 +62,7 @@ Entry variants:
 |-------|---------|-------------|
 | open | — | `aria-current="true"` |
 | ended | `ended` | quieter name and label; EndedEntryActions in the last row |
-| external | `external` | no moving bar, the same border as every other card |
+| external | `external` | no moving bar, the same card as every other entry |
 | external, `needs_input` | `external needs-input` | the request box in place of the label: "Permission for **<tool>**", or the label when `waitingTool` is not known; no "Reply" |
 
 Hosted needs-input card: a block with the class `session-card`. It holds the button (`session-entry needs-input`, with the name and label rows), then:
@@ -103,8 +105,8 @@ Actions:
 - "Mark as Favorite" and "Remove Favorite" → FavoriteButton. They do not call `onOpen` or `onReorder`.
 - "Rename" → opens the name editor of the entry (above). It does not call `onOpen` or `onReorder`.
 - shortcut command `rename` (ShortcutChannel), only when the list has the entry of `openSessionId` → opens the name editor of that entry, as "Rename" does. The entry scrolls into view and the focus is in the "Session Name" field. When that entry already edits, nothing changes. Another entry that was editing ends its edit.
-  - the filter hides that entry → the RenameSessionDialog opens instead.
-- shortcut commands `resume` and `dismiss` when the filter hides the ended open entry → an EndedEntryActions with no buttons runs them, with the same warning. Its error shows at the top of the list.
+  - the filter hides that entry, or `listHidden` → the RenameSessionDialog opens instead.
+- shortcut commands `resume` and `dismiss` when the filter hides the ended open entry → an EndedEntryActions with no buttons runs them, with the same warning. Its error shows at the top of the list. With `listHidden` the same runs, and the error goes to `onHiddenError`.
 - EndedEntryActions of an ended entry get `open` → `true` only for the entry of `openSessionId`.
 - with the filter `all`, every entry, row or card, is draggable with the mouse. With another filter none is. A click with no drag still opens the session.
 - drag over an entry of the dragged session's own group → the upper half of the entry means "before it", the lower half means "after it".
@@ -151,7 +153,7 @@ Drag feedback (the mock has no drag state):
 - Marking or unmarking never moves an entry or changes its group.
 - Renaming never moves an entry: the order comes from `order` and the last activity, not from the label.
 - The needs-input entries are the most visible of the list: amber, first group.
-- An external entry is told apart without colour: its group heading, and the "External" chip when it needs input. Its border is the same as every other card.
+- An external entry is told apart without colour: its group heading, and the "External" chip when it needs input. Its card is the same as every other one.
 - The state of an entry is readable without colour: its name is always shown.
 - The existing star pop and status-dot pulse stay as they are.
 
@@ -188,3 +190,4 @@ Drag feedback (the mock has no drag state):
 - `plan-session_activity/REQ-2`, `plan-session_activity/REQ-4`, `plan-session_activity/REQ-7`, `plan-session_activity/REQ-8`, `plan-session_activity/REQ-9`, `plan-session_activity/REQ-11`, `plan-session_activity/REQ-13`
 - `plan-session_activity/REQ-16`, `plan-session_activity/REQ-21`, `plan-session_activity/REQ-22`, `plan-session_activity/REQ-23`, `plan-session_activity/REQ-24`, `plan-session_activity/REQ-25`
 - `plan-unified_ui/REQ-24`, `plan-unified_ui/REQ-25`, `plan-unified_ui/REQ-28`, `plan-unified_ui/REQ-30` to `plan-unified_ui/REQ-35`, `plan-unified_ui/REQ-89`
+- `plan-joined_list/REQ-2`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-4`, `plan-joined_list/REQ-5`, `plan-joined_list/REQ-11`, `plan-joined_list/REQ-15`

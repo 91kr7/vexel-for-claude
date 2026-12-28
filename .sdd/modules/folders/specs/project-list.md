@@ -15,13 +15,14 @@ Props:
 - `filter` → optional ProjectFilter, default `all`. `onFilter(filter)` → optional, called when the user chooses a filter.
 - `onChoose(project)` → optional. Called when the user chooses an available row, or "New session" in its menu.
 - `onResume()` → optional. Called by "Resume a session" in the menu of a project.
+- `onHide()` → optional. Called by the HideListButton.
 
 Description:
 - in the list panel column: the title row, the search bar and the ProjectFilterBar when the store has projects, then the list area. Only the list area scrolls. Its scrollbar follows ListStyles `.list-scroll` (module app).
 - the search and the filter run in the page. They send no request.
 
 Shows:
-- the title row (`.list-panel-title`) → the `h1` "Projects" in `.list-panel-heading`. Hidden in the phone layout: the TopBar holds the title.
+- the title row (`.list-panel-title`) → the `h1` "Projects" in `.list-panel-heading` and the HideListButton at its right. Hidden in the phone layout: the TopBar holds the title.
 - the search bar → only in state `ready` with at least one project: the search icon, the field "Search projects" (its accessible name too), and "Clear Search" (XIcon) while the text is not empty. The text is empty when the component mounts.
 - state `loading` → a compact loading AreaState "Loading…".
 - state `error` → a compact error AreaState "Could not load the projects.".
@@ -30,7 +31,7 @@ Shows:
   - filter `all` → `No projects match "<text>"`
   - filter `favorites`, no text → "No favorite projects"
   - filter `favorites`, with text → `No favorite projects match "<text>"`
-- else one card with one row per project to show, in the store order, with a thin line between the rows. A project shows when its full path contains the text, ignoring case, and it is a favorite or the filter is `all`.
+- else one row per project to show, in the store order, 3 px apart, with no frame and no lines. In the phone layout: one framed card, with a thin line between the rows. A project shows when its full path contains the text, ignoring case, and it is a favorite or the filter is `all`.
 - each row has a button (class `project-row`) and, beside it and not inside it, the ProjectFavoriteButton and the ProjectMenu. The row button has:
   - the Avatar of the folder.
   - line 1: the folder name, 14 px weight 600, cut with an ellipsis, with the star right after it. At the right end, the RelativeTime of `lastActivity`, in mono 11.5 px, `--text-muted`. Assistive technology reads "Last activity" before it.
@@ -74,7 +75,7 @@ In the phone layout:
 
 - ProjectListStore
 - ProjectFavoriteButton, ProjectFilterBar, ProjectMenu
-- ErrorMessage (module app)
+- ErrorMessage, HideListButton (module app)
 - AreaState, IconSet (`FolderIcon`, `SearchIcon`, `XIcon`), ListStyles, ListCascade (module app)
 - Avatar, `folderNameOf`, RelativeTime (module sessions)
 
@@ -88,3 +89,4 @@ In the phone layout:
 - `plan-dark_blue_theme/REQ-3`, `plan-dark_blue_theme/REQ-44`, `plan-dark_blue_theme/REQ-46`, `plan-dark_blue_theme/REQ-48`, `plan-dark_blue_theme/REQ-49`
 - `plan-ui_transitions/REQ-17`, `plan-ui_transitions/REQ-20`, `plan-ui_transitions/REQ-21`
 - `plan-unified_ui/REQ-10`, `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-38`, `plan-unified_ui/REQ-39`, `plan-unified_ui/REQ-41`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-44`, `plan-unified_ui/REQ-88`, `plan-unified_ui/REQ-89`
+- `plan-joined_list/REQ-2`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-4`, `plan-joined_list/REQ-6`, `plan-joined_list/REQ-10`, `plan-joined_list/REQ-15`

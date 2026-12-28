@@ -14,22 +14,36 @@ interface NavigationRailProps {
   onLogOut?: () => void;
   newSessionRef?: Ref<HTMLButtonElement>;
   shownView?: SideView;
+  /** The list of `shownView` is hidden: its entry is not active. */
+  listHidden?: boolean;
+  /** Gets the entry of `shownView`. */
+  shownViewRef?: Ref<HTMLButtonElement>;
   phone?: boolean;
 }
 
-function entry(name: string, icon: ReactNode, onClick: (() => void) | undefined, active = false, badge?: ReactNode) {
+interface ViewEntry {
+  active: boolean;
+  expanded: boolean | undefined;
+  buttonRef: Ref<HTMLButtonElement> | undefined;
+  badge?: ReactNode;
+}
+
+function entry(name: string, icon: ReactNode, onClick: (() => void) | undefined, view?: ViewEntry) {
+  const active = view?.active === true;
   return (
     <button
       key={name}
+      ref={view?.buttonRef}
       type="button"
       className={active ? 'vx-rail-btn active' : 'vx-rail-btn'}
       aria-current={active ? 'page' : undefined}
+      aria-expanded={view?.expanded}
       aria-label={name}
       onClick={onClick}
     >
       {icon}
       <span>{name}</span>
-      {badge}
+      {view?.badge}
     </button>
   );
 }
@@ -44,6 +58,8 @@ export function NavigationRail({
   onLogOut,
   newSessionRef,
   shownView = 'sessions',
+  listHidden = false,
+  shownViewRef,
   phone = false,
 }: NavigationRailProps) {
   const newSession = (
@@ -59,9 +75,13 @@ export function NavigationRail({
       {needsInputCount}
     </span>
   );
+  const viewEntry = (view: SideView): ViewEntry => {
+    const active = view === shownView && !listHidden;
+    return { active, expanded: phone ? undefined : active, buttonRef: view === shownView ? shownViewRef : undefined };
+  };
   const views = [
-    entry('Sessions', <TerminalIcon />, onShowSessions, shownView === 'sessions', badge),
-    entry('Projects', <FolderIcon />, onShowProjects, shownView === 'projects'),
+    entry('Sessions', <TerminalIcon />, onShowSessions, { ...viewEntry('sessions'), badge }),
+    entry('Projects', <FolderIcon />, onShowProjects, viewEntry('projects')),
   ];
   return (
     <nav className="nav-rail" aria-label="Main Navigation">

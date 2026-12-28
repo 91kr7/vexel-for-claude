@@ -17,7 +17,7 @@ type: configuration
 - keyboard focus on a `.list-card` or `.list-row` → the focus ring is drawn inside its edge, so a clipping or scrolling list never cuts it.
 - `.list-scroll` → a list scroll area. It reaches `--list-scroll-reach` to the right of its own box, into the frame's right padding. A shown scrollbar sits at that right edge, and the gap between the right edge of the entries and the scrollbar is `--list-scroll-gap`, the left gap of the entries.
   - with no scrollbar, the entries end `--list-scroll-gap` minus `--list-scroll-reach` before the box edge.
-  - the list panel of AppLayout → gap and reach 12 px (14 px in the phone layout, with no scrollbar shown). The cards are as wide as the title row, and the scrollbar sits at the panel edge, clear of the resize handle (ListPanelEdge).
+  - the list panel of AppLayout → gap and reach 12 px (14 px in the phone layout, with no scrollbar shown). The session cards are as wide as the title row, the project rows 6 px wider on each side, and the scrollbar sits at the panel edge, clear of the resize handle (ListPanelEdge).
   - the Dialog body → gap 12 px, reach 12 px (14 px in the phone layout): the scrollbar touches the dialog edge, the rows keep their width.
   - the repository list of the git explorer → gap 12 px, reach 12 px: the scrollbar touches the panel edge.
   - elsewhere both are 0, so the class changes nothing.
@@ -38,3 +38,4 @@ type: configuration
 - `plan-dark_blue_theme/REQ-4`
 - `plan-unified_ui/REQ-6`
 - `plan-unified_ui/REQ-10`
+- `plan-joined_list/REQ-1`, `plan-joined_list/REQ-2`

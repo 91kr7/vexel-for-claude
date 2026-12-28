@@ -132,7 +132,7 @@
 
   /* Surface roles: each points to a level of the active set. */
   --role-canvas: var(--bg-canvas);
-  --role-list: var(--bg-canvas);
+  --role-list: var(--bg-surface-1);
   --role-chrome: var(--bg-surface-1);
   --role-card: var(--bg-surface-1);
   --role-raised: var(--bg-surface-2);

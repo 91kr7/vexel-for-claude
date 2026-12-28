@@ -7,8 +7,10 @@ import { pageProjectListStore, type Project } from './folders/project-list-store
 import type { ProjectFilter } from './folders/ProjectFilterBar';
 import { ProjectList } from './folders/ProjectList';
 import { SessionNameDialog } from './folders/SessionNameDialog';
+import { HideListButton } from './HideListButton';
 import { ResumeDialog } from './history/ResumeDialog';
 import { ListPanelEdge } from './ListPanelEdge';
+import { useListHidden } from './list-hidden-state';
 import { listWidthLimit, pageListWidthStore, shownListWidth, useListWidth } from './list-width-store';
 import { NavigationRail, type SideView } from './NavigationRail';
 import { useNeedsInputSound } from './needs-input-sound';
@@ -63,13 +65,20 @@ function useManifestLink(accessKind: AccessKind | null): void {
   }, [accessKind]);
 }
 
-function ListPanel({ panelRef, phone, children }: { panelRef: RefObject<HTMLElement>; phone: boolean; children: ReactNode }) {
+interface ListPanelProps {
+  panelRef: RefObject<HTMLElement>;
+  phone: boolean;
+  hidden: boolean;
+  children: ReactNode;
+}
+
+function ListPanel({ panelRef, phone, hidden, children }: ListPanelProps) {
   const store = pageListWidthStore();
   const width = useListWidth(store);
   const windowWidth = useWindowWidth();
   const shownWidth = shownListWidth(width, windowWidth);
   return (
-    <section className="list-panel" aria-label="Session List" ref={panelRef} style={phone ? undefined : { width: shownWidth }}>
+    <section className="list-panel" aria-label="Session List" ref={panelRef} hidden={hidden} style={phone ? undefined : { width: shownWidth }}>
       {children}
       {!phone && (
         <ListPanelEdge
@@ -132,6 +141,8 @@ export function AppLayout() {
   const [namingProject, setNamingProject] = useState<Project | null>(null);
   const [resuming, setResuming] = useState(false);
   const [sideView, setSideView] = useState<SideView>('sessions');
+  const [savedListHidden, setListHidden] = useListHidden();
+  const listHidden = savedListHidden && !phone;
   const [sessionFilter, setSessionFilter] = useState<SessionFilter>('all');
   const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
   const [focusRequest, setFocusRequest] = useState<{ view: SideView } | null>(null);
@@ -144,6 +155,7 @@ export function AppLayout() {
   const newerVersion = checkedNewerVersion ?? launchNewerVersion;
   const [updateNoticeClosed, setUpdateNoticeClosed] = useState(false);
   const listPanelRef = useRef<HTMLElement>(null);
+  const shownViewRef = useRef<HTMLButtonElement>(null);
   const newSessionRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const mainViewRef = useRef<{ focus(): void }>(null);
@@ -209,18 +221,35 @@ export function AppLayout() {
   };
   const onLogOut = accessKind === 'remote' ? () => void endLogin() : undefined;
 
-  const showSessions = () => {
+  const showList = () => {
     setListOverSession(true);
+    if (!phone) setListHidden(false);
+  };
+
+  const hideList = () => {
+    if (listPanelRef.current?.contains(document.activeElement)) shownViewRef.current?.focus();
+    setListHidden(true);
+  };
+
+  const showSessions = () => {
+    showList();
     setSideView('sessions');
     setFocusRequest({ view: 'sessions' });
   };
 
   const showProjects = () => {
-    setListOverSession(true);
+    showList();
     setSideView('projects');
-    setProjectsOpening((count) => count + 1);
+    // On the PC the list hides and comes back with its search text.
+    if (phone) setProjectsOpening((count) => count + 1);
     pageProjectListStore().load();
     setFocusRequest({ view: 'projects' });
+  };
+
+  const pressEntry = (view: SideView) => {
+    if (!phone && !listHidden && sideView === view) hideList();
+    else if (view === 'sessions') showSessions();
+    else showProjects();
   };
 
   useEffect(() => {
@@ -282,6 +311,21 @@ export function AppLayout() {
     );
   };
 
+  const sessionList = (
+    <SessionList
+      sessions={sessions}
+      status={status}
+      filter={sessionFilter}
+      order={sessionOrder}
+      onReorder={moveSession}
+      onResumed={openHosted}
+      openSessionId={openSessionId}
+      onOpen={openFromList}
+      listHidden={listHidden}
+      onHiddenError={shortMessage.show}
+    />
+  );
+
   return (
     <div className="app" data-phone-view={phone ? phoneView : undefined}>
       <TopBar
@@ -294,16 +338,18 @@ export function AppLayout() {
         <NavigationRail
           needsInputCount={countNeedsInput(sessions)}
           onNewSession={() => setChoosingFolder(true)}
-          onShowSessions={showSessions}
-          onShowProjects={showProjects}
+          onShowSessions={() => pressEntry('sessions')}
+          onShowProjects={() => pressEntry('projects')}
           onResume={() => setResuming(true)}
           onOpenSettings={() => setSettingsTab('appearance')}
           onLogOut={phone ? undefined : onLogOut}
           newSessionRef={newSessionRef}
           shownView={sideView}
+          listHidden={listHidden}
+          shownViewRef={shownViewRef}
           phone={phone}
         />
-        <ListPanel panelRef={listPanelRef} phone={phone}>
+        <ListPanel panelRef={listPanelRef} phone={phone} hidden={listHidden}>
           {sideView === 'projects' ? (
             <ProjectList
               key={projectsOpening}
@@ -311,27 +357,21 @@ export function AppLayout() {
               onFilter={setProjectFilter}
               onChoose={setNamingProject}
               onResume={() => setResuming(true)}
+              onHide={hideList}
             />
-          ) : (
+          ) : listHidden ? null : (
             <>
               <div className="list-panel-title">
                 <h1 className="list-panel-heading">Sessions</h1>
+                <HideListButton onHide={hideList} />
               </div>
               <NeedsInputCounter sessions={sessions} />
               <SessionFilterBar sessions={status === 'loading' ? undefined : sessions} filter={sessionFilter} onChoose={setSessionFilter} />
-              <SessionList
-                sessions={sessions}
-                status={status}
-                filter={sessionFilter}
-                order={sessionOrder}
-                onReorder={moveSession}
-                onResumed={openHosted}
-                openSessionId={openSessionId}
-                onOpen={openFromList}
-              />
+              {sessionList}
             </>
           )}
         </ListPanel>
+        {listHidden && sessionList}
         <main className="session-area" ref={mainRef}>
           {leavingMainView && (
             <MainViewLayer key={mainViewKey(leavingMainView)} state="leaving">

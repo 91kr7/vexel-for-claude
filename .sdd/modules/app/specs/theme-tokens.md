@@ -84,14 +84,16 @@ type: configuration
 
 | Role token | Level |
 |------------|-------|
-| `--role-canvas`, `--role-list` | `--bg-canvas` |
-| `--role-chrome`, `--role-card` | `--bg-surface-1` |
+| `--role-canvas` | `--bg-canvas` |
+| `--role-chrome`, `--role-card`, `--role-list` | `--bg-surface-1` |
 | `--role-raised`, `--role-pill`, `--role-row-hover` | `--bg-surface-2` |
 | `--role-hover` | `--bg-surface-3` |
 | `--role-track` | `--border-strong` |
 | `--role-border-subtle`, `--role-border-strong` | the borders |
 | `--role-accent`, `--role-accent-glow`, `--role-accent-border` | the accent |
 
+- `--role-list` is `--role-canvas` in the phone layout.
+- Light on the PC, on the card of the open session: `--role-card-active` → `#dbe6fd`, `--emerald-400` → `#0f682f`, `--amber-400` → `#934207`. The fill differs from the hover fill, and the texts keep 4.5:1 on it.
 - Popup glass: `--popup-glass-bg` → `--bg-surface-1` at 60 %, `--popup-glass-blur` → 8 px.
 - Light only, inside any `.vx-popup-glass`: `--bg-surface-2`, `--role-card`, `--role-raised` and `--field-bg` take `--popup-inner-fill` (white at 50 %), so cards, rows, fields and neutral buttons are a soft tint over the glass.
 - Text tokens inside any `.vx-popup-glass`: the hue of the theme, with the lightness that the glass needs. Fills and outlines keep the colour of the set.
@@ -178,3 +180,4 @@ type: configuration
 - `plan-cool_slate_light/REQ-17` to `plan-cool_slate_light/REQ-22`, `plan-cool_slate_light/REQ-24`
 - `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-25`, `plan-golden_gate_dots/REQ-26`, `plan-golden_gate_dots/REQ-27`, `plan-golden_gate_dots/REQ-29`, `plan-golden_gate_dots/REQ-30`
 - `plan-unified_ui/REQ-1`, `plan-unified_ui/REQ-2`, `plan-unified_ui/REQ-4`, `plan-unified_ui/REQ-5`, `plan-unified_ui/REQ-87`
+- `plan-joined_list/REQ-3`, `plan-joined_list/REQ-4`, `plan-joined_list/REQ-5`

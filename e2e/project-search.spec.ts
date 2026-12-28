@@ -263,7 +263,7 @@ test('"Clear Search" empties the field, focuses it and brings back the full list
 });
 
 // plan-project_list_actions/REQ-7 — scenario "the search starts empty at each opening"
-test('the search is empty after "Sessions" then "Projects", and after a new press of "Projects" in the Projects view', async ({ page }) => {
+test('the search is empty after "Sessions" then "Projects"', async ({ page }) => {
   const { all } = await smallList(page);
   await searchField(page).click();
   await page.keyboard.type('vexel');
@@ -274,13 +274,38 @@ test('the search is empty after "Sessions" then "Projects", and after a new pres
   await openProjects(page);
   await expect(searchField(page)).toHaveValue('');
   await expect.poll(() => shownFolders(page)).toEqual(all);
+});
 
-  await searchField(page).click();
-  await page.keyboard.type('zzz');
-  await expect(rows(page)).toHaveCount(0);
+// plan-joined_list/REQ-7, REQ-10, REQ-13 — scenario "The user hides and shows the project list from the navigation column"
+test('"Projects" hides its list, then shows it with its width, search text and filter; after a reload only the width is left', async ({ page }) => {
+  const { vexel, all } = await smallList(page);
+  await page.evaluate(() => localStorage.setItem('ai-client.list-width', '400'));
+  await page.reload();
+  await openProjects(page);
+  const width = async () => (await panel(page).boundingBox())?.width;
+  await expect.poll(width).toBeCloseTo(400, 0);
+  await item(page, vexel).hover();
+  await item(page, vexel).getByRole('button', { name: 'Mark as Favorite', exact: true }).click();
+  await expect(item(page, vexel).getByRole('button', { name: 'Remove Favorite', exact: true })).toBeVisible();
+  await filterButton(page, 'Favorites').click();
+  await searchField(page).fill('vexel');
+  await expect.poll(() => shownFolders(page)).toEqual([vexel]);
+
+  await railButton(page, 'Projects').click();
+  await expect(panel(page)).toBeHidden();
+  await openProjects(page);
+  await expect(searchField(page)).toHaveValue('vexel');
+  await expect(filterButton(page, 'Favorites')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => shownFolders(page)).toEqual([vexel]);
+  await expect.poll(width).toBeCloseTo(400, 0);
+
+  await railButton(page, 'Projects').click();
+  await expect(panel(page)).toBeHidden();
+  await page.reload();
   await openProjects(page);
   await expect(searchField(page)).toHaveValue('');
   await expect.poll(() => shownFolders(page)).toEqual(all);
+  await expect.poll(width).toBeCloseTo(400, 0);
 });
 
 // plan-project_list_actions/REQ-8 — scenario "the user starts a session from a filtered list"
