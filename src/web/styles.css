@@ -739,9 +739,10 @@ input {
   border: 1px solid var(--role-border-subtle);
   border-radius: var(--radius-frame);
   background-color: var(--role-list);
+  transition: border-radius var(--motion-duration-fade) ease-out;
 }
 
-/* One frame with the list: the right border is the line between them. */
+/* One frame with the list, also while the list slides: the right border is the line between them. */
 .nav-rail:has(+ .list-panel:not([hidden])) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
@@ -856,8 +857,6 @@ input {
 
 .list-panel {
   position: relative;
-  /* Above the shadow of the main area. */
-  z-index: 1;
   flex: none;
   min-width: 0;
   min-height: 0;
@@ -995,7 +994,6 @@ input {
   border: 1px solid var(--role-border-subtle);
   border-radius: var(--radius-frame);
   background-color: var(--role-chrome);
-  box-shadow: var(--shadow-frame);
 }
 
 .snackbar {
@@ -3957,6 +3955,44 @@ button.menu-item:hover:not(:disabled) {
 @keyframes vx-panel-out {
   to {
     margin-right: calc(-1 * var(--side-panel-width));
+  }
+}
+
+/* The list slides under the navigation rail: its negative margin gives its width to the main area, and the clip keeps it at the right of the rail. */
+.list-panel.is-entering {
+  animation: vx-list-in var(--motion-duration-enter) var(--motion-ease-enter) both;
+}
+
+.list-panel.is-entering > * {
+  animation: vx-fade-in var(--motion-duration-enter) var(--motion-ease-enter) both;
+}
+
+.list-panel.is-leaving {
+  pointer-events: none;
+  animation: vx-list-out var(--motion-duration-exit) var(--motion-ease-enter) both;
+}
+
+.list-panel.is-leaving > * {
+  animation: vx-fade-out var(--motion-duration-exit) var(--motion-ease-enter) both;
+}
+
+@keyframes vx-list-in {
+  from {
+    margin-left: calc(-1 * var(--list-panel-width));
+    clip-path: inset(-12px -12px -12px var(--list-panel-width));
+  }
+  to {
+    clip-path: inset(-12px -12px -12px 0);
+  }
+}
+
+@keyframes vx-list-out {
+  from {
+    clip-path: inset(-12px -12px -12px 0);
+  }
+  to {
+    margin-left: calc(-1 * var(--list-panel-width));
+    clip-path: inset(-12px -12px -12px var(--list-panel-width));
   }
 }
 

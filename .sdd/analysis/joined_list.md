@@ -84,6 +84,12 @@ Saved choice
 - The entries must tell assistive technology whether their list is visible.
 - Text and state colours must meet WCAG 2.2 AA contrast on the new backgrounds, in the three themes.
 
+## Human decisions after the first version
+
+2026-12-28, after the human tried it:
+- Hiding and showing the list must have a modern transition effect. It follows the rules of [ui_transitions.md](ui_transitions.md): short, off with reduced motion, and it never blocks input.
+- The session area and the block at its left must have the same shadow. Solution: neither has one.
+
 ## Assumptions
 
 Gatekeeper decisions, not human decisions:
@@ -98,7 +104,6 @@ Analyst defaults:
 - One saved state covers both lists, because they use the same place.
 - The list does not come back by itself, because the user hid it to save room. The badge and the alerts still show a request for input.
 - The drag of the edge does not hide the list. The width keeps its limits.
-- Hiding and showing have no new effect of their own, because [ui_transitions.md](ui_transitions.md) does not include them.
 
 ## Risks
 

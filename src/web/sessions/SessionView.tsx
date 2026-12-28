@@ -498,11 +498,12 @@ export function SessionView({ sessionId, session, sessions, onLeaveTerminal, onR
     });
     const inputSubscription = terminal.onData(sendInput);
     const resizeSubscription = terminal.onResize(sendSize);
-    // While a side panel slides or the main view animates, the terminal fits once at the end, not at each frame.
+    // While a side panel or the list slides, or the main view animates, the terminal fits once at the end, not at each frame.
     const workspace = container.closest('.session-workspace');
     const mainView = container.closest('.main-view');
+    const appBody = container.closest('.app-body');
     const runningEffects = () =>
-      [workspace?.querySelector('.git-explorer-panel'), workspace?.querySelector('.turn-panel'), mainView]
+      [workspace?.querySelector('.git-explorer-panel'), workspace?.querySelector('.turn-panel'), appBody?.querySelector('.list-panel'), mainView]
         .flatMap((element) => element?.getAnimations?.() ?? [])
         .filter((animation) => animation.playState === 'running');
     let fitWaits = false;
