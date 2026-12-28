@@ -23,3 +23,4 @@
 | tests-run-by-tester | guideline | test, orchestration | The orchestrator runs no test suite itself; every test run, the Linux container check included, goes through the sdd-tester subagent | `entries/tests-run-by-tester.md` |
 | tests-worth-writing | guideline | planning, test | Tests cover functions, not details of the look (exact colours, pixels, shadows); a superfluous test is removed, not rewritten | `entries/tests-worth-writing.md` |
 | no-personal-folders | guideline | any | No command searches or walks through folders outside the work: never from `/`, the home folder or `/Users` | `entries/no-personal-folders.md` |
+| build-after-tests | guideline | test | In the closing run of a plan, after writing the tests, the tester always runs the canonical build command | `entries/build-after-tests.md` |
