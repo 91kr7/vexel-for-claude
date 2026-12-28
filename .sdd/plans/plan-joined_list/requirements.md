@@ -17,7 +17,7 @@ status: validated
 | ID | Requirement |
 |----|-------------|
 | REQ-1 | The navigation column and the list stand in one frame with a line between them, and in both lists a line divides the title, the search and the filters from the rows. |
-| REQ-2 | Session cards have no border and only the card of the open session has a permanent fill, and project rows have no frame around them and no lines between them. |
+| REQ-2 | Every session card has a border and a fill, those of the open session are different from the others, and project rows have no frame around them and no lines between them. |
 | REQ-3 | The new look is in the three themes and in both window looks, and it changes no text, order or function of the lists. |
 | REQ-4 | Session states, cards that need input, hover, keyboard focus, favorites, "Folder not found" and group headings stay easy to recognize, and the open session stays distinct from a card under the pointer and from a card with the focus. |
 | REQ-5 | Text and state colours meet WCAG 2.2 AA contrast on the new backgrounds, in the three themes. |

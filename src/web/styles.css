@@ -1553,24 +1553,31 @@ input {
   align-items: stretch;
   gap: 7px;
   padding: 11px 12px;
-  border: 1px solid transparent;
+  border: 1px solid var(--role-border-subtle);
   border-radius: var(--radius-card);
+  background-color: var(--role-raised);
   color: var(--text-secondary);
   text-align: left;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
+/* The neutral state pill stands out from the card. */
+.app:not([data-phone-view]) :is(.session-entry, .session-card) {
+  --zinc-500-15: var(--bg-surface-1);
+}
+
 .session-entry:hover,
 .session-card:hover {
-  background-color: var(--role-row-hover);
+  border-color: color-mix(in srgb, var(--role-accent) 55%, var(--role-border-strong));
 }
 
 .session-entry[aria-current='true'],
 .session-card.open {
   background-color: var(--role-card-active);
+  border-color: var(--role-accent);
 }
 
-/* Light: an open fill that differs from the hover fill, with state colours that reach 4.5:1 on it. */
+/* Light: an open fill that differs from the fill of the other cards, with state colours that reach 4.5:1 on it. */
 :root[data-theme='light'] .app:not([data-phone-view]) :is(.session-entry[aria-current='true'], .session-card.open) {
   --role-card-active: #dbe6fd;
   --emerald-400: #0f682f;
@@ -2144,7 +2151,8 @@ input {
 }
 
 /* Dark Blue: a gap keeps the ring apart from the accent border of an active entry. */
-:root[data-theme='dark-blue'] :is(.list-card.list-active, .list-row.list-active):focus-visible {
+:root[data-theme='dark-blue'] :is(.session-entry[aria-current='true'], .list-card.list-active, .list-row.list-active):focus-visible,
+:root[data-theme='dark-blue'] .session-card.open > .session-entry:focus-visible::after {
   outline-offset: calc(-2 * var(--focus-ring-width));
 }
 

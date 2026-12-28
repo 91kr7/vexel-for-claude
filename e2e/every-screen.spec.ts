@@ -116,6 +116,8 @@ async function everyScreen(page: Page, phone: boolean, visit: Visit): Promise<vo
   const settings = dialog(page, 'Settings');
   for (const name of ['Appearance', 'Shortcuts', 'Processes', 'Remote access', 'Updates']) {
     await settings.getByRole('tab', { name, exact: true }).click();
+    // The list replaces "Loading processes…": the texts are read once it is there.
+    if (name === 'Processes') await expect(settings.getByRole('list', { name: 'Processes' })).toBeVisible();
     await at(`Settings, ${name}`, settings);
   }
   await closeWindow(settings);

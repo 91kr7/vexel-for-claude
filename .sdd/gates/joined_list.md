@@ -17,3 +17,5 @@
 | 2026-12-28 | after release to main | shadow of the session area | human decision | Same as the block at its left; removed, as the 12 px around it cut it |
 | 2026-12-28 | after release to main | slide of the list | human decision | A modern effect to hide and show the list; supersedes the analyst default "no effect" |
 | 2026-12-28 | after release to main | G5 slide of the list | pass | Unit 6580 passed; 22 related e2e files, 299 passed; no complete e2e run |
+| 2026-12-28 | after release to main | cards of the sessions not open | human decision | They keep border and background; REQ-2 and the analysis corrected, departure from the mock |
+| 2026-12-28 | after release to main | G5 session cards | pass | Unit 1017 passed; 16 e2e files, 225 passed and 1 failed: a race in the every-screen test, fixed, 13 of 13 |

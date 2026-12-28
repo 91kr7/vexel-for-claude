@@ -33,9 +33,9 @@ Shows:
 - a filter → only its sessions (`matchesFilter`), in their groups and in the same order. A group with none goes. A card whose name is in edit stays until the edit ends.
 - the groups of `groupSessions` with `order`, in its order. Each group is a level-2 heading with the group title (12 px, weight 600, `--text-muted`), 8 px above a list with one item per session. Cards are 8 px apart.
 
-Card (every entry): `--radius-card` corners, no visible border and no surface at rest, 12 px of room around its rows, 7 px between them.
-- hover → `--role-row-hover`. Open → `--role-card-active`, also under the pointer. Keyboard focus → the focus ring inside its edge.
-- phone layout → a 1 px border, the `--role-card` surface, an accent border when open, and a 3 px bar on the left edge: emerald when working, amber when it needs input, both with a soft glow, neutral otherwise.
+Card (every entry): `--radius-card` corners, a 1 px `--role-border-subtle` border, the `--role-raised` surface, 12 px of room around its rows, 7 px between them. So every session stands out from the list, open or not. The pill of a neutral state (idle, ended) takes `--bg-surface-1`, to stand out from the card.
+- hover → the border takes a tint of the accent, and the surface does not change. Open → `--role-card-active` and a `--role-accent` border, also under the pointer. Keyboard focus → the focus ring inside its edge.
+- phone layout → the `--role-card` surface, `--role-row-hover` on hover with the same border, and a 3 px bar on the left edge: emerald when working, amber when it needs input, both with a soft glow, neutral otherwise.
 
 Rows of a card, from the top. A card is a button with the class `session-entry`:
 

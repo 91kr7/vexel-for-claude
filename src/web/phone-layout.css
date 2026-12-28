@@ -140,6 +140,7 @@
   .session-entry:hover,
   .session-card:hover {
     background-color: var(--role-row-hover);
+    border-color: var(--role-border-subtle);
   }
 
   .session-entry[aria-current='true'],
@@ -181,12 +182,6 @@
 
   .session-card > .session-entry::before {
     content: none;
-  }
-
-  /* A gap keeps the ring apart from the accent border. */
-  :root[data-theme='dark-blue'] .session-entry[aria-current='true']:focus-visible,
-  :root[data-theme='dark-blue'] .session-card.open > .session-entry:focus-visible::after {
-    outline-offset: calc(-2 * var(--focus-ring-width));
   }
 
   /* The touch areas of a card are one under the other and never overlap: star, "Rename", then the last row. */
