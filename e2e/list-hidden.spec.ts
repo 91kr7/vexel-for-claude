@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 import { clientKey } from './client-keys';
-import { currentView, pageSettled } from './motion';
+import { currentView, pageSettled, presses, recordPresses } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
 test.afterEach(async ({ page }) => {
@@ -82,9 +82,29 @@ function reportedColumns(baseURL: string, id: string): () => number {
   return () => Number([...text.matchAll(/(?:SIZE|WINCH):(\d+)x\d+/g)].at(-1)?.[1] ?? 0);
 }
 
+/** The columns of each `resize` that the page sends to the session; call it before the page loads. */
+function sentColumns(page: Page, id: string): number[] {
+  const sent: number[] = [];
+  page.on('websocket', (socket) => {
+    if (!socket.url().includes(`/api/sessions/${id}/attach`)) return;
+    socket.on('framesent', ({ payload }) => {
+      if (typeof payload !== 'string') return;
+      const frame = JSON.parse(payload) as { type?: string; cols?: number };
+      if (frame.type === 'resize') sent.push(frame.cols!);
+    });
+  });
+  return sent;
+}
+
 /** The number of the first row on screen, of the rows that COUNT prints. */
 const topRowNumber = (page: Page) =>
   terminal(page).evaluate((rows) => Number([...rows.children].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]?.textContent?.trim().slice(1)));
+
+/** Makes the slides long enough for a press to land in them. */
+const slowSlides = (page: Page) =>
+  page.evaluate(() => {
+    for (const name of ['--motion-duration-enter', '--motion-duration-exit']) document.documentElement.style.setProperty(name, '1500ms');
+  });
 
 async function box(target: Locator) {
   const b = await target.boundingBox();
@@ -109,14 +129,15 @@ async function expectFocusWithRing(page: Page, target: Locator): Promise<void> {
   await expect.poll(() => focusShowsRing(page), 'the focus is visible').toBe(true);
 }
 
-// plan-joined_list/REQ-6, REQ-8, REQ-9, REQ-12 — scenario "The user hides the list and gets more room for the terminal"
-test('"Hide the list" gives its room to the open session, which keeps its scroll, its side panel and its terminal, and a new request does not show the list', async ({
+// plan-joined_list/REQ-6, REQ-8, REQ-9, REQ-12 — scenario "The user hides the list and gets more room for the terminal"; AppLayout spec, "the slide of the list"
+test('"Hide the list" gives its room to the open session, which keeps its scroll, its side panel and its terminal, with one resize per slide, and a new request does not show the list', async ({
   page,
   request,
   baseURL,
 }) => {
   const open = await startSession(request, 'stays-open');
   const other = await startSession(request, 'asks-later');
+  const sent = sentColumns(page, open.id);
   await page.goto('/');
   await openFromList(page, open.folder);
   const main = page.getByRole('main');
@@ -141,14 +162,17 @@ test('"Hide the list" gives its room to the open session, which keeps its scroll
   const listBox = await box(list(page));
   const mainBox = await box(main);
 
+  sent.splice(0);
   await hideButton(page).click();
   await expect(list(page)).toBeHidden();
+  await pageSettled(page);
   await expect(page.getByRole('separator', { name: 'Resize Session List' })).toBeHidden();
   await expect(railButton(page, 'Sessions')).not.toHaveAttribute('aria-current');
   const wide = await box(main);
   expect(wide.x, 'the session starts where the list was').toBeLessThan(listBox.x + listBox.width / 2);
   expect(wide.x + wide.width, 'the right side does not move').toBeCloseTo(mainBox.x + mainBox.width, 0);
   await expect.poll(columns, 'the CLI gets more columns').toBeGreaterThan(narrowColumns);
+  expect(sent, 'one resize for the slide that hides').toEqual([columns()]);
   await expect(sameTerminal).toBeVisible();
   await expect(sidePanel).toBeVisible();
   // The long rows above wrap again at the new width: the text can move by a few rows.
@@ -159,13 +183,58 @@ test('"Hide the list" gives its room to the open session, which keeps its scroll
   await expect(railButton(page, 'Sessions')).toHaveText(/1/);
   await expect(list(page)).toBeHidden();
 
+  sent.splice(0);
   await railButton(page, 'Sessions').click();
   await expect(list(page)).toBeVisible();
   await expect(railButton(page, 'Sessions')).toHaveAttribute('aria-current', 'page');
+  await pageSettled(page);
   await expect.poll(columns, 'the CLI gets its first size again').toBe(narrowColumns);
+  expect(sent, 'one resize for the slide that shows').toEqual([narrowColumns]);
   await expect(sameTerminal).toBeVisible();
   await expect(sidePanel).toBeVisible();
   await expect.poll(() => topRowNumber(page), 'the terminal keeps its scroll position').toBe(row);
+});
+
+// AppLayout spec, "a press during a slide"
+test('fast presses on "Sessions" during a slide end in the state of the last press, and the list then takes input', async ({ page, request }) => {
+  const { folder } = await startSession(request, 'fast-presses');
+  await page.goto('/');
+  await expect(entry(page, folder)).toBeVisible();
+  await pageSettled(page);
+  await slowSlides(page);
+  await recordPresses(page, '.list-panel');
+  const pressThreeTimes = async () => {
+    for (let press = 0; press < 3; press++) await railButton(page, 'Sessions').click();
+    expect((await presses(page)).slice(-2).map(({ during }) => during), 'the last two presses land during a slide').toEqual([true, true]);
+    await pageSettled(page);
+  };
+
+  await pressThreeTimes();
+  await expect(list(page), 'hide, show, hide').toBeHidden();
+  await expect(railButton(page, 'Sessions')).not.toHaveAttribute('aria-current');
+
+  await pressThreeTimes();
+  await expect(list(page), 'show, hide, show').toBeVisible();
+  await expect(railButton(page, 'Sessions')).toHaveAttribute('aria-current', 'page');
+  await entry(page, folder).getByTitle(folder, { exact: true }).click();
+  await expect(terminal(page)).toContainText(`CWD:${folder}`);
+  await expect(list(page)).toBeVisible();
+});
+
+// AppLayout spec, "no slide"
+test('with reduced motion the list goes and comes at once, with no slide', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(hideButton(page)).toBeVisible();
+  const oneFrameAfterPress = (button: Locator) =>
+    button.evaluate(async (element: HTMLElement) => {
+      element.click();
+      await new Promise(requestAnimationFrame);
+      const panel = document.querySelector<HTMLElement>('[aria-label="Session List"]');
+      return { shown: (panel?.offsetWidth ?? 0) > 0, slides: (panel?.getAnimations() ?? []).some(({ playState }) => playState === 'running') };
+    });
+  expect(await oneFrameAfterPress(hideButton(page))).toEqual({ shown: false, slides: false });
+  expect(await oneFrameAfterPress(railButton(page, 'Sessions'))).toEqual({ shown: true, slides: false });
 });
 
 // plan-joined_list/REQ-13, REQ-8 — scenario "The list stays hidden after a reload"

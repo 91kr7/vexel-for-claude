@@ -16,3 +16,4 @@
 | 2026-12-28 | test | G5 joined-list | pass | Unit 6579 passed, 1 failed; browser e2e 1073 passed, 1 failed. Both failures were outdated tests, updated and green alone |
 | 2026-12-28 | after release to main | shadow of the session area | human decision | Same as the block at its left; removed, as the 12 px around it cut it |
 | 2026-12-28 | after release to main | slide of the list | human decision | A modern effect to hide and show the list; supersedes the analyst default "no effect" |
+| 2026-12-28 | after release to main | G5 slide of the list | pass | Unit 6580 passed; 22 related e2e files, 299 passed; no complete e2e run |
