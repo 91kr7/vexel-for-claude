@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AreaState } from '../feedback/AreaState';
 import { ErrorMessage } from '../feedback/ErrorMessage';
+import { HideListButton } from '../HideListButton';
 import { FolderIcon, SearchIcon, XIcon } from '../icons/Icons';
 import { useListCascade } from '../motion/list-cascade';
 import { Avatar, folderNameOf } from '../sessions/Avatar';
@@ -79,9 +80,10 @@ interface ProjectListProps {
   onChoose?: ChooseProject;
   /** "Resume a session" in the menu of a project. */
   onResume?: () => void;
+  onHide?: () => void;
 }
 
-export function ProjectList({ store, filter = 'all', onFilter, onChoose, onResume }: ProjectListProps) {
+export function ProjectList({ store, filter = 'all', onFilter, onChoose, onResume, onHide }: ProjectListProps) {
   const state = useProjectList(store);
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -122,6 +124,7 @@ export function ProjectList({ store, filter = 'all', onFilter, onChoose, onResum
     <>
       <div className="list-panel-title">
         <h1 className="list-panel-heading">Projects</h1>
+        <HideListButton onHide={onHide} />
       </div>
       {allProjects !== undefined && allProjects.length > 0 && (
         <div className="search-field">

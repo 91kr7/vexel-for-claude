@@ -16,6 +16,7 @@ Shows:
 Components and where the client uses them today:
 - `PlusIcon` → "New Session" in the top bar and the EmptyState, "New Claude Code Session" in the rail, "Larger text" in the TerminalZoomControls
 - `MinusIcon` → "Smaller text" in the TerminalZoomControls
+- `PanelLeftCloseIcon` (drawn as in the mock) → "Hide the list"
 - `HistoryIcon` → "Resume Session" in the EmptyState, "Resume" in the rail, "Resume session" in a very narrow footer, the empty state of the ResumeDialog
 - `SquareTerminalIcon` → the tile of an empty AreaState
 - `LogInIcon` → "Resume Here"
@@ -83,3 +84,4 @@ Components and where the client uses them today:
 - `plan-golden_gate_dots/REQ-4`, `plan-golden_gate_dots/REQ-6`
 - `plan-unified_ui/REQ-8`, `plan-unified_ui/REQ-16`
 - `plan-unified_ui/REQ-45`, `plan-unified_ui/REQ-46`
+- `plan-joined_list/REQ-6`

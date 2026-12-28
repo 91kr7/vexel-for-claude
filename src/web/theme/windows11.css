@@ -56,8 +56,7 @@
     .session-card,
     .terminal-drop-notice,
     .tool-card,
-    .new-messages,
-    .nav-rail
+    .new-messages
   ) {
   border-radius: var(--radius-overlay);
 }

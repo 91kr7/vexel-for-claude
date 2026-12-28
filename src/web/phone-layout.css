@@ -76,13 +76,23 @@
 
   .list-panel {
     flex: 1;
+    margin: 0;
     padding: 12px 14px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    --role-list: var(--role-canvas);
     --list-scroll-gap: 14px;
     --list-scroll-reach: 14px;
   }
 
   /* The last row scrolls free of the bottom bar. */
   .list-panel .list-scroll {
+    margin-top: 0;
+    margin-left: 0;
+    padding-left: 0;
+    border-top: 0;
+    border-radius: 0;
     padding-bottom: calc(80px + var(--safe-area-bottom));
     scroll-padding-bottom: calc(80px + var(--safe-area-bottom));
     scrollbar-width: none;
@@ -113,6 +123,70 @@
     content: '';
     position: absolute;
     inset: calc((36px - var(--touch-size)) / 2 - 1px) 0;
+  }
+
+  .session-list {
+    padding-top: 2px;
+  }
+
+  /* Framed cards, with the state as a bar at the left edge. */
+  .session-entry,
+  .session-card {
+    padding-left: 15px;
+    border-color: var(--role-border-subtle);
+    background-color: var(--role-card);
+  }
+
+  .session-entry:hover,
+  .session-card:hover {
+    background-color: var(--role-row-hover);
+  }
+
+  .session-entry[aria-current='true'],
+  .session-card.open {
+    background-color: var(--role-card-active);
+    border-color: var(--role-accent);
+  }
+
+  .session-card > .session-entry {
+    padding: 0;
+    background: none;
+  }
+
+  .session-entry::before,
+  .session-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--radius-card) - 1px);
+    background: linear-gradient(
+      to right,
+      var(--card-bar, var(--role-track)) 3px,
+      color-mix(in srgb, var(--card-glow, transparent) 30%, transparent) 3px,
+      transparent 13px
+    );
+    pointer-events: none;
+  }
+
+  .session-entry.working {
+    --card-bar: var(--emerald-400);
+    --card-glow: var(--emerald-500);
+  }
+
+  .session-entry.needs-input,
+  .session-card {
+    --card-bar: var(--amber-400);
+    --card-glow: var(--amber-500);
+  }
+
+  .session-card > .session-entry::before {
+    content: none;
+  }
+
+  /* A gap keeps the ring apart from the accent border. */
+  :root[data-theme='dark-blue'] .session-entry[aria-current='true']:focus-visible,
+  :root[data-theme='dark-blue'] .session-card.open > .session-entry:focus-visible::after {
+    outline-offset: calc(-2 * var(--focus-ring-width));
   }
 
   /* The touch areas of a card are one under the other and never overlap: star, "Rename", then the last row. */
@@ -170,6 +244,42 @@
     opacity: 1 !important;
   }
 
+  /* One framed card with a line between the rows. */
+  .project-list {
+    padding-top: 0;
+  }
+
+  .project-list ul {
+    margin: 0;
+    border: 1px solid var(--role-border-strong);
+    border-radius: var(--radius-card);
+    background-color: var(--role-card);
+    overflow: clip;
+  }
+
+  .project-list li {
+    border-radius: 0;
+  }
+
+  .project-list li + li {
+    margin-top: 0;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .project-row:focus-visible {
+    border-radius: var(--radius-card);
+  }
+
+  .project-list .entry-favorite-error {
+    padding-left: 53px;
+  }
+
+  @container (max-width: 230px) {
+    .project-list .entry-favorite-error {
+      padding-left: 11px;
+    }
+  }
+
   /* Beside the menu button, so a tap on the row never lands on the star. */
   .project-list li > .project-favorite {
     position-anchor: --project-row;
@@ -181,7 +291,7 @@
   }
 
   .project-row {
-    padding-right: calc(6px + 2 * var(--touch-size));
+    padding: 9px calc(6px + 2 * var(--touch-size)) 9px 11px;
   }
 
   .project-row-star-slot {
@@ -231,9 +341,8 @@
     flex-direction: row;
     gap: 0;
     border-width: 1px 0 0;
-    /* Wins over the corners of the Windows 11 look. */
-    border-radius: 0 !important;
-    box-shadow: none;
+    border-radius: 0;
+    background-color: var(--bg-glass);
     backdrop-filter: blur(18px);
   }
 

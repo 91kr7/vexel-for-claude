@@ -42,3 +42,4 @@ type: configuration
 - `plan-dark_blue_theme/REQ-36`
 - `plan-cool_slate_light/REQ-11`, `plan-cool_slate_light/REQ-13`
 - `plan-unified_ui/REQ-3`
+- `plan-joined_list/REQ-3`
