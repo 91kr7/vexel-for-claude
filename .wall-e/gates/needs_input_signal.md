@@ -22,3 +22,4 @@
 | 2026-12-29 | dev | length of a pulse | decided | 1.1 s as in the approved mock; the 300 ms limit of `plan-ui_transitions/REQ-31` is for transitions |
 | 2026-12-29 | dev | hover of an amber card | decided | Full amber border, twice as thick (REQ-7) |
 | 2026-12-29 | dev | focus lost when a focused card changes group | decided | Older than this cycle and not caused by the pulses (REQ-10): not fixed, for the human at the closing |
+| 2026-12-29 | test | G5 session-card-state | pass | 541 unit and 82 e2e green; look checked by the gatekeeper with screenshots |
