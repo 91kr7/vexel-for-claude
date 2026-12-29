@@ -94,7 +94,6 @@ async function box(locator: Locator): Promise<Box> {
   return b!;
 }
 
-const near = (actual: number, expected: number, what: string) => expect(Math.abs(actual - expected), `${what}: ${actual} vs ${expected}`).toBeLessThanOrEqual(TOLERANCE);
 
 /** Whether the terminal panel draws a focus mark: it has no shadow of its own. */
 const showsRing = (target: Locator) => target.evaluate((el) => getComputedStyle(el).boxShadow !== 'none');
@@ -174,8 +173,8 @@ test('Ctrl+Shift+L moves the focus to the list, and the snackbar outside the foo
   await expect(entry(page, folder)).toBeFocused();
 });
 
-// NeedsInputSnackbar "Rules": at 1280 px a long folder name wraps inside the window minus 40 px; SessionFooter: the end is never cut
-test('at 1280 px a long snackbar wraps within the window minus 40 px, and the footer controls stay whole', async ({ page, request }) => {
+// NeedsInputSnackbar "Place": at 1280 px a long folder name wraps inside the window; SessionFooter: the end is never cut
+test('at 1280 px a long snackbar wraps within the window, and the footer controls stay whole', async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await showOnlyOwnSessions(page);
   const folder = await newFolder('stretta');
@@ -185,16 +184,14 @@ test('at 1280 px a long snackbar wraps within the window minus 40 px, and the fo
   await openFromList(page, folder);
   await postHook(request, waitingId, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
   await expect(snackbar(page)).toBeVisible();
-  await settled(snackbar(page));
+  await settled(snackbar(page), true);
 
   const rowBox = await box(footer(page));
   const zoomBox = await box(zoomControls(page));
   expect(zoomBox.x + zoomBox.width, 'zoom controls inside the footer').toBeLessThanOrEqual(rowBox.x + rowBox.width + TOLERANCE);
   expect(await zoomControls(page).evaluate((el) => el.scrollWidth <= el.clientWidth), 'zoom controls not cut').toBe(true);
-  const barBox = await box(snackbar(page));
-  expect(barBox.width).toBeLessThanOrEqual(1280 - 40 + TOLERANCE);
-  expect(barBox.x).toBeGreaterThanOrEqual(20 - TOLERANCE);
-  near(1280 - (barBox.x + barBox.width), 20, 'gap to the right edge of the window');
-  near(800 - (barBox.y + barBox.height), 20, 'gap to the bottom edge of the window');
-  await expect(snackbar(page)).toContainText(`progetto-${'con-un-nome-molto-lungo-'.repeat(5)}fine`);
+  await expect(snackbar(page)).toBeInViewport({ ratio: 1 });
+  const name = snackbar(page).getByText(`progetto-${'con-un-nome-molto-lungo-'.repeat(5)}fine`);
+  await expect(name).toBeVisible();
+  expect(await name.evaluate((el) => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth), 'the name is not cut').toBe(true);
 });

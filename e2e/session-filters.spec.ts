@@ -1,4 +1,5 @@
-// e2e of plan-unified_ui, batch session-list: the filters, the shortcuts while a filter is on, and the cards at every list width and theme.
+// e2e of plan-unified_ui, batch session-list, and of plan-needs_input_signal, batch session-card-state: the filters, the shortcuts
+// while a filter is on, and the cards at every list width and theme.
 // Hosted sessions run the fake CLI. The external ones, and the lists of the card tests, are given to the page by the test.
 /// <reference lib="dom" />
 import { randomUUID } from 'node:crypto';
@@ -368,7 +369,7 @@ function everyCard(): Summary[] {
   const kinds: [string, string, object][] = [
     ['ask', 'needs_input', { waitingTool: 'mcp__a_long_server_name__a_long_tool_name', usage: usage(150_000, true) }],
     ['ask-bare', 'needs_input', {}],
-    ['ext-ask', 'needs_input', { waitingTool: 'Edit', external: true, usage: usage(90_000) }],
+    ['ext-ask', 'needs_input', { waitingTool: 'Edit', external: true, usage: usage(184_000) }],
     ['work', 'working', { ...work, usage: usage(184_000, true), favorite: true }],
     ['idle', 'idle', { usage: usage(45_200) }],
     ['ext-work', 'working', { ...work, external: true, usage: usage(150_000) }],
@@ -393,9 +394,12 @@ async function showCards(page: Page, settings: Record<string, string> = {}): Pro
   return cards;
 }
 
+/** The room of the state band at the left of a card: its 1 px border and the widest band (SessionList "State band"). */
+const BAND_ROOM = 7;
+
 /** What the user can see of a card: the box of each text line and of each button, cut where the card cuts it. */
 const visibleParts = (card: Locator) =>
-  card.evaluate((li) => {
+  card.evaluate((li, bandRoom) => {
     const seen = (el: Element) => {
       for (let node: Element | null = el; node && node !== li.parentElement; node = node.parentElement) {
         const style = getComputedStyle(node);
@@ -435,6 +439,7 @@ const visibleParts = (card: Locator) =>
     }
     const card = li.getBoundingClientRect();
     const outside = parts.filter((part) => part.left < card.left - 0.5 || part.right > card.right + 0.5 || part.bottom > card.bottom + 0.5).map((part) => part.name);
+    const underBand = parts.filter((part) => part.left < card.left + bandRoom).map((part) => part.name);
     // The boxes of two text lines one above the other can touch by the height of a descender. A cut text has a box for its ellipsis too.
     const overlapping = parts.flatMap((a, index) =>
       parts
@@ -443,14 +448,41 @@ const visibleParts = (card: Locator) =>
         .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4)
         .map((b) => `${a.name} / ${b.name}`),
     );
-    return { names: parts.map((part) => part.name), cut: parts.filter((part) => part.cut).map((part) => part.name), outside, overlapping };
-  });
+    return { names: parts.map((part) => part.name), cut: parts.filter((part) => part.cut).map((part) => part.name), outside, underBand, overlapping };
+  }, BAND_ROOM);
+
+const THEMES = ['light', 'dark', 'dark-blue'];
+const LOOKS = ['vexel', 'windows11'];
+
+/** The texts and the icon buttons that show in `scope` with too little contrast. */
+async function unreadableTexts(page: Page, scope: Locator, step: string): Promise<string[]> {
+  const unreadable: string[] = [];
+  await pageSettled(page);
+  // Each element with a text of its own that shows, buttons with only an icon included.
+  const targets = await scope.locator('*').evaluateAll((all) =>
+    all.flatMap((el, index) => {
+      const text = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '');
+      const icon = el.matches('button') && el.querySelector('svg') !== null;
+      // `contrastOf` does not see a gradient: `unified-look.spec.ts` checks the text of the primary buttons on it.
+      return (text || icon) && !el.closest('.visually-hidden, .button-primary') && el.checkVisibility({ opacityProperty: true }) ? [index] : [];
+    }),
+  );
+  expect(targets.length, step).toBeGreaterThan(0);
+  for (const index of targets) {
+    const target = scope.locator('*').nth(index);
+    const icon = (await target.textContent())?.trim() === '';
+    const ratio = await contrastOf(target);
+    // An icon needs 3:1 (WCAG 1.4.11).
+    if (ratio < (icon ? 3 : READABLE)) unreadable.push(`${step}: "${icon ? await target.getAttribute('aria-label') : await target.textContent()}" ${ratio.toFixed(2)}`);
+  }
+  return unreadable;
+}
 
 /** Texts of a card that no width may cut (SessionList "Width"). */
 const NEVER_CUT = /^(Needs Input|Running|Idle|Ended|External|\d+%|\$[\d,.]+|\*|\d+m ago|\+2|·|12 min|button .*)$/;
 
 test.describe('cards', () => {
-  // plan-unified_ui/REQ-28, REQ-30 to REQ-33: every list width shows the whole card
+  // plan-unified_ui/REQ-28, REQ-30 to REQ-33, plan-needs_input_signal/REQ-11: every list width shows the whole card
   for (const width of [180, 316, 480]) {
     test(`in a list ${width} px wide no card has a covered or lost part, at rest and under the pointer`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -469,6 +501,7 @@ test.describe('cards', () => {
           const step = `${id} ${place}`;
           expect.soft(parts.overlapping, `${step}: overlapping`).toEqual([]);
           expect.soft(parts.outside, `${step}: outside the card`).toEqual([]);
+          expect.soft(parts.underBand, `${step}: under the state band`).toEqual([]);
           expect.soft(parts.cut.filter((name) => NEVER_CUT.test(name)), `${step}: cut`).toEqual([]);
           if (place === 'under the pointer') {
             const buttons = ['Rename', ...(state === 'ended' ? ['Dismiss'] : []), ...(id === 'ended' ? ['Resume'] : []), ...(id.startsWith('ask') ? ['Reply'] : [])];
@@ -512,55 +545,60 @@ test.describe('cards', () => {
     expect(cut, 'the time is cut').toEqual([]);
   });
 
-  // plan-unified_ui/REQ-87
-  for (const theme of ['light', 'dark', 'dark-blue']) {
-    test(`every text of the list is readable in the ${theme} theme, on a card at rest, under the pointer and open`, async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      const cards = await showCards(page, { 'ai-client.theme': theme });
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      const unreadable: string[] = [];
-      const check = async (scope: Locator, step: string) => {
-        await pageSettled(page);
-        // Each element with a text of its own that shows, buttons with only an icon included.
-        const targets = await scope.locator('*').evaluateAll((all) =>
-          all.flatMap((el, index) => {
-            const text = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '');
-            const icon = el.matches('button') && el.querySelector('svg') !== null;
-            // `contrastOf` does not see a gradient: `unified-look.spec.ts` checks the text of the primary buttons on it.
-            return (text || icon) && !el.closest('.visually-hidden, .button-primary') && el.checkVisibility({ opacityProperty: true }) ? [index] : [];
-          }),
-        );
-        expect(targets.length, step).toBeGreaterThan(0);
-        for (const index of targets) {
-          const target = scope.locator('*').nth(index);
-          const icon = (await target.textContent())?.trim() === '';
-          const ratio = await contrastOf(target);
-          // An icon needs 3:1 (WCAG 1.4.11).
-          if (ratio < (icon ? 3 : READABLE)) unreadable.push(`${step}: "${icon ? await target.getAttribute('aria-label') : await target.textContent()}" ${ratio.toFixed(2)}`);
+  // plan-unified_ui/REQ-87, plan-needs_input_signal/REQ-8: the Windows look is checked on the cards that need input
+  for (const theme of THEMES) {
+    for (const look of LOOKS) {
+      const name = look === 'windows11' ? 'every text of a card that needs input is readable in the Windows look and' : 'every text of the list is readable in';
+      test(`${name} the ${theme} theme, on a card at rest, under the pointer and open`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        const cards = await showCards(page, { 'ai-client.theme': theme, 'ai-client.look': look });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('html')).toHaveAttribute('data-look', look);
+        const unreadable: string[] = [];
+        const check = async (scope: Locator, step: string) => unreadable.push(...(await unreadableTexts(page, scope, step)));
+        await check(list(page).getByRole('group', { name: 'Filter Sessions' }), 'filters');
+        for (const heading of await list(page).getByRole('heading').all()) await check(heading.locator('xpath=..'), 'list');
+        for (const { folder, id } of cards.filter(({ state }) => look === 'vexel' || state === 'needs_input')) {
+          const card = item(page, folder);
+          await card.scrollIntoViewIfNeeded();
+          await card.hover();
+          await check(card, `${id} hovered`);
+          await entry(page, folder).getByTitle(folder, { exact: true }).click();
+          await expect(entry(page, folder)).toHaveAttribute('aria-current', 'true');
+          await check(card, `${id} open and hovered`);
+          await page.mouse.move(1, 1);
+          await check(card, `${id} open`);
         }
-      };
-      await check(list(page).getByRole('group', { name: 'Filter Sessions' }), 'filters');
-      for (const heading of await list(page).getByRole('heading').all()) await check(heading.locator('xpath=..'), 'list');
-      for (const { folder, id } of cards) {
-        const card = item(page, folder);
-        await card.scrollIntoViewIfNeeded();
-        await card.hover();
-        await check(card, `${id} hovered`);
-        await entry(page, folder).getByTitle(folder, { exact: true }).click();
-        await expect(entry(page, folder)).toHaveAttribute('aria-current', 'true');
-        await check(card, `${id} open and hovered`);
-        await page.mouse.move(1, 1);
-        await check(card, `${id} open`);
-      }
-      expect([...new Set(unreadable)]).toEqual([]);
-    });
+        expect([...new Set(unreadable)]).toEqual([]);
+      });
+    }
   }
 });
 
 test.describe('on the phone', () => {
   test.use({ viewport: { width: 320, height: 667 }, hasTouch: true, isMobile: true });
 
-  // plan-unified_ui/REQ-89, REQ-90, REQ-91
+  // plan-needs_input_signal/REQ-8
+  test('every text of a card that needs input is readable in the three themes and in both window looks', async ({ page }) => {
+    const waiting = (await showCards(page)).filter(({ state }) => state === 'needs_input');
+    await expect(page.locator('[data-phone-view="list"]')).toHaveCount(1);
+    const unreadable: string[] = [];
+    for (const theme of THEMES) {
+      for (const look of LOOKS) {
+        await page.evaluate((choice) => {
+          localStorage.setItem('ai-client.theme', choice.theme);
+          localStorage.setItem('ai-client.look', choice.look);
+        }, { theme, look });
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('html')).toHaveAttribute('data-look', look);
+        for (const { folder, id } of waiting) unreadable.push(...(await unreadableTexts(page, item(page, folder), `${id}, ${theme}, ${look}`)));
+      }
+    }
+    expect(unreadable).toEqual([]);
+  });
+
+  // plan-unified_ui/REQ-89, REQ-90, REQ-91, plan-needs_input_signal/REQ-11
   test('at 320 px the filters and the buttons of the cards take a touch 44 px high, with no sideways scroll, and the last card clears the bottom bar', async ({ page }) => {
     const cards = await showCards(page);
     await expect(page.locator('[data-phone-view="list"]')).toHaveCount(1);
@@ -591,6 +629,7 @@ test.describe('on the phone', () => {
       const parts = await visibleParts(item(page, folder));
       expect(parts.overlapping, `${id}: overlapping`).toEqual([]);
       expect(parts.outside, `${id}: outside the card`).toEqual([]);
+      expect(parts.underBand, `${id}: under the state band`).toEqual([]);
       expect(parts.cut.filter((name) => NEVER_CUT.test(name)), `${id}: cut`).toEqual([]);
     }
     // A star and a pencil on each card, "Reply" on two, "Dismiss" on two and "Resume" on one.

@@ -14,6 +14,9 @@ import type { ContextOccupancy, LatestText, LiveActivity, LoadStatus, RunningToo
 import { ProgressBar } from './ProgressBar';
 import { RelativeTime } from './RelativeTime';
 import { RenameSessionDialog } from './RenameSessionDialog';
+import { RequestText } from './RequestText';
+import type { ArrivedRequest } from './request-follower';
+import { useRequestPulses } from './request-pulses';
 import { type NameEditorEnd, SessionNameEditor } from './SessionNameEditor';
 import { matchesFilter, type SessionFilter } from './session-filter';
 import { groupSessions, type SessionGroupId, type SessionOrder } from './session-order';
@@ -233,7 +236,7 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
       {star}
       <div className="session-card-line" id={lineId}>
         <span className="session-card-line-text">
-          <PermissionText session={session} />
+          <RequestText session={session} />
         </span>
         <span className="session-card-line-time">
           {' · '}
@@ -259,6 +262,8 @@ interface SessionListProps {
   openSessionId: string | null;
   onOpen: (sessionId: string) => void;
   status?: LoadStatus;
+  /** The requests that arrived since the page loaded, from the RequestFollower. */
+  requests?: readonly ArrivedRequest[];
   filter?: SessionFilter;
   order?: SessionOrder;
   onReorder?: (sessionId: string, groupId: SessionGroupId, index: number) => void;
@@ -269,6 +274,7 @@ interface SessionListProps {
   onHiddenError?: (message: string) => void;
 }
 
+const NO_REQUESTS: readonly ArrivedRequest[] = [];
 const sessionKey = (session: SessionSummary) => session.id;
 
 interface DragState {
@@ -282,6 +288,7 @@ export function SessionList({
   openSessionId,
   onOpen,
   status = 'ready',
+  requests = NO_REQUESTS,
   filter = 'all',
   order,
   onReorder,
@@ -293,6 +300,7 @@ export function SessionList({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renamingInWindowId, setRenamingInWindowId] = useState<string | null>(null);
   const renameButtons = useRef(new Map<string, HTMLButtonElement>());
+  const items = useRef(new Map<string, HTMLLIElement>());
   const focusAfterRename = useRef<string | null>(null);
   const scrollToEditor = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -340,6 +348,8 @@ export function SessionList({
     scrollToEditor.current = false;
     listRef.current?.querySelector('.session-name-editor')?.scrollIntoView({ block: 'nearest' });
   }, [renamingId]);
+
+  useRequestPulses((sessionId) => items.current.get(sessionId)?.firstElementChild, requests, sessions, openSessionId);
 
   const openSession = sessions.find((session) => session.id === openSessionId);
   const openHidden = openSession !== undefined && (listHidden || !isShown(openSession));
@@ -456,7 +466,10 @@ export function SessionList({
                   <li
                     key={session.id}
                     ref={(item) => {
-                      if (item) item.inert = leaving;
+                      if (item) {
+                        item.inert = leaving;
+                        items.current.set(session.id, item);
+                      } else items.current.delete(session.id);
                     }}
                     className={classes.join(' ')}
                     style={cascade?.style}

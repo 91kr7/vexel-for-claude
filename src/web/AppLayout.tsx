@@ -32,6 +32,7 @@ import { countNeedsInput, NeedsInputCounter } from './sessions/NeedsInputCounter
 import { SessionFilterBar } from './sessions/SessionFilterBar';
 import { SessionList } from './sessions/SessionList';
 import { SessionView } from './sessions/SessionView';
+import { useRequestFollower } from './sessions/request-follower';
 import { type SessionSummary, useLiveSessions } from './sessions/live-session-store';
 import { sessionToOpen } from './sessions/navigation-targets';
 import type { SessionFilter } from './sessions/session-filter';
@@ -194,6 +195,7 @@ export function AppLayout() {
   const focusMainViewAfterOpen = useRef(false);
   const shortMessage = useShortMessage();
   const { sessions, status } = useLiveSessions();
+  const requests = useRequestFollower(sessions, status);
   const accessKind = useAccessKind(status);
   useWakeSignal(accessKind);
   useManifestLink(accessKind);
@@ -203,7 +205,7 @@ export function AppLayout() {
   usePortraitRequest(installedApp);
   useStatusBarColor(phone ? phoneView : 'list');
   const { order: sessionOrder, move: moveSession } = useSessionOrder(sessions, status);
-  const snackbarSession = useNeedsInputSnackbar(sessions, status, openSessionId);
+  const waitingRequest = useNeedsInputSnackbar(sessions, requests, openSessionId);
   const lastOpenSummary = useRef<SessionSummary | undefined>(undefined);
   const listedSummary = sessions.find((session) => session.id === openSessionId);
   if (listedSummary) lastOpenSummary.current = listedSummary;
@@ -238,8 +240,6 @@ export function AppLayout() {
     if (sessions.some((session) => session.id === sessionId)) openFromList(sessionId);
   });
   useNeedsInputSound();
-
-  const snackbar = snackbarSession && <NeedsInputSnackbar session={snackbarSession} onOpen={openFromList} />;
 
   const focusList = () => {
     const list = listPanelRef.current?.querySelector('.session-list');
@@ -350,6 +350,7 @@ export function AppLayout() {
     <SessionList
       sessions={sessions}
       status={status}
+      requests={requests}
       filter={sessionFilter}
       order={sessionOrder}
       onReorder={moveSession}
@@ -418,7 +419,7 @@ export function AppLayout() {
           </MainViewLayer>
         </main>
       </div>
-      <ExitPresence>{snackbar}</ExitPresence>
+      <NeedsInputSnackbar request={waitingRequest} onOpen={openFromList} />
       <ExitPresence>
         {newerVersion && !updateNoticeClosed && <NewerVersionNotice version={newerVersion} onClose={() => setUpdateNoticeClosed(true)} />}
       </ExitPresence>

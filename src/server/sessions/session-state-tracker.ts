@@ -7,8 +7,10 @@ import { type WaitingDetail, waitingDetailOf } from './waiting-detail.js';
 
 export type SessionState = 'working' | 'needs_input' | 'idle' | 'ended';
 
+export type RequestKind = 'permission' | 'question';
+
 export interface OpenRequest {
-  kind: 'permission' | 'question';
+  kind: RequestKind;
   /** Grows with each new list of answers, so an answer to an old one is known. */
   list: number;
   /** Texts of the options of a permission, from number 1. Empty when the screen shows none. */
@@ -22,6 +24,10 @@ export interface SessionSummary {
   state: SessionState;
   lastActivity: string;
   waitingTool?: string;
+  /** Lasts as long as the state, unlike `openRequest`. */
+  requestKind?: RequestKind;
+  /** Lasts as long as the state. Changes only with a new request, unlike the `list` of `openRequest`. */
+  requestMark?: number;
   openRequest?: OpenRequest;
   /** The screen shows a list or a panel, and no request is open. */
   openPanel?: true;
@@ -99,10 +105,19 @@ interface Entry {
   screenChecks?: NodeJS.Timeout | undefined;
   /** The last request is closed, and no new activity followed: a late notification can still speak of it. */
   requestClosed: boolean;
+  requests: number;
+  /** A late `permission_prompt` still speaks of the last request. */
+  requestStands: boolean;
+  /** The permission request of the last question has not come yet. */
+  questionAsked: boolean;
 }
 
 function isToolName(value: unknown): value is string {
   return typeof value === 'string' && value !== '';
+}
+
+function requestKindOf(tool: string): RequestKind {
+  return tool === ASK_USER_QUESTION ? 'question' : 'permission';
 }
 
 function stateOf(event: HookEvent): SessionState | undefined {
@@ -183,6 +198,9 @@ export class SessionStateTracker {
       listGone: false,
       answered: false,
       requestClosed: false,
+      requests: 0,
+      requestStands: false,
+      questionAsked: false,
     };
     this.#refreshLabel(entry);
     this.#refreshFavorite(entry);
@@ -210,16 +228,23 @@ export class SessionStateTracker {
       entry.lastPreToolUse = event.tool_name;
       entry.lastPreToolUseDetail = waitingDetailOf(event);
     }
+    this.#countRequest(entry, event);
     const changes: Partial<SessionSummary> = { state };
+    if (state === 'needs_input') changes.requestMark = entry.requests;
     if (!isIdleReminder) changes.lastActivity = this.#now().toISOString();
     if (event.hook_event_name === 'PermissionRequest' && isToolName(event.tool_name)) {
       changes.waitingTool = event.tool_name;
+      changes.requestKind = requestKindOf(event.tool_name);
       entry.waitingDetail = waitingDetailOf(event);
     } else if (event.hook_event_name === 'Notification' && event.notification_type === 'permission_prompt') {
       changes.waitingTool = entry.summary.waitingTool ?? entry.lastPreToolUse;
+      if (changes.waitingTool !== undefined) changes.requestKind = entry.summary.requestKind ?? requestKindOf(changes.waitingTool);
       entry.waitingDetail ??= entry.lastPreToolUseDetail;
     } else if (event.hook_event_name === 'PreToolUse' && event.tool_name === ASK_USER_QUESTION) {
+      changes.requestKind = 'question';
       entry.waitingDetail = entry.lastPreToolUseDetail;
+    } else if (event.hook_event_name === 'Notification' && event.notification_type === 'elicitation_dialog') {
+      changes.requestKind = 'question';
     }
     if (event.hook_event_name === 'UserPromptSubmit') changes.resumable = true;
     if (event.hook_event_name === 'UserPromptSubmit' && !entry.labelFromPrompt) {
@@ -352,6 +377,23 @@ export class SessionStateTracker {
     if (this.#refreshFavorite(entry)) this.#notify(entry.summary, { type: 'favorite' });
   }
 
+  #countRequest(entry: Entry, event: HookEvent): void {
+    const name = event.hook_event_name;
+    const question = event.tool_name === ASK_USER_QUESTION;
+    // A list still on the screen: the event comes from a subagent, while the request waits.
+    if ((name === 'PreToolUse' || name === 'UserPromptSubmit') && entry.answerList?.() === undefined) entry.requestStands = false;
+    const starts =
+      (name === 'PreToolUse' && question) ||
+      (name === 'PermissionRequest' && !(question && entry.questionAsked)) ||
+      (name === 'Notification' && event.notification_type === 'elicitation_dialog') ||
+      (name === 'Notification' && event.notification_type === 'permission_prompt' && !entry.requestStands);
+    if (question && name === 'PreToolUse') entry.questionAsked = true;
+    if (question && name === 'PermissionRequest') entry.questionAsked = false;
+    if (!starts) return;
+    entry.requests += 1;
+    entry.requestStands = true;
+  }
+
   #followRequest(entry: Entry, event: HookEvent, state: SessionState, waitingTool: string | undefined): void {
     const { hook_event_name: name } = event;
     if (name === 'PreToolUse' || name === 'UserPromptSubmit') entry.requestClosed = false;
@@ -450,7 +492,11 @@ export class SessionStateTracker {
     if (!entry) return;
     entry.summary = { ...entry.summary, ...changes };
     if (entry.summary.state !== 'needs_input' || entry.summary.waitingTool === undefined) delete entry.summary.waitingTool;
-    if (entry.summary.state !== 'needs_input') entry.waitingDetail = undefined;
+    if (entry.summary.state !== 'needs_input') {
+      delete entry.summary.requestKind;
+      delete entry.summary.requestMark;
+      entry.waitingDetail = undefined;
+    }
     this.#notify(entry.summary, cause);
   }
 

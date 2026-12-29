@@ -138,6 +138,10 @@
   --role-raised: var(--bg-surface-2);
   /* The accent tint of the mock over surface 1. */
   --role-card-active: #1b2a3f;
+  /* A session card that needs input. */
+  --role-card-waiting: color-mix(in srgb, var(--amber-500) 8%, var(--bg-surface-2));
+  --role-card-waiting-border: color-mix(in srgb, var(--amber-500) 60%, var(--border-subtle));
+  --request-pulse: color-mix(in srgb, var(--amber-500) 65%, transparent);
   --role-border-subtle: var(--border-subtle);
   --role-border-strong: var(--border-strong);
   --role-accent: var(--accent-primary);
@@ -153,6 +157,7 @@
   /* Popup glass: surface 1 of the active set at 60 %, so every theme and look follows. */
   --popup-glass-bg: color-mix(in srgb, var(--bg-surface-1) 60%, transparent);
   --popup-glass-blur: 8px;
+  --waiting-glass-bg: color-mix(in srgb, color-mix(in srgb, var(--amber-500) 17%, var(--bg-surface-1)) 60%, transparent);
 
   --scrollbar-thumb: var(--border-strong);
   --scrollbar-thumb-hover: var(--text-muted);
@@ -203,6 +208,7 @@
   --accent-text: #2361eb;
 
   --role-card-active: #ebf1fd;
+  --role-card-waiting: color-mix(in srgb, var(--amber-500) 8%, var(--bg-surface-1));
 
   /* Mock #137638 and #a84d08, darkened to reach 4.5:1 on their tints over every surface. */
   --emerald-400: #137337;

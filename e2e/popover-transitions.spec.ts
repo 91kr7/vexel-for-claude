@@ -190,8 +190,8 @@ function expectRiseOut(snapshot: Snapshot | undefined, label: string, direction:
 }
 
 /** Makes the exit effect last long enough to act on a leaving element deterministically. */
-async function slowExit(page: Page): Promise<void> {
-  await page.evaluate(() => document.documentElement.style.setProperty('--motion-duration-exit', '1500ms'));
+async function slowExit(page: Page, ms = 1500): Promise<void> {
+  await page.evaluate((duration) => document.documentElement.style.setProperty('--motion-duration-exit', `${duration}ms`), ms);
 }
 
 /** True when the topmost element at the centre of `target` is outside it: the pointer goes through. */
@@ -257,18 +257,21 @@ test('the Plan Usage popover closes at once while it enters, lets the pointer th
 });
 
 // plan-ui_transitions/REQ-3, REQ-4, REQ-26, REQ-28 — scenario "the snackbar acts while it is still entering"
-test('"Open" on the snackbar while it slides in opens the session, and the snackbar slides down while it fades out', async ({ page, request }) => {
+test('"Reply" on the snackbar while it slides in opens the session, and the snackbar slides down while it fades out and lets the pointer through', async ({ page, request }) => {
   await showOnlyOwnSessions(page);
   const shown = await startViaApi(request, 'shown-session');
   const waiting = await startViaApi(request, 'waiting-session');
   await page.goto('/');
   await entry(page, shown).getByTitle(shown, { exact: true }).click();
   await expect(terminal(page)).toContainText(`CWD:${shown}`);
+  await slowExit(page, 5000);
   await watchElements(page);
 
   await postHook(request, waiting, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
   // force: the click lands while the snackbar still moves, as a user's would.
-  await snackbar(page).getByRole('button', { name: 'Open', exact: true }).click({ force: true });
+  await snackbar(page).getByRole('button', { name: 'Reply', exact: true }).click({ force: true });
+  await expect(allSnackbars(page)).toHaveClass(/is-leaving/);
+  expect(await pointerGoesThrough(allSnackbars(page)), 'the leaving snackbar takes no pointer input').toBe(true);
 
   await expect(terminal(page)).toContainText(`CWD:${waiting}`);
   await expect(entry(page, waiting)).toHaveAttribute('aria-current', 'true');
@@ -342,8 +345,8 @@ test('the newer-version notice slides up with a fade, closes at once and slides 
   expectRiseOut(records[1], 'notice');
 });
 
-// plan-ui_transitions/REQ-3, REQ-4 with reduced motion: the elements appear and go at once
-test('with reduced motion the Plan Usage popover and the toast appear and go with no effect', async ({ page, request }) => {
+// plan-ui_transitions/REQ-3, REQ-4, plan-needs_input_signal/REQ-28: with reduced motion the elements appear and go at once
+test('with reduced motion the Plan Usage popover, the toast and the snackbar appear and go with no effect', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await showOnlyOwnSessions(page);
   const folder = await startViaApi(request, 'reduced-motion');
@@ -360,7 +363,12 @@ test('with reduced motion the Plan Usage popover and the toast appear and go wit
   await expect(toast(page)).toBeVisible({ timeout: 15_000 });
   await expect(allToasts(page)).toHaveCount(0, { timeout: 15_000 });
 
-  for (const kind of ['plan-usage-popover', 'short-message']) {
+  await postHook(request, folder, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
+  await expect(snackbar(page)).toBeVisible();
+  await postHook(request, folder, { hook_event_name: 'Stop' });
+  await expect(allSnackbars(page)).toHaveCount(0);
+
+  for (const kind of ['plan-usage-popover', 'short-message', 'snackbar']) {
     const records = await snapshots(page, kind);
     expect(records.map((record) => record.phase), `${kind}: no leaving phase`).toEqual(['open']);
     for (const effect of records[0]?.effects ?? []) expect(effect.duration, `${kind}: no opening effect`).toBe(0);

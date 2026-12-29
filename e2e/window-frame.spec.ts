@@ -99,7 +99,7 @@ test.describe('short-message toast', () => {
     await expect(snackbar(page)).toBeVisible();
     await expect(toast(page), 'the toast still shows').toBeVisible();
     await settled(toast(page));
-    await settled(snackbar(page));
+    await settled(snackbar(page), true);
 
     const t = await box(toast(page));
     const s = await box(snackbar(page));

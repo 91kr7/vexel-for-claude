@@ -18,6 +18,7 @@ Props:
 - `openSessionId` → the session shown in the open-session area, or `null`.
 - `onOpen(id)` → opens a session.
 - `status` → the load status from LiveSessionStore: `loading`, `ready` or `error`. Default `ready`.
+- `requests` → the requests that arrived since the page loaded, from RequestFollower. Default: none.
 - `filter` → the SessionFilter of the page. Default `all`.
 - `order` → the order of the sessions inside each group, from SessionOrderStore. Default: no order, so each group is in latest-activity order.
 - `onReorder(sessionId, groupId, index)` → moves a session to place `index` (0-based) of its group, as SessionOrderStore `move`. Optional.
@@ -33,9 +34,32 @@ Shows:
 - a filter → only its sessions (`matchesFilter`), in their groups and in the same order. A group with none goes. A card whose name is in edit stays until the edit ends.
 - the groups of `groupSessions` with `order`, in its order. Each group is a level-2 heading with the group title (12 px, weight 600, `--text-muted`), 8 px above a list with one item per session. Cards are 8 px apart.
 
-Card (every entry): `--radius-card` corners, a 1 px `--role-border-subtle` border, the `--role-raised` surface, 12 px of room around its rows, 7 px between them. So every session stands out from the list, open or not. The pill of a neutral state (idle, ended) takes `--bg-surface-1`, to stand out from the card.
+Card (every entry): `--radius-card` corners, a 1 px `--role-border-subtle` border, the `--role-raised` surface, 12 px of room around its rows (17 px at the left, for the band), 7 px between them. So every session stands out from the list, open or not. The pill of a neutral state (idle, ended) takes `--bg-surface-1`, to stand out from the card.
 - hover → the border takes a tint of the accent, and the surface does not change. Open → `--role-card-active` and a `--role-accent` border, also under the pointer. Keyboard focus → the focus ring inside its edge.
-- phone layout → the `--role-card` surface, `--role-row-hover` on hover with the same border, and a 3 px bar on the left edge: emerald when working, amber when it needs input, both with a soft glow, neutral otherwise.
+- phone layout → the `--role-card` surface, and `--role-row-hover` on hover with the same border. The band, the amber card and the pulses are the same as on the PC.
+
+State band, on the left edge of every card, inside its border, in the look of "PROPOSAL 1" of `.wall-e/mockups/needs_input_signal/mock.html`:
+
+| State | Band |
+|-------|------|
+| `working` | 4 px, emerald, with a soft glow |
+| `needs_input` | 6 px, amber, with a soft glow |
+| `idle`, `ended` | 4 px, neutral |
+
+- it follows the state at once. It is under the content and the focus ring, and covers neither.
+- the needs-input card has one band, on the block.
+
+Amber card ("PROPOSAL 2" of the same mock) → a card in `needs_input`, hosted or external, that is not open: `--role-card-waiting` surface and `--role-card-waiting-border` border.
+- hover → a full amber border, twice as thick, on the same surface. Keyboard focus → the focus ring, as on every card.
+- open → the open surface and the accent border, with the amber band.
+
+Pulses → a new request of `requests` plays three amber pulses around its card, 1.1 s each (`--motion-pulse-cycle`), then the card is still.
+- they play only when the card is on screen at the arrival and the session is not open. Otherwise they do not play later.
+- each request plays them once. A second request of the same session plays them again from the start.
+- they end at once when the session opens or no longer needs input, or when the card leaves the page. They do not come back with it.
+- a refresh, a change of order, filter, list or theme never starts them again. The requests already in `requests` when the list mounts play none.
+- they change no size and no scroll. Clicks, keys, drags, the focus and the list effects work as at rest.
+- reduced motion → none.
 
 Rows of a card, from the top. A card is a button with the class `session-entry`:
 
@@ -66,7 +90,7 @@ Entry variants:
 | external, `needs_input` | `external needs-input` | the request box in place of the label: "Permission for **<tool>**", or the label when `waitingTool` is not known; no "Reply" |
 
 Hosted needs-input card: a block with the class `session-card`. It holds the button (`session-entry needs-input`, with the name and label rows), then:
-- the request box → "Permission for **<tool>** · <time>". With no `waitingTool`, the label takes the place of "Permission for <tool>". `<time>` is the RelativeTime of the last activity. The box describes the card button (`aria-describedby`).
+- the request box → "<RequestText> · <time>", e.g. "Claude has a question · Just now". `<time>` is the RelativeTime of the last activity. The box describes the card button (`aria-describedby`).
 - the last row → the figures with no time, only when the summary has `usage.context` or `usage.cost`, and "Reply" at the right end (`.button-primary`, 30 px high, scaled to 95 % while pressed).
 - a click anywhere on the card opens the session.
 
@@ -146,6 +170,7 @@ Drag feedback (the mock has no drag state):
 - The list scrolls with ListStyles `.list-scroll` (module app): a shown scrollbar is as far from the right edge of the cards as the panel edge is from their left edge. The scrollbar stays clear of the resize handle of the panel.
 - Only `working` entries show a tool line.
 - The stall signal changes nothing that `groupSessions` or `orderSessions` read: the entry keeps its state, its group and its place.
+- Every text on an amber card reaches 4.5:1 in the three themes and in both looks.
 - Only the open session's button has `aria-current="true"`.
 - Only the entries of ended sessions, hosted or external, show "Dismiss" or "Resume". Working, needs-input and idle entries, hosted or external, show neither.
 - Every entry, hosted or external, in any state, has "Rename".
@@ -164,8 +189,8 @@ Drag feedback (the mock has no drag state):
 
 ## Dependencies
 
-- groupSessions, SessionOrderStore (`SessionOrder`), usage format (`percentOf`, `usageLevelOf`, `costText`, `INCOMPLETE_COST_TEXT`), StateBadge, RelativeTime, ProgressBar, Avatar (`folderNameOf`), EndedEntryActions, SessionNameEditor, RenameSessionDialog, FavoriteButton, SessionFilter
-- AreaState, ListStyles, IconSet, ShortcutChannel, ThemeTokens, WebEntry, ListCascade, ListPresence (module app)
+- groupSessions, SessionOrderStore (`SessionOrder`), usage format (`percentOf`, `usageLevelOf`, `costText`, `INCOMPLETE_COST_TEXT`), StateBadge, RelativeTime, ProgressBar, Avatar (`folderNameOf`), EndedEntryActions, SessionNameEditor, RenameSessionDialog, FavoriteButton, SessionFilter, RequestText, RequestFollower
+- AreaState, ListStyles, IconSet, ShortcutChannel, ThemeTokens, WebEntry, ListCascade, ListPresence, MotionTokens (module app)
 - ElapsedTime (`useNow` included), stallText (module activity)
 
 ## Requirements served
@@ -191,3 +216,4 @@ Drag feedback (the mock has no drag state):
 - `plan-session_activity/REQ-16`, `plan-session_activity/REQ-21`, `plan-session_activity/REQ-22`, `plan-session_activity/REQ-23`, `plan-session_activity/REQ-24`, `plan-session_activity/REQ-25`
 - `plan-unified_ui/REQ-24`, `plan-unified_ui/REQ-25`, `plan-unified_ui/REQ-28`, `plan-unified_ui/REQ-30` to `plan-unified_ui/REQ-35`, `plan-unified_ui/REQ-89`
 - `plan-joined_list/REQ-2`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-4`, `plan-joined_list/REQ-5`, `plan-joined_list/REQ-11`, `plan-joined_list/REQ-15`
+- `plan-needs_input_signal/REQ-1` to `plan-needs_input_signal/REQ-15`

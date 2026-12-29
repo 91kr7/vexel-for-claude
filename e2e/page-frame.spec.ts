@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type APIRequestContext, type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
 import { clientKey } from './client-keys';
+import { paintedContrastOf, READABLE } from './contrast';
 import { currentView, settled } from './motion';
 
 // A route handler can still wait on the server when a test ends: its error then must not fail the test.
@@ -282,8 +283,8 @@ test.describe('rail "Sessions" moves the focus to the list', () => {
 });
 
 test.describe('needs-input snackbar', () => {
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-9, REQ-11, REQ-13, REQ-14, REQ-15: scenario "The user opens a waiting session from the snackbar"
-  test('a waiting session shows the snackbar, and "Open" opens it and hides the snackbar', async ({ page, request }) => {
+  // plan-needs_input_signal/REQ-17, REQ-18, REQ-19, REQ-27: scenario "The user answers a waiting session from the notice, with the list hidden"
+  test('with the list hidden, the snackbar of a question opens its session with "Reply", and the list stays hidden', async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await showOnlyOwnSessions(page);
     const billing = await newFolder('billing-api');
@@ -292,18 +293,50 @@ test.describe('needs-input snackbar', () => {
     const dashboardId = await startViaApi(request, dashboard);
     await page.goto('/');
     await openFromList(page, billing);
+    await railButton(page, 'Sessions').click();
+    await expect(panel(page)).toBeHidden();
     await expect(snackbar(page)).toHaveCount(0);
+    await page.evaluate(() => document.querySelectorAll('[role="status"]').forEach((region) => region.setAttribute('data-before-request', '')));
 
-    await askPermission(request, dashboardId);
-    await expect(snackbar(page)).toHaveText(/^\s*web-dashboard needs your input\s*Open\s*$/);
-    await expect(snackbar(page).locator('b, strong').filter({ hasText: 'web-dashboard' })).toHaveCount(1);
+    await postHook(request, dashboardId, { hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion' });
+    await expect(snackbar(page)).toHaveText(/^\s*web-dashboard needs your input\s*Claude has a question\s*Reply\s*$/);
+    await expect(snackbar(page), 'the announcing element was there before').toHaveAttribute('data-before-request', '');
     await expect(badge(page)).toHaveText('1');
-    await expect(chip(page)).toHaveText('1 needs input');
 
-    await snackbar(page).getByRole('button', { name: 'Open', exact: true }).click();
+    await snackbar(page).getByRole('button', { name: 'Reply', exact: true }).click();
     await expect(terminal(page)).toContainText(`CWD:${dashboard}`);
-    await expect(entry(page, dashboard)).toHaveAttribute('aria-current', 'true');
     await expect(snackbar(page)).toHaveCount(0);
+    await expect(panel(page)).toBeHidden();
+  });
+
+  // plan-needs_input_signal/REQ-25, REQ-26: scenarios "The notice waits for the user", "The user works with the keyboard and a screen reader"
+  test('the snackbar leaves the focus and the keys to the terminal, and its button works with the keyboard and shows the focus', async ({ page, request }) => {
+    await showOnlyOwnSessions(page);
+    const open = await newFolder('typing-here');
+    const waiting = await newFolder('asks-meanwhile');
+    await startViaApi(request, open);
+    const waitingId = await startViaApi(request, waiting);
+    await page.goto('/');
+    await openFromList(page, open);
+    await currentView(page).locator('.xterm-screen').click();
+    await page.keyboard.type('before ');
+
+    await askPermission(request, waitingId);
+    await expect(snackbar(page)).toBeVisible();
+    await page.keyboard.type('and after');
+    await page.keyboard.press('Enter');
+    await expect(terminal(page)).toContainText('LINE:before and after');
+    await expect(snackbar(page)).toBeVisible();
+
+    const reply = snackbar(page).getByRole('button', { name: 'Reply', exact: true });
+    await reply.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(reply).not.toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(reply).toBeFocused();
+    await expect.poll(() => focusedShowsRing(page), 'the focus is visible').toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(terminal(page)).toContainText(`CWD:${waiting}`);
   });
 
   // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-42; AppLayout "Shows": above the content
@@ -318,7 +351,7 @@ test.describe('needs-input snackbar', () => {
     await openFromList(page, open);
     await askPermission(request, waitingId);
     await expect(snackbar(page)).toBeVisible();
-    await settled(snackbar(page));
+    await settled(snackbar(page), true);
 
     const bar = await box(snackbar(page));
     expect(bar.x + bar.width).toBeLessThanOrEqual(1440);
@@ -330,12 +363,56 @@ test.describe('needs-input snackbar', () => {
     expect(onTop, 'nothing covers the snackbar').toBe(true);
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-15: the snackbar hides when that session no longer needs input
-  test('the snackbar disappears when that session no longer needs input', async ({ page, request }) => {
+  // plan-needs_input_signal/REQ-24: scenario "The notice is easy to read over a busy terminal"
+  test('the text of the snackbar is readable over a terminal full of text, in the three themes and in both window looks', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await showOnlyOwnSessions(page);
+    const busy = await newFolder('busy-terminal');
+    await startViaApi(request, busy);
+    const waitingId = await startViaApi(request, await newFolder('asks-over-text'));
+    await page.goto('/');
+    await openFromList(page, busy);
+    await currentView(page).locator('.xterm-screen').click();
+    await page.keyboard.insertText('MW@#&%'.repeat(1500));
+    await page.keyboard.press('Enter');
+    await expect(terminal(page)).toContainText('MW@#&%');
+
+    const unreadable: string[] = [];
+    for (const theme of ['light', 'dark', 'dark-blue']) {
+      for (const look of ['vexel', 'windows11']) {
+        await page.evaluate((choice) => {
+          localStorage.setItem('ai-client.theme', choice.theme);
+          localStorage.setItem('ai-client.look', choice.look);
+        }, { theme, look });
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('html')).toHaveAttribute('data-look', look);
+        await entry(page, busy).getByTitle(busy, { exact: true }).click();
+        await expect(terminal(page)).toContainText('MW@#&%');
+        await currentView(page).locator('.xterm-screen').hover();
+        await page.mouse.wheel(0, -200);
+        const emptyRows = () => terminal(page).evaluate((rows) => [...rows.children].filter((row) => (row.textContent ?? '').trim().length < 60).length);
+        await expect.poll(emptyRows, 'the terminal is full of text, its last rows included').toBe(0);
+        await askPermission(request, waitingId);
+        await expect(snackbar(page)).toBeVisible();
+        for (const text of ['asks-over-text needs your input', 'Permission for Bash']) {
+          const contrast = await paintedContrastOf(snackbar(page).getByText(text));
+          if (contrast < READABLE) unreadable.push(`"${text}" in ${theme}, ${look}: ${contrast.toFixed(2)}`);
+        }
+      }
+    }
+    expect(unreadable, 'text under 4.5:1').toEqual([]);
+  });
+
+  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-15, plan-needs_input_signal/REQ-19
+  test('the snackbar shows beside the project list, and disappears when that session no longer needs input', async ({ page, request }) => {
     await showOnlyOwnSessions(page);
     const waitingId = await startViaApi(request, await newFolder('stops-asking'));
     await page.goto('/');
     await expect(entries(page)).toHaveCount(1);
+    await railButton(page, 'Projects').click();
+    await expect(entries(page)).toHaveCount(0);
     await askPermission(request, waitingId);
     await expect(snackbar(page)).toHaveText(/stops-asking needs your input/);
 
@@ -386,11 +463,12 @@ test.describe('needs-input snackbar', () => {
     await expect(snackbar(page)).toHaveText(/asked-before-load needs your input/);
   });
 
-  // NeedsInputSnackbar rule: one snackbar at a time, the newer session replaces the one shown
-  test('a second session that starts to need input replaces the first one in a single snackbar', async ({ page, request }) => {
+  // plan-needs_input_signal/REQ-21, REQ-22: scenario "Two sessions wait"
+  test('the snackbar of a second session replaces the first one, which comes back once the second session is open', async ({ page, request }) => {
     await showOnlyOwnSessions(page);
     const firstId = await startViaApi(request, await newFolder('asks-first'));
-    const secondId = await startViaApi(request, await newFolder('asks-second'));
+    const second = await newFolder('asks-second');
+    const secondId = await startViaApi(request, second);
     await page.goto('/');
     await expect(entries(page)).toHaveCount(2);
 
@@ -400,5 +478,9 @@ test.describe('needs-input snackbar', () => {
     await expect(snackbar(page)).toHaveText(/asks-second needs your input/);
     await expect(snackbar(page)).toHaveCount(1);
     await expect(chip(page)).toHaveText('2 need input');
+
+    await snackbar(page).getByRole('button', { name: 'Reply', exact: true }).click();
+    await expect(terminal(page)).toContainText(`CWD:${second}`);
+    await expect(snackbar(page)).toHaveText(/asks-first needs your input/);
   });
 });
