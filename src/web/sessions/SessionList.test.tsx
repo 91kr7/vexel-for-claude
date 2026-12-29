@@ -44,6 +44,11 @@ const renderList = (sessions: SessionSummary[], openSessionId: string | null = n
   renderToStaticMarkup(<SessionList sessions={sessions} openSessionId={openSessionId} onOpen={() => {}} />);
 
 const titled = (html: string, value: string) => new RegExp(`<\\w+\\b[^>]*\\stitle="${value}"[^>]*>\\s*([^<]*?)\\s*<`).exec(html)?.[1];
+/** The html of the box that describes the card button to assistive technology. */
+function requestBoxOf(itemHtml: string): string {
+  const id = buttonsIn(itemHtml)[0]?.attributes.match(/\saria-describedby="([^"]*)"/)?.[1];
+  return new RegExp(`<(\\w+)\\b[^>]*\\sid="${id}"[^>]*>([\\s\\S]*?)</\\1>`).exec(itemHtml)?.[2] ?? '';
+}
 const dotOf = (state: SessionState) => renderToStaticMarkup(<StateDot state={state} />);
 
 describe('SessionList', () => {
@@ -169,9 +174,9 @@ describe('SessionList', () => {
     }
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-28: the hosted needs-input card with the tag, the needs-input line and the accent "Reply"
+  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-28, plan-needs_input_signal/REQ-13: the hosted needs-input card with the tag, the needs-input line and the accent "Reply"
   it('shows a hosted needs-input session with its state, "Permission for <b>tool</b> · <time>" and "Reply"', () => {
-    const html = renderList([{ ...session('web-dashboard', 'needs_input', fiveMinutesAgo, 'rimuovi le dipendenze'), waitingTool: 'Bash' }]);
+    const html = renderList([{ ...session('web-dashboard', 'needs_input', fiveMinutesAgo, 'rimuovi le dipendenze'), requestKind: 'permission', waitingTool: 'Bash' }]);
     const [item] = items(html);
     const [cardEntry, star, reply, ...rest] = buttonsIn(item ?? '');
     // plan-session_list_improvements/REQ-25, plan-favorite_session/REQ-2, plan-ui_restyle/REQ-32: the star right after the card button, then "Reply", then only "Rename"
@@ -179,20 +184,20 @@ describe('SessionList', () => {
     expect(rest.map((b) => b.attributes.match(/\saria-label="([^"]*)"/)?.[1])).toEqual(['Rename']);
     expect(cardEntry?.text).toBe('web-dashboard Needs Input rimuovi le dipendenze');
     expect(reply?.text).toBe('Reply');
-    const describedBy = cardEntry?.attributes.match(/\saria-describedby="([^"]*)"/)?.[1];
-    expect(describedBy, 'the card button is described by the needs-input line').toBeTruthy();
-    const line = new RegExp(`<(\\w+)\\b[^>]*\\sid="${describedBy}"[^>]*>([\\s\\S]*?)</\\1>`).exec(item ?? '');
-    expect(textOf(line?.[2] ?? '')).toBe('Permission for Bash · 5m ago');
-    expect(line?.[2], 'the tool name in bold').toContain('<b>Bash</b>');
+    const box = requestBoxOf(item ?? '');
+    expect(textOf(box)).toBe('Permission for Bash · 5m ago');
+    expect(box, 'the tool name in bold').toContain('<b>Bash</b>');
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, batch decision "Needs-input line": with no tool the label replaces "Permission for <tool>"
-  it('puts the label in place of "Permission for <tool>" when the tool is not known', () => {
-    const [item] = items(renderList([session('web-dashboard', 'needs_input', fiveMinutesAgo, 'rimuovi le dipendenze')]));
-    const describedBy = item?.match(/\saria-describedby="([^"]*)"/)?.[1];
-    const line = new RegExp(`<(\\w+)\\b[^>]*\\sid="${describedBy}"[^>]*>([\\s\\S]*?)</\\1>`).exec(item ?? '')?.[2] ?? '';
-    expect(textOf(line)).toBe('rimuovi le dipendenze · 5m ago');
-    expect(item).not.toContain('Permission for');
+  // plan-needs_input_signal/REQ-12, REQ-14: a question wins over the tool of a permission, and an unknown need has a neutral text
+  it.each<[string, Pick<SessionSummary, 'requestKind' | 'waitingTool'>, string]>([
+    ['a question', { requestKind: 'question' }, 'Claude has a question'],
+    ['a question asked through a permission', { requestKind: 'question', waitingTool: 'AskUserQuestion' }, 'Claude has a question'],
+    ['a question after a permission for Bash', { requestKind: 'question', waitingTool: 'Bash' }, 'Claude has a question'],
+    ['a need that is not known', {}, 'Waiting for your input'],
+  ])('describes the hosted card of %s with its text and the time only', (_name, request, text) => {
+    const [item] = items(renderList([{ ...session('web-dashboard', 'needs_input', fiveMinutesAgo, 'rimuovi le dipendenze'), ...request }]));
+    expect(textOf(requestBoxOf(item ?? ''))).toBe(`${text} · 5m ago`);
   });
 
   // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark/REQ-27, REQ-28: an external needs-input entry is a row with the amber dot, the "External" chip and no "Reply"

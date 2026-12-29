@@ -124,6 +124,17 @@ describe('a request closes', () => {
     expect(request()).toBeUndefined();
   });
 
+  // plan-needs_input_signal/REQ-12: the state still lasts, so the card must not fall back to another text
+  it('and leaves the request kind while the session still needs input', () => {
+    open(hook('PermissionRequest', { tool_name: 'AskUserQuestion' }));
+    type('\r');
+    shown = undefined;
+    pass(TWO_CHECKS);
+    expect(request()).toBeUndefined();
+    expect(state()).toBe('needs_input');
+    expect(tracker.get('s1')?.requestKind).toBe('question');
+  });
+
   // plan-unified_ui/REQ-71
   it('at once when the process ends', () => {
     open();

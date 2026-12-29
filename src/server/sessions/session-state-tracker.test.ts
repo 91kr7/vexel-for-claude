@@ -359,13 +359,13 @@ describe('SessionStateTracker waiting tool', () => {
   const waitingTool = (id = 's1') => tracker.get(id)?.waitingTool;
   const permissionPrompt = hook('Notification', { notification_type: 'permission_prompt' });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22: PermissionRequest gives its tool_name as waiting tool
-  it('takes the tool_name of a PermissionRequest and notifies it', () => {
+  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-needs_input_signal/REQ-16: PermissionRequest gives its tool_name as waiting tool, whatever the tool
+  it.each(['Bash', 'AskUserQuestion'])('takes the tool_name of a PermissionRequest for %s and notifies it', (tool) => {
     trackNew();
-    tracker.applyHookEvent('s1', hook('PermissionRequest', { tool_name: 'Bash' }));
+    tracker.applyHookEvent('s1', hook('PermissionRequest', { tool_name: tool }));
     expect(state()).toBe('needs_input');
-    expect(waitingTool()).toBe('Bash');
-    expect(changes.at(-1)?.waitingTool).toBe('Bash');
+    expect(waitingTool()).toBe(tool);
+    expect(changes.at(-1)?.waitingTool).toBe(tool);
   });
 
   // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22: permission_prompt takes the last PreToolUse tool
@@ -452,5 +452,46 @@ describe('SessionStateTracker waiting tool', () => {
     tracker.applyHookEvent('s1', hook('PreToolUse', { tool_name: 'Write' }));
     tracker.applyHookEvent('s1', permissionPrompt);
     expect(waitingTool()).toBe('Write');
+  });
+});
+
+describe('SessionStateTracker request kind', () => {
+  const permissionRequest = (tool: string) => hook('PermissionRequest', { tool_name: tool });
+  const preToolUse = (tool: string) => hook('PreToolUse', { tool_name: tool });
+  const permissionPrompt = hook('Notification', { notification_type: 'permission_prompt' });
+  const elicitationDialog = hook('Notification', { notification_type: 'elicitation_dialog' });
+
+  // plan-needs_input_signal/REQ-12, REQ-13, REQ-14: every form of a question, a permission, and a need that is not known
+  it.each<[string, HookEvent[], SessionSummary['requestKind']]>([
+    ['PreToolUse of AskUserQuestion', [preToolUse('AskUserQuestion')], 'question'],
+    ['permission_prompt after PreToolUse of AskUserQuestion', [preToolUse('AskUserQuestion'), permissionPrompt], 'question'],
+    ['PermissionRequest for AskUserQuestion', [permissionRequest('AskUserQuestion')], 'question'],
+    ['elicitation_dialog', [elicitationDialog], 'question'],
+    ['elicitation_dialog after a permission', [permissionRequest('Bash'), elicitationDialog], 'question'],
+    ['permission_prompt after a permission and a question', [permissionRequest('Bash'), elicitationDialog, permissionPrompt], 'question'],
+    ['PermissionRequest for Bash', [permissionRequest('Bash')], 'permission'],
+    ['PermissionRequest for Bash after a question', [elicitationDialog, permissionRequest('Bash')], 'permission'],
+    ['permission_prompt after PreToolUse of Edit', [preToolUse('Edit'), permissionPrompt], 'permission'],
+    ['permission_prompt with no known tool', [permissionPrompt], undefined],
+    ['PermissionRequest with an empty tool name', [permissionRequest('')], undefined],
+  ])('%s', (_name, events, kind) => {
+    trackNew();
+    for (const event of events) tracker.applyHookEvent('s1', event);
+    expect(state()).toBe('needs_input');
+    expect(tracker.get('s1')?.requestKind).toBe(kind);
+    expect(changes.at(-1)?.requestKind, 'the listeners get it too').toBe(kind);
+  });
+
+  // plan-needs_input_signal/REQ-14: the kind of an old request goes with the state, by event, input or exit
+  it.each<[string, SessionSummary['state'], (session: FakeSession) => void]>([
+    ['an event', 'working', () => tracker.applyHookEvent('s1', hook('PostToolUse', { tool_name: 'AskUserQuestion' }))],
+    ['user input', 'idle', () => tracker.applyUserInput('s1', '\x1b')],
+    ['the exit', 'ended', (session) => session.exit()],
+  ])('goes away when %s takes the session out of needs_input', (_name, stateAfter, leave) => {
+    const session = trackNew();
+    tracker.applyHookEvent('s1', preToolUse('AskUserQuestion'));
+    leave(session);
+    expect(state()).toBe(stateAfter);
+    expect(tracker.get('s1')).not.toHaveProperty('requestKind');
   });
 });

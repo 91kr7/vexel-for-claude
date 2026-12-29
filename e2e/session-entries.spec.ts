@@ -175,8 +175,8 @@ test('a click on the needs-input line of the card opens the session', async ({ p
   await expect(entry(page, asks)).toHaveAttribute('aria-current', 'true');
 });
 
-// plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22: the line names the tool of the permission prompt, or shows the label when no tool is known
-test('the needs-input line names the waiting tool, or shows the label when no tool is known', async ({ page, request }) => {
+// plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-needs_input_signal/REQ-12, REQ-13 — scenarios "The card says that Claude has a question", "The card names the tool of a permission"
+test('the needs-input line names the waiting tool, or says that Claude has a question', async ({ page, request }) => {
   await showOnlyOwnSessions(page);
   const prompted = await newFolder('line-prompt');
   const elicited = await newFolder('line-elicit');
@@ -189,8 +189,7 @@ test('the needs-input line names the waiting tool, or shows the label when no to
   await postHook(request, elicitedId, { hook_event_name: 'Notification', notification_type: 'elicitation_dialog' });
 
   await expect(entry(page, prompted)).toHaveAccessibleDescription('Permission for Edit · Just now');
-  await expect(entry(page, elicited)).toHaveAccessibleDescription('Scegli il database · Just now');
-  await expect(card(page, elicited)).not.toContainText('Permission for');
+  await expect(entry(page, elicited)).toHaveAccessibleDescription('Claude has a question · Just now');
 
   await postHook(request, promptedId, { hook_event_name: 'PostToolUse', tool_name: 'Edit' });
   await expect(card(page, prompted)).toHaveCount(0);
