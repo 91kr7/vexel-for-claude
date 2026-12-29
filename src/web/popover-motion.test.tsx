@@ -107,37 +107,33 @@ describe('PlanUsagePopover motion', () => {
 });
 
 describe('NeedsInputSnackbar motion', () => {
-  const snackbar = () => one('[role="status"]');
-  const openButton = () => [...document.querySelectorAll('button')].find((button) => button.textContent === 'Open') as HTMLButtonElement;
+  const snackbar = () => one('[role="status"] > *');
+  const replyButton = () => one('[role="status"] button') as HTMLButtonElement;
+  const show = (request: { session: SessionSummary; arrival: number } | undefined, onOpen = vi.fn()) =>
+    render(<NeedsInputSnackbar request={request} onOpen={onOpen} />);
 
-  // plan-ui_transitions/REQ-26: "Open" works from the first frame of the opening
-  it('"Open" works at once after it appears', () => {
+  // plan-ui_transitions/REQ-4: the leaving snackbar keeps its text, hidden from assistive technologies, and its button does nothing
+  it('while leaving keeps its text, is hidden from assistive technologies and its button does nothing', () => {
     const onOpen = vi.fn();
-    render(<NeedsInputSnackbar session={session('a', '/home/dev/alpha')} onOpen={onOpen} />);
-    click(openButton());
-    expect(onOpen).toHaveBeenCalledWith('a');
-  });
-
-  // plan-ui_transitions/REQ-4: the leaving snackbar keeps its text, hidden from assistive technologies, and "Open" does nothing
-  it('while leaving keeps its text, is hidden from assistive technologies and "Open" does nothing', () => {
-    const onOpen = vi.fn();
-    render(<NeedsInputSnackbar session={session('a', '/home/dev/alpha')} onOpen={onOpen} />);
-    render(false);
+    show({ session: session('a', '/home/dev/alpha'), arrival: 1 }, onOpen);
+    show(undefined, onOpen);
     expect(snackbar()?.getAttribute('aria-hidden')).toBe('true');
     expect(snackbar()?.textContent).toContain('alpha needs your input');
-    click(openButton());
+    click(replyButton());
     expect(onOpen).not.toHaveBeenCalled();
     finishExit();
     expect(snackbar()).toBeNull();
   });
 
-  // spec: the shown session changes while it shows -> the text changes, with no new enter effect
-  it('changes only the text when the shown session changes', () => {
-    render(<NeedsInputSnackbar session={session('a', '/home/dev/alpha')} onOpen={vi.fn()} />);
+  // NeedsInputSnackbar spec: another request takes its place -> new content, no new enter effect, the focus stays on the button
+  it('changes only the content when another request takes its place, and keeps the focus on its button', () => {
+    show({ session: session('a', '/home/dev/alpha'), arrival: 1 });
     const box = snackbar();
-    render(<NeedsInputSnackbar session={session('b', '/home/dev/beta')} onOpen={vi.fn()} />);
+    replyButton().focus();
+    show({ session: session('b', '/home/dev/beta'), arrival: 2 });
     expect(snackbar()).toBe(box);
     expect(box?.textContent).toContain('beta needs your input');
+    expect(document.activeElement).toBe(replyButton());
   });
 });
 

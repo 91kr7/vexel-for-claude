@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Locator, type Page, type WebSocketRoute, expect, test } from '@playwright/test';
 import { clientKey } from './client-keys';
-import { contrastOf } from './contrast';
+import { contrastOf, READABLE } from './contrast';
 import { currentView, pageSettled } from './motion';
 import { chooseInSessionMenu, moreActions, openSessionMenu, sessionMenu } from './session-menu';
 
@@ -1261,23 +1261,45 @@ test('REQ-41: a vertical swipe scrolls the terminal text, or gives wheel steps t
   await expect.poll(() => wheel().slice(up)).toMatch(/(\x1b\[<65;\d+;\d+M){3,}$/);
 });
 
-// plan-remote_access/REQ-41: the snackbar covers nothing, the key bar included
-test('REQ-41: the notice of another session is a row above the open one, and hides while the user types', async ({ page }) => {
+// plan-remote_access/REQ-41, plan-needs_input_signal/REQ-24, REQ-29, REQ-30: scenario "The notice on the phone"
+test('REQ-41: the notice of another session is a readable row above the open one, free of the short message, and hides while the user types', async ({ page }) => {
   const other = path.join(home, 'web-shop');
   await mkdir(other);
   const waiting = watch(await startOnPc(other));
   await openSession(page);
+  const shortMessage = page.getByRole('status').filter({ hasText: 'No session needs input' });
+  await page.keyboard.press(clientKey('Alt+KeyI'));
+  await expect(shortMessage).toBeVisible();
+  await pageSettled(page);
+  const messageTop = (await box(shortMessage)).y;
   waiting.send('PERM');
   const notice = page.getByRole('status').filter({ hasText: 'needs your input' });
   await expect(notice).toBeVisible();
-  await expectFits(page, 'notice on screen');
+  await pageSettled(page);
   const row = await box(notice);
+  expect(row.y + row.height, 'the notice ends above the short message').toBeLessThanOrEqual(messageTop);
+  await expectFits(page, 'notice on screen');
   expect(row.y + row.height).toBeLessThanOrEqual((await box(header(page))).y + TOLERANCE);
+  expect((await box(button(notice, 'Reply'))).height, 'the button is a touch target').toBeGreaterThanOrEqual(44);
+  for (const theme of ['light', 'dark', 'dark-blue']) {
+    for (const look of ['vexel', 'windows11']) {
+      await page.evaluate((choice) => {
+        document.documentElement.setAttribute('data-theme', choice.theme);
+        document.documentElement.setAttribute('data-look', choice.look);
+      }, { theme, look });
+      for (const text of ['web-shop', 'Permission for Bash']) expect(await contrastOf(notice.getByText(text)), `"${text}" in ${theme}, ${look}`).toBeGreaterThanOrEqual(READABLE);
+    }
+  }
+  await button(header(page), 'Back to the List').tap();
+  await pageSettled(page);
+  const listRow = await box(notice);
+  expect(listRow.y + listRow.height, 'the notice is above the bottom bar').toBeLessThanOrEqual((await box(rail(page))).y);
+  await open(page);
   await tapKey(page, '↑');
   await setKeyboard(page, KEYBOARD_OPEN);
   await expect(notice).toBeHidden();
   await setKeyboard(page, null);
-  await button(notice, 'Open').tap();
+  await button(notice, 'Reply').tap();
   await expect(header(page).getByRole('heading', { name: 'web-shop' })).toBeVisible();
 });
 
