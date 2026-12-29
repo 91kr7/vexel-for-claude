@@ -66,7 +66,7 @@ Entry variants:
 | external, `needs_input` | `external needs-input` | the request box in place of the label: "Permission for **<tool>**", or the label when `waitingTool` is not known; no "Reply" |
 
 Hosted needs-input card: a block with the class `session-card`. It holds the button (`session-entry needs-input`, with the name and label rows), then:
-- the request box → "Permission for **<tool>** · <time>". With no `waitingTool`, the label takes the place of "Permission for <tool>". `<time>` is the RelativeTime of the last activity. The box describes the card button (`aria-describedby`).
+- the request box → "<RequestText> · <time>", e.g. "Claude has a question · Just now". `<time>` is the RelativeTime of the last activity. The box describes the card button (`aria-describedby`).
 - the last row → the figures with no time, only when the summary has `usage.context` or `usage.cost`, and "Reply" at the right end (`.button-primary`, 30 px high, scaled to 95 % while pressed).
 - a click anywhere on the card opens the session.
 
@@ -164,7 +164,7 @@ Drag feedback (the mock has no drag state):
 
 ## Dependencies
 
-- groupSessions, SessionOrderStore (`SessionOrder`), usage format (`percentOf`, `usageLevelOf`, `costText`, `INCOMPLETE_COST_TEXT`), StateBadge, RelativeTime, ProgressBar, Avatar (`folderNameOf`), EndedEntryActions, SessionNameEditor, RenameSessionDialog, FavoriteButton, SessionFilter
+- groupSessions, SessionOrderStore (`SessionOrder`), usage format (`percentOf`, `usageLevelOf`, `costText`, `INCOMPLETE_COST_TEXT`), StateBadge, RelativeTime, ProgressBar, Avatar (`folderNameOf`), EndedEntryActions, SessionNameEditor, RenameSessionDialog, FavoriteButton, SessionFilter, RequestText
 - AreaState, ListStyles, IconSet, ShortcutChannel, ThemeTokens, WebEntry, ListCascade, ListPresence (module app)
 - ElapsedTime (`useNow` included), stallText (module activity)
 
@@ -191,3 +191,4 @@ Drag feedback (the mock has no drag state):
 - `plan-session_activity/REQ-16`, `plan-session_activity/REQ-21`, `plan-session_activity/REQ-22`, `plan-session_activity/REQ-23`, `plan-session_activity/REQ-24`, `plan-session_activity/REQ-25`
 - `plan-unified_ui/REQ-24`, `plan-unified_ui/REQ-25`, `plan-unified_ui/REQ-28`, `plan-unified_ui/REQ-30` to `plan-unified_ui/REQ-35`, `plan-unified_ui/REQ-89`
 - `plan-joined_list/REQ-2`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-4`, `plan-joined_list/REQ-5`, `plan-joined_list/REQ-11`, `plan-joined_list/REQ-15`
+- `plan-needs_input_signal/REQ-12` to `plan-needs_input_signal/REQ-15`

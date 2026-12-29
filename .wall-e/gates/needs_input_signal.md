@@ -16,3 +16,4 @@
 | 2026-12-29 | plan | plan approval (REQ-13) | decided | "Permission for ExitPlanMode" as today; point 4 speaks only of questions |
 | 2026-12-29 | plan | G2 requirements | pass | Sources of three rows to correct, see above |
 | 2026-12-29 | plan | G3 coverage | pass | Three batches, 15 INTs, every named path exists |
+| 2026-12-29 | dev | G4 request-text | pass | Build repeated, green |

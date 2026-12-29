@@ -72,6 +72,8 @@ export interface SessionSummary {
   lastActivity: string;
   external?: true;
   waitingTool?: string;
+  /** What a hosted session waits for, as long as it needs input. Absent when not known. */
+  requestKind?: 'permission' | 'question';
   openRequest?: OpenRequest;
   /** Claude Code shows a list or a panel. Absent also when the server does not say it. */
   openPanel?: true;

@@ -7,8 +7,10 @@ import { type WaitingDetail, waitingDetailOf } from './waiting-detail.js';
 
 export type SessionState = 'working' | 'needs_input' | 'idle' | 'ended';
 
+export type RequestKind = 'permission' | 'question';
+
 export interface OpenRequest {
-  kind: 'permission' | 'question';
+  kind: RequestKind;
   /** Grows with each new list of answers, so an answer to an old one is known. */
   list: number;
   /** Texts of the options of a permission, from number 1. Empty when the screen shows none. */
@@ -22,6 +24,8 @@ export interface SessionSummary {
   state: SessionState;
   lastActivity: string;
   waitingTool?: string;
+  /** Lasts as long as the state, unlike `openRequest`. */
+  requestKind?: RequestKind;
   openRequest?: OpenRequest;
   /** The screen shows a list or a panel, and no request is open. */
   openPanel?: true;
@@ -103,6 +107,10 @@ interface Entry {
 
 function isToolName(value: unknown): value is string {
   return typeof value === 'string' && value !== '';
+}
+
+function requestKindOf(tool: string): RequestKind {
+  return tool === ASK_USER_QUESTION ? 'question' : 'permission';
 }
 
 function stateOf(event: HookEvent): SessionState | undefined {
@@ -214,12 +222,17 @@ export class SessionStateTracker {
     if (!isIdleReminder) changes.lastActivity = this.#now().toISOString();
     if (event.hook_event_name === 'PermissionRequest' && isToolName(event.tool_name)) {
       changes.waitingTool = event.tool_name;
+      changes.requestKind = requestKindOf(event.tool_name);
       entry.waitingDetail = waitingDetailOf(event);
     } else if (event.hook_event_name === 'Notification' && event.notification_type === 'permission_prompt') {
       changes.waitingTool = entry.summary.waitingTool ?? entry.lastPreToolUse;
+      if (changes.waitingTool !== undefined) changes.requestKind = entry.summary.requestKind ?? requestKindOf(changes.waitingTool);
       entry.waitingDetail ??= entry.lastPreToolUseDetail;
     } else if (event.hook_event_name === 'PreToolUse' && event.tool_name === ASK_USER_QUESTION) {
+      changes.requestKind = 'question';
       entry.waitingDetail = entry.lastPreToolUseDetail;
+    } else if (event.hook_event_name === 'Notification' && event.notification_type === 'elicitation_dialog') {
+      changes.requestKind = 'question';
     }
     if (event.hook_event_name === 'UserPromptSubmit') changes.resumable = true;
     if (event.hook_event_name === 'UserPromptSubmit' && !entry.labelFromPrompt) {
@@ -450,7 +463,10 @@ export class SessionStateTracker {
     if (!entry) return;
     entry.summary = { ...entry.summary, ...changes };
     if (entry.summary.state !== 'needs_input' || entry.summary.waitingTool === undefined) delete entry.summary.waitingTool;
-    if (entry.summary.state !== 'needs_input') entry.waitingDetail = undefined;
+    if (entry.summary.state !== 'needs_input') {
+      delete entry.summary.requestKind;
+      entry.waitingDetail = undefined;
+    }
     this.#notify(entry.summary, cause);
   }
 

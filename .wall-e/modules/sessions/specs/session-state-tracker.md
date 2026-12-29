@@ -43,12 +43,13 @@ type: backend service
 - `{ type: "name" }` → the label changed because of a name (rules below).
 - `{ type: "favorite" }` → the favorite mark changed (rules below).
 
-`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, openRequest?, openPanel?, resumable?, favorite? }`.
+`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, requestKind?, openRequest?, openPanel?, resumable?, favorite? }`.
 
 - `folder` → the session `cwd`.
 - `state` → `working` | `needs_input` | `idle` | `ended`.
 - `lastActivity` → ISO-8601 UTC string.
 - `waitingTool` → the tool that waits for permission. Present only in `needs_input`, and only when known (rule below).
+- `requestKind` → what the session waits for: `permission` or `question`. Present only in `needs_input`, and only when known (rule below).
 - `openRequest` → `{ kind, list, options }`: Claude asks something and has no answer yet (rules below). Absent otherwise. `kind` is `permission` or `question`.
 - `openPanel` → `true` while sendHoldOf gives `panel` (rules below). Absent otherwise, so never beside `openRequest`.
 - `resumable` → `true` when the session has a saved conversation: it was tracked with `resumedFrom.sessionId`, or it got a `UserPromptSubmit` before it ended. Otherwise the field is absent. Once set, it stays.
@@ -93,7 +94,17 @@ any other event or notification_type              → no change at all
   the state leaves needs_input (event, input, exit) → waitingTool removed
   ```
 
-  An AskUserQuestion or an `elicitation_dialog` gives no waiting tool.
+  A PreToolUse of AskUserQuestion or an `elicitation_dialog` gives no waiting tool.
+- Request kind. It lasts as long as the state, also after the open request closes:
+
+  ```
+  PreToolUse of AskUserQuestion                     → question
+  PermissionRequest with a non-empty tool_name      → question for AskUserQuestion, else permission
+  Notification elicitation_dialog                   → question
+  Notification permission_prompt                    → kept if already set, else from the waiting tool: question for AskUserQuestion, permission for another tool, none without a tool
+  any other event that keeps needs_input            → unchanged
+  the state leaves needs_input (event, input, exit) → removed
+  ```
 - Waiting detail (`waitingDetailOf`), kept next to the waiting tool and never in the summary:
 
   ```
@@ -161,3 +172,4 @@ any other event or notification_type              → no change at all
 - `plan-remote_notifications/REQ-31`, `plan-remote_notifications/REQ-32`
 - `plan-session_list_improvements/REQ-26`, `plan-session_list_improvements/REQ-27`, `plan-session_list_improvements/REQ-28`, `plan-session_list_improvements/REQ-36`, `plan-session_list_improvements/REQ-37`
 - `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-72`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-101`
+- `plan-needs_input_signal/REQ-12`, `plan-needs_input_signal/REQ-14`, `plan-needs_input_signal/REQ-16`

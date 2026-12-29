@@ -14,7 +14,7 @@ type: REST endpoint
 - `registerSessionListRoute(app, tracker, external?, runningTools?, usageMonitor?)` → `usageMonitor` is the UsageMonitor. Without it, no entry has `usage`.
 - `registerSessionListRoute(app, tracker, external?, runningTools?, usageMonitor?, activityMonitor?)` → `activityMonitor` is the ActivityMonitor. Without it, no entry has `liveActivity`.
 - `GET /api/sessions` → `200`. Body: array of:
-  - the hosted sessions: `{ id, folder, label, state, lastActivity, waitingTool?, openRequest?, openPanel?, resumable? }` (SessionSummary of SessionStateTracker), in start order;
+  - the hosted sessions: `{ id, folder, label, state, lastActivity, waitingTool?, requestKind?, openRequest?, openPanel?, resumable? }` (SessionSummary of SessionStateTracker), in start order;
   - then the current external sessions: `{ id, folder, label, state, lastActivity, external: true }` (ExternalSessionScanner `list()`).
   - each entry, hosted or external, also has `runningTool` when RunningToolMonitor `get(id)` gives one.
   - each entry, hosted or external, in any state, also has `usage` (`{ context?, tokens?, cost? }`) when UsageMonitor `get(id)` gives one.

@@ -14,6 +14,7 @@ import type { ContextOccupancy, LatestText, LiveActivity, LoadStatus, RunningToo
 import { ProgressBar } from './ProgressBar';
 import { RelativeTime } from './RelativeTime';
 import { RenameSessionDialog } from './RenameSessionDialog';
+import { RequestText } from './RequestText';
 import { type NameEditorEnd, SessionNameEditor } from './SessionNameEditor';
 import { matchesFilter, type SessionFilter } from './session-filter';
 import { groupSessions, type SessionGroupId, type SessionOrder } from './session-order';
@@ -233,7 +234,7 @@ function NeedsInputCard({ session, open, onOpen, editor, star }: EntryProps) {
       {star}
       <div className="session-card-line" id={lineId}>
         <span className="session-card-line-text">
-          <PermissionText session={session} />
+          <RequestText session={session} />
         </span>
         <span className="session-card-line-time">
           {' · '}
