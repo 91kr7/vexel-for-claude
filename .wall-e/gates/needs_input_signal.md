@@ -10,3 +10,9 @@
 | 2026-12-29 | analysis | question analyst: solid or glass notice | decided | Glass stays; source: human decision of 2026-12-26 in `unified_ui.md` |
 | 2026-12-29 | analysis | text of a card in another terminal | decided | As today: the session name shows only there |
 | 2026-12-29 | analysis | G1 | pass | |
+| 2026-12-29 | plan | phone interface: amber card, pulses and notice | human decision | The phone gets the same signals as the PC; the notice stays at the top of the page |
+| 2026-12-29 | plan | question planner: text when the need is unknown (REQ-14) | decided | "Waiting for your input"; source: raw request, the text of today does not say that the session waits |
+| 2026-12-29 | plan | question planner: second request in a row (REQ-5, REQ-21) | decided | It signals again; source: points 2 and 3, "quando arriva la richiesta" |
+| 2026-12-29 | plan | plan approval (REQ-13) | decided | "Permission for ExitPlanMode" as today; point 4 speaks only of questions |
+| 2026-12-29 | plan | G2 requirements | pass | Sources of three rows to correct, see above |
+| 2026-12-29 | plan | G3 coverage | pass | Three batches, 15 INTs, every named path exists |
