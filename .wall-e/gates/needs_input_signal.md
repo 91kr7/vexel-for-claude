@@ -27,3 +27,6 @@
 | 2026-12-29 | dev | tint of the notice | decided | 17 % amber on the 60 % glass, to look like the mock |
 | 2026-12-29 | dev | contrast of the notice over solid colour blocks | decided | About 2.8:1 over `█` areas, at least 4.6:1 over any text; accepted, REQ-24 speaks of a busy terminal and the glass is a human decision |
 | 2026-12-29 | dev | double click on the button of the notice | decided | Opens only the first session; needed by REQ-22, as the next notice takes the same place |
+| 2026-12-29 | test | G5 window-notice | pass | Unit 6628 passed; browser e2e 1085 passed, 2 failed outside the plan (TD-15, TD-17); types and build green; contrast of the notice at least 4.99:1 over text |
+| 2026-12-29 | closing | phone rotation, focus of a moved card, unstable terminal search test | human decision | Recorded as TD-15, TD-16, TD-17; the merge goes on |
+| 2026-12-29 | closing | reintegration | decided | Pull request, not a local merge; source `.wall-e/knowledge-base/entries/pr-to-main-then-release.md` |
