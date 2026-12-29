@@ -18,3 +18,7 @@
 | 2026-12-29 | plan | G3 coverage | pass | Three batches, 15 INTs, every named path exists |
 | 2026-12-29 | dev | G4 request-text | pass | Build repeated, green |
 | 2026-12-29 | test | G5 request-text | pass | 585 + 66 unit, 11 e2e green; the tester also ran the full unit suite by mistake, green (6600) |
+| 2026-12-29 | dev | G4 session-card-state | pass | Build repeated, green; screenshots compared with the mock: PC, phone, narrow list, Light |
+| 2026-12-29 | dev | length of a pulse | decided | 1.1 s as in the approved mock; the 300 ms limit of `plan-ui_transitions/REQ-31` is for transitions |
+| 2026-12-29 | dev | hover of an amber card | decided | Full amber border, twice as thick (REQ-7) |
+| 2026-12-29 | dev | focus lost when a focused card changes group | decided | Older than this cycle and not caused by the pulses (REQ-10): not fixed, for the human at the closing |

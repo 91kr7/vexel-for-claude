@@ -74,6 +74,8 @@ export interface SessionSummary {
   waitingTool?: string;
   /** What a hosted session waits for, as long as it needs input. Absent when not known. */
   requestKind?: 'permission' | 'question';
+  /** On a hosted session that needs input. Changes with each new request, and only then. */
+  requestMark?: number;
   openRequest?: OpenRequest;
   /** Claude Code shows a list or a panel. Absent also when the server does not say it. */
   openPanel?: true;

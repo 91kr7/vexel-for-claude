@@ -43,13 +43,14 @@ type: backend service
 - `{ type: "name" }` → the label changed because of a name (rules below).
 - `{ type: "favorite" }` → the favorite mark changed (rules below).
 
-`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, requestKind?, openRequest?, openPanel?, resumable?, favorite? }`.
+`SessionSummary` → `{ id, folder, label, state, lastActivity, waitingTool?, requestKind?, requestMark?, openRequest?, openPanel?, resumable?, favorite? }`.
 
 - `folder` → the session `cwd`.
 - `state` → `working` | `needs_input` | `idle` | `ended`.
 - `lastActivity` → ISO-8601 UTC string.
 - `waitingTool` → the tool that waits for permission. Present only in `needs_input`, and only when known (rule below).
 - `requestKind` → what the session waits for: `permission` or `question`. Present only in `needs_input`, and only when known (rule below).
+- `requestMark` → a number that changes with each new request, and only then (rule below). Present in `needs_input`, absent otherwise. It never follows the `list` of `openRequest`.
 - `openRequest` → `{ kind, list, options }`: Claude asks something and has no answer yet (rules below). Absent otherwise. `kind` is `permission` or `question`.
 - `openPanel` → `true` while sendHoldOf gives `panel` (rules below). Absent otherwise, so never beside `openRequest`.
 - `resumable` → `true` when the session has a saved conversation: it was tracked with `resumedFrom.sessionId`, or it got a `UserPromptSubmit` before it ended. Otherwise the field is absent. Once set, it stays.
@@ -105,6 +106,18 @@ any other event or notification_type              → no change at all
   any other event that keeps needs_input            → unchanged
   the state leaves needs_input (event, input, exit) → removed
   ```
+- Request mark. Two different requests of a session never share a mark:
+
+  ```
+  PreToolUse of AskUserQuestion           → new request
+  PermissionRequest of AskUserQuestion    → the question of the PreToolUse before it; new request when there was none
+  any other PermissionRequest             → new request, also when the state is already needs_input
+  Notification elicitation_dialog         → new request
+  Notification permission_prompt          → the last request; new request when none came since the last PreToolUse or UserPromptSubmit
+  any other event                         → no new request
+  ```
+  - a PreToolUse while a list of answers is on the screen comes from a subagent: a later `permission_prompt` still speaks of the last request.
+  - an event that brings the session back to `needs_input` for the same request gives the same mark again.
 - Waiting detail (`waitingDetailOf`), kept next to the waiting tool and never in the summary:
 
   ```
@@ -172,4 +185,4 @@ any other event or notification_type              → no change at all
 - `plan-remote_notifications/REQ-31`, `plan-remote_notifications/REQ-32`
 - `plan-session_list_improvements/REQ-26`, `plan-session_list_improvements/REQ-27`, `plan-session_list_improvements/REQ-28`, `plan-session_list_improvements/REQ-36`, `plan-session_list_improvements/REQ-37`
 - `plan-unified_ui/REQ-67`, `plan-unified_ui/REQ-68`, `plan-unified_ui/REQ-71`, `plan-unified_ui/REQ-72`, `plan-unified_ui/REQ-75`, `plan-unified_ui/REQ-101`
-- `plan-needs_input_signal/REQ-12`, `plan-needs_input_signal/REQ-14`, `plan-needs_input_signal/REQ-16`
+- `plan-needs_input_signal/REQ-5`, `plan-needs_input_signal/REQ-6`, `plan-needs_input_signal/REQ-12`, `plan-needs_input_signal/REQ-14`, `plan-needs_input_signal/REQ-16`

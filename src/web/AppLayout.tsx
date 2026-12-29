@@ -32,6 +32,7 @@ import { countNeedsInput, NeedsInputCounter } from './sessions/NeedsInputCounter
 import { SessionFilterBar } from './sessions/SessionFilterBar';
 import { SessionList } from './sessions/SessionList';
 import { SessionView } from './sessions/SessionView';
+import { useRequestFollower } from './sessions/request-follower';
 import { type SessionSummary, useLiveSessions } from './sessions/live-session-store';
 import { sessionToOpen } from './sessions/navigation-targets';
 import type { SessionFilter } from './sessions/session-filter';
@@ -194,6 +195,7 @@ export function AppLayout() {
   const focusMainViewAfterOpen = useRef(false);
   const shortMessage = useShortMessage();
   const { sessions, status } = useLiveSessions();
+  const requests = useRequestFollower(sessions, status);
   const accessKind = useAccessKind(status);
   useWakeSignal(accessKind);
   useManifestLink(accessKind);
@@ -350,6 +352,7 @@ export function AppLayout() {
     <SessionList
       sessions={sessions}
       status={status}
+      requests={requests}
       filter={sessionFilter}
       order={sessionOrder}
       onReorder={moveSession}

@@ -125,14 +125,15 @@
     inset: calc((36px - var(--touch-size)) / 2 - 1px) 0;
   }
 
-  .session-list {
+  /* Room at the left for the pulses of a card. */
+  .list-panel .session-list {
+    margin-left: calc(-1 * var(--list-scroll-gap));
     padding-top: 2px;
+    padding-left: var(--list-scroll-gap);
   }
 
-  /* Framed cards, with the state as a bar at the left edge. */
   .session-entry,
   .session-card {
-    padding-left: 15px;
     border-color: var(--role-border-subtle);
     background-color: var(--role-card);
   }
@@ -150,38 +151,7 @@
   }
 
   .session-card > .session-entry {
-    padding: 0;
     background: none;
-  }
-
-  .session-entry::before,
-  .session-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: calc(var(--radius-card) - 1px);
-    background: linear-gradient(
-      to right,
-      var(--card-bar, var(--role-track)) 3px,
-      color-mix(in srgb, var(--card-glow, transparent) 30%, transparent) 3px,
-      transparent 13px
-    );
-    pointer-events: none;
-  }
-
-  .session-entry.working {
-    --card-bar: var(--emerald-400);
-    --card-glow: var(--emerald-500);
-  }
-
-  .session-entry.needs-input,
-  .session-card {
-    --card-bar: var(--amber-400);
-    --card-glow: var(--amber-500);
-  }
-
-  .session-card > .session-entry::before {
-    content: none;
   }
 
   /* The touch areas of a card are one under the other and never overlap: star, "Rename", then the last row. */

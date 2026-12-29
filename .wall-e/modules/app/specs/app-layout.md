@@ -31,6 +31,7 @@ Shows:
 - an open session, hosted or external, that the store listed and then no longer lists (dismissed, or resumed in the client) → no open session: the EmptyState. Only that session closes: a session that became the open one in the meantime (e.g. the new hosted session of a resume in the client) stays open, whatever the order of the list update and of its opening.
 - an open external session → its ConversationView with its summary, in place of the SessionView.
 - an open session, hosted or external, that the list no longer has when LiveSessionStore goes from `error` to `ready` (a reload after a reconnection) → it stays open, with its last summary and the state `ended`. If the list has it again later, the view uses the listed summary.
+- one RequestFollower (`useRequestFollower`) for the life of the page, whatever list shows. The SessionList gets its requests.
 - the NeedsInputSnackbar of `useNeedsInputSnackbar`, when it gives a session → fixed at the bottom right of the window, whatever the main area shows.
 - the ShortMessageToast of `useShortMessage`, at the bottom right of the window; above the NeedsInputSnackbar while that shows.
 - the NewerVersionNotice, while it has a version and the user has not closed it in this page. The version is the last `newer` result of the user's check in the SettingsDialog, else the one of `useNewerVersion`. The session list does not wait for it.
@@ -135,7 +136,7 @@ Installed app (InstalledApp, module remote):
 - ExitPresence, PhoneLayout, VisibleHeight, StatusBarColor
 - FolderChooser, ProjectList, ProjectListStore, SessionNameDialog (module folders)
 - ResumeDialog (module history)
-- SessionView, SessionList, SessionFilterBar, NeedsInputCounter, LiveSessionStore, SessionOrderStore, sessionToOpen (module sessions)
+- SessionView, SessionList, SessionFilterBar, NeedsInputCounter, LiveSessionStore, RequestFollower, SessionOrderStore, sessionToOpen (module sessions)
 - ConversationView (module external)
 - useAccessKind, WakeSignal, InstallInformation, InstalledApp, PortraitRequest, ReachCheck, UnreachableMessage (module remote)
 
@@ -169,3 +170,4 @@ Installed app (InstalledApp, module remote):
 - `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-43`
 - `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-95`, `plan-unified_ui/REQ-96`
 - `plan-joined_list/REQ-1`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-6`, `plan-joined_list/REQ-7`, `plan-joined_list/REQ-8`, `plan-joined_list/REQ-9`, `plan-joined_list/REQ-10`, `plan-joined_list/REQ-11`, `plan-joined_list/REQ-12`, `plan-joined_list/REQ-13`, `plan-joined_list/REQ-14`, `plan-joined_list/REQ-15`
+- `plan-needs_input_signal/REQ-6`

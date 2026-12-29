@@ -1552,13 +1552,43 @@ input {
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
-  padding: 11px 12px;
+  padding: 11px 12px 11px 17px;
   border: 1px solid var(--role-border-subtle);
   border-radius: var(--radius-card);
   background-color: var(--role-raised);
   color: var(--text-secondary);
   text-align: left;
+  isolation: isolate;
   transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* The state band and its glow, under the content and the focus ring. */
+.session-entry::before,
+.session-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: calc(var(--radius-card) - 1px);
+  background: linear-gradient(
+    to right,
+    var(--card-band, var(--zinc-dot)) var(--card-band-width, 4px),
+    color-mix(in srgb, var(--card-glow, transparent) 30%, transparent) var(--card-band-width, 4px),
+    transparent 18px
+  );
+  pointer-events: none;
+}
+
+.session-entry.working {
+  --card-band: var(--emerald-400);
+  --card-glow: var(--emerald-500);
+}
+
+.session-entry.needs-input,
+.session-card {
+  --card-band: var(--amber-500);
+  --card-glow: var(--amber-500);
+  --card-band-width: 6px;
 }
 
 /* The neutral state pill stands out from the card. */
@@ -1584,6 +1614,24 @@ input {
   --amber-400: #934207;
 }
 
+/* A card that needs input and is not open. `li >` leaves out the entry inside a card. */
+li > :is(.session-entry.needs-input:not([aria-current='true']), .session-card:not(.open)) {
+  background-color: var(--role-card-waiting);
+  border-color: var(--role-card-waiting-border);
+}
+
+li > :is(.session-entry.needs-input:not([aria-current='true']), .session-card:not(.open)):hover {
+  border-color: var(--amber-500);
+}
+
+li > :is(.session-entry.needs-input:not([aria-current='true']), .session-card:not(.open)):hover::before {
+  box-shadow: inset 0 0 0 1px var(--amber-500);
+}
+
+:root[data-theme='light'] li > :is(.session-entry.needs-input, .session-card) {
+  --amber-400: #934207;
+}
+
 .session-entry:focus-visible {
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
@@ -1595,6 +1643,11 @@ input {
   border: 0;
   border-radius: 0;
   background: none;
+  isolation: auto;
+}
+
+.session-card > .session-entry::before {
+  content: none;
 }
 
 /* The whole card opens the session. */
@@ -5124,6 +5177,7 @@ button.dialog-row {
     --motion-duration-fade: 0ms;
     --motion-duration-pop: 0ms;
     --motion-stagger: 0ms;
+    --motion-pulse-cycle: 0ms;
   }
 }
 
