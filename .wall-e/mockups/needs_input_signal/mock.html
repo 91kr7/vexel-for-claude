@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-theme="dark-blue" data-look="new">
+<head>
+<meta charset="utf-8">
+<title>Vexel: segnale delle sessioni in attesa</title>
+<style>
+@font-face{font-family:'Roboto Flex';src:url('../vexel-material3/roboto-flex-latin.woff2') format('woff2');font-weight:100 1000}
+@font-face{font-family:'Roboto Mono';src:url('../vexel-material3/roboto-mono-latin.woff2') format('woff2');font-weight:100 700}
+
+/* Values of src/web/theme/tokens.css */
+:root{
+  --canvas:#0b0e14;--s1:#111620;--s2:#171d29;--border:#232c3d;--active:#1b2a3f;
+  --text:#eef2f7;--text2:#bcc7d6;--muted:#8796ad;--accent:#58a6ff;--accent-line:rgba(88,166,255,.4);--on-accent:#06101d;
+  --green:#22c55e;--green5:#22c55e;--green-tint:rgba(34,197,94,.14);
+  --amber:#f59e0b;--amber5:#f59e0b;--amber-tint:rgba(245,158,11,.15);--amber-line:rgba(245,158,11,.4);
+  --term:#070a10;--shadow:0 14px 36px rgba(0,0,0,.47);
+  --brand:linear-gradient(135deg,#2563eb,#38bdf8);--primary:linear-gradient(135deg,#2563eb,#147cba);
+  --ui:'Roboto Flex',system-ui,sans-serif;--mono:'Roboto Mono',ui-monospace,monospace;
+}
+:root[data-theme='dark-blue']{
+  --canvas:#0b1220;--s1:#101a2e;--s2:#17243f;--border:#243658;--active:#16324c;--muted:#8a9cba;
+  --accent:#38bdf8;--accent-line:rgba(56,189,248,.4);--green:#22c65e;--term:#060b16;
+}
+:root[data-theme='light']{
+  --canvas:#eef2f8;--s1:#fff;--s2:#f1f5fa;--border:#d3dce8;--active:#dbe6fd;
+  --text:#0f172a;--text2:#334155;--muted:#5a667c;--accent:#2563eb;--accent-line:rgba(37,99,235,.4);--on-accent:#fff;
+  --green:#0f682f;--green5:#16a34a;--green-tint:rgba(22,163,74,.12);
+  --amber:#934207;--amber5:#d97706;--amber-tint:rgba(217,119,6,.12);--amber-line:rgba(162,74,8,.4);
+  --term:#fff;--shadow:0 14px 36px rgba(15,23,42,.15);
+}
+
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--canvas);color:var(--text);font-family:var(--ui)}
+button{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Controls of the mock, not part of the app */
+.controls{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 16px;background:#fff;color:#1c2430;border-bottom:1px solid #c9d1dc;font-size:13px}
+.controls div{display:flex;align-items:center;gap:5px}
+.controls span{color:#5a667c;margin-right:3px}
+.controls button{padding:5px 11px;border:1px solid #c9d1dc;border-radius:7px}
+.controls button[aria-pressed='true']{background:#1c2430;border-color:#1c2430;color:#fff}
+
+/* App */
+.app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.top{flex:none;height:44px;padding:0 14px;display:flex;align-items:center;gap:10px;background:var(--s1);border-bottom:1px solid var(--border)}
+.logo{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;background:var(--brand)}
+.top b{font-size:15px}.top small{font:11.5px var(--mono);color:var(--muted)}
+.body{flex:1;min-height:0;display:flex;gap:12px;padding:12px}
+.frame{flex:none;display:flex;border:1px solid var(--border);border-radius:18px;background:var(--s1);overflow:hidden}
+nav{width:72px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
+nav .fab{width:46px;height:46px;margin-bottom:8px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--brand)}
+nav .item{position:relative;width:58px;height:54px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;color:var(--muted)}
+nav .item.on{color:var(--accent);background:var(--active)}
+nav .item:last-child{margin-top:auto}
+.badge{position:absolute;top:4px;right:9px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--amber);color:var(--on-accent);font:600 10px/16px var(--mono);text-align:center}
+.panel{width:330px;display:flex;flex-direction:column;border-left:1px solid var(--border)}
+.no-list .panel{display:none}
+.panel-top{padding:13px 14px;display:flex;flex-direction:column;gap:11px;border-bottom:1px solid var(--border)}
+.panel-top>div{display:flex;align-items:center;gap:6px}
+h1{flex:1;margin:0;font-size:17px;line-height:24px;letter-spacing:-.02em}
+.chip{height:30px;padding:0 10px;border:1px solid var(--border);border-radius:99px;color:var(--muted);font-size:12.5px;font-weight:500;white-space:nowrap;display:flex;align-items:center}
+.chip.on{border-color:var(--accent);background:var(--active);color:var(--accent);font-weight:600}
+.list{flex:1;min-height:0;overflow-y:auto;padding:13px 12px;display:flex;flex-direction:column;gap:8px}
+h2{margin:0;padding:0 2px;font-size:12px;line-height:17px;font-weight:600;color:var(--muted)}
+.card + h2{padding-top:8px}
+
+.card{position:relative;flex:none;padding:11px 12px;display:flex;flex-direction:column;gap:7px;border:1px solid var(--border);border-radius:14px;background:var(--s2);color:var(--text2)}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.card.open{background:var(--active);border-color:var(--accent)}
+.card .hit{position:absolute;inset:0;border-radius:13px}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.name{font-size:14px;line-height:20px;font-weight:600;color:var(--text)}
+.pill{flex:none;padding:2px 8px;border-radius:99px;font-size:11px;line-height:16px;font-weight:600;color:var(--muted);background:var(--s1)}
+.working .dot{background:var(--green)}.pill.working{color:var(--green);background:var(--green-tint)}
+.needs .dot{background:var(--amber)}.pill.needs{color:var(--amber);background:var(--amber-tint)}
+.label{font-size:12.5px;line-height:18px}
+.mono{font:11.5px/17px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ask{padding:6px 9px;border-radius:8px;background:var(--amber-tint);color:var(--amber);font:12px/17px var(--mono)}
+.ask b{font-weight:600}
+.bar{width:52px;height:4px;border-radius:9px;background:var(--border);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.push{margin-left:auto}
+.primary{position:relative;z-index:1;height:30px;padding:0 14px;border-radius:10px;background:var(--primary);color:#fff;font-size:13px;font-weight:600}
+
+/* PROPOSAL 1: the state band, on every card */
+[data-look='new'] .card{padding-left:17px;--band:var(--muted);--glow:transparent;--w:4px}
+[data-look='new'] .card.working{--band:var(--green);--glow:var(--green5)}
+[data-look='new'] .card.needs{--band:var(--amber5);--glow:var(--amber5);--w:6px}
+[data-look='new'] .card::before{content:'';position:absolute;inset:0;border-radius:13px;pointer-events:none;
+  background:linear-gradient(to right,var(--band) var(--w),color-mix(in srgb,var(--glow) 30%,transparent) var(--w),transparent 18px)}
+/* PROPOSAL 2: a card that waits is amber as a whole */
+[data-look='new'] .card.needs:not(.open){background:color-mix(in srgb,var(--amber5) 8%,var(--s2));border-color:color-mix(in srgb,var(--amber5) 60%,var(--border))}
+[data-look='new'] .card.needs.fresh{animation:call 1.1s ease-out 3}
+[data-theme='light'][data-look='new'] .card.needs:not(.open){background:color-mix(in srgb,var(--amber5) 8%,var(--s1))}
+@keyframes call{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--amber5) 65%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+
+main{flex:1;min-width:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--term)}
+.head{flex:none;height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;background:var(--s1);border-bottom:1px solid var(--border)}
+.term{flex:1;padding:18px 16px;font:13px/20px var(--mono);color:var(--text2);white-space:pre-wrap;overflow:hidden}
+.foot{flex:none;height:42px;padding:0 16px;display:flex;align-items:center;gap:18px;background:var(--s1);border-top:1px solid var(--border)}
+
+/* The notice in the window: today, then PROPOSAL 3 */
+.notice{position:absolute;right:20px;bottom:20px;display:flex;align-items:center;gap:12px;padding:8px 16px;border:1px solid var(--accent-line);border-radius:18px;background:var(--s1);box-shadow:var(--shadow);font-size:13px;line-height:19px;font-weight:500}
+.notice[hidden]{display:none}
+.notice .open-link{color:var(--accent);font-weight:600}
+.notice .icon,.notice .why{display:none}
+[data-look='new'] .notice{right:28px;bottom:70px;width:370px;padding:13px 14px 13px 20px;border:1px solid var(--amber5);border-radius:14px;overflow:hidden;
+  background:color-mix(in srgb,var(--amber5) 10%,var(--s1));animation:rise .25s ease-out}
+[data-look='new'] .notice::before{content:'';position:absolute;inset:0 auto 0 0;width:6px;background:var(--amber5)}
+[data-look='new'] .notice .icon{display:block;color:var(--amber)}
+[data-look='new'] .notice .txt{flex:1;min-width:0;font-size:14px}
+[data-look='new'] .notice .why{display:block;font:12px/17px var(--mono);color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-look='new'] .notice .open-link{height:32px;padding:0 14px;border-radius:10px;background:var(--primary);color:#fff}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="controls" lang="it">
+  <div><span>Aspetto</span><button data-set="look" data-value="old">Oggi</button><button data-set="look" data-value="new">Proposta</button></div>
+  <div><span>Tema</span><button data-set="theme" data-value="dark-blue">Dark Blue</button><button data-set="theme" data-value="dark">Dark</button><button data-set="theme" data-value="light">Light</button></div>
+  <div><button id="ask">Simula una richiesta di input</button><button id="reset">Ricomincia</button></div>
+</div>
+<div class="app" id="app"></div>
+<script>
+const icon = (d, size = 18) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24">${d}</svg>`;
+const I = {
+  plus: '<path d="M12 5v14M5 12h14"/>', term: '<path d="m4 17 6-5-6-5M12 19h8"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  resume: '<path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l4 2"/>',
+  settings: '<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.300 21a2 2 0 0 0 3.400 0"/>',
+};
+const NAMES = { working: 'Running', needs: 'Needs Input', idle: 'Idle' };
+const start = () => ({
+  open: 'shop-api', notice: null, list: true,
+  sessions: [
+    { id: 'docs-site', state: 'needs', label: 'Rewrite the install guide', why: 'Permission for <b>Bash</b>', time: '2m ago', ctx: 34, cost: '$1.20' },
+    { id: 'shop-api', state: 'working', label: 'Webhook idempotency', tool: 'Bash: npm test -- --run payments', time: 'Just now', ctx: 16, cost: '$0.84' },
+    { id: 'mail-worker', state: 'working', label: 'Retry queue', tool: 'Read: src/queue/retry.ts', time: 'Just now', ctx: 41, cost: '$2.07' },
+    { id: 'landing-page', state: 'idle', label: 'New hero section', time: '11m ago', ctx: 22, cost: '$0.65' },
+  ],
+});
+let s = start();
+
+const figures = (x) => `<span class="bar"><i style="width:${x.ctx}%"></i></span><span class="mono">${x.ctx}%</span><span class="mono">${x.cost}</span>`;
+function card(x) {
+  const old = document.documentElement.dataset.look === 'old';
+  // Today a question has no text of its own: the line repeats the name of the session.
+  const why = x.question && old ? x.label : x.why;
+  const rest = x.state === 'needs'
+    ? `<div class="ask">${why} · ${x.time}</div><div class="row">${figures(x)}<button class="primary push" data-open="${x.id}">Reply</button></div>`
+    : `${x.tool ? `<div class="mono">${x.tool}</div>` : ''}<div class="row">${figures(x)}<span class="mono push">${x.time}</span></div>`;
+  return `<div class="card ${x.state} ${x.id === s.open ? 'open' : ''} ${x.fresh ? 'fresh' : ''}">
+    <button class="hit" data-open="${x.id}" aria-label="${x.id}, ${NAMES[x.state]}"></button>
+    <div class="row"><span class="dot"></span><span class="name">${x.id}</span><span class="pill ${x.state}">${NAMES[x.state]}</span></div>
+    <div class="label">${x.label}</div>${rest}</div>`;
+}
+function render() {
+  const needs = s.sessions.filter((x) => x.state === 'needs');
+  const others = s.sessions.filter((x) => x.state !== 'needs');
+  const open = s.sessions.find((x) => x.id === s.open);
+  const notice = s.sessions.find((x) => x.id === s.notice);
+  const running = others.filter((x) => x.state === 'working').length;
+  const output = open.state === 'needs'
+    ? `● ${open.question ? 'Which retry policy do you want?\n\n  ❯ 1. Exponential\n    2. Fixed delay' : 'Bash(npm run build)\n\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No'}`
+    : `› ${open.label}\n\n● I will start with how it works today.\n\n${open.tool ? `● ${open.tool}\n\n✻ Working… (23s)` : '● Done.'}`;
+  document.getElementById('app').innerHTML = `
+  <header class="top"><span class="logo">VX</span><b>Vexel</b><small>for Claude</small></header>
+  <div class="body ${s.list ? '' : 'no-list'}">
+    <div class="frame">
+      <nav><button class="fab" aria-label="New session">${icon(I.plus, 21)}</button>
+        <button class="item ${s.list ? 'on' : ''}" data-list>${icon(I.term)}Sessions${needs.length ? `<span class="badge">${needs.length}</span>` : ''}</button>
+        <button class="item">${icon(I.folder)}Projects</button><button class="item">${icon(I.resume)}Resume</button><button class="item">${icon(I.settings)}Settings</button></nav>
+      <section class="panel">
+        <div class="panel-top"><div><h1>Sessions</h1><button data-list aria-label="Hide the list">${icon(I.panel, 17)}</button></div>
+          <div><span class="chip on">All ${s.sessions.length}</span><span class="chip">Needs input ${needs.length}</span><span class="chip">Running ${running}</span></div></div>
+        <div class="list">${needs.length ? `<h2>Needs Input</h2>${needs.map(card).join('')}` : ''}${others.length ? `<h2>Running</h2>${others.map(card).join('')}` : ''}</div>
+      </section>
+    </div>
+    <main><div class="head"><span class="name">${open.id}</span><span class="pill ${open.state}">${NAMES[open.state]}</span><span class="label">${open.label}</span></div>
+      <div class="term">${output}</div>
+      <div class="foot mono"><span>~/projects/${open.id}</span><span>${open.ctx}% of 1M</span></div></main>
+  </div>
+  <div class="notice" role="status" ${notice ? '' : 'hidden'}>${notice ? `<span class="icon">${icon(I.bell, 20)}</span><span class="txt"><b>${notice.id}</b> needs your input<span class="why">${notice.why}</span></span><button class="open-link" data-open="${notice.id}">${document.documentElement.dataset.look === 'new' ? 'Reply' : 'Open'}</button>` : ''}</div>`;
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(document.documentElement.dataset[b.dataset.set] === b.dataset.value));
+  document.getElementById('ask').disabled = !others.some((x) => x.state === 'working' && x.id !== s.open);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.set) document.documentElement.dataset[b.dataset.set] = b.dataset.value;
+  else if (b.dataset.open) {
+    s.open = b.dataset.open;
+    if (s.notice === s.open) s.notice = null;
+    for (const x of s.sessions) x.fresh = false;
+  } else if ('list' in b.dataset) s.list = !s.list;
+  else if (b.id === 'reset') s = start();
+  else if (b.id === 'ask') {
+    const x = s.sessions.find((y) => y.state === 'working' && y.id !== s.open);
+    if (!x) return;
+    Object.assign(x, { state: 'needs', question: true, why: 'Claude has a question', time: 'Just now', fresh: true });
+    s.notice = x.id;
+  } else return;
+  render();
+});
+render();
+</script>
+</body>
+</html>
