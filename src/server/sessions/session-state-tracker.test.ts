@@ -455,7 +455,7 @@ describe('SessionStateTracker waiting tool', () => {
   });
 });
 
-describe('SessionStateTracker request kind', () => {
+describe('SessionStateTracker request kind and mark', () => {
   const permissionRequest = (tool: string) => hook('PermissionRequest', { tool_name: tool });
   const preToolUse = (tool: string) => hook('PreToolUse', { tool_name: tool });
   const permissionPrompt = hook('Notification', { notification_type: 'permission_prompt' });
@@ -482,7 +482,7 @@ describe('SessionStateTracker request kind', () => {
     expect(changes.at(-1)?.requestKind, 'the listeners get it too').toBe(kind);
   });
 
-  // plan-needs_input_signal/REQ-14: the kind of an old request goes with the state, by event, input or exit
+  // plan-needs_input_signal/REQ-5, REQ-14: the kind and the mark of an old request go with the state, by event, input or exit
   it.each<[string, SessionSummary['state'], (session: FakeSession) => void]>([
     ['an event', 'working', () => tracker.applyHookEvent('s1', hook('PostToolUse', { tool_name: 'AskUserQuestion' }))],
     ['user input', 'idle', () => tracker.applyUserInput('s1', '\x1b')],
@@ -493,5 +493,6 @@ describe('SessionStateTracker request kind', () => {
     leave(session);
     expect(state()).toBe(stateAfter);
     expect(tracker.get('s1')).not.toHaveProperty('requestKind');
+    expect(tracker.get('s1')).not.toHaveProperty('requestMark');
   });
 });

@@ -74,8 +74,8 @@ describe('GET /api/sessions, needs input', () => {
     await needsApp.close();
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-unified_ui/REQ-67, REQ-75, plan-needs_input_signal/REQ-12
-  it('gives the waiting tool, the request kind and the open request of a hosted session in needs input, and the open panel of another one', async () => {
+  // plan-claude_sessions_client-ui_redesign-material3_mock/REQ-22, plan-unified_ui/REQ-67, REQ-75, plan-needs_input_signal/REQ-5, REQ-12
+  it('gives the waiting tool, the request kind and mark, and the open request of a hosted session in needs input, and the open panel of another one', async () => {
     needsTracker.track({ id: 'asks', cwd: '/projects/web-dashboard', onExit: () => {} });
     needsTracker.applyHookEvent('asks', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
     needsTracker.track({ id: 'works', cwd: '/projects/billing-api', onExit: () => {}, showsAnswerList: () => true });
@@ -93,6 +93,7 @@ describe('GET /api/sessions, needs input', () => {
       lastActivity: now.toISOString(),
       waitingTool: 'Bash',
       requestKind: 'permission',
+      requestMark: expect.any(Number) as number,
       openRequest: { kind: 'permission', list: expect.any(Number) as number, options: [] },
     });
     expect(byId.get('works')).toMatchObject({ state: 'working', openPanel: true });

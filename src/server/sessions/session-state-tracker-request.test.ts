@@ -1,4 +1,5 @@
-// Tests of plan-unified_ui, batch phone-writing: the open request of SessionStateTracker, with a screen that the test sets.
+// Tests of plan-unified_ui, batch phone-writing, and of plan-needs_input_signal, batch session-card-state: the open request and the
+// request mark of SessionStateTracker, with a screen that the test sets.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnswerList } from './answer-list.js';
 import { type ChangeCause, type HookEvent, SessionStateTracker } from './session-state-tracker.js';
@@ -265,6 +266,54 @@ describe('a late notification', () => {
     fire(event);
     fire(PROMPT_NOTICE);
     expect(request()).toMatchObject({ kind: 'permission' });
+  });
+});
+
+describe('the request mark', () => {
+  const mark = () => tracker.get('s1')?.requestMark;
+  const permissionFor = (tool: string) => hook('PermissionRequest', { tool_name: tool });
+  const toolStarts = hook('PreToolUse', { tool_name: 'Bash' });
+  const message = hook('UserPromptSubmit', { prompt: 'go on' });
+
+  // plan-needs_input_signal/REQ-5, REQ-6: each letter is one request, `-` is a state other than needs_input
+  it.each<[string, HookEvent[], string]>([
+    ['two permissions with no other state between them', [permissionFor('Bash'), permissionFor('Bash')], 'ab'],
+    ['a permission and its late notification', [PERMISSION, PROMPT_NOTICE], 'aa'],
+    ['a late notification after the answer', [PERMISSION, TOOL_DONE, PROMPT_NOTICE], 'a-a'],
+    ['a notification alone, for one tool and then for another', [toolStarts, PROMPT_NOTICE, toolStarts, PROMPT_NOTICE], '-a-b'],
+    ['a notification alone after a new message', [PERMISSION, message, PROMPT_NOTICE], 'a-b'],
+    ['a question with its permission and its notification', [QUESTION, permissionFor('AskUserQuestion'), PROMPT_NOTICE], 'aaa'],
+    ['two questions, each with its permission', [QUESTION, permissionFor('AskUserQuestion'), QUESTION, permissionFor('AskUserQuestion')], 'aabb'],
+    ['two questions known only by their permission', [permissionFor('AskUserQuestion'), permissionFor('AskUserQuestion')], 'ab'],
+    ['a permission after a question', [QUESTION, PERMISSION], 'ab'],
+    ['two dialogs', [DIALOG_NOTICE, DIALOG_NOTICE], 'ab'],
+  ])('%s', (_name, events, expected) => {
+    const marks = events.map((event) => {
+      fire(event);
+      return mark();
+    });
+    const known = [...new Set(marks.filter((value) => value !== undefined))];
+    expect(marks.map((value) => (value === undefined ? '-' : 'abc'[known.indexOf(value)])).join('')).toBe(expected);
+  });
+
+  // plan-needs_input_signal/REQ-6: a subagent starts a tool while the request waits
+  it('stays the same when the notification comes after a PreToolUse with the list still on the screen', () => {
+    open();
+    const first = mark();
+    fire(toolStarts);
+    fire(PROMPT_NOTICE);
+    expect(first).toEqual(expect.any(Number));
+    expect(mark()).toBe(first);
+  });
+
+  // plan-needs_input_signal/REQ-6: the same permission can show another list
+  it('does not follow the list of the open request', () => {
+    open();
+    const [first, list] = [mark(), request()!.list];
+    shown = SECOND;
+    pass(TWO_CHECKS);
+    expect(request()!.list, 'the list is another one').not.toBe(list);
+    expect(mark()).toBe(first);
   });
 });
 
