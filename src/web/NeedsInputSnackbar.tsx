@@ -1,44 +1,48 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLeaving } from './motion/ExitPresence';
-import type { LoadStatus, SessionState, SessionSummary } from './sessions/live-session-store';
+import { type MouseEvent, useState } from 'react';
+import { BellIcon } from './icons/Icons';
+import { ExitPresence, useLeaving } from './motion/ExitPresence';
+import type { SessionSummary } from './sessions/live-session-store';
+import type { ArrivedRequest } from './sessions/request-follower';
+import { isRequestKnown, RequestText } from './sessions/RequestText';
 
-export function nextSnackbarSession(
-  previousStates: ReadonlyMap<string, SessionState>,
-  sessions: readonly SessionSummary[],
-  shownId: string | null,
-  openSessionId: string | null,
-): string | null {
-  let latest: SessionSummary | undefined;
-  for (const session of sessions) {
-    if (session.state !== 'needs_input' || session.id === openSessionId || previousStates.get(session.id) === 'needs_input') continue;
-    if (!latest || Date.parse(session.lastActivity) > Date.parse(latest.lastActivity)) latest = session;
-  }
-  if (latest) return latest.id;
-  const shown = sessions.find((session) => session.id === shownId);
-  return shown && shown.state === 'needs_input' && shown.id !== openSessionId ? shown.id : null;
+export interface WaitingRequest {
+  session: SessionSummary;
+  arrival: number;
 }
 
-const statesOf = (sessions: readonly SessionSummary[]) => new Map(sessions.map((session) => [session.id, session.state]));
+/** `opened` holds the arrivals of the requests that the user has opened. */
+export function markOpened(
+  opened: ReadonlySet<number>,
+  requests: readonly ArrivedRequest[],
+  openSessionId: string | null,
+): ReadonlySet<number> {
+  const request = requests.find(({ sessionId }) => sessionId === openSessionId);
+  return !request || opened.has(request.arrival) ? opened : new Set([...opened, request.arrival]);
+}
+
+export function latestUnopenedRequest(
+  requests: readonly ArrivedRequest[],
+  sessions: readonly SessionSummary[],
+  opened: ReadonlySet<number>,
+): WaitingRequest | undefined {
+  for (const { sessionId, arrival } of [...requests].reverse()) {
+    const session = sessions.find(({ id }) => id === sessionId);
+    if (session?.state === 'needs_input' && !opened.has(arrival)) return { session, arrival };
+  }
+  return undefined;
+}
+
+const NONE: ReadonlySet<number> = new Set();
 
 export function useNeedsInputSnackbar(
   sessions: readonly SessionSummary[],
-  status: LoadStatus,
+  requests: readonly ArrivedRequest[],
   openSessionId: string | null,
-): SessionSummary | undefined {
-  const [shownId, setShownId] = useState<string | null>(null);
-  const seenStates = useRef<ReadonlyMap<string, SessionState> | undefined>(undefined);
-
-  useEffect(() => {
-    const previous = seenStates.current;
-    if (!previous) {
-      if (status === 'ready') seenStates.current = statesOf(sessions);
-      return;
-    }
-    seenStates.current = statesOf(sessions);
-    setShownId((current) => nextSnackbarSession(previous, sessions, current, openSessionId));
-  }, [sessions, status, openSessionId]);
-
-  return sessions.find((session) => session.id === shownId && session.state === 'needs_input' && session.id !== openSessionId);
+): WaitingRequest | undefined {
+  const [savedOpened, setSavedOpened] = useState(NONE);
+  const opened = markOpened(savedOpened, requests, openSessionId);
+  if (opened !== savedOpened) setSavedOpened(opened);
+  return latestUnopenedRequest(requests, sessions, opened);
 }
 
 function projectName(folder: string): string {
@@ -46,21 +50,43 @@ function projectName(folder: string): string {
   return segments[segments.length - 1] ?? folder;
 }
 
+function SnackbarBox({ request: { session, arrival }, onOpen }: { request: WaitingRequest; onOpen: (sessionId: string) => void }) {
+  const leaving = useLeaving();
+  // The second press of a double click would open the session of the next notice.
+  const open = (event: MouseEvent) => {
+    if (!leaving && event.detail <= 1) onOpen(session.id);
+  };
+  return (
+    <div className={leaving ? 'snackbar vx-surface-2 vx-popup-glass is-leaving' : 'snackbar vx-surface-2 vx-popup-glass'} aria-hidden={leaving || undefined}>
+      <BellIcon />
+      {/* A new element for each request: the same text is announced again. */}
+      <div key={arrival} className="snackbar-text">
+        <p className="snackbar-title">
+          <b>{projectName(session.folder)}</b> needs your input
+        </p>
+        {!session.external && isRequestKnown(session) && (
+          <p className="snackbar-request">
+            <RequestText session={session} />
+          </p>
+        )}
+      </div>
+      <button type="button" className="button-primary snackbar-action" onClick={open}>
+        {session.external ? 'Open' : 'Reply'}
+      </button>
+    </div>
+  );
+}
+
 interface NeedsInputSnackbarProps {
-  session: SessionSummary;
+  request: WaitingRequest | undefined;
   onOpen: (sessionId: string) => void;
 }
 
-export function NeedsInputSnackbar({ session, onOpen }: NeedsInputSnackbarProps) {
-  const leaving = useLeaving();
+// The status region stays on the page while it is empty: a region that comes with its text is often not announced.
+export function NeedsInputSnackbar({ request, onOpen }: NeedsInputSnackbarProps) {
   return (
-    <div className={leaving ? 'snackbar vx-surface-2 vx-popup-glass is-leaving' : 'snackbar vx-surface-2 vx-popup-glass'} role="status" aria-hidden={leaving || undefined}>
-      <span className="snackbar-text">
-        <b>{projectName(session.folder)}</b> needs your input
-      </span>
-      <button type="button" className="snackbar-action" onClick={leaving ? undefined : () => onOpen(session.id)}>
-        Open
-      </button>
+    <div className="snackbar-region" role="status">
+      <ExitPresence>{request && <SnackbarBox request={request} onOpen={onOpen} />}</ExitPresence>
     </div>
   );
 }

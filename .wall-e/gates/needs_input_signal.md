@@ -23,3 +23,7 @@
 | 2026-12-29 | dev | hover of an amber card | decided | Full amber border, twice as thick (REQ-7) |
 | 2026-12-29 | dev | focus lost when a focused card changes group | decided | Older than this cycle and not caused by the pulses (REQ-10): not fixed, for the human at the closing |
 | 2026-12-29 | test | G5 session-card-state | pass | 541 unit and 82 e2e green; look checked by the gatekeeper with screenshots |
+| 2026-12-29 | dev | G4 window-notice | pass | Bundle green; the only 6 type errors are in two test files that change by design; screenshots compared with the mock: three themes, external, short message, phone |
+| 2026-12-29 | dev | tint of the notice | decided | 17 % amber on the 60 % glass, to look like the mock |
+| 2026-12-29 | dev | contrast of the notice over solid colour blocks | decided | About 2.8:1 over `█` areas, at least 4.6:1 over any text; accepted, REQ-24 speaks of a busy terminal and the glass is a human decision |
+| 2026-12-29 | dev | double click on the button of the notice | decided | Opens only the first session; needed by REQ-22, as the next notice takes the same place |

@@ -6,59 +6,73 @@ type: UI component
 
 # NeedsInputSnackbar
 
-**Purpose** → an in-page alert when a session that is not open starts to need input, with "Open" to open it.
+**Purpose** → the amber notice in the window when a session that is not open needs input, with a button that opens it.
 
 ## Contract
 
-`nextSnackbarSession(previousStates, sessions, shownId, openSessionId) → string | null` → the id of the session the snackbar shows after a list change.
-- `previousStates` → the state of each session id in the list before the change.
-- a session "starts to need input" → its state is `needs_input`, and before the change it was another state or it was not in the list.
-- result:
+`markOpened(opened, requests, openSessionId) → ReadonlySet<number>` → the arrivals of the requests that the user has opened.
+- it adds the arrival of the request of the open session. With nothing to add, it gives the same set.
+
+`latestUnopenedRequest(requests, sessions, opened) → { session, arrival } | undefined` → the request that the snackbar shows:
 
 ```
-starting = sessions that start to need input, except openSessionId
-if starting is not empty → the one with the latest lastActivity
-else if shownId is in sessions, in needs_input, and is not openSessionId → shownId
-else → null
+requests, from the latest to the earliest arrival
+  → the first one whose session is in the list, is in needs_input, and whose arrival is not in opened
+none → undefined
 ```
 
-`useNeedsInputSnackbar(sessions, status, openSessionId) → SessionSummary | undefined` → the session the snackbar shows now.
-- the list held when `status` first becomes `ready` is the baseline: sessions that already need input then give no snackbar.
-- from then on, each list change or open-session change applies `nextSnackbarSession`.
-- it never returns the open session, nor a session that no longer needs input or left the list. Once hidden, a session shows again only when it starts to need input again.
+`useNeedsInputSnackbar(sessions, requests, openSessionId) → { session, arrival } | undefined` → React hook: the two rules on the live list. `requests` comes from the RequestFollower.
 
 `NeedsInputSnackbar` props:
-- `session` → the session to show.
-- `onOpen(sessionId)` → called by "Open".
+- `request` → the result of the hook. `undefined` → no snackbar.
+- `onOpen(sessionId)` → called by the button.
+
+Description:
+- a `role="status"` region that is always on the page, also when it is empty. The snackbar shows inside it.
+- the snackbar is a box on the popup glass (`.vx-popup-glass`) with the amber tint `--waiting-glass-bg`, an amber border and a 6 px amber band at its left side.
 
 Shows:
-- a `role="status"` box on the popup glass (`.vx-popup-glass`), fixed 20 px from the right and bottom edges of the window, above the page (z-index 50) and below the dialogs. Padding 8 × 16 px, `--radius-frame`, 1 px `--accent-border` border, `--shadow-frame`, 13/19 px weight 500 in `--text-primary`, 12 px gap.
-- the text "<project> needs your input". "<project>" is the last segment of the session folder, in bold.
-- the button "Open" → a text button, mono 12 px weight 500, `--accent-primary`, underlined on hover.
+- a decorative bell.
+- "<project> needs your input". "<project>" is the last segment of the session folder, in bold.
+- under it, the text of the request (RequestText), only for a hosted session whose request is known (`isRequestKnown`). One line, cut with "…".
+- a primary button → "Reply" for a hosted session, "Open" for an external one.
+
+Place:
+- on the PC → above the session footer, at the right side of the main area, whatever the main area shows. It is 370 px wide, and never wider than the window minus 40 px. A long project name wraps.
+- in the phone layout → a row at the top of the page (AppLayout). Each text is one line, cut with "…". The button is 44 px high. The row ends above the place of the ShortMessageToast.
+- above the page (z-index 50) and below the dialogs.
 
 Actions:
-- "Open" → `onOpen(session.id)`.
+- the button → `onOpen(session.id)` with the session that the snackbar shows.
+- a double click on the button opens only the first session, also when the snackbar of another one takes its place at once.
+
+Assistive technology:
+- each new request is announced, also when its text is the same as before.
+- the snackbar never takes the focus.
 
 Motion (MotionTokens):
-- on open → it slides up a few pixels from below on the spring curve while it fades in. "Open" works from the first frame of the effect.
+- on open → it slides up a few pixels from below on the spring curve while it fades in. The button works from the first frame of the effect.
 - leaving (`useLeaving()` of ExitPresence is `true`) → the reverse: it slides down while it fades out. The leaving snackbar:
   - takes no pointer input: clicks reach the page below;
-  - "Open" does nothing;
+  - its button does nothing;
   - is hidden from assistive technologies (`aria-hidden`).
 - reduced motion → no slide and no fade: it appears and goes at once.
-- the shown session changes while it shows → the text changes, with no new enter effect.
+- another request takes its place → the content changes, with no new enter effect. The focus stays on the button if it was there.
 
 ## Rules and invariants
 
-- One snackbar at a time. A newer session that starts to need input replaces the one shown.
-- The box is never wider than the window minus 40 px. A long folder name wraps.
+- One snackbar at a time.
+- It has no time limit.
+- A request counts as opened when its session is open, also if the session was already open when the request arrived. Its snackbar does not come back when the user leaves the session with no answer.
+- A session that waits when the page loads has no snackbar until its next request (RequestFollower).
+- Its text reaches 4.5:1 in the three themes over a terminal full of text.
 - It may cover the corner of the terminal. The terminal does not resize for it.
 
 ## Dependencies
 
-- LiveSessionStore (module sessions): `SessionSummary`, `LoadStatus`
-- WebEntry (`.vx-surface-2`, `.vx-popup-glass`)
-- MotionTokens, ExitPresence (`useLeaving`)
+- LiveSessionStore (`SessionSummary`), RequestFollower (`ArrivedRequest`), RequestText (module sessions)
+- WebEntry (`.vx-surface-2`, `.vx-popup-glass`, `.button-primary`), ThemeTokens
+- MotionTokens, ExitPresence
 
 ## Requirements served
 
@@ -70,3 +84,4 @@ Motion (MotionTokens):
 - `plan-ui_transitions/REQ-3`, `plan-ui_transitions/REQ-4`, `plan-ui_transitions/REQ-26`, `plan-ui_transitions/REQ-28`
 - `plan-popup_glass/REQ-3`, `plan-popup_glass/REQ-10`
 - `plan-unified_ui/REQ-7`
+- `plan-needs_input_signal/REQ-17`, `plan-needs_input_signal/REQ-18`, `plan-needs_input_signal/REQ-20`, `plan-needs_input_signal/REQ-21`, `plan-needs_input_signal/REQ-22`, `plan-needs_input_signal/REQ-23`, `plan-needs_input_signal/REQ-24`, `plan-needs_input_signal/REQ-25`, `plan-needs_input_signal/REQ-26`, `plan-needs_input_signal/REQ-27`, `plan-needs_input_signal/REQ-28`, `plan-needs_input_signal/REQ-29`, `plan-needs_input_signal/REQ-30`

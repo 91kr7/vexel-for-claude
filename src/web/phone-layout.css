@@ -333,13 +333,18 @@
   }
 
   /* In the page flow, above the shown view: it covers no control and no text. */
-  .snackbar {
+  .snackbar-region {
     order: -1;
     flex: none;
     position: static;
+  }
+
+  /* It ends above the short message, which has a fixed place. */
+  .snackbar {
+    width: auto;
     max-width: none;
     margin: 4px 8px;
-    padding: 0 0 0 16px;
+    padding: 3px 4px 3px 18px;
   }
 
   /* The few rows above the keyboard belong to the terminal. */
@@ -347,17 +352,14 @@
     display: none;
   }
 
-  .snackbar-text {
-    flex: 1;
+  .snackbar-title {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .snackbar-action {
-    min-width: 60px;
     height: var(--touch-size);
-    padding: 0 16px;
   }
 
   .short-message {

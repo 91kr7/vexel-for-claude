@@ -32,7 +32,7 @@ Shows:
 - an open external session → its ConversationView with its summary, in place of the SessionView.
 - an open session, hosted or external, that the list no longer has when LiveSessionStore goes from `error` to `ready` (a reload after a reconnection) → it stays open, with its last summary and the state `ended`. If the list has it again later, the view uses the listed summary.
 - one RequestFollower (`useRequestFollower`) for the life of the page, whatever list shows. The SessionList gets its requests.
-- the NeedsInputSnackbar of `useNeedsInputSnackbar`, when it gives a session → fixed at the bottom right of the window, whatever the main area shows.
+- the NeedsInputSnackbar with the request of `useNeedsInputSnackbar` → above the session footer at the right, whatever the main area and the list panel show.
 - the ShortMessageToast of `useShortMessage`, at the bottom right of the window; above the NeedsInputSnackbar while that shows.
 - the NewerVersionNotice, while it has a version and the user has not closed it in this page. The version is the last `newer` result of the user's check in the SettingsDialog, else the one of `useNewerVersion`. The session list does not wait for it.
 - the SettingsDialog, while it is open. It is a dialog over the page: the open SessionView or ConversationView stays mounted under it, with its size, its scroll position and its session running.
@@ -68,7 +68,7 @@ else → "New Claude Code Session" in the rail
 - with the list hidden, "Sessions" or "Projects" in the rail → the list shows with its width and its filter, then the actions above. "Projects" keeps the search text when the view was already `projects`.
 - with the list hidden, only the two entries, `focus-list` and `onLeaveTerminal` show it. No other event does.
 - with the list hidden, the shortcuts rename, resume and dismiss act on the open session, whichever view showed last (SessionList `listHidden`). An error shows in the toast.
-- "Open" in the snackbar → that session becomes the open one, hosted or external as for a list click. The snackbar disappears.
+- "Reply" or "Open" in the snackbar → that session becomes the open one, hosted or external as for a list click. A hidden list stays hidden.
 - ConversationView resumes the session ("Resume Here") → the new hosted session becomes the open one.
 - "open this session" from the desktop app (useDesktopBridge) → when LiveSessionStore lists the session, it becomes the open one, hosted or external as for a list click. Else nothing changes.
 - each change of the open session is reported to the desktop app (useDesktopBridge).
@@ -105,7 +105,7 @@ Phone layout (PhoneLayout), in place of the frame above:
 - "Back to the List" in the SessionHeader, `focus-list` and `onLeaveTerminal` → the list view. The session stays the open one and stays mounted: its connection, its text and its panels are kept.
 - a change of view plays no cross-fade.
 - the saved hidden state of the list is neither read nor changed. The list has no frame. "Projects" empties the search at each press, also when the view is already `projects`.
-- the snackbar → a row at the top of the page, above the view: it covers nothing. Its text is one line, cut with "…". While the on-screen keyboard is open it is hidden.
+- the snackbar → a row at the top of the page, above the view: it covers nothing. Each of its texts is one line, cut with "…". While the on-screen keyboard is open it is hidden.
 - the toast → under the top bar, above any dialog, so the error of "Log Out" shows. It takes no tap.
 - a change between the phone layout and the PC layout (a rotation) → the open session stays open and mounted, and its terminal takes the new size.
 - the page height follows VisibleHeight.
@@ -170,4 +170,4 @@ Installed app (InstalledApp, module remote):
 - `plan-unified_ui/REQ-37`, `plan-unified_ui/REQ-42`, `plan-unified_ui/REQ-43`
 - `plan-unified_ui/REQ-94`, `plan-unified_ui/REQ-95`, `plan-unified_ui/REQ-96`
 - `plan-joined_list/REQ-1`, `plan-joined_list/REQ-3`, `plan-joined_list/REQ-6`, `plan-joined_list/REQ-7`, `plan-joined_list/REQ-8`, `plan-joined_list/REQ-9`, `plan-joined_list/REQ-10`, `plan-joined_list/REQ-11`, `plan-joined_list/REQ-12`, `plan-joined_list/REQ-13`, `plan-joined_list/REQ-14`, `plan-joined_list/REQ-15`
-- `plan-needs_input_signal/REQ-6`
+- `plan-needs_input_signal/REQ-6`, `plan-needs_input_signal/REQ-19`, `plan-needs_input_signal/REQ-23`, `plan-needs_input_signal/REQ-29`

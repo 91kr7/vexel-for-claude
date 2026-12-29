@@ -18,6 +18,8 @@ waitingTool is known       → "Permission for <tool>", with the tool in bold
 otherwise                  → "Waiting for your input"
 ```
 
+- `isRequestKnown(session) → boolean` → `false` when RequestText shows "Waiting for your input".
+
 ## Rules and invariants
 
 - A question wins over a `waitingTool` left by an earlier permission.
@@ -30,4 +32,4 @@ otherwise                  → "Waiting for your input"
 
 ## Requirements served
 
-- `plan-needs_input_signal/REQ-12`, `plan-needs_input_signal/REQ-13`, `plan-needs_input_signal/REQ-14`
+- `plan-needs_input_signal/REQ-12`, `plan-needs_input_signal/REQ-13`, `plan-needs_input_signal/REQ-14`, `plan-needs_input_signal/REQ-17`

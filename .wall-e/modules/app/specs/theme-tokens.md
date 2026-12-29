@@ -100,6 +100,7 @@ type: configuration
   - `--request-pulse` → `--amber-500` at 65 %, the pulses of the card.
   - Light, PC and phone → `--amber-400` is `#934207` on the card.
 - Popup glass: `--popup-glass-bg` → `--bg-surface-1` at 60 %, `--popup-glass-blur` → 8 px.
+- `--waiting-glass-bg` → the popup glass of the NeedsInputSnackbar: `--amber-500` at 17 % over `--bg-surface-1`, then at 60 %.
 - Light only, inside any `.vx-popup-glass`: `--bg-surface-2`, `--role-card`, `--role-raised` and `--field-bg` take `--popup-inner-fill` (white at 50 %), so cards, rows, fields and neutral buttons are a soft tint over the glass.
 - Text tokens inside any `.vx-popup-glass`: the hue of the theme, with the lightness that the glass needs. Fills and outlines keep the colour of the set.
 
@@ -186,4 +187,4 @@ type: configuration
 - `plan-golden_gate_dots/REQ-1`, `plan-golden_gate_dots/REQ-5`, `plan-golden_gate_dots/REQ-9`, `plan-golden_gate_dots/REQ-16`, `plan-golden_gate_dots/REQ-19`, `plan-golden_gate_dots/REQ-25`, `plan-golden_gate_dots/REQ-26`, `plan-golden_gate_dots/REQ-27`, `plan-golden_gate_dots/REQ-29`, `plan-golden_gate_dots/REQ-30`
 - `plan-unified_ui/REQ-1`, `plan-unified_ui/REQ-2`, `plan-unified_ui/REQ-4`, `plan-unified_ui/REQ-5`, `plan-unified_ui/REQ-87`
 - `plan-joined_list/REQ-3`, `plan-joined_list/REQ-4`, `plan-joined_list/REQ-5`
-- `plan-needs_input_signal/REQ-3`, `plan-needs_input_signal/REQ-8`
+- `plan-needs_input_signal/REQ-3`, `plan-needs_input_signal/REQ-8`, `plan-needs_input_signal/REQ-24`

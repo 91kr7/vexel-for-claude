@@ -157,6 +157,7 @@
   /* Popup glass: surface 1 of the active set at 60 %, so every theme and look follows. */
   --popup-glass-bg: color-mix(in srgb, var(--bg-surface-1) 60%, transparent);
   --popup-glass-blur: 8px;
+  --waiting-glass-bg: color-mix(in srgb, color-mix(in srgb, var(--amber-500) 17%, var(--bg-surface-1)) 60%, transparent);
 
   --scrollbar-thumb: var(--border-strong);
   --scrollbar-thumb-hover: var(--text-muted);
