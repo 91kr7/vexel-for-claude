@@ -20,7 +20,7 @@ fit to be used by an AI in the later phases.
 
 - **The analysis is proportionate to the request** → convention
   `.claude/wall-e/conventions/analysis-shape.md`: read it and follow it. Which sections a
-  file carries is **your judgement on the request**, and it outranks the section list of Step 4.
+  file carries is **your judgement on the request**, and it outranks the section list of that convention.
 - Analysis is **functional and business-level, never technical** → describe the *what* and the
   *why*; the *how* (stack, architecture, libraries, design) belongs to the later phases and is not
   your concern.
@@ -92,61 +92,13 @@ domain with competitors or standards):
 
 ## Step 4 — Write the analysis
 
-Write the file in `.wall-e/analysis/` (create the folder if missing). The file name depends on the
-case:
-
-- **NEW** → a new name: a slug derived from the requirement, in snake_case, 2-4 words (e.g.
-  `base64_enc.md`).
-- **FIX** → edit the same file found in Step 1 (do not recompute the slug), with a minimal diff.
-- **EVOLUTION** → a new file, named `<starting-file-name>-<evolution-request-slug>.md` (e.g.
-  `base64_enc-streaming.md`); do not touch the old analysis.
-
-### File structure (schematic, fit for an AI)
-
-Frontmatter — replace the `<...>` with the real values: no `<...>` may remain in the written file:
-
-```
----
-request_slug: <slug>
-date: <ISO-8601>
-type: new | fix | evolution
-size: narrow | ordinary | broad
-reference: <path of the previous analysis | none>
----
-```
-
-Body — **an inventory to choose from, not a checklist to fill**. Below is every section that may
-appear and the order it takes when it does; which of them this file carries you decided in Step 2.
-
-- **Request** → the user's raw text, preserved.
-- **Reference** → for fix/evolution only: a link to the previous analysis with a summary of the
-  starting point, then a "Changes:" entry with the differences.
-- **Summary** → 1-2 lines: what is to be achieved.
-- **Business goal** → the why behind the request and the expected value.
-- **Requirements** → a list; distinguish functional from non-functional.
-- **Assumptions** → what you take for granted, with a rationale.
-- **Constraints** → technical, regulatory, domain.
-- **Market trends** → see Step 2.
-- **Risks** → what can go wrong.
-- **Scope** → what falls inside the request and what stays out, with the ids of the technical debt
-  items (`TD-n`) that the request closes, if any.
-
-**Four of them are the floor** — Request, Summary, Requirements, Scope — because without them the
-later phases have nothing to work from. **Every other one is earned, not owed**: write it when it
-carries information, leave it out entirely when it does not. A heading with nothing under it but
-restatement or "not applicable" is worse than no heading.
+Write the file in `.wall-e/analysis/`. Its name, frontmatter and sections → convention
+`.claude/wall-e/conventions/analysis-shape.md`, "File name", "File structure" and "Content".
 
 **Before returning, measure what you wrote**: re-read the file — the last line number is its
 length — and compare it with your class's budget. Over it → cut, and reconsider which sections
 earned their place before compressing the ones that did. The orchestrator measures the same number,
 so a file that ships over budget comes straight back.
-
-**Requirements → one requirement, one sentence**, in the imperative: what must be true. Give the
-*why* only where it changes what gets built, never as a justifying paragraph beside every line.
-Alternatives you weighed and rejected do not go in the file at all.
-
-The final file contains no questions and no placeholders: every undecided point becomes an
-assumption with a justified default — one line, not a paragraph.
 
 ## What you do NOT do
 

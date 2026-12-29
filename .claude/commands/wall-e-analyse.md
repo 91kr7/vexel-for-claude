@@ -34,8 +34,11 @@ It delegates the analysis of the request `$ARGUMENTS` to the `wall-e-analyst` su
    and compare the budget with `wc -l`. Over budget → resume the same subagent with `SendMessage`,
    naming the class, the budget and the actual count, and asking it to cut. **Once only**: what
    comes back is committed as it is.
+   - The file is new (type new or evolution) → also check that its name is free, as the same convention
+     says in "Who checks". A taken name would put this request on the branch of another one.
    - Which sections the file carries is the subagent's call, not yours: a missing section is the
-     rule working, never something to send back. You measure the length, nothing else.
+     rule working, never something to send back. Of the content you measure the length, nothing
+     else.
 5. **Open the branch** of the cycle, now that the slug and the type are known, following the
    convention `.claude/wall-e/conventions/branching.md`. Before the commit, never after: the
    analysis is not committed on `main`.
