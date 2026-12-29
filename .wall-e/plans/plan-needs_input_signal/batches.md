@@ -10,8 +10,8 @@ Requirements → `requirements.md`.
 
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
-| [request-text](batches/batch-request-text.md) | Text of the request | REQ-12, REQ-13, REQ-14, REQ-15, REQ-16 | — | implemented | The card says that Claude has a question |
-| [session-card-state](batches/batch-session-card-state.md) | State of a session on its card | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11 | request-text | todo | A session that starts to wait turns amber and pulses |
+| [request-text](batches/batch-request-text.md) | Text of the request | REQ-12, REQ-13, REQ-14, REQ-15, REQ-16 | — | certified | The card says that Claude has a question |
+| [session-card-state](batches/batch-session-card-state.md) | State of a session on its card | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11 | request-text | in progress | A session that starts to wait turns amber and pulses |
 | [window-notice](batches/batch-window-notice.md) | Notice in the window | REQ-17, REQ-18, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-27, REQ-28, REQ-29, REQ-30 | request-text, session-card-state | todo | The user answers a waiting session from the notice, with the list hidden |
 
 ## Assumptions and decisions

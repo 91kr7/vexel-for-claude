@@ -17,3 +17,4 @@
 | 2026-12-29 | plan | G2 requirements | pass | Sources of three rows to correct, see above |
 | 2026-12-29 | plan | G3 coverage | pass | Three batches, 15 INTs, every named path exists |
 | 2026-12-29 | dev | G4 request-text | pass | Build repeated, green |
+| 2026-12-29 | test | G5 request-text | pass | 585 + 66 unit, 11 e2e green; the tester also ran the full unit suite by mistake, green (6600) |
