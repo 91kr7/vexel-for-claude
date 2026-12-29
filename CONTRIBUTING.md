@@ -41,9 +41,9 @@ CI runs the type-check, the build and the unit tests. The browser end-to-end tes
 - Keep the change small and focused. One PR, one idea.
 - Comments explain *why*, not *what*.
 
-## The `.sdd/` folder
+## The `.wall-e/` folder
 
-The project was built with a spec-driven workflow. `.sdd/modules/` holds a spec for each component and an index of them. If you change a component's behaviour, update its spec in the same PR. You do not need to use the `.claude/` workflow to contribute.
+The project was built with a spec-driven workflow. `.wall-e/modules/` holds a spec for each component and an index of them. If you change a component's behaviour, update its spec in the same PR. You do not need to use the `.claude/` workflow to contribute.
 
 ## Commits and PRs
 
