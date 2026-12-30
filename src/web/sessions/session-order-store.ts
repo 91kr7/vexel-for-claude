@@ -41,10 +41,18 @@ export class SessionOrderStore {
   }
 
   move(sessionId: string, groupId: SessionGroupId, index: number): void {
-    const ids = this.#order[groupId];
-    if (!ids?.includes(sessionId)) return;
+    const ids = this.#order[groupId] ?? [];
+    const waiting = groupId === 'needs-input' ? [] : (this.#order['needs-input'] ?? []);
+    const shown = ids.filter((id) => !waiting.includes(id));
+    const currentIndex = shown.indexOf(sessionId);
+    if (currentIndex < 0) return;
+    shown.splice(currentIndex, 1);
+    const newIndex = Math.max(0, Math.min(index, shown.length));
+    if (newIndex === currentIndex) return;
     const moved = ids.filter((id) => id !== sessionId);
-    moved.splice(Math.max(0, Math.min(index, moved.length)), 0, sessionId);
+    const following = shown[newIndex];
+    const place = following === undefined ? moved.length : moved.indexOf(following);
+    moved.splice(newIndex === 0 ? 0 : place, 0, sessionId);
     this.#apply({ ...this.#order, [groupId]: moved });
   }
 

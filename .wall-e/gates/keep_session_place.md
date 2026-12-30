@@ -11,3 +11,4 @@
 | 2026-12-30 | plan | G2 requirements | pass | 12 REQ cover the analysis; every change has a source in the raw request |
 | 2026-12-30 | plan | kept place = the id stays in the list of the home group | decided | Accepted: no new saved format, no change to `session-order.ts` or `SessionList.tsx` |
 | 2026-12-30 | plan | G3 coverage | pass | One batch, 12 REQ / 2 INT, paths exist, every REQ in a scenario, no departure |
+| 2026-12-30 | dev | G4 kept-place | pass | Build re-run green; diff = 2 INT sources + 2 specs, sessions index, status; no test or plan file; no divergence |
