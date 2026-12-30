@@ -541,9 +541,9 @@ async function rest(page: Page): Promise<void> {
   await page.waitForTimeout(150);
 }
 
-const LIMIT_BYTES = 400 * 1024;
+const LIMIT_BYTES = 640 * 1024;
 
-/** A PNG over 400 KB gets a palette of 256 colours: the interface is flat, so it looks the same. Needs python3 with Pillow, else it stays as it is. */
+/** A PNG over the limit gets a palette of 256 colours. It loses some colours of the Light theme, so the limit leaves room for a normal shot. Needs python3 with Pillow, else it stays as it is. */
 function shrink(file: string): void {
   if (statSync(file).size <= LIMIT_BYTES) return;
   try {
@@ -553,7 +553,7 @@ function shrink(file: string): void {
       { stdio: 'ignore' },
     );
   } catch {
-    console.warn(`${path.basename(file)} is over 400 KB and could not be shrunk (python3 with Pillow is missing)`);
+    console.warn(`${path.basename(file)} is over ${LIMIT_BYTES / 1024} KB and could not be shrunk (python3 with Pillow is missing)`);
   }
 }
 
