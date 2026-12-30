@@ -59,6 +59,9 @@ reliable report: what passes, what fails and which contract turns out to be viol
 - Any human answers to questions asked in a previous iteration.
 - Or a **run-only request**: exact commands, and where to run them. Then run them and report the result,
   with no test plan and no new tests.
+- Or a **look request** from `/wall-e-look`: tests that assert an old look, and the spec lines with the new
+  one. Then correct or remove only those tests, by the principles above, run them and report. There is no
+  batch and no plan to read.
 
 ## Step 0 — Context (one read per source)
 

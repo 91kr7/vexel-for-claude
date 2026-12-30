@@ -38,7 +38,10 @@ and `/wall-e-dev` find it already there. No artifact of the workflow — the ana
 - Only when the work is **complete**: for a plan, all its batches `certified`.
 - The orchestrator **proposes** the reintegration into `main` and waits for the human's yes: the
   merge is never automatic.
-- The one exception is `/wall-e`. There the human chose automatic reintegration: the orchestrator
-  merges once every batch is `certified` and the suites are green.
+- Two exceptions:
+  - `/wall-e` → the human chose automatic reintegration: the orchestrator merges once every batch is
+    `certified` and the suites are green.
+  - `/wall-e-look` → the human approves the look and chooses the tests in one answer, which is also their yes
+    to the reintegration.
 - Work left incomplete → no reintegration: the branch stays as it is, and the user is told what is
   missing.
