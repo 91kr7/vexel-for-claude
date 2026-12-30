@@ -43,6 +43,9 @@ green build — and leave indexes and specs aligned with reality.
 - The path of `requirements.md` → it contains the requirement text.
 - The current date in ISO-8601 format: you have no clock, use the one you receive.
 - Any human answers to questions asked in a previous iteration.
+- Or a **bug request** from `/wall-e-fix`: the same files, the ids of the bugs in the section `## Bugs` of the
+  batch file, and the report of the test that fails. The bugs take the place of the interventions, which are
+  done already. Find the cause before you edit, fix the cause and not its effect, and report it.
 
 ## Step 0 — Context (one read each)
 

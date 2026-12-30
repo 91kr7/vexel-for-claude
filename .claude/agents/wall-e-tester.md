@@ -59,6 +59,14 @@ reliable report: what passes, what fails and which contract turns out to be viol
 - Any human answers to questions asked in a previous iteration.
 - Or a **run-only request**: exact commands, and where to run them. Then run them and report the result,
   with no test plan and no new tests.
+- Or a **look request** from `/wall-e-look`: tests that assert an old look, and the spec lines with the new
+  one. Then correct or remove only those tests, by the principles above, run them and report. There is no
+  batch and no plan to read.
+- Or a **bug request** from `/wall-e-fix`: the batch file, `requirements.md`, the date and the ids of the bugs
+  in the section `## Bugs`. The bug is not fixed yet. Write one test for each bug, from its REQ and at the
+  cheapest level that shows it, and run only that. It must **fail because of the bug**: this is also its proof
+  that it can fail (Step 3), with no temporary break. It passes → the bug is not reproduced: say so and what
+  you tried, and do not force a failure.
 
 ## Step 0 — Context (one read per source)
 

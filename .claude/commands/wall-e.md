@@ -235,8 +235,8 @@ escalated. Otherwise accept the work, and log the finding with verdict `pass` an
      the planner it resumes an interrupted iteration on the files that exist. `batches.md`
      `validated` → phase 4.
    - **empty** → look for open work: plans with a batch not `certified`, then analyses without a
-     plan. Exactly one → resume it. More than one → escalate the choice. None → ask the user for
-     the request.
+     plan. A batch `reopened` → its work is resumed with `/wall-e-fix`. Exactly one → resume it. More
+     than one → escalate the choice. None → ask the user for the request.
 3. Switch to the branch of the cycle (convention `branching.md`), except for a new request: phase 2
    opens it.
 4. **Update the workflow** → run `bash .claude/wall-e/update.sh`, once, before any subagent starts. It
