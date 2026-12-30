@@ -10,7 +10,7 @@ Requirements → `requirements.md`.
 
 | Batch | Feature | REQ closed | Depends | Status | Human acceptance |
 |-------|---------|------------|---------|--------|------------------|
-| [kept-place](batches/batch-kept-place.md) | Place kept while a session waits | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12 | — | implemented | A session dragged to the end stays last |
+| [kept-place](batches/batch-kept-place.md) | Place kept while a session waits | REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12 | — | certified | A session dragged to the end stays last |
 
 ## Assumptions and decisions
 

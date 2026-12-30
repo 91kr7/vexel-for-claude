@@ -12,3 +12,7 @@
 | 2026-12-30 | plan | kept place = the id stays in the list of the home group | decided | Accepted: no new saved format, no change to `session-order.ts` or `SessionList.tsx` |
 | 2026-12-30 | plan | G3 coverage | pass | One batch, 12 REQ / 2 INT, paths exist, every REQ in a scenario, no departure |
 | 2026-12-30 | dev | G4 kept-place | pass | Build re-run green; diff = 2 INT sources + 2 specs, sessions index, status; no test or plan file; no divergence |
+| 2026-12-30 | test | removed test "puts a session that comes back to a group at the end" | decided | The behaviour is removed by REQ-1; replaced by "gives a session its old place back after every answer" |
+| 2026-12-30 | test | 92 unit files not started with Node 22.13.1 | decided | Environment, not code: jsdom 31 asks Node `^22.22.2`; the same suite is green with Node 22.23.5 |
+| 2026-12-30 | test | G5 kept-place | pass | Unit 6646 passed, browser e2e 1088 passed, build green; diff = 4 test files; no skip or only; REQ-1..12 tested |
+| 2026-12-30 | closing | reintegration | decided | Pull request into `main`, merge after a green CI; source `pr-to-main-then-release` |
