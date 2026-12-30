@@ -140,6 +140,7 @@ How to fill the `where` field:
 - Table → `Batch | Feature | REQ closed | Depends | Status | Human acceptance`.
   - Batch statuses → `todo | in progress | implemented | certified`; initial → `todo`. On green
     tests the batch goes straight to `certified` (automatic certification, no human gate).
+    `/wall-e-fix` alone uses one more, `reopened`: a certified batch with a bug to fix.
   - They are advanced **only by the orchestrators** of the later phases, never by the subagents.
   - The "Human acceptance" column → **one line**: the title of the batch's main scenario; the full
     scenarios go in the batch file (convention `human-acceptance.md`).

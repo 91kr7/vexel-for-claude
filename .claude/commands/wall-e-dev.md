@@ -35,6 +35,8 @@ Once a batch is certified, it moves on to the next, until the plan is complete o
      breadth of the tester's closing run).
    - a batch is in status `in progress` → a previous run was interrupted: report it to the user and
      stop, it is their call how to proceed.
+   - a batch is in status `reopened` → a bug fix is open on it: it is the work of `/wall-e-fix`. Tell the user
+     and stop.
 3. **Switch to the branch** of the cycle — normally already opened by `/wall-e-analyse` and carrying
    the analysis and the plan — or open it from `main` if it does not exist, following the convention
    `.claude/wall-e/conventions/branching.md`. No batch is developed on `main`.

@@ -24,7 +24,8 @@ and `/wall-e-dev` find it already there. No artifact of the workflow — the ana
   `/wall-e-spec` has no subagent: it opens the branch after the first writing of the file.
 - Branch already existing and **not yet merged** into `main` (an interrupted cycle) → switch to it.
 - Branch already existing and **already merged** into `main` → the request would reopen work already
-  reintegrated: report it to the user and stop, it is their call how to proceed.
+  reintegrated: report it to the user and stop, it is their call how to proceed. Not for `/wall-e-fix`: it
+  opens a new branch, named after the bug.
 - Uncommitted changes in the working tree when opening → report them to the user and stop: it is
   their call how to handle them.
 
@@ -38,7 +39,11 @@ and `/wall-e-dev` find it already there. No artifact of the workflow — the ana
 - Only when the work is **complete**: for a plan, all its batches `certified`.
 - The orchestrator **proposes** the reintegration into `main` and waits for the human's yes: the
   merge is never automatic.
-- The one exception is `/wall-e`. There the human chose automatic reintegration: the orchestrator
-  merges once every batch is `certified` and the suites are green.
+- Three exceptions:
+  - `/wall-e` → the human chose automatic reintegration: the orchestrator merges once every batch is
+    `certified` and the suites are green.
+  - `/wall-e-fix` → the same as `/wall-e`, once the reopened batch is `certified` again.
+  - `/wall-e-look` → the human approves the look and chooses the tests in one answer, which is also their yes
+    to the reintegration.
 - Work left incomplete → no reintegration: the branch stays as it is, and the user is told what is
   missing.
