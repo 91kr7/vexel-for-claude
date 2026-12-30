@@ -38,19 +38,23 @@ Claude Code is a terminal tool. When you work on several tasks at once you end u
 
 - **Hosted sessions** – start Claude Code sessions inside the app, each in a real pseudo-terminal rendered with xterm.js.
 - **External sessions** – sessions you started in another terminal show in their own group, and you can read them. Past sessions come from Claude Code's own history, and you can resume them.
-- **Session states** – working, needs input, idle, ended. A badge counts the sessions waiting for you. A session that needs input shows which tool waits, and a **Reply** button.
+- **Session states** – working, needs input, idle, ended. A coloured band on each card shows the state: green, amber or grey. A badge counts the sessions waiting for you. When a session needs input, its card turns amber, says what Claude asks and shows a **Reply** button.
+- **Filters** – show all the sessions, the ones that need input, the running ones or your favorites.
 - **Running tool** – a working session shows the tool it runs now, for example `Bash: npm test`.
 - **Live activity** – a working session shows the latest text Claude wrote, also from a running subagent. After 5 minutes with no activity it says what the session is waiting for.
 - **Subagents** – a panel next to the terminal lists the subagents running now, nested under their parent, with their task, model, duration and running tool. Click one to read its conversation live.
-- **Notifications** – a snackbar in the page, and in the desktop app system notifications and a tray icon (in the menu bar on macOS), when a session needs your input.
+- **Notifications** – an amber notice in the window when a session needs your input. It says what Claude asks and stays until you open the session or the request closes. The desktop app adds system notifications, a tray icon (in the menu bar on macOS) and an optional sound.
+- **Notifications on your phone** – the desktop app can send a message through [ntfy](https://ntfy.sh) when a session has waited for you for 60 seconds. Off by default.
+- **Remote access** – use Vexel from your phone or another computer, with a username and a password. Off by default. The phone has its own layout, with a field to write to Claude and keys to answer a request with one tap. On Android you can install Vexel as an app from Chrome.
 - **Context, tokens and cost** – context window occupancy, tokens consumed and an estimated cost for every session, subagents included.
 - **Plan usage** – your Claude plan limits and when they reset.
 - **Git explorer** – the changes of the session's folder (staged and unstaged, with diffs) and its history as a commit graph with merges. A folder with several git repositories shows each repository in its own colour, and you can filter by repository. It refreshes at the end of each turn.
 - **Projects** – a list of your projects with search and favorites. The new-session popup lists your recent projects and lets you browse folders.
 - **Resume** – a popup with your past sessions grouped by project, with search, a star to mark favorites, and an *Only Favorites* filter.
-- **Organise** – rename a session with the pencil on its entry, mark favorites, drag entries to reorder them, and resume or dismiss ended sessions.
+- **Organise** – rename a session with the pencil on its entry, mark favorites, drag entries to reorder them, and resume or dismiss ended sessions. A session keeps its place in the list when it asks for input and you answer.
+- **More room for the terminal** – hide the list of sessions or projects with one click, and show it again from the side bar.
 - **Terminal comforts** – search, font zoom, clickable links, drag and drop files into the terminal.
-- **Settings** – *Appearance* (Light, Dark and Dark Blue themes, and a macOS or Windows 11 window look), *Shortcuts* (change any key), *Updates* (check for a newer version) and *Processes* (see the processes of the app and end one).
+- **Settings** – *Appearance* (Light, Dark and Dark Blue themes, and a macOS or Windows 11 window look), *Shortcuts* (change any key), *Processes* (see the processes of the app and end one), *Remote access*, *Notifications* (sound and ntfy, in the desktop app) and *Updates* (check for a newer version).
 - **Updates** – at launch the app checks GitHub for a newer release and shows the changelog of every release you miss.
 - **Keyboard first** – a shortcut for navigation and for the main session actions. Open *Settings → Shortcuts* to see and change them.
 - **Soft animations** – dialogs, panels and lists move gently. They turn off when your system asks for reduced motion.
@@ -135,7 +139,9 @@ Please read this before you install.
 - **Remote access is optional and off by default.** You turn it on in *Settings → Remote access*, only from this PC. Vexel then opens a second port, which other devices can reach. That port is always encrypted, and before the right username and password it shows only a login page and the name and icons of Vexel. After 5 failed logins in 15 minutes, an address is blocked for 15 minutes. A login ends after 24 hours. After the login, the remote device can use your sessions as on this PC, so choose a strong password.
 - **It reads your Claude Code files.** To list sessions and compute usage it reads the transcripts under `~/.claude` (read-only).
 - **It reads your Claude login token (for plan usage only).** The "Plan usage" view reads `claudeAiOauth.accessToken` from `~/.claude/.credentials.json`, or on macOS, where Claude Code keeps its login in the Keychain, from the Keychain item `Claude Code-credentials` (macOS may ask you to allow it). It sends the token to `https://api.anthropic.com/api/oauth/usage`, the same endpoint Claude Code's `/usage` uses. The token never reaches the browser page and is never stored. That endpoint is undocumented, so it may change or stop working at any time, and you should decide for yourself whether you are comfortable with this use of your token.
-- **It checks GitHub for updates.** At launch, and when you press *Check for Updates*, Vexel asks `https://api.github.com` for the latest release of this project and its changelogs. The request carries no token and no data about you or your sessions. These two requests are the only outbound network requests the app makes.
+- **It checks GitHub for updates.** At launch, and when you press *Check for Updates*, Vexel asks `https://api.github.com` for the latest release of this project and its changelogs. The request carries no token and no data about you or your sessions.
+- **Notifications on your phone send session content.** They are off by default. When you turn them on in *Settings → Notifications*, Vexel sends to the ntfy topic you choose the project folder name, the session name and what Claude asks, for example the command to approve or the question with its options. On a public server such as ntfy.sh, anyone who knows the topic name can read these messages, so choose a name that is hard to guess, or use your own server with a token.
+- **No other outbound requests.** Plan usage, the update check and the ntfy messages are the only requests that Vexel itself makes to the internet. The `claude` command makes its own.
 - **Hooks.** To know when a session needs input, Vexel starts the sessions it hosts with a temporary settings file that registers Claude Code hooks pointing at its own local backend. Your own `~/.claude/settings.json` is not modified.
 - **Session content is sensitive.** Terminals, transcripts and git diffs can contain secrets. Be careful with screen sharing.
 
