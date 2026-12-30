@@ -89,8 +89,8 @@ describe('SessionOrderStore', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  // plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui-history_search-fixed_order/REQ-1, REQ-2, REQ-3, REQ-4: the store follows the order rule list after list
-  it('keeps places on activity, appends new sessions and moves group changes to the end', () => {
+  // plan-keep_session_place/REQ-1: the store follows the order rule list after list
+  it('keeps places on activity, appends new sessions and gives a session its place back after it waited', () => {
     const storage = memoryStorage();
     const store = new SessionOrderStore(storage);
     store.update([session('a', 'idle', 3), session('b', 'idle', 2), session('c', 'idle', 1)], 'ready');
@@ -103,11 +103,39 @@ describe('SessionOrderStore', () => {
     expect(store.getSnapshot()).toEqual({ running: ['a', 'b', 'c', 'd'] });
 
     store.update([session('a', 'idle', 3), session('b', 'needs_input', 12), session('c', 'working', 10), session('d', 'idle', 11)], 'ready');
-    expect(store.getSnapshot()).toEqual({ 'needs-input': ['b'], running: ['a', 'c', 'd'] });
+    expect(store.getSnapshot()).toEqual({ 'needs-input': ['b'], running: ['a', 'b', 'c', 'd'] });
 
     store.update([session('a', 'idle', 3), session('b', 'idle', 13), session('c', 'working', 10), session('d', 'idle', 11)], 'ready');
-    expect(store.getSnapshot()).toEqual({ running: ['a', 'c', 'd', 'b'] });
-    expect(savedOrder(storage)).toEqual({ running: ['a', 'c', 'd', 'b'] });
+    expect(store.getSnapshot()).toEqual({ running: ['a', 'b', 'c', 'd'] });
+    expect(savedOrder(storage)).toEqual({ running: ['a', 'b', 'c', 'd'] });
+  });
+
+  // plan-keep_session_place/REQ-7
+  it('keeps the place of a waiting session in a new store on the same storage, as after a reload', () => {
+    const list = (state: SessionState) => [session('a', 'idle', 3), session('b', state, 2), session('c', 'idle', 1)];
+    const storage = memoryStorage();
+    const first = new SessionOrderStore(storage);
+    first.update(list('idle'), 'ready');
+    first.update(list('needs_input'), 'ready');
+
+    const reloaded = new SessionOrderStore(storage);
+    reloaded.update([], 'loading');
+    reloaded.update(list('needs_input'), 'ready');
+    reloaded.update(list('idle'), 'ready');
+
+    expect(reloaded.getSnapshot()).toEqual({ running: ['a', 'b', 'c'] });
+  });
+
+  // plan-keep_session_place/REQ-11: the previous version saved a waiting session only in "Needs Input"
+  it('applies an order saved by the previous version while a session waits', () => {
+    const list = (state: SessionState) => [session('a', 'idle', 1), session('b', state, 9), session('c', 'idle', 3)];
+    const store = new SessionOrderStore(memoryStorage(JSON.stringify({ 'needs-input': ['b'], running: ['a', 'c'] })));
+
+    store.update(list('needs_input'), 'ready');
+    expect(store.getSnapshot()).toEqual({ 'needs-input': ['b'], running: ['a', 'c'] });
+
+    store.update(list('idle'), 'ready');
+    expect(store.getSnapshot()).toEqual({ running: ['a', 'c', 'b'] });
   });
 
   // session-order-store spec: the same order saves nothing and calls no listener; the snapshot stays the same object
@@ -253,8 +281,66 @@ describe('SessionOrderStore move', () => {
     store.move('b', 'running', 0);
 
     expect(store.getSnapshot()).toBe(before);
-    expect(before).toEqual({ 'needs-input': ['b'], running: ['a', 'c'] });
+    expect(before).toEqual({ 'needs-input': ['b'], running: ['a', 'b', 'c'] });
     expect(storage.values.get(SESSION_ORDER_KEY)).toBe(saved);
+  });
+
+  // plan-keep_session_place/REQ-4, REQ-5, REQ-8: batch kept-place, table "Place of a move"
+  it.each<[string, string, number, string[], string[], string[]]>([
+    ['last', 'a', 2, ['b'], ['a', 'b', 'c', 'd'], ['b', 'c', 'd', 'a']],
+    ['last, below a waiting last one', 'a', 2, ['d'], ['a', 'b', 'c', 'd'], ['b', 'c', 'd', 'a']],
+    ['first, above a waiting first one', 'd', 0, ['a'], ['a', 'b', 'c', 'd'], ['d', 'a', 'b', 'c']],
+    ['right before the next shown one, below a waiting one in the gap', 'd', 1, ['b'], ['a', 'b', 'c', 'd'], ['a', 'b', 'd', 'c']],
+  ])('puts a dragged session %s', (_place, id, index, waiting, full, expected) => {
+    for (const home of ['running', 'external'] as const) {
+      const { storage, store } = storeWith({ 'needs-input': waiting, [home]: full });
+      store.move(id, home, index);
+      expect(store.getSnapshot(), home).toEqual({ 'needs-input': waiting, [home]: expected });
+      expect(savedOrder(storage), `${home}, saved`).toEqual({ 'needs-input': waiting, [home]: expected });
+    }
+  });
+
+  // session-order-store spec: a drop on the current place among the shown sessions changes no kept place
+  it.each([
+    ['a', 0],
+    ['b', 1],
+    ['b', 99],
+  ])('saves nothing when %s is dropped on its place %i among the shown sessions', (id, index) => {
+    const { storage, store, listener } = storeWith({ 'needs-input': ['w', 'x', 'y'], running: ['w', 'a', 'x', 'b', 'y'] });
+    const before = store.getSnapshot();
+
+    store.move(id, 'running', index);
+
+    expect(store.getSnapshot()).toBe(before);
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  // plan-keep_session_place/REQ-5
+  it('keeps a session dragged to the end last after the others waited, and only a new one goes after it', () => {
+    const list = (b: SessionState, c: SessionState) => [session('a', 'idle', 3), session('b', b, 2), session('c', c, 1)];
+    const store = new SessionOrderStore(memoryStorage());
+    store.update(list('idle', 'idle'), 'ready');
+    store.update(list('idle', 'needs_input'), 'ready');
+    store.move('a', 'running', 1);
+
+    store.update(list('idle', 'idle'), 'ready');
+    store.update(list('needs_input', 'idle'), 'ready');
+    store.update(list('idle', 'idle'), 'ready');
+    expect(store.getSnapshot()).toEqual({ running: ['b', 'c', 'a'] });
+
+    store.update([...list('idle', 'idle'), session('new', 'idle', 9)], 'ready');
+    expect(store.getSnapshot()).toEqual({ running: ['b', 'c', 'a', 'new'] });
+  });
+
+  // plan-keep_session_place/REQ-6
+  it('changes no place in the home groups when a session moves inside "Needs Input"', () => {
+    const { store } = storeWith({ 'needs-input': ['a', 'b', 'x'], running: ['a', 'b', 'c'], external: ['x', 'y'] });
+
+    store.move('x', 'needs-input', 0);
+    store.move('b', 'needs-input', 1);
+
+    expect(store.getSnapshot()).toEqual({ 'needs-input': ['x', 'b', 'a'], running: ['a', 'b', 'c'], external: ['x', 'y'] });
   });
 
   // session-order-store spec: a move to the current place saves nothing and calls no listener

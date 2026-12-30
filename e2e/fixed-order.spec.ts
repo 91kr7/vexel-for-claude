@@ -136,10 +136,10 @@ test('a new session appears at the end of its group', async ({ page, request }) 
   await expect.poll(() => groupOrder(page, 'Running')).toEqual(['new-a', 'new-b', 'new-c', 'new-d']);
 });
 
-// plan-claude_sessions_client-ui_redesign-material3_mock-studio_dark-english_ui-history_search-fixed_order/REQ-3, REQ-4, REQ-5
-test('a session that changes group goes to the end of the new group, and the order survives a reload', async ({ page, request }) => {
+// plan-keep_session_place/REQ-1, REQ-7, REQ-9
+test('a session that waits goes to the end of "Needs Input" and comes back to its place, also through a reload', async ({ page, request }) => {
   const [a, b, c, e] = [await newFolder('move-a'), await newFolder('move-b'), await newFolder('move-c'), await newFolder('move-e')];
-  const [eId, , bId] = await startInOrder(request, [e, c, b, a]);
+  const [eId] = await startInOrder(request, [e, c, b, a]);
   await postHook(request, eId ?? '', { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
   await page.goto('/');
   await expect.poll(() => groupOrder(page, 'Needs Input')).toEqual(['move-e']);
@@ -152,17 +152,14 @@ test('a session that changes group goes to the end of the new group, and the ord
   await expect.poll(() => groupOrder(page, 'Needs Input'), 'B goes after E').toEqual(['move-e', 'move-b']);
   await expect.poll(() => groupOrder(page, 'Running'), 'A and C keep their relative order').toEqual(['move-a', 'move-c']);
 
+  await page.reload();
+  await expect.poll(() => groupOrder(page, 'Needs Input'), 'after the reload, while B waits').toEqual(['move-e', 'move-b']);
+  await entry(page, b).getByTitle(b, { exact: true }).click();
+  await expect(terminal(page)).toContainText('PERMISSION?(y/n)');
+  await page.locator('.xterm-screen').click();
   await page.keyboard.type('y');
   await expect(terminal(page)).toContainText('ANSWER:y');
   await expect(entry(page, b)).toContainText('Idle');
-  await expect.poll(() => groupOrder(page, 'Running'), 'B comes back at the end').toEqual(['move-a', 'move-c', 'move-b']);
-  await expect.poll(() => groupOrder(page, 'Needs Input')).toEqual(['move-e']);
-  await expect
-    .poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('ai-client.session-order') ?? '{}') as { running?: string[] }).running?.at(-1)))
-    .toBe(bId);
-
-  await page.reload();
-  await expect(entry(page, b)).toContainText('Idle');
-  await expect.poll(() => groupOrder(page, 'Running'), 'after the reload, with the latest activity on B').toEqual(['move-a', 'move-c', 'move-b']);
+  await expect.poll(() => groupOrder(page, 'Running'), 'B comes back between A and C').toEqual(['move-a', 'move-b', 'move-c']);
   await expect.poll(() => groupOrder(page, 'Needs Input')).toEqual(['move-e']);
 });

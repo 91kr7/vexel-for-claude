@@ -323,3 +323,17 @@ test('a session that changes group during the drag is not moved', async ({ page,
   expect(await groupOrder(page, 'Running')).toEqual(['switch-a', 'switch-c']);
   expect(await groupOrder(page, 'Needs Input'), 'B at the end of "Needs Input"').toEqual(['switch-e', 'switch-b']);
 });
+
+// plan-keep_session_place/REQ-4, REQ-5
+test('a session dragged to the end stays last when a session that waited during the drag comes back', async ({ page, request }) => {
+  const { a, b, c, bId } = await runningABC(page, request, 'kept');
+  await postHook(request, bId, { hook_event_name: 'PermissionRequest', tool_name: 'Bash' });
+  await expect.poll(() => groupOrder(page, 'Running'), 'B waits').toEqual(['kept-a', 'kept-c']);
+
+  await dragAndDrop(page, a, c, 'lower');
+  await expect.poll(() => groupOrder(page, 'Running'), 'A dropped at the end').toEqual(['kept-c', 'kept-a']);
+
+  await postHook(request, bId, { hook_event_name: 'Stop' });
+  await expect(entry(page, b)).toContainText('Idle');
+  await expect.poll(() => groupOrder(page, 'Running'), 'B is back').toEqual(['kept-b', 'kept-c', 'kept-a']);
+});
