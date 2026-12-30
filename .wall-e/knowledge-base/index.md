@@ -24,3 +24,4 @@
 | tests-worth-writing | guideline | planning, test | Tests cover functions, not details of the look (exact colours, pixels, shadows); a superfluous test is removed, not rewritten | `entries/tests-worth-writing.md` |
 | no-personal-folders | guideline | any | No command searches or walks through folders outside the work: never from `/`, the home folder or `/Users` | `entries/no-personal-folders.md` |
 | build-after-tests | guideline | test | In the closing run of a plan, after writing the tests, the tester always runs the canonical build command | `entries/build-after-tests.md` |
+| unit-tests-node-version | guideline | test, orchestration | Unit tests run from the first run with a Node that jsdom accepts (22.23.5 on the Mac), set for that command only; the nvm default never changes | `entries/unit-tests-node-version.md` |
